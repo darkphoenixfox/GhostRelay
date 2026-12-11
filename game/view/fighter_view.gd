@@ -12,7 +12,9 @@ const Body = preload("res://game/view/body.gd")
 const ANIMS := "res://assets/models/anims/fighter.glb"
 const LOOPS := ["idle", "walk"]
 const BLEND := 0.07
-const TURN_YAW := 45.0        # facing along the street, turned toward the camera (3/4)
+const TURN_YAW := 80.0        # facing along the street, 10 degrees toward the camera (D-019)
+const WALK_TURN := 50.0       # walking up or down the street turns the body this far at most
+const TURN_RATE := 14.0
 const WALK_SPEED := 2.6       # the walk's stride matches this speed (Sim.WALK_X)
 const SPRITE_FPS := 15.0      # the sprite look's frame rate: every 4th sim tick
 const FIGHTER_LAYER := 2     # render layer 2: the fighters, lit by their own lights
@@ -33,6 +35,7 @@ var _last_t := 0
 var _last_hurt := -1
 var _pending := 0.0           # animation time not yet shown
 var _frame_t := 0.0           # time since the last shown frame (sprite look)
+var _yaw := TURN_YAW
 
 
 func setup(who: String) -> void:
@@ -108,16 +111,26 @@ func show_fighter(f, a: Dictionary, dt: float, time: float) -> void:
 		_frame_t = fmod(_frame_t, 1.0 / SPRITE_FPS) if sprite_look else 0.0
 		_player.advance(_pending)
 		_pending = 0.0
-	# Facing left is the body mirrored, as a sprite would be: the same side
-	# always faces the camera, and the lead hand swaps (D-015).
-	_turn.scale.x = 1.0 if f.facing > 0 else -1.0
+	# Facing left is the whole fighter mirrored across the street, as a sprite
+	# would be: the same side faces the camera, the lead hand swaps (D-015).
+	# The mirror is outside the turn, so the turn is always worked out facing right.
+	scale.x = 1.0 if f.facing > 0 else -1.0
+	# The body faces where it walks: along the street, turning toward the
+	# camera or away when it also moves in depth (D-019).
+	var target := TURN_YAW
+	if f.state == "walk":
+		var along := absf(f.vx)
+		if along > 0.05 or absf(f.vz) > 0.05:
+			var heading := rad_to_deg(atan2(along, f.vz))   # 90 = along the street; less = away from the camera
+			target = TURN_YAW + clampf(90.0 - heading, -WALK_TURN, WALK_TURN)
+	_yaw = lerpf(_yaw, target, 1.0 - exp(-TURN_RATE * dt))
 	var spin := 0.0
 	if f.state == "special" and a.has("special"):
 		var s: Dictionary = a.special
 		spin = 720.0 * clampf(float(f.t - s.start) / float(s.active), 0.0, 1.0)
 		if sprite_look:
 			spin = snappedf(spin, 45.0)   # eight views round, as a sprite's spin frames
-	_turn.rotation_degrees.y = TURN_YAW + spin
+	_turn.rotation_degrees.y = _yaw + spin
 	_shadow.position = Vector3(0, -f.y + 0.02, 0)
 	var sh := clampf(1.0 - f.y * 0.25, 0.4, 1.0)
 	_shadow.scale = Vector3(sh, sh, sh)

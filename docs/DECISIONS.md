@@ -233,3 +233,13 @@ They replace the hand-keyed idle and walk; the keyed ones stay in `make_anims.py
   - The game still scales the pace with the fighter's actual speed.
 
 Both loops close because Mixamo's last frame equals its first.
+
+## D-019: Fighters face where they walk; facing left mirrors after the turn (director: "why is she walking in a 45 degree sliding")
+**The sliding.** The body stood turned 45° toward the camera, so its walk stepped diagonally while it moved along the street.
+- Now it faces along the street with a 10° cheat toward the camera (80°).
+- When walking in depth too, it turns toward its heading, up to 50° toward or away from the camera, smoothly.
+- Attacks and the idle use the 80° facing, so kicks go along the street.
+
+**A bug fixed on the way.** Facing left mirrored the body *before* the turn, so a left-facing fighter still faced right.
+- The mirror now applies to the whole fighter, outside the turn.
+- The turn is always worked out facing right, and the same side always faces the camera (D-015).
