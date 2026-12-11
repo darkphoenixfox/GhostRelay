@@ -107,7 +107,10 @@ MIXAMO = {
     # Loops: Mixamo's last frame is its first, so the loop closes. The walk
     # runs 1.57x: its planted foot then slides back at Sim.WALK_X (2.6 m/s).
     "idle": {"file": "kuno_idle.fbx", "map": [(1, 0), (276, 550)]},
-    "walk": {"file": "kuno_walk.fbx", "map": [(1, 0), (32, 40)]},
+    # Walk and run at their own pace (60 ticks a second = 2 per source
+    # frame); the game's speeds match their strides (RoomSim.WALK / RUN, D-022).
+    "walk": {"file": "kuno_slow_walk.fbx", "map": [(1, 0), (36, 70)]},
+    "run": {"file": "kuno_run.fbx", "map": [(1, 0), (17, 32)]},
     "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
     "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
     "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},

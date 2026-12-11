@@ -27,10 +27,10 @@ func setup(who: String) -> void:
 
 
 ## Places and poses the body: at (x, z) on the floor, facing (fx, fz).
-func show_actor(x: float, z: float, fx: float, fz: float, moving: bool) -> void:
+func show_actor(x: float, z: float, fx: float, fz: float, moving: bool, running: bool = false) -> void:
 	position = Vector3(x, 0.0, z)
 	rotation.y = atan2(fx, fz)   # the body faces +z at rest
-	var want := "walk" if moving else "idle"
+	var want := ("run" if running else "walk") if moving else "idle"
 	if want != _anim:
 		_play(want)
 

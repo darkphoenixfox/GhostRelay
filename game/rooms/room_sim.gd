@@ -14,7 +14,8 @@ const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 
 const DT := 1.0 / 60.0
-const WALK := 2.6            # m/s; the walk clip's stride matches it (D-020)
+const WALK := 1.43           # m/s; the slow-walk clip's planted foot moves at this (D-022)
+const RUN := 5.1             # m/s, holding RUN (R1 / Shift); the run clip's stride
 const RADIUS := 0.28         # the body's footprint
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
 const DOOR_TICKS := 40
@@ -28,6 +29,7 @@ var z := 0.0
 var fx := 0.0                # facing, a unit vector on the floor
 var fz := 1.0
 var moving := false
+var running := false
 var cam := 0                 # the camera in use (its index in room.cameras)
 var hold_cam := -1           # the camera whose directions the held stick follows
 var hold_mask := 0
@@ -69,6 +71,7 @@ func step(inputs: Array) -> void:
 		if door_t == DOOR_TICKS / 2:
 			enter(door.to, door.spawn)
 		moving = false
+		running = false
 		return
 	_move(m)
 	var c := _camera_at(cam)
@@ -85,6 +88,7 @@ func step(inputs: Array) -> void:
 
 func _move(m: int) -> void:
 	var dirs := m & DIRS
+	running = false
 	if dirs == 0:
 		moving = false
 		hold_mask = 0
@@ -105,6 +109,7 @@ func _move(m: int) -> void:
 	wx /= ln
 	wz /= ln
 	moving = true
+	running = (m & Buttons.RUN) != 0
 	# Turn toward the heading; straight behind turns through the side first.
 	if fx * wx + fz * wz < -0.9:
 		var t := fx
@@ -115,8 +120,9 @@ func _move(m: int) -> void:
 	var fl := sqrt(fx * fx + fz * fz)
 	fx /= fl
 	fz /= fl
-	var nx := x + wx * WALK * DT
-	var nz := z + wz * WALK * DT
+	var speed := RUN if running else WALK
+	var nx := x + wx * speed * DT
+	var nz := z + wz * speed * DT
 	for i in 3:
 		var p: Array = Geom.push_out(room.floor, nx, nz, RADIUS)
 		nx = p[0]
@@ -160,4 +166,4 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t])
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running])

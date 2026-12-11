@@ -11,6 +11,7 @@ const ATTACK := 16
 const JUMP := 32
 const SPECIAL := 64
 const START := 128
+const RUN := 256             # held: run (D-022)
 
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
-	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START}
+	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN}

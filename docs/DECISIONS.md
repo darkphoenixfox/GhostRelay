@@ -292,3 +292,15 @@ The hips' height is now set every tick so the body's lowest point (toes, feet, h
   - Facing turns smoothly; a 0.28 m footprint collides with the floor edges and obstacles.
   - A door's zone fades through (40 ticks) to its spawn in the next room.
 - **Rooms:** an L-shaped hall (3 cameras) and an office (2), joined by a door.
+
+## D-022: Slow walk, and a run on R1 (director supplied kuno_slow_walk.fbx, kuno_run.fbx)
+**Walk and run.**
+- **Walk:** the walk is now Mixamo's slow walk, replacing `kuno_walk`.
+- **Run:** a new run plays while RUN is held: R1 on a pad, Shift on the keyboard (`Buttons.RUN` = 256).
+- **Pace:** both play at their own pace, and the room rules' speeds match the measured strides, so the feet don't skate:
+  - `RoomSim.WALK` is 1.43 m/s
+  - `RoomSim.RUN` is 5.1 m/s, a sprint; slowing the clip would bring it down if the rooms feel small for it
+- **Travel:** the slow walk travels forward in its clip; the drift is taken out as for every clip, because the game moves the body.
+- **Blends:** idle, walk and run blend over 0.25 s.
+
+**The old street slice (`--gr-street`)** still walks at 2.6 m/s, so the slow walk skates there. It's kept only for its combat.

@@ -10,11 +10,13 @@ const DEADZONE := 0.35
 const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_J, KEY_Z], "jump": [KEY_K, KEY_X], "special": [KEY_L, KEY_C], "start": [KEY_ENTER, KEY_SPACE],
+	"run": [KEY_SHIFT],
 }
 ## Pad buttons by position (Godot's SDL layout): bottom = jump, left = attack, top = special.
 const PAD_BUTTONS := {
 	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"attack": [JOY_BUTTON_X], "jump": [JOY_BUTTON_A], "special": [JOY_BUTTON_Y], "start": [JOY_BUTTON_START],
+	"run": [JOY_BUTTON_RIGHT_SHOULDER],   # R1
 }
 ## Stick directions: [axis, sign].
 const PAD_AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],

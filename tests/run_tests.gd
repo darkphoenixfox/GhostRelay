@@ -34,6 +34,7 @@ func _initialize() -> void:
 	test_camera_hold()
 	test_door()
 	test_room_determinism()
+	test_run()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -377,3 +378,16 @@ func test_room_determinism() -> void:
 			sim.step([m])
 		hashes.append(sim.state_hash())
 	check(hashes[0] == hashes[1], "same inputs, same room game")
+
+
+func test_run() -> void:
+	# Holding RUN covers ground at RUN speed; letting go walks again.
+	var a := RoomSim.new("hall", "start")
+	var b := RoomSim.new("hall", "start")
+	for i in 30:
+		a.step([Buttons.UP])
+		b.step([Buttons.UP | Buttons.RUN])
+	var sa := Vector2(a.x, a.z).distance_to(Vector2(-3.0, 0.3))
+	var sb := Vector2(b.x, b.z).distance_to(Vector2(-3.0, 0.3))
+	check(b.running and not a.running, "RUN held runs, not held walks")
+	check(sb > sa * 3.0, "running covers more than 3x the ground (%.2f vs %.2f m)" % [sb, sa])
