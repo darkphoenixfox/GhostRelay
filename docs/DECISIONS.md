@@ -224,3 +224,12 @@ The director decides between HD and the sprite look after seeing both. Only the 
 - The box rig shows its punch poses for the kicks.
 
 **Licence:** Mixamo animations are royalty-free in commercial games. The raw clips must not be redistributed on their own, so `assets/source` is not shipped.
+
+## D-018: The kunoichi's idle and walk are Mixamo clips (director supplied kuno_idle.fbx, kuno_walk.fbx)
+They replace the hand-keyed idle and walk; the keyed ones stay in `make_anims.py` but are skipped when a clip of the same name is listed in `MIXAMO`.
+- **Idle:** the 9 s fighting-stance loop at its own pace.
+- **Walk:** a relaxed walk with the arms down, played 1.57× fast.
+  - Measured: its planted foot slides back 0.98 m/s at the clip's 1 m scale, which is 1.66 m/s on the 1.7 m body. At 1.57× that matches `Sim.WALK_X`, 2.6 m/s, so the feet don't skate.
+  - The game still scales the pace with the fighter's actual speed.
+
+Both loops close because Mixamo's last frame equals its first.

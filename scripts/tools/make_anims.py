@@ -104,6 +104,10 @@ MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."
 # The kunoichi's kick chain (sim.gd ATTACKS kick1..3): the maps put the foot's
 # furthest reach on the sim's first active tick.
 MIXAMO = {
+    # Loops: Mixamo's last frame is its first, so the loop closes. The walk
+    # runs 1.57x: its planted foot then slides back at Sim.WALK_X (2.6 m/s).
+    "idle": {"file": "kuno_idle.fbx", "map": [(1, 0), (276, 550)]},
+    "walk": {"file": "kuno_walk.fbx", "map": [(1, 0), (32, 40)]},
     "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
     "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
     "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},
@@ -281,6 +285,8 @@ def main():
         bpy.data.actions.remove(a)
     actions = {}
     for name, spec in ANIMS.items():
+        if name in MIXAMO:
+            continue   # the motion-captured clip replaces the keyed one
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         arm.animation_data.action = act
