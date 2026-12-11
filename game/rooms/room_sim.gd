@@ -11,8 +11,10 @@
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
 ## soon as the current move's strike is over (CANCEL ticks after its active
-## ticks). A move starts facing where the stick points; a leaping move carries
-## the body forward its "move" (eased) while it is off the ground.
+## ticks). A move starts facing where the stick points. Moves that travel
+## carry the body along their clip's own forward motion, a tick at a time
+## (fighter_root.json, written by the bake), so feet never slide (D-027).
+## SPECIAL after RUN_KICK_AFTER ticks of running is the running kick.
 extends RefCounted
 
 const Buttons = preload("res://game/sim/buttons.gd")
@@ -28,17 +30,19 @@ const DOOR_TICKS := 40
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CANCEL := 4            # ticks after a strike before a queued move may start
 ## start / active / rec in ticks (the clips are timed to land on the first
-## active tick, scripts/tools/make_anims.py); move = metres forward, only
-## while the clip is in the air (air = [first tick, last tick], measured from
-## the baked clip), so a planted foot never slides (D-025). Moves that stay on
-## the ground don't travel.
+## active tick, scripts/tools/make_anims.py: the kicks' timings follow their
+## clips at KICK_SPEED, D-027).
 const ATTACKS := {
-	"punch1": {"start": 6, "active": 4, "rec": 10, "move": 0.0},
-	"punch2": {"start": 12, "active": 4, "rec": 14, "move": 0.0},   # wound up (D-026)
-	"kick1": {"start": 7, "active": 4, "rec": 12, "move": 0.0},
-	"kick2": {"start": 6, "active": 6, "rec": 12, "move": 0.7, "air": [6, 13]},
-	"kick3": {"start": 14, "active": 5, "rec": 24, "move": 1.0, "air": [6, 16]},
+	"punch1": {"start": 6, "active": 4, "rec": 10},
+	"punch2": {"start": 12, "active": 4, "rec": 14},   # wound up (D-026)
+	"kick1": {"start": 14, "active": 7, "rec": 28},
+	"kick2": {"start": 17, "active": 16, "rec": 26},   # a right kick, then a jumping left
+	"kick3": {"start": 24, "active": 23, "rec": 27},   # two advancing kicks
+	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
 }
+const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
+const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
+static var _root: Dictionary = {}
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 
 var room: Dictionary
@@ -61,6 +65,7 @@ var action_t := 0
 var action_n := 0            # counts attacks begun, so the view restarts a repeated move
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
+var run_t := 0               # ticks running without a break
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -106,10 +111,13 @@ func step(inputs: Array) -> void:
 	if action != "":
 		_attack_tick(m, pressed)
 	else:
-		for b in CHAINS:
-			if pressed & b:
-				_begin(CHAINS[b][0], m)
-				break
+		if pressed & Buttons.SPECIAL and run_t >= RUN_KICK_AFTER:
+			_begin("run_kick", m)
+		else:
+			for b in CHAINS:
+				if pressed & b:
+					_begin(CHAINS[b][0], m)
+					break
 	if action == "":
 		_move(m)
 	var c := _camera_at(cam)
@@ -129,6 +137,7 @@ func _begin(name: String, m: int) -> void:
 	action_t = 0
 	action_n += 1
 	queued = ""
+	run_t = 0
 	moving = false
 	running = false
 	var w := _stick(m)
@@ -146,24 +155,23 @@ func _attack_tick(m: int, pressed: int) -> void:
 			var chain: Array = CHAINS[b]
 			var at := chain.find(action)
 			queued = chain[at + 1] if at >= 0 and at + 1 < chain.size() else ("" if at >= 0 else chain[0])
-	# Carry forward through the air: this tick's share of the eased move.
+	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
-	if a.move > 0.0 and a.has("air"):
-		var a0: int = a.air[0]
-		var a1: int = a.air[1] + 1
-		if action_t > a0 and action_t <= a1:
-			var k0 := _ease(float(action_t - 1 - a0) / (a1 - a0))
-			var k1 := _ease(float(action_t - a0) / (a1 - a0))
-			_try_move(fx * a.move * (k1 - k0), fz * a.move * (k1 - k0))
+	var tr: Array = root_motion().get(action, [])
+	if action_t < tr.size():
+		var d: float = tr[action_t] - tr[action_t - 1]
+		_try_move(fx * d, fz * d)
 	if queued != "" and action_t >= span + CANCEL:
 		_begin(queued, m)
 	elif action_t >= span + a.rec:
 		action = ""
 
 
-static func _ease(k: float) -> float:
-	k = clampf(k, 0.0, 1.0)
-	return k * k * (3.0 - 2.0 * k)
+## Each travelling move's forward metres from its start, one value a tick.
+static func root_motion() -> Dictionary:
+	if _root.is_empty():
+		_root = JSON.parse_string(FileAccess.get_file_as_string(ROOT_FILE))
+	return _root
 
 
 ## The held stick as a unit direction on the floor, camera-relative (held
@@ -193,11 +201,13 @@ func _move(m: int) -> void:
 	var w := _stick(m)
 	if w.is_empty():
 		moving = false
+		run_t = 0
 		return
 	var wx: float = w[0]
 	var wz: float = w[1]
 	moving = true
 	running = (m & Buttons.RUN) != 0
+	run_t = run_t + 1 if running else 0
 	# Turn toward the heading; straight behind turns through the side first.
 	if fx * wx + fz * wz < -0.9:
 		var t := fx
@@ -259,4 +269,4 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued])
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t])

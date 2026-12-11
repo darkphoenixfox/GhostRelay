@@ -25,7 +25,7 @@ tick) pairs, straight between, so its impact lands on the sim's tick.
 
 With sheet_dir, renders a contact sheet of every move for review.
 """
-import bpy, sys, os, math
+import bpy, sys, os, math, json
 from mathutils import Matrix, Vector, Quaternion
 
 FPS = 60
@@ -103,6 +103,15 @@ POSES = {
 MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "source", "anims", "mixamo")
 # The kunoichi's kick chain (sim.gd ATTACKS kick1..3): the maps put the foot's
 # furthest reach on the sim's first active tick.
+KICK_SPEED = 1.4
+RUN_KICK_SPEED = 1.1   # so it carries on at about the run's speed
+
+
+def _even(first, last, speed):
+    """Source frames first..last (30 fps) at `speed` x their own pace, in 60 Hz ticks."""
+    return [(first, 0), (last, round((last - first) * 2.0 / speed))]
+
+
 MIXAMO = {
     # Loops: Mixamo's last frame is its first, so the loop closes. The walk
     # runs 1.57x: its planted foot then slides back at Sim.WALK_X (2.6 m/s).
@@ -116,9 +125,14 @@ MIXAMO = {
     "punch1": {"file": "kuno_punch1.fbx", "map": [(9, 0), (18, 6), (22, 10), (31, 20)]},
     # punch2 (updated, D-026): a wound-up left cross, furthest reach on frame 35.
     "punch2": {"file": "kuno_punch2.fbx", "map": [(13, 0), (35, 12), (41, 16), (57, 30)]},
-    "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
-    "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
-    "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},
+    # The director's second kick set (D-027), played at KICK_SPEED x the
+    # mocap's own pace (the first set ran at about 2x and looked too fast).
+    # "root": the clip's forward travel comes out of the hips and is written
+    # to <out>_root.json, a tick at a time, for the game to move the body by.
+    "kick1": {"file": "kuno_kick1.fbx", "map": _even(8, 42, KICK_SPEED)},
+    "kick2": {"file": "kuno_kick2.fbx", "map": _even(6, 47, KICK_SPEED)},
+    "kick3": {"file": "kuno_kick3.fbx", "map": _even(10, 62, KICK_SPEED), "root": True},
+    "run_kick": {"file": "kuno_run_kick.fbx", "map": _even(8, 56, RUN_KICK_SPEED), "root": True},
 }
 
 # Keys: (tick, pose[, "lin" = straight into the next key, for a strike]).
@@ -235,6 +249,8 @@ def mocap(arm, bones, name, spec):
         sc.frame_set(int(fr), subframe=fr - int(fr))
         return Ws @ s_hips.head
     h0, h1 = hips_at(_src_frame(mp, 0)), hips_at(_src_frame(mp, last))
+    root = spec.get("root", False)
+    travel = []
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     arm.animation_data.action = act
@@ -272,6 +288,9 @@ def mocap(arm, bones, name, spec):
         h = Ws @ s_hips.head
         k = tick / float(last) if last else 0.0
         drift = h0.lerp(h1, k)
+        if root:   # all of the forward move goes to the game, none stays in the clip
+            drift = h.copy()
+            travel.append(round((h0.y - h.y) * ratio, 4))
         inv = Wt.to_3x3().normalized().inverted()
         hips_rest = _rot(t_hips.bone.matrix_local).inverted()
         d_world = Vector((0.0, (h.y - drift.y) * ratio, 0.0))
@@ -290,7 +309,12 @@ def mocap(arm, bones, name, spec):
     arm.animation_data.action = None
     for o in new:
         bpy.data.objects.remove(o)
+    if root:
+        ROOT[name] = travel
     return act
+
+
+ROOT = {}   # move -> forward metres from its start, one value a tick
 
 
 def fcurves_of(action):
@@ -366,7 +390,9 @@ def main():
     bpy.ops.export_scene.gltf(filepath=out, use_selection=True, export_format="GLB", export_skins=True,
                               export_materials="NONE", export_animations=True, export_animation_mode="NLA_TRACKS",
                               export_force_sampling=True, export_yup=True)
-    print("wrote", out, "moves", list(actions))
+    with open(os.path.splitext(out)[0] + "_root.json", "w") as f:
+        json.dump(ROOT, f)
+    print("wrote", out, "moves", list(actions), "root", {k: v[-1] for k, v in ROOT.items()})
 
 
 def _sheet(arm, body, actions, folder):

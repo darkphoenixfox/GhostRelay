@@ -356,3 +356,24 @@ The travel is eased within that window, so take-off and landing feet stay plante
   - Retimed from frame 13 so the reach lands on tick 12. Its timing is now 12/4/14.
   - The slower start is the wind-up the clip is built around.
 - **Feet:** both feet stay within about 4 cm through both punches, so neither punch travels (D-025).
+
+## D-027: New kick set, slower kicks, root motion, running kick (director supplied new kuno_kick1-3.fbx and kuno_run_kick.fbx)
+**Speed.** The director found the first kicks too fast in game; they ran at about 2x the mocap's pace. The new kicks play at `KICK_SPEED` 1.4x (`make_anims.py`, `_even(first, last, speed)`). Timings in ticks (start / active / rec), from each clip's strike frames:
+
+| Move | Timing | What it is |
+|---|---|---|
+| kick1 | 14 / 7 / 28 | a high side kick |
+| kick2 | 17 / 16 / 26 | a right kick, then a jumping left |
+| kick3 | 24 / 23 / 27 | two advancing kicks |
+
+**Root motion.** This replaces D-025's hand-set travel windows.
+- A clip marked `"root"` keeps none of its forward hip motion. The bake writes that motion, a value a tick, to `assets/models/anims/fighter_root.json`.
+- `RoomSim` moves the body by each tick's difference along its facing. The body goes exactly where the clip's hips went, so feet can't slide at any speed.
+- kick3 travels 1.45 m. The running kick travels 0.42 m net: it leaps forward, then settles back on landing.
+- The JSON must be in export filters (with the room JSONs).
+
+**Running kick.** SPECIAL (Triangle) after `RUN_KICK_AFTER` = 60 ticks (1 s) of unbroken running plays `run_kick`: a flying flip kick (start 36 / active 9 / rec 42).
+- It plays at 1.1x from source frame 8, so it carries on at about the run's speed.
+- Stopping, letting go of RUN or starting any move resets the count.
+
+**Old street slice.** It keeps its own kick timings, which no longer match these clips.

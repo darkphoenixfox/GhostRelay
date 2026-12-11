@@ -36,6 +36,7 @@ func _initialize() -> void:
 	test_room_determinism()
 	test_run()
 	test_room_attacks()
+	test_run_kick()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -421,3 +422,27 @@ func test_room_attacks() -> void:
 		sim.step([Buttons.ATTACK if i == 0 else 0])
 		seen[sim.action] = true
 	check(not seen.has("punch2"), "a single press is a single punch")
+
+
+func test_run_kick() -> void:
+	# Triangle after a second of running: the running kick. Sooner: kick1.
+	for run_ticks in [70, 30]:
+		var sim := RoomSim.new("hall", "start")
+		for i in run_ticks:
+			sim.step([Buttons.RIGHT | Buttons.RUN])
+		sim.step([Buttons.RIGHT | Buttons.RUN | Buttons.SPECIAL])
+		var want := "run_kick" if run_ticks >= RoomSim.RUN_KICK_AFTER else "kick1"
+		check(sim.action == want, "Triangle after %d ticks of running: %s (got %s)" % [run_ticks, want, sim.action])
+	# Travelling moves follow their clip's own forward motion, to the end.
+	var sim2 := RoomSim.new("hall", "start")
+	sim2.x = -4.5
+	sim2.z = 0.0
+	sim2.fx = 1.0
+	sim2.fz = 0.0
+	var x0 := sim2.x
+	sim2.action = "kick3"
+	sim2.action_t = 0
+	for i in 120:
+		sim2.step([0])
+	var tr: Array = RoomSim.root_motion()["kick3"]
+	check(absf((sim2.x - x0) - float(tr[-1])) < 0.01, "kick3 travels its clip's %.2f m (%.2f)" % [tr[-1], sim2.x - x0])
