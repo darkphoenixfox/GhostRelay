@@ -197,3 +197,30 @@ The director decides between HD and the sprite look after seeing both. Only the 
 **Also:**
 - Character textures now import with mipmaps; without them, detail shimmered when drawn small.
 - A fighter's key and rim lights light only its own body (render layer 2), not the street.
+
+## D-017: Motion-captured moves from Mixamo; the kunoichi's chain is three kicks (director supplied kuno_kick1/2/3.fbx, "a 3 kick combo")
+**How clips get in.** Mixamo clips on the shared skeleton are listed in `MIXAMO` in `scripts/tools/make_anims.py`. They're baked into `fighter.glb` alongside the hand-keyed moves.
+- Sources are kept in `assets/source/anims/mixamo/`.
+- **Carry-over:** each bone's turn from its rest pose is copied in world space, so small differences between the two rests don't matter.
+- **Hips:** they keep their height and sway, scaled from the clip's 1 m figure to the 1.7 m body. The clip's own travel is taken out, because the sim moves the fighter.
+- **Retiming:** each clip is retimed by (source frame, tick) pairs, so the foot's furthest reach lands on the sim's first active tick:
+  - kick1: frame 20 → tick 7
+  - kick2: frame 21 → tick 6
+  - kick3: frame 41 → tick 14
+  
+  The slow wind-ups of the motion capture are compressed; the strikes keep their speed.
+
+**Chain.** ATTACK is now kick → kick → spin kick (`kick1`/`kick2`/`kick3`):
+
+| Kick | start | active | rec | dmg | Other |
+|---|---|---|---|---|---|
+| kick1 | 7 | 4 | 12 | 5 | |
+| kick2 | 6 | 6 | 12 | 6 | |
+| kick3 | 14 | 5 | 24 | 12 | knocks down |
+
+- Reach is 1.2–1.3 m, against the punches' 1.0–1.1.
+- The chain's damage is unchanged. With the longer reach the bot clears stage 1 in 70–77 s, against 103–125 s with punches.
+- The punches stay in the sim and in the moves file, for later (another body, or a close-range variant).
+- The box rig shows its punch poses for the kicks.
+
+**Licence:** Mixamo animations are royalty-free in commercial games. The raw clips must not be redistributed on their own, so `assets/source` is not shipped.

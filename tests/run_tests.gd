@@ -116,7 +116,7 @@ func test_chain_knocks_down() -> void:
 		states[e.state] = true
 		if e.state == "knock":
 			break
-	check(e.state == "knock", "jab, jab, hook knocks a punk down (got %s, hp %d)" % [e.state, e.hp])
+	check(e.state == "knock", "kick, kick, spin kick knocks a punk down (got %s, hp %d)" % [e.state, e.hp])
 	check(e.hp == 34 - 5 - 6 - 12, "the chain's damage is 5 + 6 + 12 (hp %d)" % e.hp)
 
 
@@ -125,7 +125,7 @@ func test_whiff_resets_chain() -> void:
 	var p = sim.players[0]
 	for i in 40:
 		sim.step([Buttons.ATTACK if i % 6 < 2 else 0])
-		check(p.state != "jab2" and p.state != "hook", "a jab that hits nothing never chains")
+		check(p.state != "kick2" and p.state != "kick3", "a kick that hits nothing never chains")
 
 
 func test_getup_invulnerable() -> void:

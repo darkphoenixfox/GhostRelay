@@ -186,9 +186,10 @@ func _pose(f, a: Dictionary, time: float) -> Array:
 		"walk":
 			var frame := int(time * WALK_FPS) % 4
 			return [["walk_a", "walk_mid", "walk_b", "walk_mid"][frame], 18.0]
-		"jab1", "jab2", "hook", "punk_punch":
+		"jab1", "jab2", "hook", "kick1", "kick2", "kick3", "punk_punch":
 			var at: Dictionary = a[f.state]
-			var base: String = {"jab1": "jab1", "jab2": "jab2", "hook": "hook", "punk_punch": "punch"}[f.state]
+			var base: String = {"jab1": "jab1", "jab2": "jab2", "hook": "hook", "punk_punch": "punch",
+				"kick1": "jab1", "kick2": "jab2", "kick3": "hook"}[f.state]   # the box rig has no kicks
 			if f.t < at.start:
 				return [base + "_wind", 30.0]
 			if f.t < at.start + at.active + at.rec / 2:

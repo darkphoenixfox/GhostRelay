@@ -16,6 +16,13 @@ armature's own axes as if its parent were at rest:
 "loc" moves the hips (x left, y back, z up), in metres.
 The body faces -y in Blender (+z in glTF and Godot).
 
+Motion-capture clips (Mixamo, on the same skeleton) are listed in MIXAMO and
+carried over onto the body (D-017): each bone's turn from its rest pose, in
+world space, so slightly different rests don't matter. The hips keep their
+height (scaled to the body) and their sway, but not the clip's drift: the
+game moves the fighter. "map" retimes the clip: (source frame at 30 fps,
+tick) pairs, straight between, so its impact lands on the sim's tick.
+
 With sheet_dir, renders a contact sheet of every move for review.
 """
 import bpy, sys, os, math
@@ -93,6 +100,15 @@ POSES = {
               "RightArm": (20, 0, 0), "RightForeArm": (30, 0, 0)},
 }
 
+MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "source", "anims", "mixamo")
+# The kunoichi's kick chain (sim.gd ATTACKS kick1..3): the maps put the foot's
+# furthest reach on the sim's first active tick.
+MIXAMO = {
+    "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
+    "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
+    "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},
+}
+
 # Keys: (tick, pose[, "lin" = straight into the next key, for a strike]).
 ANIMS = {
     "idle": {"loop": True, "keys": [(0, "guard"), (36, "guard_b"), (72, "guard")]},
@@ -148,6 +164,94 @@ def apply(arm, bones, pose):
         hips.location = hips.bone.matrix_local.to_3x3().inverted() @ d
 
 
+def _short(name):
+    return name.split(":")[-1].split("_")[-1]
+
+
+def _src_frame(mp, tick):
+    for (s0, t0), (s1, t1) in zip(mp, mp[1:]):
+        if tick <= t1:
+            return s0 + (s1 - s0) * (tick - t0) / float(t1 - t0)
+    return mp[-1][0]
+
+
+def _rot(m):
+    return m.to_3x3().normalized().to_quaternion()
+
+
+def mocap(arm, bones, name, spec):
+    """Carries a Mixamo clip over onto `arm` as a new action, one key a tick."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(MIXAMO_DIR, spec["file"]))
+    new = [o for o in bpy.data.objects if o not in before]
+    src = next(o for o in new if o.type == "ARMATURE")
+    sbones = {_short(pb.name): pb for pb in src.pose.bones}
+    sc = bpy.context.scene
+    Ws, Wt = src.matrix_world, arm.matrix_world
+    wt_rot = _rot(Wt)
+    order = [pb for pb in arm.pose.bones]   # parents come before children
+    shared = [pb for pb in order if _short(pb.name) in sbones]
+    s_hips, t_hips = sbones["Hips"], bones["Hips"]
+    s_rest_h = (Ws @ s_hips.bone.matrix_local).translation
+    t_rest_h = (Wt @ t_hips.bone.matrix_local).translation
+    ratio = t_rest_h.z / s_rest_h.z
+    mp = spec["map"]
+    last = mp[-1][1]
+    # The clip's drift along the street, start to end, is taken out.
+    def hips_at(fr):
+        sc.frame_set(int(fr), subframe=fr - int(fr))
+        return Ws @ s_hips.head
+    h0, h1 = hips_at(_src_frame(mp, 0)), hips_at(_src_frame(mp, last))
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    arm.animation_data.action = act
+    prev = {}
+    for tick in range(last + 1):
+        fr = _src_frame(mp, tick)
+        sc.frame_set(int(fr), subframe=fr - int(fr))
+        arm_q = {}
+        for pb in order:
+            rest = _rot(pb.bone.matrix_local)
+            sp = sbones.get(_short(pb.name))
+            if sp is not None:
+                delta = _rot(Ws @ sp.matrix) @ _rot(Ws @ sp.bone.matrix_local).inverted()
+                arm_q[pb.name] = wt_rot.inverted() @ delta @ wt_rot @ rest
+            elif pb.parent is not None:
+                rel = _rot(pb.parent.bone.matrix_local).inverted() @ rest
+                arm_q[pb.name] = arm_q[pb.parent.name] @ rel
+            else:
+                arm_q[pb.name] = rest
+            if pb.parent is None:
+                basis = rest.inverted() @ arm_q[pb.name]
+            else:
+                rel = _rot(pb.parent.bone.matrix_local).inverted() @ rest
+                basis = (arm_q[pb.parent.name] @ rel).inverted() @ arm_q[pb.name]
+            if pb.name in prev:
+                basis.make_compatible(prev[pb.name])
+            prev[pb.name] = basis
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = basis
+            pb.keyframe_insert("rotation_quaternion", frame=tick + 1)
+        # Hips: height and sway scaled to the body; no drift, no sideways (depth) move.
+        h = Ws @ s_hips.head
+        k = tick / float(last) if last else 0.0
+        drift = h0.lerp(h1, k)
+        d_world = Vector((0.0, (h.y - drift.y) * ratio, (h.z - s_rest_h.z) * ratio))
+        d_arm = Wt.to_3x3().normalized().inverted() @ d_world
+        t_hips.location = _rot(t_hips.bone.matrix_local).inverted() @ d_arm
+        for pb in arm.pose.bones:
+            if pb is not t_hips:
+                pb.location = Vector()
+            pb.keyframe_insert("location", frame=tick + 1)
+    for fc in fcurves_of(act):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    arm.animation_data.action = None
+    for o in new:
+        bpy.data.objects.remove(o)
+    return act
+
+
 def fcurves_of(action):
     if hasattr(action, "fcurves") and len(getattr(action, "fcurves", [])):
         return list(action.fcurves)
@@ -200,6 +304,8 @@ def main():
                 kp.interpolation = "LINEAR" if int(kp.co.x) in lin_frames else "BEZIER"
         actions[name] = act
         arm.animation_data.action = None
+    for name, spec in MIXAMO.items():
+        actions[name] = mocap(arm, bones, name, spec)
     # One NLA track per move: the exporter writes each as its own animation.
     for name, act in actions.items():
         tr = arm.animation_data.nla_tracks.new()
@@ -244,7 +350,10 @@ def _sheet(arm, body, actions, folder):
         arm.animation_data.action = act
         if hasattr(arm.animation_data, "action_slot") and act.slots:
             arm.animation_data.action_slot = act.slots[0]
-        ticks = sorted({k[0] for k in ANIMS[name]["keys"]})
+        if name in MIXAMO:
+            ticks = [t for _, t in MIXAMO[name]["map"]]
+        else:
+            ticks = sorted({k[0] for k in ANIMS[name]["keys"]})
         for i, t in enumerate(ticks):
             sc.frame_set(t + 1)
             sc.render.filepath = os.path.join(folder, "%s_%02d_t%03d.png" % (name, i, t))

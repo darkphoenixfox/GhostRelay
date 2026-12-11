@@ -140,7 +140,7 @@ func _anim_for(f) -> String:
 			return "idle"
 		"walk":
 			return "walk"
-		"jab1", "jab2", "hook", "jump", "jump_kick", "special", "knock", "getup":
+		"jab1", "jab2", "hook", "kick1", "kick2", "kick3", "jump", "jump_kick", "special", "knock", "getup":
 			return f.state
 		"hurt":
 			return "hurt" if f.last_hurt % 2 == 0 else "hurt_b"

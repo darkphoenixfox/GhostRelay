@@ -40,13 +40,18 @@ const ATTACKS := {
 	"jump_kick": {"start": 4, "active": 60, "rec": 0, "dmg": 10, "reach": 1.05, "knock": true, "kvx": 4.0, "kvy": 4.0, "air": true},
 	"special": {"start": 4, "active": 12, "rec": 14, "dmg": 10, "reach": 1.4, "back": 1.4, "band": 0.6,
 		"knock": true, "kvx": 5.5, "kvy": 5.5, "cost": 6},
+	# The kunoichi's chain (D-017): motion-captured kicks, retimed so the foot's
+	# furthest reach lands on the first active tick.
+	"kick1": {"start": 7, "active": 4, "rec": 12, "dmg": 5, "reach": 1.2, "stun": 18, "push": 1.2},
+	"kick2": {"start": 6, "active": 6, "rec": 12, "dmg": 6, "reach": 1.2, "stun": 18, "push": 1.2},
+	"kick3": {"start": 14, "active": 5, "rec": 24, "dmg": 12, "reach": 1.3, "knock": true, "kvx": 5.5, "kvy": 5.5},
 	"punk_punch": {"start": 18, "active": 3, "rec": 24, "dmg": 8, "reach": 0.95, "stun": 20, "push": 1.0},
 }
 const KINDS := {
 	"player": {"hp": 100},
 	"punk": {"hp": 34, "walk_x": 1.7, "walk_z": 1.1, "score": 500},
 }
-const CHAIN := ["jab1", "jab2", "hook"]
+const CHAIN := ["kick1", "kick2", "kick3"]   # was jab, jab, hook (D-017)
 const STAGE_BONUS := 5000
 const HP_BONUS := 50         # per hit point left at stage clear
 
@@ -148,7 +153,7 @@ func _player_input(p: Fighter, m: int, prev: int) -> void:
 			elif pressed & Buttons.ATTACK:
 				if dx != 0:
 					p.facing = dx
-				_begin(p, CHAIN[p.chain] if p.chain_t > 0 else "jab1")
+				_begin(p, CHAIN[p.chain] if p.chain_t > 0 else CHAIN[0])
 			else:
 				p.vx = dx * WALK_X
 				p.vz = dz * WALK_Z
@@ -167,7 +172,7 @@ func _player_input(p: Fighter, m: int, prev: int) -> void:
 				p.hit_ids.clear()
 				p.connected = false
 				events.append({"type": "swing", "id": p.id, "heavy": true})
-		"jab1", "jab2", "hook":
+		"jab1", "jab2", "hook", "kick1", "kick2", "kick3":
 			if pressed & Buttons.ATTACK:
 				p.buffered = true
 
