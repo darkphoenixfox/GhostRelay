@@ -304,3 +304,21 @@ The hips' height is now set every tick so the body's lowest point (toes, feet, h
 - **Blends:** idle, walk and run blend over 0.25 s.
 
 **The old street slice (`--gr-street`)** still walks at 2.6 m/s, so the slow walk skates there. It's kept only for its combat.
+
+## D-023: Slower walk and run, neutral studio light on characters, an input readout (director's notes on D-022)
+**Slower.**
+- The walk clip plays at 0.75 of its pace and the run at 0.7.
+- The rules' speeds follow the measured strides: `RoomSim.WALK` 1.07 m/s, `RoomSim.RUN` 3.55 m/s.
+
+**Lighting.** The director wanted "more neutral illumination that shows all the model details". Characters are now lit like a studio turntable:
+- **Ambient and reflections:** a soft grey procedural sky, used only for ambient light and reflections. Black glossy armour used to reflect the black background and lose its shape.
+- **Studio rig:** a three-light directional rig parented to the camera, so it turns with every cut: key from above left (1.3), fill from the right (0.45), rim from behind (0.9).
+- **Room lights:** the rooms' coloured lights stay at 0.35 strength, for a hint of each room's colour.
+- The backgrounds are unaffected; they're unlit pictures.
+
+**"Running all the time".** Not reproduced: logged runs show `running` false and the walk clip at 1.43 m/s while only a direction is held. `--gr-input` now shows on screen:
+- the held buttons as the game reads them
+- each pad's raw pressed buttons
+- walk/run state
+
+That will show what the director's pad sends.

@@ -35,6 +35,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
+- `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run).
 - `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
 - `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.
 - `--gr-sprite`: the sprite look on test (D-016): low-res pixels, toon shading, ink outline, poses held at 15 fps.

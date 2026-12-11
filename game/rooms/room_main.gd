@@ -10,8 +10,10 @@ const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const Dev = preload("res://core/dev.gd")
+const Buttons = preload("res://game/sim/buttons.gd")
 const BACKDROP = preload("res://game/view/shaders/backdrop.gdshader")
 const PLAYER_BODY := "kunoichi"
+const ROOM_LIGHT := 0.35       # the rooms' coloured lights, toned down under the studio rig (D-023)
 
 var sim: RefCounted
 var _vp: SubViewport
@@ -23,6 +25,7 @@ var _actor: Node3D
 var _fade: ColorRect
 var _acc := 0.0
 var _shown := ""             # room:camera on screen now
+var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 
 
 func _ready() -> void:
@@ -46,9 +49,20 @@ func _build_view() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.48, 0.6)
-	env.ambient_light_energy = 0.5
+	# Neutral studio light for the characters (D-023): a soft grey sky they
+	# reflect and are lit by, so glossy armour shows its shape instead of black.
+	var sky := Sky.new()
+	var psm := ProceduralSkyMaterial.new()
+	psm.sky_top_color = Color(0.42, 0.42, 0.44)
+	psm.sky_horizon_color = Color(0.3, 0.3, 0.31)
+	psm.ground_horizon_color = Color(0.22, 0.22, 0.23)
+	psm.ground_bottom_color = Color(0.08, 0.08, 0.09)
+	psm.sun_angle_max = 0.0
+	sky.sky_material = psm
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.7
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR   # the backgrounds are finished pictures
 	we.environment = env
 	_world.add_child(we)
@@ -65,6 +79,11 @@ func _build_view() -> void:
 	_backdrop.shader = BACKDROP
 	quad.material_override = _backdrop
 	_cam.add_child(quad)
+	# A three-light studio rig that turns with each camera: key from above
+	# left, a soft fill from the right, a rim from behind for the silhouette.
+	_studio_light(Vector3(-35, -30, 0), 1.3)
+	_studio_light(Vector3(-15, 40, 0), 0.45)
+	_studio_light(Vector3(-25, 165, 0), 0.9)
 	_lights = Node3D.new()
 	_world.add_child(_lights)
 	_actor = ActorView.new()
@@ -88,6 +107,19 @@ func _build_view() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_fade)
+	if Config.flag("gr-input"):
+		_input_label = Label.new()
+		_input_label.position = Vector2(20, 20)
+		_input_label.add_theme_font_size_override("font_size", 24)
+		layer.add_child(_input_label)
+
+
+func _studio_light(rot_deg: Vector3, energy: float) -> void:
+	var l := DirectionalLight3D.new()
+	l.rotation_degrees = rot_deg
+	l.light_energy = energy
+	l.light_color = Color(1.0, 0.98, 0.95)
+	_cam.add_child(l)
 
 
 func _process(delta: float) -> void:
@@ -112,6 +144,20 @@ func _draw() -> void:
 		var half := RoomSim.DOOR_TICKS / 2.0
 		a = 1.0 - absf(sim.door_t - half) / half
 	_fade.color.a = a
+	if _input_label != null:
+		var held := []
+		var m: int = PlayerInput.mask(0)
+		for n in Buttons.NAMES:
+			if m & Buttons.NAMES[n]:
+				held.append(n)
+		var pads := []
+		for d in Input.get_connected_joypads():
+			var down := []
+			for b in 16:
+				if Input.is_joy_button_pressed(d, b):
+					down.append(b)
+			pads.append("%s buttons %s" % [Input.get_joy_name(d), down])
+		_input_label.text = "held %s  running %s  %s\n%s" % [held, sim.running, "run" if sim.running else ("walk" if sim.moving else "idle"), "\n".join(pads)]
 
 
 ## Cuts to the sim's camera: its position, lens, background and depth.
@@ -131,6 +177,6 @@ func _show_camera() -> void:
 			var o := OmniLight3D.new()
 			o.position = Vector3(li.pos[0], li.pos[1], li.pos[2])
 			o.light_color = Color(li.color[0], li.color[1], li.color[2])
-			o.light_energy = li.energy
+			o.light_energy = li.energy * ROOM_LIGHT   # a hint of the room's colour
 			o.omni_range = li.range
 			_lights.add_child(o)

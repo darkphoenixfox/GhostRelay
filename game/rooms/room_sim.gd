@@ -14,8 +14,8 @@ const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 
 const DT := 1.0 / 60.0
-const WALK := 1.43           # m/s; the slow-walk clip's planted foot moves at this (D-022)
-const RUN := 5.1             # m/s, holding RUN (R1 / Shift); the run clip's stride
+const WALK := 1.07           # m/s; the slow-walk clip's planted foot moves at this (D-022, slowed D-023)
+const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
 const RADIUS := 0.28         # the body's footprint
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
 const DOOR_TICKS := 40
