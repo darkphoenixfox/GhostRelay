@@ -3,6 +3,9 @@
 ## as the placeholder rig, so the main view can use either. A move starts when
 ## the sim's state starts and runs at the sim's pace: it freezes in hitstop, and
 ## the moves were keyed on the sim's ticks, so a punch lands when the sim hits.
+## With sprite_look (--gr-sprite, D-016) it is shaded in flat toon bands with an
+## ink outline, and its pose changes only SPRITE_FPS times a second with no
+## blending, as a sprite's frames do.
 extends Node3D
 
 const Body = preload("res://game/view/body.gd")
@@ -10,9 +13,14 @@ const ANIMS := "res://assets/models/anims/fighter.glb"
 const LOOPS := ["idle", "walk"]
 const BLEND := 0.07
 const TURN_YAW := 45.0        # facing along the street, turned toward the camera (3/4)
-const WALK_SPEED := 3.4       # the walk was keyed for this speed (Sim.WALK_X)
+const WALK_SPEED := 2.6       # the walk's stride matches this speed (Sim.WALK_X)
+const SPRITE_FPS := 15.0      # the sprite look's frame rate: every 4th sim tick
+const FIGHTER_LAYER := 2     # render layer 2: the fighters, lit by their own lights
+const OUTLINE = preload("res://game/view/shaders/outline.gdshader")
 
 static var _library: AnimationLibrary
+
+var sprite_look := false
 
 var body: Node3D
 var _player: AnimationPlayer
@@ -23,6 +31,8 @@ var _flash_left := 0.0
 var _anim := ""
 var _last_t := 0
 var _last_hurt := -1
+var _pending := 0.0           # animation time not yet shown
+var _frame_t := 0.0           # time since the last shown frame (sprite look)
 
 
 func setup(who: String) -> void:
@@ -36,20 +46,23 @@ func setup(who: String) -> void:
 	root.add_child(_player)
 	_player.root_node = NodePath("..")
 	_player.add_animation_library("", _moves())
-	_player.playback_default_blend_time = BLEND
+	_player.playback_default_blend_time = 0.0 if sprite_look else BLEND
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if sprite_look:
+		_toon()
 	_shadow = _make_shadow()
 	add_child(_shadow)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.albedo_color = Color(1, 1, 1, 0.75)
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# A cool key light that travels with the fighter, so dark outfits read at night.
-	var key := OmniLight3D.new()
-	key.light_color = Color(0.75, 0.85, 1.0)
-	key.light_energy = 1.6
-	key.omni_range = 3.2
-	key.position = Vector3(0.0, 2.1, 1.3)
-	add_child(key)
+	# Its own lights, on its own render layer so they light only the body, not
+	# the street: a soft key from the camera's side, so dark outfits read at
+	# night, and a cool rim from behind that cuts the silhouette out.
+	for m: MeshInstance3D in body.parts.values():
+		m.layers = 1 | FIGHTER_LAYER
+	_light(Color(0.8, 0.85, 1.0), 1.8, 3.4, Vector3(-0.6, 2.0, 1.6))
+	_light(Color(0.45, 0.9, 1.0), 3.0, 2.4, Vector3(0.5, 1.9, -1.0))
 	_play("idle")
 
 
@@ -82,14 +95,19 @@ func show_fighter(f, a: Dictionary, dt: float, time: float) -> void:
 	_last_hurt = f.last_hurt
 	_last_t = f.t
 	if want != _anim or restart:
-		_play(want, 0.03 if f.state in ["hurt", "knock"] else BLEND)
+		_play(want, 0.0 if sprite_look else (0.03 if f.state in ["hurt", "knock"] else BLEND))
 	# Pace: frozen in hitstop, walk cycles at the speed the body moves.
+	var speed := 1.0
 	if f.hitstop > 0:
-		_player.speed_scale = 0.0
+		speed = 0.0
 	elif _anim == "walk":
-		_player.speed_scale = clampf(Vector2(f.vx, f.vz).length() / WALK_SPEED, 0.6, 1.3)
-	else:
-		_player.speed_scale = 1.0
+		speed = clampf(Vector2(f.vx, f.vz).length() / WALK_SPEED, 0.6, 1.3)
+	_pending += dt * speed
+	_frame_t += dt
+	if not sprite_look or _frame_t >= 1.0 / SPRITE_FPS:
+		_frame_t = fmod(_frame_t, 1.0 / SPRITE_FPS) if sprite_look else 0.0
+		_player.advance(_pending)
+		_pending = 0.0
 	# Facing left is the body mirrored, as a sprite would be: the same side
 	# always faces the camera, and the lead hand swaps (D-015).
 	_turn.scale.x = 1.0 if f.facing > 0 else -1.0
@@ -97,6 +115,8 @@ func show_fighter(f, a: Dictionary, dt: float, time: float) -> void:
 	if f.state == "special" and a.has("special"):
 		var s: Dictionary = a.special
 		spin = 720.0 * clampf(float(f.t - s.start) / float(s.active), 0.0, 1.0)
+		if sprite_look:
+			spin = snappedf(spin, 45.0)   # eight views round, as a sprite's spin frames
 	_turn.rotation_degrees.y = TURN_YAW + spin
 	_shadow.position = Vector3(0, -f.y + 0.02, 0)
 	var sh := clampf(1.0 - f.y * 0.25, 0.4, 1.0)
@@ -131,8 +151,37 @@ func _anim_for(f) -> String:
 
 func _play(n: String, blend: float = BLEND) -> void:
 	_anim = n
+	_pending = 0.0
+	_frame_t = 0.0   # a new move shows its first frame at once
 	_player.play(n, blend)
 	_player.seek(0.0, true)
+
+
+func _light(color: Color, energy: float, reach: float, at: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	l.position = at
+	l.light_cull_mask = FIGHTER_LAYER
+	add_child(l)
+
+
+## Flat toon bands and an ink outline on every part (the sprite look).
+func _toon() -> void:
+	var ink := ShaderMaterial.new()
+	ink.shader = OUTLINE
+	for m: MeshInstance3D in body.parts.values():
+		for i in m.mesh.get_surface_count():
+			var src := m.get_active_material(i)
+			if not (src is BaseMaterial3D):
+				continue
+			var mat: BaseMaterial3D = src.duplicate()
+			mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
+			mat.roughness = maxf(mat.roughness, 0.6)
+			mat.next_pass = ink
+			m.set_surface_override_material(i, mat)
 
 
 func _make_shadow() -> MeshInstance3D:

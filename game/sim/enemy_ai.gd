@@ -95,7 +95,7 @@ static func _to_wait(sim, e) -> void:
 	e.intent = "wait"
 	e.waited = 0
 	e.restrafe = 0
-	e.wait_gap = 2.8 + sim.rng.randf() * 1.3
+	e.wait_gap = 1.9 + sim.rng.randf() * 1.0
 
 
 ## Which side of the target this enemy is on (1 = to its right).

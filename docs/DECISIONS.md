@@ -172,3 +172,28 @@ The world renders at the window's own resolution with 4× MSAA and linear filter
 **Limits:**
 - Hand-keyed locomotion (idle, walk) is stiffer than motion capture. Mixamo clips on the same skeleton can replace those two at any time.
 - The ponytail, sash and headband tails don't move yet. Spring bones come later.
+
+## D-016: The arcade camera, and a sprite look on test (director: "aim for this camera angle and character sizes", with a Final Fight screenshot as reference)
+**Camera.** The view is framed like the reference: fighters about 42% of the screen tall, with their feet near the bottom.
+- A long lens from a little above (15° down, 16 m from the middle of the strip), so bodies read nearly side-on and the street's depth is a band in the lower quarter.
+- The screen shows 7.2 m of street (`Sim.HALF_W` 3.6, was 6.4).
+
+**The rules scaled with it:**
+- walking 2.6 / 1.6 m/s (was 3.4 / 2.1); punks 1.7 / 1.1
+- waiting enemies stand 1.9–3.0 m off (was 2.8–4.1)
+- camera lead 0.5 m
+- the stage exit at x 48.6, just inside the last screen's edge
+
+The bot still clears all 6 balance seeds, in 103–125 s.
+
+**Sprite look (`--gr-sprite`, on test; HD stays the default, D-014).** The 3D body is drawn as if it were a sprite:
+- the world at about 270 px tall, scaled up by a whole number
+- toon diffuse and specular bands
+- an ink outline: an inside-out hull, `game/view/shaders/outline.gdshader`
+- the pose changes only 15 times a second, with no blending between moves, and the special's spin snaps to 8 views
+
+The director decides between HD and the sprite look after seeing both. Only the kunoichi gets toon shading and outline; the box punks are placeholders.
+
+**Also:**
+- Character textures now import with mipmaps; without them, detail shimmered when drawn small.
+- A fighter's key and rim lights light only its own body (render layer 2), not the street.

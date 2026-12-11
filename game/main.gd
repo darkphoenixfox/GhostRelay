@@ -1,8 +1,9 @@
 ## GHOST RELAY's app (slice 1): the title with a demo fight behind it, then
 ## stage 1. It steps the sim at a fixed 60 a second and draws it: the 3D street
 ## renders into a SubViewport at the window's resolution with 4x MSAA (HD,
-## D-014); --gr-pixel brings back the chunky-pixel look of D-008. The HUD is
-## drawn on top.
+## D-014); --gr-pixel brings back the chunky-pixel look of D-008, and
+## --gr-sprite is that plus toon shading, ink outlines and held poses (D-016).
+## The HUD is drawn on top.
 extends Node
 
 const Sim = preload("res://game/sim/sim.gd")
@@ -21,10 +22,12 @@ const FighterView = preload("res://game/view/fighter_view.gd")
 const PLAYER_BODY := "kunoichi"   # the player's character (D-015); --gr-boxes keeps the box rig
 
 const PIXEL_H := 270          # the world's height in pixels (about; scaled by a whole number)
-const CAM_Y := 5.6
-const CAM_Z := 11.0
-const LOOK_Y := 2.3           # aimed above the fighters: the street sits in the lower half
-const LOOK_Z := -2.0
+# The camera (D-016): the arcade framing, fighters about 42% of the screen tall
+# with their feet near the bottom; a long lens from a little above, so bodies
+# read nearly side-on and the street's depth is a band in the lower quarter.
+const CAM_PITCH := 15.0       # degrees down
+const CAM_DIST := 16.0        # from the point it looks at
+const LOOK_Y := 1.55          # the height it looks at, over the middle of the strip
 const FIGHT_Z := -1.5         # the middle of the fighting strip, where the view is Sim.HALF_W wide
 const END_SECONDS := 6.0
 const ENEMY_NAMES := {"punk": "GR_ENEMY_PUNK"}
@@ -82,8 +85,7 @@ func _build_view() -> void:
 	_cam = Camera3D.new()
 	_cam.keep_aspect = Camera3D.KEEP_WIDTH
 	# The fov across the width that shows exactly Sim.HALF_W either side at the fighters.
-	var dist := Vector2(CAM_Y - 1.0, CAM_Z - FIGHT_Z).length()
-	_cam.fov = rad_to_deg(2.0 * atan(Sim.HALF_W / dist))
+	_cam.fov = rad_to_deg(2.0 * atan(Sim.HALF_W / CAM_DIST))
 	_cam.far = 200.0
 	_world.add_child(_cam)
 	_fx = Fx.new()
@@ -100,7 +102,8 @@ func _build_view() -> void:
 	screen.texture = _vp.get_texture()
 	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	screen.stretch_mode = TextureRect.STRETCH_SCALE
-	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if Config.flag("gr-pixel") else CanvasItem.TEXTURE_FILTER_LINEAR
+	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if Config.flag("gr-pixel") or Config.flag("gr-sprite") \
+			else CanvasItem.TEXTURE_FILTER_LINEAR
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.add_child(screen)
 	var front := CanvasLayer.new()
@@ -148,7 +151,7 @@ func _fit() -> void:
 	var win := get_window().size
 	var scale := 1
 	_vp.msaa_3d = Viewport.MSAA_4X
-	if Config.flag("gr-pixel"):
+	if Config.flag("gr-pixel") or Config.flag("gr-sprite"):
 		scale = maxi(1, roundi(win.y / float(PIXEL_H)))
 		_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_vp.size = Vector2i(maxi(64, win.x / scale), maxi(36, win.y / scale))
@@ -283,6 +286,7 @@ func _draw_world(dt: float) -> void:
 			var r: Node3D
 			if f.kind == "player" and not Config.flag("gr-boxes"):
 				r = FighterView.new()
+				r.sprite_look = Config.flag("gr-sprite")
 				_world.add_child(r)
 				r.setup(PLAYER_BODY)
 			else:
@@ -297,8 +301,10 @@ func _draw_world(dt: float) -> void:
 			_rigs.erase(id)
 	_view_x = lerpf(_view_x, sim.cam_x, 1.0 - exp(-8.0 * dt))
 	_shake = maxf(0.0, _shake - dt * 1.4)
-	var off := Vector2(_shake_rng.randf_range(-1, 1), _shake_rng.randf_range(-1, 1)) * _shake * 0.35
-	_cam.position = Vector3(_view_x + off.x, CAM_Y + off.y, CAM_Z)
-	_cam.look_at(Vector3(_view_x + off.x, LOOK_Y + off.y, LOOK_Z))
-	var p = sim.players[0]
-	_hud.update_player(p.hp, p.hp_max, sim.score, dt)
+	var off := Vector2(_shake_rng.randf_range(-1, 1), _shake_rng.randf_range(-1, 1)) * _shake * 0.2
+	var look := Vector3(_view_x + off.x, LOOK_Y + off.y, FIGHT_Z)
+	var p := deg_to_rad(CAM_PITCH)
+	_cam.position = look + Vector3(0.0, sin(p), cos(p)) * CAM_DIST
+	_cam.look_at(look)
+	var pl = sim.players[0]
+	_hud.update_player(pl.hp, pl.hp_max, sim.score, dt)

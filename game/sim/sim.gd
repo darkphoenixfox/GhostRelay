@@ -11,18 +11,18 @@ const Stage = preload("res://game/sim/stage.gd")
 const EnemyAi = preload("res://game/sim/enemy_ai.gd")
 
 const DT := 1.0 / 60.0
-const HALF_W := 6.4          # half the street's width the camera shows at the fighters
+const HALF_W := 3.6          # half the street's width the camera shows at the fighters (D-016: fighters ~42% of the screen)
 const EDGE := 0.45           # players stay this far inside the screen's edges
 const Z_MIN := 0.0
 const Z_MAX := 3.0
 const GRAVITY := 26.0
-const WALK_X := 3.4
-const WALK_Z := 2.1
+const WALK_X := 2.6
+const WALK_Z := 1.6
 const JUMP_V := 7.6
 const DEPTH_BAND := 0.35     # a hit must be this close in depth
 const MAX_ATTACKERS := 2     # enemies that may go for a player at once (D-010)
 const CHAIN_WINDOW := 16     # ticks after a connected hit in which ATTACK carries the chain on
-const CAM_LEAD := 0.8        # the camera keeps the lead player this far left of centre
+const CAM_LEAD := 0.5        # the camera keeps the lead player this far left of centre
 const CAM_SPEED := 9.0
 const DOWN_TICKS := 42
 const GETUP_TICKS := 22
@@ -44,7 +44,7 @@ const ATTACKS := {
 }
 const KINDS := {
 	"player": {"hp": 100},
-	"punk": {"hp": 34, "walk_x": 2.1, "walk_z": 1.4, "score": 500},
+	"punk": {"hp": 34, "walk_x": 1.7, "walk_z": 1.1, "score": 500},
 }
 const CHAIN := ["jab1", "jab2", "hook"]
 const STAGE_BONUS := 5000
@@ -416,7 +416,7 @@ func _spawn_group() -> void:
 		e.z = float(s.z)
 		e.x = cam_x + e.side * (HALF_W + 1.2)
 		e.facing = -e.side
-		e.wait_gap = 2.9 + rng.randf() * 1.2
+		e.wait_gap = 2.0 + rng.randf() * 0.9
 		e.wait_z = e.z
 		enemies.append(e)
 		_group.append(e)

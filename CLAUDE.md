@@ -34,6 +34,8 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
+- `--gr-sprite`: the sprite look on test (D-016): low-res pixels, toon shading, ink outline, poses held at 15 fps.
+- `--gr-boxes`: the box placeholder rig for the player instead of the kunoichi (D-015).
 - `--window-size=1280x800` checks the Steam Deck shape.
 
 **Dev flags**

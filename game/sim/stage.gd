@@ -6,7 +6,7 @@ extends RefCounted
 
 const START_X := -3.5       # the player's start (the camera starts at 0)
 const END_CAM := 46.0       # the camera stops here
-const EXIT_X := 51.5        # walking this far right clears the stage
+const EXIT_X := 48.6        # walking this far right clears the stage (just inside the last screen's edge)
 
 const LOCKS := [
 	{"at": 9.0, "groups": [
