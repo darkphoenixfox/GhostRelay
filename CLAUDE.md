@@ -1,0 +1,54 @@
+# CLAUDE.md: working rules for GHOST RELAY
+
+GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds live in cyborg bodies, and dying relays the mind into a new body. It is a standalone product, separate from the PinGames bundle (D-001). It is built in slices (D-011).
+
+## Before you do anything
+1. Read `docs/DECISIONS.md`. It is the source of truth for every past decision.
+2. Read the relevant parts of `docs/GDD.md`.
+3. Check `git log --oneline -20`.
+
+## Roles
+- **The user is the Game Director.** They make the final call on design, art, scope and names. Bring them proposals.
+- **Claude is lead developer** and shares art duties.
+
+## Hard rules
+- **No editor workflows** (D-002). Everything is text and command line: scenes in code, `project.godot` hand-edited, and no `class_name` (use `extends "res://..."` or `preload`).
+- **The sim is pure and deterministic** (D-005).
+  - `game/sim/` has no nodes, no engine randomness (only its seeded `rng`) and no trig.
+  - Input reaches it only as one `Buttons` bitmask per player per tick.
+  - The view only reads it.
+- **All visible text goes through `tr("KEY")`** (D-006). Add each key to `core/locale/strings.csv`; the tests fail if one is missing.
+- **Original content only.** The genre can follow the arcade classics, but never copy their names, characters, art, music or levels. Record every asset's source and license in `assets/CREDITS.md`.
+- **Log decisions.** Every non-trivial technical or design choice gets a `D-xxx` entry in `docs/DECISIONS.md`. The log is append-only: supersede old entries, never edit them.
+
+## Commands
+```powershell
+scripts\test.ps1                      # import + headless tests (must pass before commit)
+scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
+```
+```sh
+scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
+godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
+```
+- `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
+- `--screenshot-delay` counts frames.
+- `--window-size=1280x800` checks the Steam Deck shape.
+
+**Dev flags**
+- `--gr-play`: skip the title.
+- `--gr-wave=N`: start at camera lock N.
+- `--gr-bot`: the autopilot plays.
+- `--gr-god`: players take no damage.
+- `--seed=N`
+- `--press=start,attack,hold:right:1.5`
+
+## Gotchas
+- A Control that anchors itself in `_ready()` must call `set_anchors_and_offsets_preset()`.
+- Blink UI with `modulate.a`, never `visible`, so layouts don't jump.
+- Use `CPUParticles3D`, not `GPUParticles3D`, inside the world SubViewport.
+- Billboard materials ignore node scale unless `billboard_keep_scale = true`.
+- Sim events are cleared at the start of each `step()`. Anything that happens outside `step()` must update the view directly.
+
+## Commit and push
+- The repo is private on GitHub. Run the tests before every commit.
+- Binary assets go through Git LFS (`.gitattributes`).

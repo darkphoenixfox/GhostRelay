@@ -1,0 +1,40 @@
+; GHOST RELAY — hand-maintained project file. Never needs the Godot editor (D-002).
+
+config_version=5
+
+[application]
+
+config/name="Ghost Relay"
+config/description="A co-op cyberpunk beat 'em up where dying relays your mind into a new body."
+run/main_scene="res://main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="GhostRelay"
+config/features=PackedStringArray("4.7")
+run/max_fps=60
+
+[autoload]
+
+Config="*res://core/config.gd"
+I18n="*res://core/i18n.gd"
+PlayerInput="*res://core/player_input.gd"
+Audio="*res://core/audio.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/canvas_textures/default_texture_filter=0
+anti_aliasing/quality/msaa_3d=0

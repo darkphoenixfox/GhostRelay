@@ -1,0 +1,81 @@
+## PlayerInput autoload (D-004): builds the input actions in code (no editor) and
+## turns them into the sim's per-player bitmask (game/sim/buttons.gd).
+## Slice 1: player 1 takes the keyboard and every pad. Slice 2 gives each player
+## their own pad or keyboard half.
+extends Node
+
+const Buttons = preload("res://game/sim/buttons.gd")
+const DEADZONE := 0.35
+
+const KEYS := {
+	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
+	"attack": [KEY_J, KEY_Z], "jump": [KEY_K, KEY_X], "special": [KEY_L, KEY_C], "start": [KEY_ENTER, KEY_SPACE],
+}
+## Pad buttons by position (Godot's SDL layout): bottom = jump, left = attack, top = special.
+const PAD_BUTTONS := {
+	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
+	"attack": [JOY_BUTTON_X], "jump": [JOY_BUTTON_A], "special": [JOY_BUTTON_Y], "start": [JOY_BUTTON_START],
+}
+## Stick directions: [axis, sign].
+const PAD_AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],
+	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0]}
+
+## Dev runs (--press) hold logical buttons here, on top of the real devices.
+var forced := [0, 0]
+
+
+func _ready() -> void:
+	for p in 2:
+		for b in Buttons.NAMES:
+			var action := _action(p, b)
+			if not InputMap.has_action(action):
+				InputMap.add_action(action, DEADZONE)
+	for b in Buttons.NAMES:
+		var action := _action(0, b)
+		for k in KEYS[b]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+		for btn in PAD_BUTTONS[b]:
+			var ev := InputEventJoypadButton.new()
+			ev.device = -1
+			ev.button_index = btn
+			InputMap.action_add_event(action, ev)
+		if PAD_AXES.has(b):
+			var ev := InputEventJoypadMotion.new()
+			ev.device = -1
+			ev.axis = PAD_AXES[b][0]
+			ev.axis_value = PAD_AXES[b][1]
+			InputMap.action_add_event(action, ev)
+
+
+	# BACK: leave the game for the title, or the title for the desktop.
+	InputMap.add_action("back")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("back", esc)
+	var pad_back := InputEventJoypadButton.new()
+	pad_back.device = -1
+	pad_back.button_index = JOY_BUTTON_BACK
+	InputMap.action_add_event("back", pad_back)
+
+
+func back_pressed() -> bool:
+	return Input.is_action_just_pressed("back")
+
+
+func _action(player: int, button: String) -> String:
+	return "p%d_%s" % [player + 1, button]
+
+
+## This tick's buttons for `player` (0 or 1) as a Buttons bitmask.
+func mask(player: int) -> int:
+	var m: int = forced[player]
+	for b in Buttons.NAMES:
+		if Input.is_action_pressed(_action(player, b)):
+			m |= Buttons.NAMES[b]
+	return m
+
+
+func any_start() -> bool:
+	return Input.is_action_just_pressed(_action(0, "start")) or Input.is_action_just_pressed(_action(1, "start"))
