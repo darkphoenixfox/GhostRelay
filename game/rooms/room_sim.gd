@@ -34,7 +34,7 @@ const CANCEL := 4            # ticks after a strike before a queued move may sta
 ## the ground don't travel.
 const ATTACKS := {
 	"punch1": {"start": 6, "active": 4, "rec": 10, "move": 0.0},
-	"punch2": {"start": 5, "active": 4, "rec": 13, "move": 0.0},
+	"punch2": {"start": 12, "active": 4, "rec": 14, "move": 0.0},   # wound up (D-026)
 	"kick1": {"start": 7, "active": 4, "rec": 12, "move": 0.0},
 	"kick2": {"start": 6, "active": 6, "rec": 12, "move": 0.7, "air": [6, 13]},
 	"kick3": {"start": 14, "active": 5, "rec": 24, "move": 1.0, "air": [6, 16]},

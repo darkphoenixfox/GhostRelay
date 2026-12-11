@@ -114,7 +114,8 @@ MIXAMO = {
     "run": {"file": "kuno_run.fbx", "map": [(1, 0), (17, 46)]},
     # Square's punches (D-024): the fist's furthest reach on the first active tick.
     "punch1": {"file": "kuno_punch1.fbx", "map": [(9, 0), (18, 6), (22, 10), (31, 20)]},
-    "punch2": {"file": "kuno_punch2.fbx", "map": [(7, 0), (13, 5), (19, 9), (31, 22)]},
+    # punch2 (updated, D-026): a wound-up left cross, furthest reach on frame 35.
+    "punch2": {"file": "kuno_punch2.fbx", "map": [(13, 0), (35, 12), (41, 16), (57, 30)]},
     "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
     "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
     "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},

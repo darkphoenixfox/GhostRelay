@@ -349,3 +349,10 @@ That will show what the director's pad sends.
 The travel is eased within that window, so take-off and landing feet stay planted. The punches stand in place in their clips, so they lose their 0.15 and 0.25 m steps.
 
 **Old street slice.** `kick1` there also loses its step.
+
+## D-026: Updated punch clips (director replaced kuno_punch1.fbx, kuno_punch2.fbx)
+- **punch1** is now a right jab, with its furthest reach still on frame 18. The timing is unchanged: tick 6, 6/4/10.
+- **punch2** is now a wound-up left cross (61 frames): the fist pulls back, then lands on frame 35.
+  - Retimed from frame 13 so the reach lands on tick 12. Its timing is now 12/4/14.
+  - The slower start is the wind-up the clip is built around.
+- **Feet:** both feet stay within about 4 cm through both punches, so neither punch travels (D-025).
