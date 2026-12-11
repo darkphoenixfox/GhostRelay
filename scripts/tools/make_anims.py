@@ -147,7 +147,7 @@ def rot(fwd, side, twist):
 
 
 def bone_map(arm):
-    return {pb.name.split(":")[-1].split("_")[-1]: pb for pb in arm.pose.bones}
+    return {_short(pb.name): pb for pb in arm.pose.bones}
 
 
 def apply(arm, bones, pose):
@@ -169,7 +169,9 @@ def apply(arm, bones, pose):
 
 
 def _short(name):
-    return name.split(":")[-1].split("_")[-1]
+    """mixamorig:Hips (Blender, FBX) or mixamorig_Hips (glTF) -> Hips; HeadTop_End stays whole."""
+    name = name.split(":")[-1]
+    return name[len("mixamorig_"):] if name.startswith("mixamorig_") else name
 
 
 def _src_frame(mp, tick):
@@ -181,6 +183,18 @@ def _src_frame(mp, tick):
 
 def _rot(m):
     return m.to_3x3().normalized().to_quaternion()
+
+
+def _fk(pb):
+    """A pose bone's armature-space matrix from the values just set (no depsgraph)."""
+    basis = Matrix.Translation(pb.location) @ pb.rotation_quaternion.to_matrix().to_4x4()
+    if pb.parent is None:
+        return pb.bone.matrix_local @ basis
+    return _fk(pb.parent) @ pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local @ basis
+
+
+def _fk_tail(arm, pb):
+    return _fk(pb) @ Vector((0.0, pb.bone.length, 0.0))
 
 
 def mocap(arm, bones, name, spec):
@@ -196,9 +210,16 @@ def mocap(arm, bones, name, spec):
     order = [pb for pb in arm.pose.bones]   # parents come before children
     shared = [pb for pb in order if _short(pb.name) in sbones]
     s_hips, t_hips = sbones["Hips"], bones["Hips"]
-    s_rest_h = (Ws @ s_hips.bone.matrix_local).translation
-    t_rest_h = (Wt @ t_hips.bone.matrix_local).translation
-    ratio = t_rest_h.z / s_rest_h.z
+    # The FBX importer sets the scene to the clip's 30 fps: put it back, or
+    # every move exported after this would play at half speed.
+    sc.render.fps, sc.render.fps_base = FPS, 1.0
+    # Sizes compare by leg length (Mixamo's rest skeleton is placed oddly,
+    # so heights at rest mean nothing).
+    def leg(W, bs):
+        return sum(b.bone.length for b in (bs["LeftUpLeg"], bs["LeftLeg"])) * W.to_scale().x
+    ratio = leg(Wt, bones) / leg(Ws, sbones)
+    # The body's lowest point, whichever end it is (a flip puts the head lowest).
+    ends = ("LeftToeBase", "RightToeBase", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "HeadTop_End", "Hips")
     mp = spec["map"]
     last = mp[-1][1]
     # The clip's drift along the street, start to end, is taken out.
@@ -236,15 +257,23 @@ def mocap(arm, bones, name, spec):
             pb.rotation_mode = "QUATERNION"
             pb.rotation_quaternion = basis
             pb.keyframe_insert("rotation_quaternion", frame=tick + 1)
-        # Hips: height and sway scaled to the body; no drift, no sideways (depth) move.
+        # Hips: the sway along the street scaled to the body, without the
+        # clip's drift or any sideways (depth) move. Height: whatever puts the
+        # body's lowest point where the clip's lowest point is (scaled), so
+        # planted feet stay on the ground and leaps keep their height (D-020).
         h = Ws @ s_hips.head
         k = tick / float(last) if last else 0.0
         drift = h0.lerp(h1, k)
-        d_world = Vector((0.0, (h.y - drift.y) * ratio, (h.z - s_rest_h.z) * ratio))
-        d_arm = Wt.to_3x3().normalized().inverted() @ d_world
-        t_hips.location = _rot(t_hips.bone.matrix_local).inverted() @ d_arm
+        inv = Wt.to_3x3().normalized().inverted()
+        hips_rest = _rot(t_hips.bone.matrix_local).inverted()
+        d_world = Vector((0.0, (h.y - drift.y) * ratio, 0.0))
+        t_hips.location = hips_rest @ (inv @ d_world)
+        want = min((Ws @ sbones[b].tail).z for b in ends) * ratio
+        have = min((Wt @ _fk_tail(arm, bones[b])).z for b in ends)
+        d_world.z = want - have
+        t_hips.location = hips_rest @ (inv @ d_world)
         for pb in arm.pose.bones:
-            if pb is not t_hips:
+            if pb.name != t_hips.name:   # (bone handles are new objects each time: compare names)
                 pb.location = Vector()
             pb.keyframe_insert("location", frame=tick + 1)
     for fc in fcurves_of(act):

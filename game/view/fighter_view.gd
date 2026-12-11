@@ -12,6 +12,7 @@ const Body = preload("res://game/view/body.gd")
 const ANIMS := "res://assets/models/anims/fighter.glb"
 const LOOPS := ["idle", "walk"]
 const BLEND := 0.07
+const LOOP_BLEND := 0.25      # idle <-> walk eases over this long (D-020)
 const TURN_YAW := 80.0        # facing along the street, 10 degrees toward the camera (D-019)
 const WALK_TURN := 50.0       # walking up or down the street turns the body this far at most
 const TURN_RATE := 14.0
@@ -98,7 +99,12 @@ func show_fighter(f, a: Dictionary, dt: float, time: float) -> void:
 	_last_hurt = f.last_hurt
 	_last_t = f.t
 	if want != _anim or restart:
-		_play(want, 0.0 if sprite_look else (0.03 if f.state in ["hurt", "knock"] else BLEND))
+		var blend := BLEND
+		if f.state in ["hurt", "knock"]:
+			blend = 0.03
+		elif want in LOOPS and _anim in LOOPS:
+			blend = LOOP_BLEND
+		_play(want, 0.0 if sprite_look else blend)
 	# Pace: frozen in hitstop, walk cycles at the speed the body moves.
 	var speed := 1.0
 	if f.hitstop > 0:

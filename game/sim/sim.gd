@@ -42,9 +42,11 @@ const ATTACKS := {
 		"knock": true, "kvx": 5.5, "kvy": 5.5, "cost": 6},
 	# The kunoichi's chain (D-017): motion-captured kicks, retimed so the foot's
 	# furthest reach lands on the first active tick.
-	"kick1": {"start": 7, "active": 4, "rec": 12, "dmg": 5, "reach": 1.2, "stun": 18, "push": 1.2},
-	"kick2": {"start": 6, "active": 6, "rec": 12, "dmg": 6, "reach": 1.2, "stun": 18, "push": 1.2},
-	"kick3": {"start": 14, "active": 5, "rec": 24, "dmg": 12, "reach": 1.3, "knock": true, "kvx": 5.5, "kvy": 5.5},
+	# "move" carries the body forward that far (m), eased, from the first tick
+	# to the end of the active ticks, so the combo travels (D-020).
+	"kick1": {"start": 7, "active": 4, "rec": 12, "dmg": 5, "reach": 1.2, "stun": 18, "push": 1.2, "move": 0.35},
+	"kick2": {"start": 6, "active": 6, "rec": 12, "dmg": 6, "reach": 1.2, "stun": 18, "push": 1.2, "move": 0.7},
+	"kick3": {"start": 14, "active": 5, "rec": 24, "dmg": 12, "reach": 1.3, "knock": true, "kvx": 5.5, "kvy": 5.5, "move": 1.0},
 	"punk_punch": {"start": 18, "active": 3, "rec": 24, "dmg": 8, "reach": 0.95, "stun": 20, "push": 1.0},
 }
 const KINDS := {
@@ -177,6 +179,27 @@ func _player_input(p: Fighter, m: int, prev: int) -> void:
 				p.buffered = true
 
 
+## An attack that travels: this tick's share of its "move", eased in and out
+## (smoothstep), stopping short of an enemy in its way.
+func _lunge(f: Fighter, a: Dictionary) -> void:
+	if not a.has("move"):
+		return
+	var span: int = a.start + a.active
+	if f.t > span:
+		return
+	var step: float = a.move * (_ease(float(f.t) / span) - _ease(float(f.t - 1) / span))
+	for e in enemies + players:
+		if e != f and e.team != f.team and e.active and e.alive() and absf(e.z - f.z) < DEPTH_BAND \
+				and (e.x - f.x) * f.facing > 0.0 and absf(e.x - f.x) < 0.75:
+			return
+	f.x += step * f.facing
+
+
+static func _ease(k: float) -> float:
+	k = clampf(k, 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k)
+
+
 ## Starts an attack or move: the state, its clock and a clean hit list.
 func _begin(f: Fighter, state: String) -> void:
 	f.state = state
@@ -244,6 +267,7 @@ func _advance(f: Fighter) -> void:
 				f.gone = true
 		_:
 			if ATTACKS.has(f.state):
+				_lunge(f, ATTACKS[f.state])
 				_attack_tick(f)
 	f.z = clampf(f.z, Z_MIN, Z_MAX)
 	if f.team == 0:

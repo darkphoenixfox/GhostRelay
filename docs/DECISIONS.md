@@ -243,3 +243,19 @@ Both loops close because Mixamo's last frame equals its first.
 **A bug fixed on the way.** Facing left mirrored the body *before* the turn, so a left-facing fighter still faced right.
 - The mirror now applies to the whole fighter, outside the turn.
 - The turn is always worked out facing right, and the same side always faces the camera (D-015).
+
+## D-020: Motion-capture fixes: grounded feet, real speed, travelling kicks, eased idle↔walk (director's notes on D-017/D-018)
+**Floating idle.** Two bugs kept the hips' height from ever being written:
+- A Python identity check on Blender bone handles was always true, so the hips' offset was reset every tick.
+- Sizes were compared by height at rest, but Mixamo's rest skeleton is placed oddly. The ratio came out 3.6 instead of about 1.7; it now compares leg lengths.
+
+The hips' height is now set every tick so the body's lowest point (toes, feet, hands, head or hips; a flip puts the head lowest) sits where the clip's lowest point does, scaled. Planted feet stay on the ground within 1 cm, and leaps keep their height: kick2 leaves the ground by up to 0.49 m, kick3 by up to 0.77 m.
+
+**Half speed.** The FBX importer switches the scene to 30 fps, so every move exported after it played at half speed. The scene is set back to 60 fps after each import.
+- The walk's planted foot now slides at 2.56 m/s against `Sim.WALK_X` 2.6.
+
+**Kicks travel.** Attacks can carry a `move` (m), eased (smoothstep) from the first tick to the end of the active ticks. It stops short (0.75 m) of an enemy in the way.
+- kick1 moves 0.35 m, kick2 0.7 m, kick3 1.0 m.
+- The bot clears in 63–71 s.
+
+**Idle ↔ walk** blend over 0.25 s; other moves keep their short blends.
