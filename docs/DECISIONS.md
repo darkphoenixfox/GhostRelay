@@ -338,3 +338,14 @@ That will show what the director's pad sends.
 **No targets yet.** Nothing can be hit, so chains don't need a connecting hit to carry on. Hits and enemies come with the combat slice.
 
 **Walk.** The walk clip and `RoomSim.WALK` are 15% faster: 1.23 m/s, measured.
+
+## D-025: Moves travel only while in the air (director: "the first kick should not slide on the floor")
+**kick1.** It's a standing side kick: in the baked clip the support foot stays within 6 cm, so its 0.35 m step slid that foot. Its travel is now zero.
+
+**The rule (`RoomSim.ATTACKS`).** A move travels only during its airborne ticks, measured from the baked clip (lowest body point above 3 cm):
+- kick2: ticks 6–13, 0.7 m
+- kick3: ticks 6–16, 1.0 m
+
+The travel is eased within that window, so take-off and landing feet stay planted. The punches stand in place in their clips, so they lose their 0.15 and 0.25 m steps.
+
+**Old street slice.** `kick1` there also loses its step.

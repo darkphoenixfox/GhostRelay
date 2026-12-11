@@ -11,8 +11,8 @@
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
 ## soon as the current move's strike is over (CANCEL ticks after its active
-## ticks). A move starts facing where the stick points, and carries the body
-## forward its "move" (eased) up to the end of its strike.
+## ticks). A move starts facing where the stick points; a leaping move carries
+## the body forward its "move" (eased) while it is off the ground.
 extends RefCounted
 
 const Buttons = preload("res://game/sim/buttons.gd")
@@ -28,13 +28,16 @@ const DOOR_TICKS := 40
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CANCEL := 4            # ticks after a strike before a queued move may start
 ## start / active / rec in ticks (the clips are timed to land on the first
-## active tick, scripts/tools/make_anims.py); move = metres forward.
+## active tick, scripts/tools/make_anims.py); move = metres forward, only
+## while the clip is in the air (air = [first tick, last tick], measured from
+## the baked clip), so a planted foot never slides (D-025). Moves that stay on
+## the ground don't travel.
 const ATTACKS := {
-	"punch1": {"start": 6, "active": 4, "rec": 10, "move": 0.15},
-	"punch2": {"start": 5, "active": 4, "rec": 13, "move": 0.25},
-	"kick1": {"start": 7, "active": 4, "rec": 12, "move": 0.35},
-	"kick2": {"start": 6, "active": 6, "rec": 12, "move": 0.7},
-	"kick3": {"start": 14, "active": 5, "rec": 24, "move": 1.0},
+	"punch1": {"start": 6, "active": 4, "rec": 10, "move": 0.0},
+	"punch2": {"start": 5, "active": 4, "rec": 13, "move": 0.0},
+	"kick1": {"start": 7, "active": 4, "rec": 12, "move": 0.0},
+	"kick2": {"start": 6, "active": 6, "rec": 12, "move": 0.7, "air": [6, 13]},
+	"kick3": {"start": 14, "active": 5, "rec": 24, "move": 1.0, "air": [6, 16]},
 }
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 
@@ -143,12 +146,15 @@ func _attack_tick(m: int, pressed: int) -> void:
 			var chain: Array = CHAINS[b]
 			var at := chain.find(action)
 			queued = chain[at + 1] if at >= 0 and at + 1 < chain.size() else ("" if at >= 0 else chain[0])
-	# Carry forward: this tick's share of the eased move.
+	# Carry forward through the air: this tick's share of the eased move.
 	var span: int = a.start + a.active
-	if action_t <= span:
-		var k0 := _ease(float(action_t - 1) / span)
-		var k1 := _ease(float(action_t) / span)
-		_try_move(fx * a.move * (k1 - k0), fz * a.move * (k1 - k0))
+	if a.move > 0.0 and a.has("air"):
+		var a0: int = a.air[0]
+		var a1: int = a.air[1] + 1
+		if action_t > a0 and action_t <= a1:
+			var k0 := _ease(float(action_t - 1 - a0) / (a1 - a0))
+			var k1 := _ease(float(action_t - a0) / (a1 - a0))
+			_try_move(fx * a.move * (k1 - k0), fz * a.move * (k1 - k0))
 	if queued != "" and action_t >= span + CANCEL:
 		_begin(queued, m)
 	elif action_t >= span + a.rec:

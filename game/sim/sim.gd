@@ -44,7 +44,7 @@ const ATTACKS := {
 	# furthest reach lands on the first active tick.
 	# "move" carries the body forward that far (m), eased, from the first tick
 	# to the end of the active ticks, so the combo travels (D-020).
-	"kick1": {"start": 7, "active": 4, "rec": 12, "dmg": 5, "reach": 1.2, "stun": 18, "push": 1.2, "move": 0.35},
+	"kick1": {"start": 7, "active": 4, "rec": 12, "dmg": 5, "reach": 1.2, "stun": 18, "push": 1.2, "move": 0.0},
 	"kick2": {"start": 6, "active": 6, "rec": 12, "dmg": 6, "reach": 1.2, "stun": 18, "push": 1.2, "move": 0.7},
 	"kick3": {"start": 14, "active": 5, "rec": 24, "dmg": 12, "reach": 1.3, "knock": true, "kvx": 5.5, "kvy": 5.5, "move": 1.0},
 	"punk_punch": {"start": 18, "active": 3, "rec": 24, "dmg": 8, "reach": 0.95, "stun": 20, "push": 1.0},
