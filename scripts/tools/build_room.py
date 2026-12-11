@@ -1,0 +1,275 @@
+"""Builds a room for the fixed-camera game (D-021) from its text spec.
+
+    blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>
+
+Reads <id>/spec.json and writes, next to it:
+  cam_<cam>.png        the background each fixed camera shows (1920x1080);
+                       a placeholder to paint over ("mix" art: the director
+                       may repaint these, keeping the framing)
+  cam_<cam>_depth.png  that view's depth: metres along the camera's axis,
+                       packed 24-bit into RGB (R high byte), DEPTH_FAR = 64 m;
+                       never repaint this one: it hides characters behind things
+  room.json            what the game needs: cameras, walkable floor, obstacles,
+                       camera zones, doors, spawns, lights
+
+Spec coordinates are Godot's: x right, y up, z toward the viewer; metres.
+Blender's are x, -z, y. Spec fields:
+  floor    [[x, z], ...]   the room's outline; walls rise on every edge
+  wall_h   wall height
+  colors   {"floor", "wall"}: [r, g, b]
+  props    [{"name", "pos": [x, y, z] (centre of its base), "size": [w, h, d],
+             "color": [r, g, b], "emit": strength (glows), "block": true
+             (characters can't walk through its footprint)}]
+  lights   [{"pos", "color", "power" (Blender W), "energy" (Godot), "range"}]
+  cameras  [{"id", "pos", "look", "fov" (vertical, degrees), "zone": [[x, z], ...]
+             (the floor area where this camera is the one in use)}]
+  doors    [{"id", "zone": [[x, z], ...], "to": room id, "spawn": spawn id}]
+  spawns   {"id": [x, z, yaw degrees (0 = facing +z, toward the viewer)]}
+"""
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+
+W, H = 1920, 1080
+DEPTH_FAR = 64.0
+
+
+def b(p):
+    """Godot (x, y, z) -> Blender (x, -z, y)."""
+    return Vector((p[0], -p[2], p[1]))
+
+
+def material(name, color, emit=0.0, rough=0.6, checker=False):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    if emit > 0.0:
+        bsdf.inputs["Emission Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emit
+    if checker:
+        ck = nt.nodes.new("ShaderNodeTexChecker")
+        ck.inputs["Scale"].default_value = 1.0
+        ck.inputs["Color1"].default_value = (*color, 1.0)
+        ck.inputs["Color2"].default_value = (*[c * 0.7 for c in color], 1.0)
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nt.links.new(tc.outputs["Object"], ck.inputs["Vector"])
+        nt.links.new(ck.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
+def mesh_object(name, verts, faces, mat):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    return ob
+
+
+def box(name, center_base, size, mat):
+    """An axis-aligned box: center_base is the middle of its bottom face (Godot coords)."""
+    cx, cy, cz = center_base
+    w, h, d = size
+    x0, x1 = cx - w / 2, cx + w / 2
+    z0, z1 = cz - d / 2, cz + d / 2
+    y0, y1 = cy, cy + h
+    g = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1),
+         (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
+    verts = [b(p) for p in g]
+    faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    return mesh_object(name, verts, faces, mat)
+
+
+def signed_area(poly):
+    return 0.5 * sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
+                     for i in range(len(poly)))
+
+
+def build(spec):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    floor = spec["floor"]
+    cols = spec.get("colors", {})
+    fmat = material("floor", cols.get("floor", (0.12, 0.12, 0.15)), rough=0.35, checker=True)
+    wmat = material("wall", cols.get("wall", (0.18, 0.17, 0.22)), rough=0.8)
+    # Floor: the outline as one face (y = 0).
+    verts = [b((x, 0.0, z)) for x, z in floor]
+    face = list(range(len(verts)))
+    if signed_area([(v.x, v.y) for v in verts]) < 0:
+        face.reverse()
+    mesh_object("floor", verts, [tuple(face)], fmat)
+    # Walls: a slab outside every edge of the outline; a ceiling on top.
+    wall_h = spec.get("wall_h", 3.2)
+    cmat = material("ceiling", cols.get("ceiling", (0.05, 0.05, 0.06)), rough=0.9)
+    cverts = [b((x, wall_h, z)) for x, z in floor]
+    mesh_object("ceiling", cverts, [tuple(reversed(face))], cmat)
+    ccw = signed_area(floor) > 0   # in x, z
+    for i in range(len(floor)):
+        (ax, az), (bx, bz) = floor[i], floor[(i + 1) % len(floor)]
+        ex, ez = bx - ax, bz - az
+        ln = math.hypot(ex, ez)
+        # Outward normal of the edge, in x, z.
+        nx, nz = (ez / ln, -ex / ln) if ccw else (-ez / ln, ex / ln)
+        t = 0.2
+        p = [(ax, az), (bx, bz), (bx + nx * t, bz + nz * t), (ax + nx * t, az + nz * t)]
+        vs = [b((x, 0.0, z)) for x, z in p] + [b((x, wall_h, z)) for x, z in p]
+        mesh_object("wall%d" % i, vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], wmat)
+    for i, pr in enumerate(spec.get("props", [])):
+        m = material(pr.get("name", "prop%d" % i), pr.get("color", (0.3, 0.3, 0.3)), emit=pr.get("emit", 0.0),
+                     rough=pr.get("rough", 0.6))
+        box(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m)
+    for i, li in enumerate(spec.get("lights", [])):
+        ld = bpy.data.lights.new("light%d" % i, "POINT")
+        ld.color = li.get("color", (1, 1, 1))
+        ld.energy = li.get("power", 300.0)
+        ld.shadow_soft_size = 0.3
+        lo = bpy.data.objects.new("light%d" % i, ld)
+        lo.location = b(li["pos"])
+        sc.collection.objects.link(lo)
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs["Color"].default_value = (0.004, 0.003, 0.008, 1)
+    sc.world = world
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGB"
+    try:
+        sc.eevee.taa_render_samples = 64
+        sc.eevee.use_raytracing = True
+    except AttributeError:
+        pass
+
+
+def tree():
+    """Every mesh, in world space, as one BVH for the depth rays."""
+    verts, polys = [], []
+    for ob in bpy.context.scene.objects:
+        if ob.type != "MESH":
+            continue
+        base = len(verts)
+        verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
+        polys += [[base + i for i in p.vertices] for p in ob.data.polygons]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def camera(c):
+    cd = bpy.data.cameras.new(c["id"])
+    cd.sensor_fit = "VERTICAL"
+    cd.angle = math.radians(c.get("fov", 50.0))
+    cd.clip_start, cd.clip_end = 0.05, 200.0
+    co = bpy.data.objects.new("cam_" + c["id"], cd)
+    co.location = b(c["pos"])
+    co.rotation_euler = (b(c["look"]) - co.location).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(co)
+    return co
+
+
+def depth_png(cam, bvh, path):
+    """Planar depth per pixel by ray casts, packed 24-bit into RGB."""
+    bpy.context.view_layer.update()
+    rot = cam.matrix_world.to_3x3().normalized()
+    origin = cam.matrix_world.translation
+    fwd = rot @ Vector((0, 0, -1))
+    ty = math.tan(cam.data.angle / 2.0)
+    tx = ty * W / H
+    out = np.zeros((H, W), dtype=np.float64)
+    for j in range(H):               # j = 0 is the bottom row (Blender's pixel order)
+        y = ((j + 0.5) / H * 2.0 - 1.0) * ty
+        for i in range(W):
+            x = ((i + 0.5) / W * 2.0 - 1.0) * tx
+            d = rot @ Vector((x, y, -1.0))
+            hit = bvh.ray_cast(origin, d.normalized(), 300.0)
+            out[j, i] = (hit[0] - origin).dot(fwd) if hit[0] is not None else DEPTH_FAR
+    v = np.round(np.clip(out / DEPTH_FAR, 0.0, 1.0) * 16777215.0).astype(np.int64)
+    rgb = np.stack([(v >> 16) & 255, (v >> 8) & 255, v & 255], axis=-1).astype(np.float32) / 255.0
+    rgba = np.concatenate([rgb, np.ones((H, W, 1), dtype=np.float32)], axis=-1)
+    img = bpy.data.images.new("depth", W, H, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="%s"
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+mipmaps/generate=false
+detect_3d/compress_to=0
+process/fix_alpha_border=false
+"""
+
+
+def import_file(png, folder):
+    """Godot import settings: lossless, no mipmaps, never recompressed for 3D:
+    the depth image's bytes must arrive exactly as written."""
+    root = folder
+    while not os.path.exists(os.path.join(root, "project.godot")):
+        root = os.path.dirname(root)
+    res = "res://" + os.path.relpath(png, root).replace(os.sep, "/")
+    if os.path.exists(png + ".import"):
+        return   # Godot keeps these settings and adds its own ids: leave it
+    with open(png + ".import", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(IMPORT % res)
+
+
+def main():
+    folder = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
+    with open(os.path.join(folder, "spec.json"), encoding="utf-8") as fh:
+        spec = json.load(fh)
+    build(spec)
+    bvh = tree()
+    sc = bpy.context.scene
+    cams = []
+    for c in spec["cameras"]:
+        co = camera(c)
+        sc.camera = co
+        sc.render.filepath = os.path.join(folder, "cam_%s.png" % c["id"])
+        bpy.ops.render.render(write_still=True)
+        depth_png(co, bvh, os.path.join(folder, "cam_%s_depth.png" % c["id"]))
+        for kind in ("", "_depth"):
+            import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
+        cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"]})
+        print("camera", c["id"], "done")
+    obstacles = []
+    for pr in spec.get("props", []):
+        if pr.get("block", False):
+            x, _, z = pr["pos"]
+            w, _, d = pr["size"]
+            obstacles.append([[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]])
+    room = {
+        "id": spec["id"],
+        "floor": spec["floor"],
+        "obstacles": obstacles,
+        "cameras": cams,
+        "doors": spec.get("doors", []),
+        "spawns": spec.get("spawns", {}),
+        "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
+                    "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
+        "depth_far": DEPTH_FAR,
+        "size": [W, H],
+    }
+    with open(os.path.join(folder, "room.json"), "w", encoding="utf-8") as fh:
+        json.dump(room, fh, indent=1)
+    print("wrote room", spec["id"], "cameras", [c["id"] for c in cams])
+
+
+main()

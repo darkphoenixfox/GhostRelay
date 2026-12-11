@@ -259,3 +259,36 @@ The hips' height is now set every tick so the body's lowest point (toes, feet, h
 - The bot clears in 63–71 s.
 
 **Idle ↔ walk** blend over 0.25 s; other moves keep their short blends.
+
+## D-021: GHOST RELAY becomes a fixed-camera 3D action game (director: "a fixed camera Resident Evil 2 / Onimusha 1 style 3D game")
+**The change.** The side-scrolling beat 'em up is set aside; it's tagged `beatemup-slice` and runs with `--gr-street`. Its combat timing, bodies, moves and tools carry over.
+
+**The game now:**
+- 3D characters walk through rooms seen from fixed, pre-rendered camera angles.
+- There are several cameras per room, and you advance room by room through doors (an occasional scrolling room comes later).
+
+**Director's choices (2026-12-11):**
+- Camera-relative controls with the old direction held across cuts.
+- The Ghost Relay premise stays, in an authored map like the RE2 police station; body transfer stays as story and lives, not a roguelite.
+- Backgrounds are a mix: Claude builds and renders 3D blockouts, and the director may paint over the renders.
+- Combat is Onimusha-style melee.
+
+**Backgrounds.** The director described the layers: an image, masks for what characters walk behind, and a floor mask for where they can walk.
+- **Depth instead of hand-drawn masks.** Each camera has a depth image computed from the 3D blockout, so a character is hidden behind anything nearer, pixel by pixel, with no masks to draw.
+- **Floor:** the walkable floor is the room's outline minus blocking props, as polygons in `room.json`.
+- **Spec:** a room is a text spec, `assets/rooms/<id>/spec.json`: outline, props, lights, cameras with the floor zone each covers, doors, spawns.
+- **Build:** `scripts/tools/build_room.py` (Blender, headless) builds it and writes per camera:
+  - `cam_<id>.png`, rendered with Eevee; the director may repaint it, keeping the framing
+  - `cam_<id>_depth.png`: planar depth by ray casts, packed 24-bit into RGB, 64 m range
+  - `room.json`
+- **Imports:** the images import lossless with no mipmaps and are never recompressed, because the depth bytes must arrive exact. The builder writes those import settings and a test checks them.
+
+**In game (`game/rooms/`):**
+- **Background:** each camera's background is a full-screen quad (`backdrop.gdshader`) that writes the depth.
+- **Viewport:** the scene renders 1920×1080, letterboxed in any window; tonemapping is linear, because the backgrounds are finished pictures.
+- **Rules** (`room_sim.gd`, deterministic, no trig):
+  - The camera in use is the one whose zone holds the player, keeping the current one while its zone still does.
+  - Camera-relative input is held across a cut until the stick changes.
+  - Facing turns smoothly; a 0.28 m footprint collides with the floor edges and obstacles.
+  - A door's zone fades through (40 ticks) to its spawn in the next room.
+- **Rooms:** an L-shaped hall (3 cameras) and an office (2), joined by a door.

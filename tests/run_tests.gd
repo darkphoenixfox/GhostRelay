@@ -8,6 +8,9 @@ const Buttons = preload("res://game/sim/buttons.gd")
 const Stage = preload("res://game/sim/stage.gd")
 const CsvI18n = preload("res://core/util/csv_i18n.gd")
 const Synth = preload("res://core/util/synth.gd")
+const RoomSim = preload("res://game/rooms/room_sim.gd")
+const RoomData = preload("res://game/rooms/room_data.gd")
+const Geom = preload("res://game/rooms/geom.gd")
 
 var _checks := 0
 var _failures := 0
@@ -26,6 +29,11 @@ func _initialize() -> void:
 	test_stage_clears()
 	test_determinism()
 	test_body_parts()
+	test_rooms_built()
+	test_room_walls()
+	test_camera_hold()
+	test_door()
+	test_room_determinism()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -249,3 +257,123 @@ func _find_skeleton(n: Node) -> Skeleton3D:
 		if s != null:
 			return s
 	return null
+
+
+# --- Rooms (D-021) -----------------------------------------------------------
+
+func _room_ids() -> Array:
+	var out: Array = []
+	for d in DirAccess.get_directories_at("res://assets/rooms"):
+		if FileAccess.file_exists("res://assets/rooms/%s/spec.json" % d):
+			out.append(d)
+	return out
+
+
+func test_rooms_built() -> void:
+	var ids := _room_ids()
+	check(ids.size() >= 2, "at least two rooms (got %d)" % ids.size())
+	for id in ids:
+		var room := RoomData.load_room(id)
+		check(not room.is_empty(), "room %s has a room.json (run build_room.py)" % id)
+		if room.is_empty():
+			continue
+		for c in room.cameras:
+			for depth in [false, true]:
+				var png := RoomData.image(id, c.id, depth)
+				check(ResourceLoader.exists(png), "room %s camera %s image: %s" % [id, c.id, png])
+				var imp := FileAccess.get_file_as_string(png + ".import")
+				check(imp.contains("compress/mode=0") and imp.contains("detect_3d/compress_to=0") \
+					and imp.contains("mipmaps/generate=false"), "%s imports lossless, no mipmaps, never recompressed" % png)
+		for d in room.doors:
+			var to := RoomData.load_room(d.to)
+			check(to.has("spawns") and to.spawns.has(d.spawn), "door %s leads to a real spawn: %s/%s" % [d.id, d.to, d.spawn])
+		for sp in room.spawns:
+			var p: Array = room.spawns[sp]
+			check(Geom.inside(room.floor, p[0], p[1]), "room %s spawn %s is on the floor" % [id, sp])
+
+
+func _on_floor(sim) -> bool:
+	if not Geom.inside(sim.room.floor, sim.x, sim.z):
+		return false
+	for o in sim.room.obstacles:
+		if Geom.inside(o, sim.x, sim.z):
+			return false
+	return true
+
+
+func test_room_walls() -> void:
+	# Walk every way for a while: never off the floor or into furniture.
+	var sim := RoomSim.new("hall", "start")
+	var ok := true
+	var masks := [Buttons.UP, Buttons.LEFT, Buttons.DOWN, Buttons.RIGHT, Buttons.UP | Buttons.RIGHT, Buttons.DOWN | Buttons.LEFT]
+	for m in masks:
+		for i in 240:
+			sim.step([m])
+			if sim.door_t == 0 and not _on_floor(sim):
+				ok = false
+	check(ok, "walking into walls and furniture never leaves the floor")
+
+
+func test_camera_hold() -> void:
+	# Hold UP from the start: camera A's "up" is east along the hall. When the
+	# camera cuts to B, the held stick keeps going the same way.
+	var sim := RoomSim.new("hall", "start")
+	var before := Vector2.ZERO
+	var after := Vector2.ZERO
+	var cut_at := -1
+	for i in 400:
+		var px: float = sim.x
+		var pz: float = sim.z
+		sim.step([Buttons.UP])
+		var v := Vector2(sim.x - px, sim.z - pz)
+		if sim.cam == 0:
+			before = v
+		elif cut_at < 0:
+			cut_at = i
+		elif i == cut_at + 3:
+			after = v
+			break
+	check(cut_at > 0, "walking up the hall cuts to camera B")
+	check(before.length() > 0.0 and after.length() > 0.0 and before.normalized().dot(after.normalized()) > 0.99,
+		"the held stick keeps its direction across the cut (%s then %s)" % [before, after])
+	# Let go and push UP again: now it follows camera B's "up".
+	sim.step([0])
+	sim.x = 1.6   # open floor, still in camera B's zone
+	sim.z = 0.0
+	var bx: Array = sim.camera_basis(sim.cam)
+	var px2: float = sim.x
+	var pz2: float = sim.z
+	sim.step([Buttons.UP])
+	var v2 := Vector2(sim.x - px2, sim.z - pz2).normalized()
+	check(v2.dot(Vector2(bx[2], bx[3])) > 0.99, "a fresh push follows the new camera (%s vs %s at %.2f, %.2f)" % [v2, Vector2(bx[2], bx[3]), sim.x, sim.z])
+
+
+func test_door() -> void:
+	var sim := RoomSim.new("hall", "from_office")   # just inside the hall's door
+	sim.fx = 0.0
+	sim.fz = -1.0
+	var b: Array = sim.camera_basis(sim.cam)
+	# Push toward the door (-z on the floor) in this camera's terms.
+	var mask := Buttons.UP if b[3] < 0.0 else Buttons.DOWN
+	var went := false
+	for i in 200:
+		sim.step([mask if sim.room_id == "hall" else 0])
+		if sim.room_id == "office":
+			went = true
+	check(went, "walking into the door takes you to the office")
+	check(went and _on_floor(sim), "and you arrive on the office floor")
+
+
+func test_room_determinism() -> void:
+	var hashes := []
+	for run in 2:
+		var sim := RoomSim.new("hall", "start")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var m := 0
+		for i in 1500:
+			if i % 25 == 0:
+				m = [0, Buttons.UP, Buttons.RIGHT, Buttons.DOWN, Buttons.LEFT, Buttons.UP | Buttons.LEFT][rng.randi() % 6]
+			sim.step([m])
+		hashes.append(sim.state_hash())
+	check(hashes[0] == hashes[1], "same inputs, same room game")

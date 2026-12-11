@@ -29,11 +29,14 @@ scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
 ```sh
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
+blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>   # build a room from its spec.json (D-021)
 blender --background --python scripts/tools/make_anims.py -- assets/models/characters/kunoichi/full.gltf assets/models/anims/fighter.glb [sheet_dir]   # rebuild the moves (D-015)
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
+- `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
+- `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.
 - `--gr-sprite`: the sprite look on test (D-016): low-res pixels, toon shading, ink outline, poses held at 15 fps.
 - `--gr-boxes`: the box placeholder rig for the player instead of the kunoichi (D-015).
 - `--window-size=1280x800` checks the Steam Deck shape.
