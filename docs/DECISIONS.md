@@ -146,3 +146,6 @@ Characters are made of swappable parts:
 **Seams:** cuts follow the weights, so they are jagged (the hip and thigh especially). Collar or joint rings at the seams will hide them, which suits cyborgs.
 
 **Proposal for the director:** parts as the roguelite's loot (a salvaged arm brings its move), merging with the implants of the GDD.
+
+## D-014: HD by default (director; settles D-012, supersedes D-008's pixel look)
+The world renders at the window's own resolution with 4× MSAA and linear filtering. The chunky-pixel look of D-008 stays available as `--gr-pixel`. The rest of D-008 (code-built placeholders, toon materials, the camera) still holds until real models replace it.

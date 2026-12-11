@@ -32,6 +32,7 @@ godot --headless --path . --script res://tools/balance.gd                       
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
+- `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
 - `--window-size=1280x800` checks the Steam Deck shape.
 
 **Dev flags**

@@ -1,8 +1,8 @@
 ## GHOST RELAY's app (slice 1): the title with a demo fight behind it, then
 ## stage 1. It steps the sim at a fixed 60 a second and draws it: the 3D street
-## renders into a low-resolution SubViewport that is scaled up by a whole
-## number with no filtering, so the world is chunky pixels (D-008); the HUD is
-## drawn sharp on top.
+## renders into a SubViewport at the window's resolution with 4x MSAA (HD,
+## D-014); --gr-pixel brings back the chunky-pixel look of D-008. The HUD is
+## drawn on top.
 extends Node
 
 const Sim = preload("res://game/sim/sim.gd")
@@ -98,7 +98,7 @@ func _build_view() -> void:
 	screen.texture = _vp.get_texture()
 	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	screen.stretch_mode = TextureRect.STRETCH_SCALE
-	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if Config.flag("gr-pixel") else CanvasItem.TEXTURE_FILTER_LINEAR
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.add_child(screen)
 	var front := CanvasLayer.new()
@@ -140,13 +140,15 @@ func _environment() -> Environment:
 
 
 ## The world's pixels: the window's size over the nearest whole scale to PIXEL_H.
-## --gr-hd: the world at the window's own resolution, smoothed (the D-012 test).
+## HD by default (D-014): the world at the window's own resolution, smoothed.
+## --gr-pixel: about PIXEL_H pixels tall, scaled up by a whole number (D-008).
 func _fit() -> void:
 	var win := get_window().size
-	var scale := maxi(1, roundi(win.y / float(PIXEL_H)))
-	if Config.flag("gr-hd"):
-		scale = 1
-		_vp.msaa_3d = Viewport.MSAA_4X
+	var scale := 1
+	_vp.msaa_3d = Viewport.MSAA_4X
+	if Config.flag("gr-pixel"):
+		scale = maxi(1, roundi(win.y / float(PIXEL_H)))
+		_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_vp.size = Vector2i(maxi(64, win.x / scale), maxi(36, win.y / scale))
 
 
