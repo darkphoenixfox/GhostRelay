@@ -1,0 +1,104 @@
+"""Rigs a textured model with the skeleton and weights of a rigged copy of the
+same model (D-013). Image-to-3D tools give a textured mesh; Mixamo gives a
+rigged one without its textures. This puts the two together.
+
+    blender --background --python scripts/tools/transfer_rig.py -- <rigged.fbx> <textured.glb> <out.glb>
+
+- Bakes the rigged mesh into its rest pose, so its shape is the one the bones
+  are bound in.
+- Fits the textured mesh onto it (scale and offset from the bounds) and
+  reports how far apart the two surfaces are.
+- Copies the vertex groups across by nearest surface and binds the textured
+  mesh to the armature.
+"""
+import bpy, sys, os
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+
+def bounds(o):
+    pts = [o.matrix_world @ v.co for v in o.data.vertices]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    rigged, textured, out = (os.path.abspath(a) for a in args[:3])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=rigged, ignore_leaf_bones=False)
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    grey = next(o for o in bpy.data.objects if o.type == "MESH")
+    if arm.animation_data:
+        arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
+
+    # The grey mesh as the bones deform it at rest, with its weights, in world space.
+    dg = bpy.context.evaluated_depsgraph_get()
+    src = bpy.data.meshes.new_from_object(grey.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    src.transform(grey.matrix_world)
+    ref = bpy.data.objects.new("ref", src)
+    bpy.context.collection.objects.link(ref)
+    for g in grey.vertex_groups:
+        ref.vertex_groups.new(name=g.name)
+    for v in grey.data.vertices:
+        for g in v.groups:
+            ref.vertex_groups[g.group].add([v.index], g.weight, "REPLACE")
+
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=textured)
+    tex = next(o for o in set(bpy.data.objects) - before if o.type == "MESH")
+    # Bake the textured mesh's own transform, then fit it to the reference's bounds.
+    tex.data.transform(tex.matrix_world)
+    tex.matrix_world.identity()
+    if tex.parent:
+        tex.parent = None
+    rlo, rhi = bounds(ref)
+    tlo, thi = bounds(tex)
+    k = (rhi.z - rlo.z) / (thi.z - tlo.z)
+    rc, tc = (rlo + rhi) / 2, (tlo + thi) / 2
+    for v in tex.data.vertices:
+        v.co = (v.co - Vector((tc.x, tc.y, tlo.z))) * k + Vector((rc.x, rc.y, rlo.z))
+    # How well do they line up?
+    bvh = BVHTree.FromObject(ref, bpy.context.evaluated_depsgraph_get())
+    dists = sorted(bvh.find_nearest(v.co)[3] for v in tex.data.vertices)
+    height = rhi.z - rlo.z
+    print("fit: scale %.4f, median gap %.4f%%, 99th %.4f%% of height" % (
+        k, 100 * dists[len(dists) // 2] / height, 100 * dists[int(len(dists) * 0.99)] / height))
+
+    # Weights across, by nearest surface.
+    for g in ref.vertex_groups:
+        tex.vertex_groups.new(name=g.name)
+    dt = tex.modifiers.new("weights", "DATA_TRANSFER")
+    dt.object = ref
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.layers_vgroup_select_src = "ALL"
+    dt.layers_vgroup_select_dst = "NAME"
+    bpy.context.view_layer.objects.active = tex
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+
+    # The rest pose becomes the bind pose of the textured mesh.
+    bpy.data.objects.remove(grey)
+    bpy.data.objects.remove(ref)
+    tex.parent = arm
+    tex.matrix_parent_inverse = arm.matrix_world.inverted()
+    mod = tex.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    tex.name = "body"
+    for o in list(bpy.data.objects):
+        if o not in (arm, tex):
+            bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    tex.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=out, use_selection=True, export_format="GLB",
+                              export_skins=True, export_animations=False, export_yup=True)
+    print("wrote", out)
+
+
+main()

@@ -1,0 +1,163 @@
+"""Splits a Mixamo-rigged character into swappable body parts (D-013).
+
+    blender --background --python scripts/tools/split_parts.py -- <in.fbx|glb> <out_dir> [height_m]
+
+- Scales the character to `height_m` (default 1.7) standing on the ground.
+- Gives every face to one part by its vertices' bone weights: head, torso,
+  arm_l, arm_r, leg_l, leg_r. Each part keeps every vertex group, so it stays
+  skinned to the same skeleton as the others.
+- Exports <out_dir>/full.gltf (the whole body) and <out_dir>/<part>.gltf (each
+  with the skeleton; images shared in <out_dir>/textures/), plus preview.png
+  with the parts coloured.
+Nothing in the input file changes.
+"""
+import bpy, bmesh, sys, os, math
+from mathutils import Vector
+
+PARTS = {
+    "head": ["Neck", "Head", "HeadTop_End"],
+    "torso": ["Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder"],
+    "arm_l": ["LeftArm", "LeftForeArm", "LeftHand"],
+    "arm_r": ["RightArm", "RightForeArm", "RightHand"],
+    "leg_l": ["LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "LeftToe_End"],
+    "leg_r": ["RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "RightToe_End"],
+}
+COLOURS = {"head": (1, 0.8, 0.2, 1), "torso": (0.3, 0.6, 1, 1), "arm_l": (1, 0.3, 0.3, 1), "arm_r": (0.3, 1, 0.4, 1),
+           "leg_l": (0.8, 0.4, 1, 1), "leg_r": (1, 0.55, 0.2, 1)}
+
+
+def part_of_bone(name):
+    short = name.split(":")[-1]
+    for part, bones in PARTS.items():
+        for b in bones:
+            if short == b or (short.startswith(b) and ("Hand" in b)):
+                return part
+    return "torso"
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    src, out = os.path.abspath(args[0]), os.path.abspath(args[1])
+    height = float(args[2]) if len(args) > 2 else 1.7
+    os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if src.lower().endswith(".fbx"):
+        bpy.ops.import_scene.fbx(filepath=src, ignore_leaf_bones=False)
+    else:
+        bpy.ops.import_scene.gltf(filepath=src)
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    # Only meshes bound to the armature: Blender's glTF import also adds a
+    # loose "Icosphere" as a bone display shape, which is not part of the body.
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"
+              and (o.parent == arm or any(m.type == "ARMATURE" for m in o.modifiers))]
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and o not in meshes]:
+        bpy.data.objects.remove(o)
+    # The rest pose only: no animation comes along.
+    if arm.animation_data:
+        arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
+
+    # Scale to height, feet on the ground; then apply the scale everywhere.
+    lo = min((o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices)
+    hi = max((o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices)
+    k = height / (hi - lo)
+    arm.scale = arm.scale * k
+    bpy.context.view_layer.update()
+    lo = min((o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices)
+    arm.location.z -= lo
+    bpy.context.view_layer.update()
+    for o in [arm] + meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    print("height", round(height, 3), "scale", round(k, 4))
+
+    # One mesh: join if the file has several.
+    if len(meshes) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.join()
+    body = meshes[0]
+    body.name = "body"
+
+    # The full body first.
+    _export(arm, [body], os.path.join(out, "full.glb"))
+
+    # Each face to the part with the most weight on its vertices.
+    group_part = {g.index: part_of_bone(g.name) for g in body.vertex_groups}
+    vert_part = []
+    for v in body.data.vertices:
+        score = {}
+        for g in v.groups:
+            p = group_part.get(g.group, "torso")
+            score[p] = score.get(p, 0.0) + g.weight
+        vert_part.append(max(score, key=score.get) if score else "torso")
+    face_part = []
+    for f in body.data.polygons:
+        score = {}
+        for vi in f.vertices:
+            score[vert_part[vi]] = score.get(vert_part[vi], 0) + 1
+        face_part.append(max(score, key=score.get))
+
+    counts = {}
+    for part in PARTS:
+        bpy.ops.object.select_all(action="DESELECT")
+        dup = body.copy()
+        dup.data = body.data.copy()
+        dup.name = part
+        bpy.context.collection.objects.link(dup)
+        bm = bmesh.new()
+        bm.from_mesh(dup.data)
+        bm.faces.ensure_lookup_table()
+        drop = [f for f in bm.faces if face_part[f.index] != part]
+        bmesh.ops.delete(bm, geom=drop, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(dup.data)
+        bm.free()
+        counts[part] = len(dup.data.polygons)
+        _export(arm, [dup], os.path.join(out, part + ".glb"))
+        mat = bpy.data.materials.new(part)
+        mat.diffuse_color = COLOURS[part]
+        dup.data.materials.clear()
+        dup.data.materials.append(mat)
+    print("faces per part", counts)
+    body.hide_render = True
+    _preview(os.path.join(out, "preview.png"), height)
+
+
+## Parts are .gltf + .bin with their images in one shared textures/ folder,
+## so a character's textures are stored once, not in every part.
+def _export(arm, objs, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    for o in objs:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path.replace(".glb", ".gltf"), use_selection=True, export_format="GLTF_SEPARATE",
+                              export_texture_dir="textures", export_skins=True, export_animations=False, export_yup=True)
+
+
+def _preview(path, height):
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.display.shading.light = "STUDIO"
+    sc.display.shading.color_type = "MATERIAL"
+    sc.render.resolution_x, sc.render.resolution_y = 1400, 900
+    sc.world = bpy.data.worlds.new("w")
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = height * 1.15 * 1400 / 900   # (ortho scale is across the wider side)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    a = math.radians(25)
+    cam.location = Vector((5 * math.sin(a), -5 * math.cos(a), height * 0.5))
+    cam.rotation_euler = (math.radians(90), 0, a)
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+main()

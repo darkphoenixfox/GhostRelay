@@ -25,6 +25,7 @@ func _initialize() -> void:
 	test_lock_releases()
 	test_stage_clears()
 	test_determinism()
+	test_body_parts()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -215,3 +216,36 @@ func test_determinism() -> void:
 			sim.step([Bot.input(sim, sim.players[0])])
 		hashes.append(sim.state_hash())
 	check(hashes[0] == hashes[1], "same seed and inputs give the same game after 3000 ticks")
+
+
+## Every character's parts share one skeleton, so any part fits any body (D-013).
+func test_body_parts() -> void:
+	var base := "res://assets/models/characters"
+	for who in DirAccess.get_directories_at(base):
+		var names: Array = []
+		for part in ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]:
+			var path := "%s/%s/%s.gltf" % [base, who, part]
+			check(ResourceLoader.exists(path), "%s has a %s" % [who, part])
+			if not ResourceLoader.exists(path):
+				continue
+			var scene: Node = load(path).instantiate()
+			var sk := _find_skeleton(scene)
+			check(sk != null, "%s %s is skinned to a skeleton" % [who, part])
+			if sk != null:
+				var bones: Array = []
+				for i in sk.get_bone_count():
+					bones.append(sk.get_bone_name(i))
+				names.append(bones)
+			scene.free()
+		for b in names:
+			check(b == names[0], "%s: every part has the same bones" % who)
+
+
+func _find_skeleton(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var s := _find_skeleton(c)
+		if s != null:
+			return s
+	return null

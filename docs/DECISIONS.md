@@ -111,3 +111,38 @@ Slice 1 writes nothing to `user://`. When saving arrives, dev and scripted runs 
 5. **Presentation:** final models (Blender, Forma), the director's art and music, menus, HOW TO PLAY.
 6. **Platforms:** Android touch pad, Steam Deck, Mac/Linux exports.
 7. **Later:** online co-op.
+
+## D-012: HD rendering under test (proposal, waiting for the director)
+The director's reference art (a textured kunoichi in a wet, gritty alley) is well past what the 270-pixel world of D-008 can show.
+- `--gr-hd` renders the world at the window's own resolution with 4× MSAA, for comparison.
+- The proposal: HD becomes the default, and the chunky-pixel look is kept at most as an option.
+- Not decided yet. D-008's pixel look stays the default until the director chooses.
+
+## D-013: Modular bodies: parts on one skeleton (director's request)
+Characters are made of swappable parts:
+- head, torso, arm_l, arm_r, leg_l, leg_r
+- every part skinned to the same Mixamo skeleton (41 bones, `mixamorig_*` in Godot)
+- any part fits any body of the same frame, and animations drive the bones, never the meshes
+
+**What the director provides:** a whole character in A- or T-pose. If a separate textured copy comes from an image-to-3D tool, that is fine too (see the pipeline).
+
+**The pipeline** (headless Blender, `scripts/tools/`):
+1. `transfer_rig.py`: when the rig and the textures arrive as two files of the same model, it fits the textured mesh onto the rigged one's rest shape and copies the bone weights across by nearest surface. The kunoichi fitted with a 0 % gap.
+2. `split_parts.py`:
+   - scales the body to 1.7 m, feet on the ground
+   - gives each face to the part whose bones carry most of its vertices' weight
+   - exports `assets/models/characters/<who>/<part>.gltf` plus `full.gltf`, with the images stored once in `<who>/textures/`, and a coloured `preview.png`
+   - only meshes bound to the armature are used: Blender's glTF import adds a loose "Icosphere" bone shape, which once got counted as body
+3. `inspect_model.py` prints a file's rig, meshes and textures.
+
+**In game:** `game/view/body.gd` builds a body.
+- The torso's file brings the skeleton, and each other part's mesh moves onto it.
+- `swap(part, who)` changes one part.
+- A test checks that every character's parts share one bone list.
+- `--gr-model=<who>` shows a body in the street.
+
+**Weapons** will be rigid models attached to a hand bone at a grip point.
+
+**Seams:** cuts follow the weights, so they are jagged (the hip and thigh especially). Collar or joint rings at the seams will hide them, which suits cyborgs.
+
+**Proposal for the director:** parts as the roguelite's loot (a salvaged arm brings its move), merging with the implants of the GDD.

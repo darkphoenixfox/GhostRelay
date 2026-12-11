@@ -16,6 +16,7 @@ const Sounds = preload("res://game/view/sounds.gd")
 const Synth = preload("res://core/util/synth.gd")
 const Dev = preload("res://core/dev.gd")
 const UI = preload("res://core/ui/ui.gd")
+const Body = preload("res://game/view/body.gd")
 
 const PIXEL_H := 270          # the world's height in pixels (about; scaled by a whole number)
 const CAM_Y := 5.6
@@ -41,6 +42,7 @@ var _shake := 0.0
 var _view_x := 0.0
 var _prev_mask := 0
 var _shake_rng := RandomNumberGenerator.new()
+var _model: Node3D            # --gr-model=<character>: a part-built body standing in the street (D-013)
 
 
 func _ready() -> void:
@@ -84,6 +86,11 @@ func _build_view() -> void:
 	_world.add_child(_cam)
 	_fx = Fx.new()
 	_world.add_child(_fx)
+	if Config.flag("gr-model"):
+		_model = Body.new()
+		_world.add_child(_model)   # in the tree first: its parts bind to the skeleton there
+		_model.build({}, Config.value("gr-model", "kunoichi"))
+		_model.rotation_degrees.y = -25.0
 	var back := CanvasLayer.new()
 	back.layer = 0
 	add_child(back)
@@ -133,9 +140,13 @@ func _environment() -> Environment:
 
 
 ## The world's pixels: the window's size over the nearest whole scale to PIXEL_H.
+## --gr-hd: the world at the window's own resolution, smoothed (the D-012 test).
 func _fit() -> void:
 	var win := get_window().size
 	var scale := maxi(1, roundi(win.y / float(PIXEL_H)))
+	if Config.flag("gr-hd"):
+		scale = 1
+		_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.size = Vector2i(maxi(64, win.x / scale), maxi(36, win.y / scale))
 
 
@@ -196,6 +207,11 @@ func _process(delta: float) -> void:
 			_start_demo()
 			_end_t = 0.0
 	_draw_world(delta)
+	if _model != null:
+		_model.position = Vector3(_view_x + 1.8, 0, -1.2)   # stays in view while the demo scrolls
+		_model.turn("RightArm", Vector3(1, 0, 0), -60.0 + 25.0 * sin(_time * 3.0))
+		_model.turn("RightForeArm", Vector3(1, 0, 0), -40.0 + 30.0 * sin(_time * 3.0 + 1.0))
+		_model.turn("Spine1", Vector3(0, 1, 0), 15.0 * sin(_time * 1.5))
 
 
 func _sound(sfx: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
