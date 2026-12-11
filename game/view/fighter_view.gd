@@ -1,0 +1,159 @@
+## A fighter drawn as a part-built body (D-013) playing the moves made by
+## scripts/tools/make_anims.py (D-015). It has the same show_fighter() / flash()
+## as the placeholder rig, so the main view can use either. A move starts when
+## the sim's state starts and runs at the sim's pace: it freezes in hitstop, and
+## the moves were keyed on the sim's ticks, so a punch lands when the sim hits.
+extends Node3D
+
+const Body = preload("res://game/view/body.gd")
+const ANIMS := "res://assets/models/anims/fighter.glb"
+const LOOPS := ["idle", "walk"]
+const BLEND := 0.07
+const TURN_YAW := 45.0        # facing along the street, turned toward the camera (3/4)
+const WALK_SPEED := 3.4       # the walk was keyed for this speed (Sim.WALK_X)
+
+static var _library: AnimationLibrary
+
+var body: Node3D
+var _player: AnimationPlayer
+var _turn: Node3D
+var _shadow: MeshInstance3D
+var _flash_mat: StandardMaterial3D
+var _flash_left := 0.0
+var _anim := ""
+var _last_t := 0
+var _last_hurt := -1
+
+
+func setup(who: String) -> void:
+	_turn = Node3D.new()
+	add_child(_turn)
+	body = Body.new()
+	_turn.add_child(body)
+	body.build({}, who)
+	_player = AnimationPlayer.new()
+	var root: Node = body.get_child(0)   # the torso's scene: Armature/Skeleton3D below it
+	root.add_child(_player)
+	_player.root_node = NodePath("..")
+	_player.add_animation_library("", _moves())
+	_player.playback_default_blend_time = BLEND
+	_shadow = _make_shadow()
+	add_child(_shadow)
+	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mat.albedo_color = Color(1, 1, 1, 0.75)
+	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# A cool key light that travels with the fighter, so dark outfits read at night.
+	var key := OmniLight3D.new()
+	key.light_color = Color(0.75, 0.85, 1.0)
+	key.light_energy = 1.6
+	key.omni_range = 3.2
+	key.position = Vector3(0.0, 2.1, 1.3)
+	add_child(key)
+	_play("idle")
+
+
+## The moves, loaded once and shared by every fighter view.
+static func _moves() -> AnimationLibrary:
+	if _library == null:
+		var scene: Node = load(ANIMS).instantiate()
+		var src: AnimationPlayer = scene.find_child("AnimationPlayer", true, false)
+		_library = AnimationLibrary.new()
+		for n in src.get_animation_list():
+			var a: Animation = src.get_animation(n).duplicate()
+			a.loop_mode = Animation.LOOP_LINEAR if n in LOOPS else Animation.LOOP_NONE
+			_library.add_animation(n, a)
+		scene.free()
+	return _library
+
+
+func flash() -> void:
+	_flash_left = 0.07
+	for m in body.parts.values():
+		m.material_overlay = _flash_mat
+
+
+func show_fighter(f, a: Dictionary, dt: float, time: float) -> void:
+	position = Vector3(f.x, f.y, -f.z)
+	var want := _anim_for(f)
+	var restart: bool = f.t < _last_t and not (want in LOOPS)   # the same state began again (hit again)
+	if f.state == "hurt" and f.last_hurt != _last_hurt:
+		restart = true
+	_last_hurt = f.last_hurt
+	_last_t = f.t
+	if want != _anim or restart:
+		_play(want, 0.03 if f.state in ["hurt", "knock"] else BLEND)
+	# Pace: frozen in hitstop, walk cycles at the speed the body moves.
+	if f.hitstop > 0:
+		_player.speed_scale = 0.0
+	elif _anim == "walk":
+		_player.speed_scale = clampf(Vector2(f.vx, f.vz).length() / WALK_SPEED, 0.6, 1.3)
+	else:
+		_player.speed_scale = 1.0
+	# Facing left is the body mirrored, as a sprite would be: the same side
+	# always faces the camera, and the lead hand swaps (D-015).
+	_turn.scale.x = 1.0 if f.facing > 0 else -1.0
+	var spin := 0.0
+	if f.state == "special" and a.has("special"):
+		var s: Dictionary = a.special
+		spin = 720.0 * clampf(float(f.t - s.start) / float(s.active), 0.0, 1.0)
+	_turn.rotation_degrees.y = TURN_YAW + spin
+	_shadow.position = Vector3(0, -f.y + 0.02, 0)
+	var sh := clampf(1.0 - f.y * 0.25, 0.4, 1.0)
+	_shadow.scale = Vector3(sh, sh, sh)
+	var blink := false
+	if f.state == "getup" or (f.invuln > 0 and f.state == "idle" and f.team == 0):
+		blink = int(time * 15.0) % 2 == 0
+	if f.state == "dead":
+		blink = f.t > 30 and int(time * 12.0) % 2 == 0
+	_turn.visible = not blink
+	if _flash_left > 0.0:
+		_flash_left -= dt
+		if _flash_left <= 0.0:
+			for m in body.parts.values():
+				m.material_overlay = null
+
+
+func _anim_for(f) -> String:
+	match f.state:
+		"idle":
+			return "idle"
+		"walk":
+			return "walk"
+		"jab1", "jab2", "hook", "jump", "jump_kick", "special", "knock", "getup":
+			return f.state
+		"hurt":
+			return "hurt" if f.last_hurt % 2 == 0 else "hurt_b"
+		"down", "dead":
+			return "down"
+	return "idle"
+
+
+func _play(n: String, blend: float = BLEND) -> void:
+	_anim = n
+	_player.play(n, blend)
+	_player.seek(0.0, true)
+
+
+func _make_shadow() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 0.55)
+	mi.mesh = q
+	mi.rotation_degrees.x = -90
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(0.5, 0.0)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.6))
+	grad.set_color(1, Color(0, 0, 0, 0))
+	g.gradient = grad
+	g.width = 32
+	g.height = 32
+	sm.albedo_texture = g
+	mi.material_override = sm
+	return mi

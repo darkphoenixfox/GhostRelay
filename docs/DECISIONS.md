@@ -149,3 +149,26 @@ Characters are made of swappable parts:
 
 ## D-014: HD by default (director; settles D-012, supersedes D-008's pixel look)
 The world renders at the window's own resolution with 4× MSAA and linear filtering. The chunky-pixel look of D-008 stays available as `--gr-pixel`. The rest of D-008 (code-built placeholders, toon materials, the camera) still holds until real models replace it.
+
+## D-015: The fighter's moves, keyed in Blender from text (director: "try some animations in Blender")
+**How they're made.** `scripts/tools/make_anims.py` keys the moves on the shared Mixamo skeleton, headless, and exports them to `assets/models/anims/fighter.glb`. Every part-built body plays them.
+- Moves are text. A pose gives each bone (fwd, side, twist) in degrees about the armature's own axes, as if its parent were at rest, plus a hips offset. Keys are (tick, pose), and "lin" marks a strike's straight snap into the next key.
+- The scene runs at 60 fps, so a key's frame is a sim tick. The jab reaches full extension on tick 3, when the sim's jab hits.
+- With a folder argument it renders a frame per key, for review.
+
+**The moves (13):**
+- idle and walk (both loop)
+- jab1, jab2, hook
+- jump, jump_kick, special
+- hurt and hurt_b
+- knock, down, getup
+
+**In game:** `game/view/fighter_view.gd` plays them on the player's body, with the same `show_fighter()` / `flash()` as the box rig.
+- **Timing:** a move starts when its sim state starts. It freezes in hitstop, the walk's pace follows the body's speed, and being hit again restarts the hurt.
+- **Facing:** the body stands 3/4 to the camera (45°). Facing left is the body mirrored, as a sprite would be, so the camera always sees the same side.
+- **Light:** a cool key light travels with the fighter, so dark outfits read at night.
+- **Who uses it:** the player is the kunoichi; `--gr-boxes` brings back the box rig. The punks stay box rigs until there is an enemy model.
+
+**Limits:**
+- Hand-keyed locomotion (idle, walk) is stiffer than motion capture. Mixamo clips on the same skeleton can replace those two at any time.
+- The ponytail, sash and headband tails don't move yet. Spring bones come later.

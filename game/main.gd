@@ -17,6 +17,8 @@ const Synth = preload("res://core/util/synth.gd")
 const Dev = preload("res://core/dev.gd")
 const UI = preload("res://core/ui/ui.gd")
 const Body = preload("res://game/view/body.gd")
+const FighterView = preload("res://game/view/fighter_view.gd")
+const PLAYER_BODY := "kunoichi"   # the player's character (D-015); --gr-boxes keeps the box rig
 
 const PIXEL_H := 270          # the world's height in pixels (about; scaled by a whole number)
 const CAM_Y := 5.6
@@ -278,9 +280,15 @@ func _draw_world(dt: float) -> void:
 			continue
 		seen[f.id] = true
 		if not _rigs.has(f.id):
-			var r := Rig.new()
-			r.setup(f.kind)
-			_world.add_child(r)
+			var r: Node3D
+			if f.kind == "player" and not Config.flag("gr-boxes"):
+				r = FighterView.new()
+				_world.add_child(r)
+				r.setup(PLAYER_BODY)
+			else:
+				r = Rig.new()
+				r.setup(f.kind)
+				_world.add_child(r)
 			_rigs[f.id] = r
 		_rigs[f.id].show_fighter(f, Sim.ATTACKS, dt, _time)
 	for id in _rigs.keys():

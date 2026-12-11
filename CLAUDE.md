@@ -29,6 +29,7 @@ scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
 ```sh
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
+blender --background --python scripts/tools/make_anims.py -- assets/models/characters/kunoichi/full.gltf assets/models/anims/fighter.glb [sheet_dir]   # rebuild the moves (D-015)
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
