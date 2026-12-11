@@ -138,7 +138,7 @@ func _draw() -> void:
 	if key != _shown:
 		_show_camera()
 		_shown = key
-	_actor.show_actor(sim.x, sim.z, sim.fx, sim.fz, sim.moving, sim.running)
+	_actor.show_sim(sim)
 	var a := 0.0
 	if sim.door_t > 0:
 		var half := RoomSim.DOOR_TICKS / 2.0

@@ -7,6 +7,12 @@
 ## The body turns smoothly toward where it walks. It stays on the room's floor
 ## and out of its obstacles. Walking into a door's zone takes you through:
 ## DOOR_TICKS of fade, the room changes halfway.
+##
+## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
+## again during a move queues the next in that button's chain; it starts as
+## soon as the current move's strike is over (CANCEL ticks after its active
+## ticks). A move starts facing where the stick points, and carries the body
+## forward its "move" (eased) up to the end of its strike.
 extends RefCounted
 
 const Buttons = preload("res://game/sim/buttons.gd")
@@ -14,12 +20,23 @@ const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 
 const DT := 1.0 / 60.0
-const WALK := 1.07           # m/s; the slow-walk clip's planted foot moves at this (D-022, slowed D-023)
+const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
 const RADIUS := 0.28         # the body's footprint
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
 const DOOR_TICKS := 40
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
+const CANCEL := 4            # ticks after a strike before a queued move may start
+## start / active / rec in ticks (the clips are timed to land on the first
+## active tick, scripts/tools/make_anims.py); move = metres forward.
+const ATTACKS := {
+	"punch1": {"start": 6, "active": 4, "rec": 10, "move": 0.15},
+	"punch2": {"start": 5, "active": 4, "rec": 13, "move": 0.25},
+	"kick1": {"start": 7, "active": 4, "rec": 12, "move": 0.35},
+	"kick2": {"start": 6, "active": 6, "rec": 12, "move": 0.7},
+	"kick3": {"start": 14, "active": 5, "rec": 24, "move": 1.0},
+}
+const CHAINS := {Buttons.ATTACK: ["punch1", "punch2"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 
 var room: Dictionary
 var room_id := ""
@@ -36,6 +53,11 @@ var hold_mask := 0
 var door_t := 0              # counts down through a door
 var door: Dictionary = {}
 var events: Array = []
+var action := ""             # the attack under way, or ""
+var action_t := 0
+var action_n := 0            # counts attacks begun, so the view restarts a repeated move
+var queued := ""             # the next move, pressed during this one
+var prev_mask := 0
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -56,6 +78,8 @@ func enter(id: String, spawn: String) -> void:
 	fx = f[0]
 	fz = f[1]
 	moving = false
+	action = ""
+	queued = ""
 	cam = _camera_at(-1)
 	hold_cam = -1
 	hold_mask = 0
@@ -72,8 +96,19 @@ func step(inputs: Array) -> void:
 			enter(door.to, door.spawn)
 		moving = false
 		running = false
+		prev_mask = m
 		return
-	_move(m)
+	var pressed := m & ~prev_mask
+	prev_mask = m
+	if action != "":
+		_attack_tick(m, pressed)
+	else:
+		for b in CHAINS:
+			if pressed & b:
+				_begin(CHAINS[b][0], m)
+				break
+	if action == "":
+		_move(m)
 	var c := _camera_at(cam)
 	if c != cam:
 		cam = c
@@ -86,14 +121,53 @@ func step(inputs: Array) -> void:
 			break
 
 
-func _move(m: int) -> void:
-	var dirs := m & DIRS
+func _begin(name: String, m: int) -> void:
+	action = name
+	action_t = 0
+	action_n += 1
+	queued = ""
+	moving = false
 	running = false
+	var w := _stick(m)
+	if w.size() > 0:   # strike where the stick points
+		fx = w[0]
+		fz = w[1]
+	events.append({"type": "swing", "move": name})
+
+
+func _attack_tick(m: int, pressed: int) -> void:
+	var a: Dictionary = ATTACKS[action]
+	action_t += 1
+	for b in CHAINS:
+		if pressed & b:
+			var chain: Array = CHAINS[b]
+			var at := chain.find(action)
+			queued = chain[at + 1] if at >= 0 and at + 1 < chain.size() else ("" if at >= 0 else chain[0])
+	# Carry forward: this tick's share of the eased move.
+	var span: int = a.start + a.active
+	if action_t <= span:
+		var k0 := _ease(float(action_t - 1) / span)
+		var k1 := _ease(float(action_t) / span)
+		_try_move(fx * a.move * (k1 - k0), fz * a.move * (k1 - k0))
+	if queued != "" and action_t >= span + CANCEL:
+		_begin(queued, m)
+	elif action_t >= span + a.rec:
+		action = ""
+
+
+static func _ease(k: float) -> float:
+	k = clampf(k, 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k)
+
+
+## The held stick as a unit direction on the floor, camera-relative (held
+## across cuts), or [] when no direction is held.
+func _stick(m: int) -> Array:
+	var dirs := m & DIRS
 	if dirs == 0:
-		moving = false
 		hold_mask = 0
 		hold_cam = -1
-		return
+		return []
 	if dirs != hold_mask or hold_cam < 0:
 		hold_mask = dirs
 		hold_cam = cam
@@ -104,10 +178,18 @@ func _move(m: int) -> void:
 	var wz: float = basis[1] * sx + basis[3] * sy
 	var ln := sqrt(wx * wx + wz * wz)
 	if ln < 0.001:
+		return []
+	return [wx / ln, wz / ln]
+
+
+func _move(m: int) -> void:
+	running = false
+	var w := _stick(m)
+	if w.is_empty():
 		moving = false
 		return
-	wx /= ln
-	wz /= ln
+	var wx: float = w[0]
+	var wz: float = w[1]
 	moving = true
 	running = (m & Buttons.RUN) != 0
 	# Turn toward the heading; straight behind turns through the side first.
@@ -121,8 +203,13 @@ func _move(m: int) -> void:
 	fx /= fl
 	fz /= fl
 	var speed := RUN if running else WALK
-	var nx := x + wx * speed * DT
-	var nz := z + wz * speed * DT
+	_try_move(wx * speed * DT, wz * speed * DT)
+
+
+## Moves the body by (dx, dz), kept on the floor and out of obstacles.
+func _try_move(dx: float, dz: float) -> void:
+	var nx := x + dx
+	var nz := z + dz
 	for i in 3:
 		var p: Array = Geom.push_out(room.floor, nx, nz, RADIUS)
 		nx = p[0]
@@ -166,4 +253,4 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running])
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued])

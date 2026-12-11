@@ -322,3 +322,19 @@ The hips' height is now set every tick so the body's lowest point (toes, feet, h
 - walk/run state
 
 That will show what the director's pad sends.
+
+## D-024: Square punches, Triangle kicks; walk 15% faster (director supplied kuno_punch1.fbx, kuno_punch2.fbx)
+**Buttons.** In the rooms, ATTACK (Square; J/Z on the keyboard) punches: punch1, a left jab, then punch2, a right cross. SPECIAL (Triangle; L/C) kicks: kick1, kick2, kick3 (D-017, D-020).
+
+**Chains (`RoomSim`):**
+- Pressing during a move queues the next in that button's chain. It starts 4 ticks after the current strike ends, so chains are quick but each strike shows.
+- Pressing the other button queues that chain's first move.
+- A move starts facing where the stick points, and carries the body forward, eased, to the end of its strike: punches 0.15 and 0.25 m; kicks 0.35, 0.7 and 1.0 m.
+
+**Timing.** The punch clips are retimed so the fist's furthest reach lands on the first active tick:
+- punch1: frame 18 → tick 6 (6/4/10)
+- punch2: frame 13 → tick 5 (5/4/13)
+
+**No targets yet.** Nothing can be hit, so chains don't need a connecting hit to carry on. Hits and enemies come with the combat slice.
+
+**Walk.** The walk clip and `RoomSim.WALK` are 15% faster: 1.23 m/s, measured.

@@ -110,8 +110,11 @@ MIXAMO = {
     # Walk and run at their own pace (60 ticks a second = 2 per source
     # frame); the game's speeds match their strides (RoomSim.WALK / RUN, D-022).
     # Both slowed (director, D-023): the walk to 0.75 of its pace, the run to 0.7.
-    "walk": {"file": "kuno_slow_walk.fbx", "map": [(1, 0), (36, 93)]},
+    "walk": {"file": "kuno_slow_walk.fbx", "map": [(1, 0), (36, 81)]},   # +15% (D-024)
     "run": {"file": "kuno_run.fbx", "map": [(1, 0), (17, 46)]},
+    # Square's punches (D-024): the fist's furthest reach on the first active tick.
+    "punch1": {"file": "kuno_punch1.fbx", "map": [(9, 0), (18, 6), (22, 10), (31, 20)]},
+    "punch2": {"file": "kuno_punch2.fbx", "map": [(7, 0), (13, 5), (19, 9), (31, 22)]},
     "kick1": {"file": "kuno_kick1.fbx", "map": [(13, 0), (20, 7), (24, 11), (37, 23)]},
     "kick2": {"file": "kuno_kick2.fbx", "map": [(13, 0), (21, 6), (28, 12), (44, 24)]},
     "kick3": {"file": "kuno_kick3.fbx", "map": [(17, 0), (41, 14), (47, 19), (80, 43)]},

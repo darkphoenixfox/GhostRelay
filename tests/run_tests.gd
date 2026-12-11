@@ -35,6 +35,7 @@ func _initialize() -> void:
 	test_door()
 	test_room_determinism()
 	test_run()
+	test_room_attacks()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -390,4 +391,33 @@ func test_run() -> void:
 	var sa := Vector2(a.x, a.z).distance_to(Vector2(-3.0, 0.3))
 	var sb := Vector2(b.x, b.z).distance_to(Vector2(-3.0, 0.3))
 	check(b.running and not a.running, "RUN held runs, not held walks")
-	check(sb > sa * 3.0, "running covers more than 3x the ground (%.2f vs %.2f m)" % [sb, sa])
+	check(sb > sa * 2.5, "running covers more than 2.5x the ground (%.2f vs %.2f m)" % [sb, sa])
+
+
+func test_room_attacks() -> void:
+	# Square twice: punch1 then punch2. Triangle three times: the three kicks.
+	var sim := RoomSim.new("office", "from_hall")
+	sim.x = 0.0
+	sim.z = 0.8
+	var seen := {}
+	for i in 120:
+		var m := Buttons.ATTACK if (i == 0 or i == 8) else 0
+		sim.step([m])
+		seen[sim.action] = true
+	check(seen.has("punch1") and seen.has("punch2"), "Square, Square: punch1 then punch2 (%s)" % [seen.keys()])
+	check(sim.action == "", "the chain ends and she stands again")
+	var start := Vector2(sim.x, sim.z)
+	seen.clear()
+	for i in 200:
+		var m := Buttons.SPECIAL if (i == 0 or i == 8 or i == 30) else 0
+		sim.step([m])
+		seen[sim.action] = true
+	check(seen.has("kick1") and seen.has("kick2") and seen.has("kick3"), "Triangle x3: kick1, kick2, kick3 (%s)" % [seen.keys()])
+	check(Vector2(sim.x, sim.z).distance_to(start) > 1.0, "the kick chain carries her forward (%.2f m)" % Vector2(sim.x, sim.z).distance_to(start))
+	# One press, no follow-up: the chain doesn't carry on.
+	sim = RoomSim.new("office", "from_hall")
+	seen.clear()
+	for i in 60:
+		sim.step([Buttons.ATTACK if i == 0 else 0])
+		seen[sim.action] = true
+	check(not seen.has("punch2"), "a single press is a single punch")

@@ -5,11 +5,13 @@ extends Node3D
 const Body = preload("res://game/view/body.gd")
 const FighterView = preload("res://game/view/fighter_view.gd")
 const LOOP_BLEND := 0.25
+const STRIKE_BLEND := 0.06    # into and between attacks: quick, so the timing holds
 const FIGHTER_LAYER := 2
 
 var body: Node3D
 var _player: AnimationPlayer
 var _anim := ""
+var _action_n := 0
 
 
 func setup(who: String) -> void:
@@ -26,17 +28,24 @@ func setup(who: String) -> void:
 	_play("idle")
 
 
-## Places and poses the body: at (x, z) on the floor, facing (fx, fz).
-func show_actor(x: float, z: float, fx: float, fz: float, moving: bool, running: bool = false) -> void:
-	position = Vector3(x, 0.0, z)
-	rotation.y = atan2(fx, fz)   # the body faces +z at rest
-	var want := ("run" if running else "walk") if moving else "idle"
+## Places and poses the body from the room rules: position, facing, and the
+## move under way (an attack, else run, walk or idle).
+func show_sim(sim) -> void:
+	position = Vector3(sim.x, 0.0, sim.z)
+	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
+	if sim.action != "":
+		if sim.action_n != _action_n:
+			_action_n = sim.action_n
+			_play(sim.action, STRIKE_BLEND)
+			_player.seek(0.0, true)
+		return
+	var want: String = ("run" if sim.running else "walk") if sim.moving else "idle"
 	if want != _anim:
-		_play(want)
+		_play(want, STRIKE_BLEND if _anim.begins_with("punch") or _anim.begins_with("kick") else LOOP_BLEND)
 
 
-func _play(n: String) -> void:
-	_player.play(n, LOOP_BLEND if _anim != "" else 0.0)
+func _play(n: String, blend: float = LOOP_BLEND) -> void:
+	_player.play(n, blend if _anim != "" else 0.0)
 	_anim = n
 
 
