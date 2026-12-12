@@ -11,7 +11,8 @@
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
 ## soon as the current move's strike is over (CANCEL ticks after its active
-## ticks). The other button does nothing until the move is over (D-035). A move starts facing where the stick points. Moves that travel
+## ticks). The other button does nothing until the move is over (D-035),
+## except where LINKS joins chains: punch, punch, then kick, kick, kick (D-036). A move starts facing where the stick points. Moves that travel
 ## carry the body along their clip's own forward motion, a tick at a time
 ## (fighter_root.json, written by the bake), so feet never slide (D-027).
 ## SPECIAL after RUN_KICK_AFTER ticks of running is the running kick.
@@ -45,6 +46,8 @@ const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running k
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
+## The one way across chains (D-036): the end of the punches into the kicks.
+const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}}
 
 var room: Dictionary
 var room_id := ""
@@ -162,6 +165,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 			var at := chain.find(action)
 			if at >= 0 and at + 1 < chain.size():
 				queued = chain[at + 1]
+			elif LINKS.get(action, {}).has(b):
+				queued = LINKS[action][b]
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
 	var tr: Array = root_motion().get(action, [])

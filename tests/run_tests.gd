@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_run_kick()
 	test_idle_settle()
 	test_no_cross_cancel()
+	test_punch_into_kicks()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -481,3 +482,18 @@ func test_no_cross_cancel() -> void:
 			sim.step([m])
 			seen[sim.action] = true
 		check(seen.has(pair[2]) and not seen.has(pair[3]), "%s can't be cut into by %s (%s)" % [pair[2], pair[3], seen.keys()])
+
+
+func test_punch_into_kicks() -> void:
+	# Square, Square, then Triangle x3 during the cross: all five moves.
+	var sim := RoomSim.new("office", "from_hall")
+	var order := []
+	var presses := {0: Buttons.ATTACK, 6: Buttons.ATTACK, 20: Buttons.SPECIAL}
+	for i in 260:
+		var m: int = presses.get(i, 0)
+		if sim.action == "kick1" and sim.action_t == 3 or sim.action == "kick2" and sim.action_t == 3:
+			m = Buttons.SPECIAL
+		sim.step([m])
+		if sim.action != "" and (order.is_empty() or order[-1] != sim.action):
+			order.append(sim.action)
+	check(order == ["punch1", "punch2", "kick1", "kick2", "kick3"], "punch, punch chains into kick, kick, kick (%s)" % [order])

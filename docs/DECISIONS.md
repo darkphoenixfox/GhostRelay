@@ -487,3 +487,7 @@ The strike-entry blends stay short so the strikes keep their timing.
 ## D-035: No cutting across chains (director: a kick must not interrupt a punch, or a punch a kick)
 - **Chains:** during a move, only its own button queues the next move of its chain. The other button is ignored until the move is over; that replaces D-024's "the other button queues that chain's first move".
 - **Ends of chains:** pressing during the last move of a chain (punch2, kick3), or during the running kick, queues nothing.
+
+## D-036: The punches chain into the kicks (director)
+- **The link:** Triangle during punch2 queues kick1, so Square, Square, Triangle, Triangle, Triangle is one five-move combo.
+- **Where it lives:** `RoomSim.LINKS` holds such joins. This is the only one; everything else stays as in D-035: Triangle during punch1 does nothing, and nothing leads from the kicks into the punches.
