@@ -81,8 +81,11 @@ const HIT_STOP_KO := 9
 ## opens the pickup window; the room waits while it is open.
 const PICK_RANGE := 0.85      # m from her centre to the item's spot on the floor
 const PICK_CONE := 0.0        # cos: anywhere in her front half (the cameras look on at angles)
-## The keypad (D-085), 3 wide: 1-9, then leave, 0, delete.
-const PAD_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "x", "0", "<"]
+## The keypad (D-085, laid out as the director's mockup, D-091), 3 wide:
+## 1-9, * 0 #, then CANCEL, CLEAR, OK.
+const PAD_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#", "cancel", "clear", "ok"]
+const PAD_ROWS := 5
+const PIN_MAX := 8
 const INTERACT := Buttons.JUMP   # the bottom face button (X / A, keyboard X or K): rooms have no jump
 const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
 const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
@@ -135,6 +138,18 @@ var taken := {}               # room id -> indices of its items picked up (they 
 const BELT_UNITS := 5
 var belt: Array = []
 var gear := {"handgun": "", "melee": "", "utility": ""}
+## The terminal screen (D-089): START opens it on the inventory; LB / RB
+## switch MAP, NOTES, INVENTORY. The cursor runs over GEAR_SLOTS then the belt's
+## cells (belt_cells()). The room waits while it is up.
+const GEAR_SLOTS := ["handgun", "melee", "utility"]
+const TABS := ["map", "notes", "inventory"]
+var menu := false
+var menu_tab := 2
+var menu_at := 0              # the inventory cursor: 0-2 the gear slots, 3+ the belt's cells
+var note_at := 0              # the notes tab's cursor
+var examine := false          # examining the item under the cursor
+var equipped := ""            # the gear slot of the weapon in hand, "" for none
+var notes: Array = []         # what she has read: {room, item}, in reading order
 var pickup := -1              # index into `items` while the pickup window is open, else -1
 var pick_yes := true          # the window's choice: YES (true) or NO
 var visits := {}              # room id -> times entered: seeds its enemy areas (D-058)
@@ -232,6 +247,9 @@ func step(inputs: Array) -> void:
 	if pickup >= 0:   # the pickup window: the room waits
 		_pickup_tick(pressed)
 		return
+	if menu:   # the terminal screen (D-089)
+		_menu_tick(pressed)
+		return
 	if keypad >= 0:   # the keypad (D-085)
 		_keypad_tick(pressed)
 		return
@@ -248,6 +266,14 @@ func step(inputs: Array) -> void:
 		for e in enemies:
 			e.step(self, DT)
 		return
+	if action == "" and pressed & Buttons.START:
+		menu = true
+		menu_tab = 2
+		examine = false
+		moving = false
+		running = false
+		events.append({"type": "menu_open"})
+		return
 	if action == "" and pressed & INTERACT:
 		var near := _item_in_reach()
 		if near >= 0:
@@ -261,9 +287,14 @@ func step(inputs: Array) -> void:
 			running = false
 			if items[near].get("mode", "collect") == "interact":   # it stays where it is: she looks at it, reads what it shows (D-085, D-087)
 				reading = near
+				var note := {"room": room_id, "item": items[near].index}
+				if items[near].get("read", "") != "" and not notes.has(note):
+					notes.append(note)
 				events.append({"type": "read_open", "kind": items[near].kind, "text": items[near].get("read", ""), "index": items[near].index})
-			elif not room_for(items[near].kind):   # no room for it (D-086)
-				_say("INV_NO_ROOM" if ItemKinds.slot(items[near].kind) == "belt" else "INV_SLOT_FULL", items[near].kind)
+			elif not room_for(items[near].kind):   # no room for it (D-086): she looks at it, says so, and leaves it (D-090)
+				reading = near
+				events.append({"type": "read_open", "kind": items[near].kind, "text": "", "index": items[near].index,
+					"key": "INV_NO_ROOM" if ItemKinds.slot(items[near].kind) == "belt" else "INV_SLOT_FULL"})
 			else:
 				pickup = near
 				pick_yes = true
@@ -437,6 +468,77 @@ func _store(kind: String) -> void:
 	belt.append({"kind": kind, "count": 1})
 
 
+## The belt as the screen shows it (D-089): its stacks, then its free units,
+## each a cell {stack (index into belt, -1 free), units}.
+func belt_cells() -> Array:
+	var out := []
+	for i in belt.size():
+		out.append({"stack": i, "units": ItemKinds.size(belt[i].kind)})
+	for i in BELT_UNITS - belt_used():
+		out.append({"stack": -1, "units": 1})
+	return out
+
+
+## The item kind under the inventory cursor, "" for an empty cell.
+func menu_kind() -> String:
+	if menu_at < GEAR_SLOTS.size():
+		return gear[GEAR_SLOTS[menu_at]]
+	var cells := belt_cells()
+	var c: Dictionary = cells[mini(menu_at - GEAR_SLOTS.size(), cells.size() - 1)]
+	return belt[c.stack].kind if c.stack >= 0 else ""
+
+
+func _menu_tick(pressed: int) -> void:
+	if examine:   # examining: any of A, B, Y puts it back
+		if pressed & (INTERACT | Buttons.CANCEL | Buttons.SPECIAL):
+			examine = false
+			events.append({"type": "examine_close"})
+		return
+	if pressed & (Buttons.CANCEL | Buttons.START):
+		menu = false
+		events.append({"type": "menu_close"})
+		return
+	if pressed & Buttons.TAB_L:
+		menu_tab = (menu_tab + TABS.size() - 1) % TABS.size()
+		events.append({"type": "menu_tab"})
+	if pressed & Buttons.TAB_R:
+		menu_tab = (menu_tab + 1) % TABS.size()
+		events.append({"type": "menu_tab"})
+	if TABS[menu_tab] == "notes":
+		if pressed & Buttons.UP:
+			note_at = maxi(note_at - 1, 0)
+		if pressed & Buttons.DOWN:
+			note_at = mini(note_at + 1, maxi(notes.size() - 1, 0))
+		return
+	if TABS[menu_tab] != "inventory":
+		return
+	var n_gear: int = GEAR_SLOTS.size()
+	var n_belt := belt_cells().size()
+	var on_belt := menu_at >= n_gear
+	var col := menu_at - n_gear if on_belt else menu_at
+	if pressed & Buttons.LEFT:
+		col = maxi(col - 1, 0)
+	if pressed & Buttons.RIGHT:
+		col = mini(col + 1, (n_belt if on_belt else n_gear) - 1)
+	if pressed & (Buttons.UP | Buttons.DOWN):
+		on_belt = (pressed & Buttons.DOWN) != 0
+		col = mini(col, (n_belt if on_belt else n_gear) - 1)
+	menu_at = n_gear + col if on_belt else col
+	var kind := menu_kind()
+	if pressed & Buttons.SPECIAL and kind != "":
+		examine = true
+		events.append({"type": "examine_open", "kind": kind})
+	elif pressed & INTERACT and kind != "":
+		var slot: String = GEAR_SLOTS[menu_at] if menu_at < n_gear else ""
+		if slot == "handgun" or slot == "melee":
+			equipped = "" if equipped == slot else slot
+			events.append({"type": "menu_say", "key": "INV_EQUIPPED" if equipped != "" else "INV_UNEQUIPPED", "arg": kind})
+		else:
+			events.append({"type": "menu_say", "key": "INV_CANT_USE", "arg": kind})
+	elif pressed & Buttons.ATTACK and kind != "":
+		events.append({"type": "menu_say", "key": "INV_NO_COMBINE", "arg": kind})
+
+
 ## Whether a door's lock still holds (D-085).
 func _locked(d: Dictionary) -> bool:
 	return d.has("lock") and not unlocked.get(room_id, []).has(d.id)
@@ -475,9 +577,9 @@ func _try_lock(i: int) -> void:
 		_say("LOCK_NEEDS", lock.get("item", ""))
 
 
-## The keypad (D-085): directions move between keys, INTERACT presses one.
-## The code is checked when it is as long as the door's; wrong clears it.
-## The X key, or a strike button, leaves.
+## The keypad (D-085, D-091): directions move between keys (wrapping), A
+## presses one. The typed code is checked on OK: right unlocks, wrong flashes
+## and clears. X clears, B or CANCEL leaves.
 func _keypad_tick(pressed: int) -> void:
 	var col := pad_at % 3
 	var row := pad_at / 3
@@ -486,24 +588,25 @@ func _keypad_tick(pressed: int) -> void:
 	if pressed & Buttons.RIGHT:
 		col = (col + 1) % 3
 	if pressed & Buttons.UP:
-		row = (row + 3) % 4
+		row = (row + PAD_ROWS - 1) % PAD_ROWS
 	if pressed & Buttons.DOWN:
-		row = (row + 1) % 4
+		row = (row + 1) % PAD_ROWS
 	pad_at = row * 3 + col
-	var leave := (pressed & (Buttons.ATTACK | Buttons.SPECIAL)) != 0
+	var leave := (pressed & Buttons.CANCEL) != 0
+	if pressed & Buttons.ATTACK:
+		pin = ""
+		events.append({"type": "keypad_key"})
 	if pressed & INTERACT:
 		var k: String = PAD_KEYS[pad_at]
-		if k == "x":
-			leave = true
-		elif k == "<":
-			pin = pin.substr(0, maxi(pin.length() - 1, 0))
-		else:
-			var d: Dictionary = room.doors[keypad]
-			var code := str(d.lock.code)
-			pin += k
-			events.append({"type": "keypad_key"})
-			if pin.length() >= code.length():
-				if pin == code:
+		match k:
+			"cancel":
+				leave = true
+			"clear":
+				pin = ""
+				events.append({"type": "keypad_key"})
+			"ok":
+				var d: Dictionary = room.doors[keypad]
+				if pin == str(d.lock.code):
 					_unlock(d)
 					keypad = -1
 					pin = ""
@@ -512,6 +615,10 @@ func _keypad_tick(pressed: int) -> void:
 					return
 				pin = ""
 				events.append({"type": "keypad_wrong"})
+			_:
+				if pin.length() < PIN_MAX:
+					pin += k
+				events.append({"type": "keypad_key"})
 	if leave:
 		keypad = -1
 		pin = ""
@@ -772,5 +879,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

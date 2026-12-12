@@ -7,9 +7,9 @@
 extends RefCounted
 
 const KINDS := {
-	"blodex": {"model": "res://assets/models/items/blodex.glb", "name": "ITEM_BLODEX", "slot": "belt", "size": 1, "stack": 3},
-	"keycard": {"model": "res://assets/models/items/keycard.glb", "name": "ITEM_KEYCARD", "slot": "belt", "size": 1, "stack": 1},
-	"glass_phone": {"model": "res://assets/models/items/glass_phone.glb", "name": "ITEM_GLASS_PHONE"},
+	"blodex": {"model": "res://assets/models/items/blodex.glb", "name": "ITEM_BLODEX", "desc": "DESC_BLODEX", "slot": "belt", "size": 1, "stack": 3},
+	"keycard": {"model": "res://assets/models/items/keycard.glb", "name": "ITEM_KEYCARD", "desc": "DESC_KEYCARD", "slot": "belt", "size": 1, "stack": 1},
+	"glass_phone": {"model": "res://assets/models/items/glass_phone.glb", "name": "ITEM_GLASS_PHONE", "desc": "DESC_GLASS_PHONE"},
 }
 
 static var extra := {}   # more kinds, for tests only
@@ -25,6 +25,10 @@ static func model(kind: String) -> String:
 
 static func name_key(kind: String) -> String:
 	return _k(kind).get("name", kind)
+
+
+static func desc_key(kind: String) -> String:
+	return _k(kind).get("desc", "")
 
 
 static func slot(kind: String) -> String:

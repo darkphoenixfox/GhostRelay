@@ -18,6 +18,10 @@ const RUN := 256             # held: run (D-022)
 const ANALOG := 512
 const ANGLE_SHIFT := 10
 const ANGLE_STEPS := 256
+## Menu buttons (D-089), above the analog bits: B leaves, LB / RB switch tabs.
+const CANCEL := 1 << 18
+const TAB_L := 1 << 19
+const TAB_R := 1 << 20
 
 
 ## The mask's stick angle in degrees (0 = up, 90 = right), from the analog
@@ -32,4 +36,5 @@ static func stick_deg(m: int) -> float:
 	return fposmod(rad_to_deg(atan2(x, y)), 360.0)
 
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
-	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN}
+	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN,
+	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R}

@@ -11,12 +11,14 @@ const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_J, KEY_Z], "jump": [KEY_K, KEY_X], "special": [KEY_L, KEY_C], "start": [KEY_ENTER, KEY_SPACE],
 	"run": [KEY_SHIFT],
+	"cancel": [KEY_BACKSPACE, KEY_B], "tab_l": [KEY_Q], "tab_r": [KEY_E],   # the menu's (D-089)
 }
 ## Pad buttons by position (Godot's SDL layout): bottom = jump, left = attack, top = special.
 const PAD_BUTTONS := {
 	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"attack": [JOY_BUTTON_X], "jump": [JOY_BUTTON_A], "special": [JOY_BUTTON_Y], "start": [JOY_BUTTON_START],
 	"run": [JOY_BUTTON_RIGHT_SHOULDER],   # R1
+	"cancel": [JOY_BUTTON_B], "tab_l": [JOY_BUTTON_LEFT_SHOULDER], "tab_r": [JOY_BUTTON_RIGHT_SHOULDER],   # B, L1, R1 (R1 also runs: in the menu it switches tabs)
 }
 ## Stick directions: [axis, sign].
 const PAD_AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],

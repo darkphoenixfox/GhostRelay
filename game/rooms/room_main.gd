@@ -15,6 +15,7 @@ const ItemView = preload("res://game/view/item_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
 const KeypadWindow = preload("res://game/view/keypad_window.gd")
 const MessageWindow = preload("res://game/view/message_window.gd")
+const TerminalScreen = preload("res://game/view/terminal_screen.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
@@ -57,6 +58,7 @@ var _item_views: Array = []   # the room's items lying about (D-057)
 var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
 var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
 var _message: CanvasLayer     # short messages: locks (D-085)
+var _terminal: CanvasLayer    # the terminal screen: map, notes, inventory (D-089)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
@@ -73,6 +75,8 @@ func _ready() -> void:
 	if not spawns.has(spawn) and not spawns.is_empty():
 		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
 	sim = RoomSim.new(rid, spawn)
+	for k in str(Config.value("gr-give", "")).split(",", false):   # dev: --gr-give=blodex,keycard puts items in her inventory (D-089)
+		sim._store(k)
 	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z[,yaw] puts her there (D-042)
 	if at != "":
 		var xz := at.split(",")
@@ -180,6 +184,8 @@ func _build_view() -> void:
 	add_child(_keypad)
 	_message = MessageWindow.new()
 	add_child(_message)
+	_terminal = TerminalScreen.new()
+	add_child(_terminal)
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
@@ -227,7 +233,7 @@ func _on_events() -> void:
 			"pickup_take", "pickup_leave", "read_close":
 				_pickup.close()
 			"read_open":
-				_pickup.open_read(ev.kind, ev.text)
+				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else ev.text)
 			"keypad_open":
 				_keypad.open(ev.length)
 			"keypad_wrong":
@@ -239,6 +245,16 @@ func _on_events() -> void:
 				_message.open(tr(ev.key) % arg if "%s" in tr(ev.key) else tr(ev.key))
 			"message_close":
 				_message.close()
+			"menu_open":
+				_terminal.open(sim)
+			"menu_close":
+				_terminal.close()
+			"menu_say":
+				_terminal.say(tr(ev.key) % tr(ItemKinds.name_key(ev.arg)))
+			"examine_open":   # the item turns, its description beside it
+				_pickup.open_read(ev.kind, tr(ItemKinds.desc_key(ev.kind)))
+			"examine_close":
+				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
 				var dr: Dictionary = sim.room.doors[ev.index - 1]
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, dr), RoomData.door_back(sim.room_id, dr))

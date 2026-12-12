@@ -28,11 +28,47 @@ ITEM_GLASS_PHONE,glass phone
 LOCK_NEEDS,The door is locked. It needs a %s.
 LOCK_USED,You use the %s. The door is unlocked.
 LOCK_OPEN,The lock clicks open.
-KEYPAD_TITLE,ENTER CODE
-KEYPAD_EXIT,EXIT
-KEYPAD_DEL,DEL
-KEYPAD_HINT,Stick: choose   X / A: press
 MESSAGE_NEXT,X / A
-INV_NO_ROOM,There is no room on your belt for the %s.
-INV_SLOT_FULL,You already carry something in that slot. You leave the %s.
+INV_NO_ROOM,My belt is full. I'll need to make some space before picking this up.
+INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
 READ_EXIT,Press X to exit
+INV_HEADER,%s // TERMINAL LINK_v4.2
+INV_TAB_MAP,[ MAP ]
+INV_TAB_NOTES,[ NOTES ]
+INV_TAB_INVENTORY,[ INVENTORY ]
+INV_STATUS,STATUS: FINE
+INV_PULSE,PULSE: 72 BPM // VITALS STABLE
+INV_MINIMAP,TACTICAL MINIMAP // %s
+INV_YOU,YOU
+INV_EQUIPPED_WEAPON,EQUIPPED WEAPON
+INV_EQUIPPED_NONE,NOTHING IN HAND
+INV_EQUIPPED_NONE_DESC,Equip the handgun or the melee weapon from its slot.
+INV_EQUIPPED_NAME,EQUIPPED: %s
+INV_SLOT_HANDGUN,HANDGUN SLOT
+INV_SLOT_MELEE,MELEE SLOT
+INV_SLOT_UTILITY,UTILITY SLOT
+INV_BELT,BELT SLOTS (%d / 5)
+INV_EMPTY,EMPTY
+INV_IN_HAND,[ EQUIPPED ]
+INV_HINT_USE,EQUIP / USE
+INV_HINT_COMBINE,COMBINE
+INV_HINT_EXAMINE,EXAMINE
+INV_HINT_EXIT,EXIT
+INV_HINT_TABS,SWITCH TAB
+INV_HINT_BACK,BACK
+INV_EQUIPPED,%s equipped.
+INV_UNEQUIPPED,%s put away.
+INV_CANT_USE,The %s can't be used here.
+INV_NO_COMBINE,There is nothing to combine the %s with.
+INV_NOTES_NONE,No notes yet. What you read is kept here.
+INV_MAP_TITLE,FACILITY MAP
+DESC_BLODEX,A BLODEX Injector: a single dose of fast-acting blood regenerator.
+DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
+DESC_GLASS_PHONE,A glass phone left on a desk.
+KEYPAD_CANCEL,CANCEL
+KEYPAD_CLEAR,CLEAR
+KEYPAD_OK,OK
+KEYPAD_HINT_SELECT,SELECT DIGIT
+KEYPAD_HINT_CLEAR,CLEAR
+KEYPAD_HINT_CANCEL,CANCEL
+KEYPAD_HINT_OK,CONFIRM CODE

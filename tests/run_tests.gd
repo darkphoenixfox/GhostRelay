@@ -37,6 +37,7 @@ func _initialize() -> void:
 	test_door()
 	test_locks()
 	test_inventory()
+	test_terminal()
 	test_cut_cooldown()
 	test_greybox_gradient()
 	test_door_types()
@@ -550,9 +551,12 @@ func test_locks() -> void:
 		press.call(RoomSim.INTERACT)
 	for d in "1234":
 		key.call(d)
+	key.call("ok")
 	check(sim.keypad == 0 and sim.pin == "" and sim.door_t == 0, "a wrong code clears and the door stays locked")
 	for d in "7193":
 		key.call(d)
+	check(sim.keypad == 0 and sim.pin == "7193", "the code waits for OK")
+	key.call("ok")
 	check(sim.keypad == -1 and sim.message == "LOCK_OPEN" and sim.unlocked.get("lockroom", []).has("pin_door"), "the right code unlocks it")
 	press.call(RoomSim.INTERACT)
 	press.call(RoomSim.INTERACT)
@@ -562,8 +566,8 @@ func test_locks() -> void:
 	s2.x = 2.0
 	s2.step([RoomSim.INTERACT])
 	s2.step([0])
-	s2.step([Buttons.ATTACK])
-	check(s2.keypad == -1 and s2.door_t == 0, "a strike button leaves the keypad")
+	s2.step([Buttons.CANCEL])
+	check(s2.keypad == -1 and s2.door_t == 0, "B leaves the keypad")
 	# The keycard opens its door once she carries it.
 	var s3 := RoomSim.new("lockroom", "mid")
 	s3.belt.append({"kind": "keycard", "count": 1})
@@ -571,6 +575,48 @@ func test_locks() -> void:
 	s3.step([RoomSim.INTERACT])
 	s3.step([0])
 	check(s3.message == "LOCK_USED" and s3.unlocked.get("lockroom", []).has("card_door"), "with the keycard it unlocks, and says so")
+	RoomData.fixtures.erase("lockroom")
+
+
+## The terminal screen (D-089): START opens it on the inventory and the room
+## waits; the cursor, tabs, examine, equip, and leaving.
+func test_terminal() -> void:
+	RoomData.fixtures["lockroom"] = _lock_room()
+	ItemKindsT.extra = {"pistol": {"slot": "handgun", "size": 1, "stack": 1}}
+	var sim := RoomSim.new("lockroom", "mid")
+	sim._store("blodex")
+	sim._store("keycard")
+	sim._store("pistol")
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	press.call(Buttons.START)
+	check(sim.menu and sim.menu_tab == 2 and sim.menu_at == 0, "START opens the inventory on the first slot")
+	var x0: float = sim.x
+	sim.step([Buttons.UP])
+	sim.step([0])
+	check(sim.x == x0 and sim.z == 0.0, "the room waits")
+	press.call(Buttons.DOWN)
+	check(sim.menu_at == 3 and sim.menu_kind() == "blodex", "down goes to the belt")
+	press.call(Buttons.RIGHT)
+	check(sim.menu_kind() == "keycard", "right moves along it")
+	check(sim.belt_cells().size() == 5, "the belt shows its stacks then its free units")
+	press.call(Buttons.SPECIAL)
+	check(sim.examine, "Y examines")
+	press.call(Buttons.CANCEL)
+	check(not sim.examine and sim.menu, "B puts it back")
+	press.call(Buttons.UP)
+	press.call(Buttons.LEFT)
+	press.call(RoomSim.INTERACT)
+	check(sim.equipped == "handgun", "A on the handgun equips it")
+	press.call(Buttons.TAB_R)
+	check(sim.menu_tab == 0, "RB wraps to the map")
+	press.call(Buttons.TAB_L)
+	press.call(Buttons.TAB_L)
+	check(sim.menu_tab == 1, "LB to the notes")
+	press.call(Buttons.CANCEL)
+	check(not sim.menu, "B leaves")
+	ItemKindsT.extra = {}
 	RoomData.fixtures.erase("lockroom")
 
 
@@ -600,7 +646,10 @@ func test_inventory() -> void:
 	s2.belt = [{"kind": "big", "count": 2}, {"kind": "big", "count": 2}, {"kind": "keycard", "count": 1}]
 	s2.items[0] = {"kind": "keycard", "pos": [0.0, 0.8, -0.5], "index": 0}
 	s2.step([RoomSim.INTERACT])
-	check(s2.pickup == -1 and s2.message == "INV_NO_ROOM" and s2.items.size() == 1, "no room: a message, and the item stays")
+	check(s2.pickup == -1 and s2.reading == 0 and s2.events.any(func(e): return e.get("key", "") == "INV_NO_ROOM"), "no room: she looks at it and says her belt is full")
+	s2.step([0])
+	s2.step([RoomSim.INTERACT])
+	check(s2.reading == -1 and s2.items.size() == 1 and s2.belt.size() == 3 and s2.notes.is_empty(), "X closes it; the item stays, nothing noted")
 	ItemKindsT.extra = {}
 	RoomData.fixtures.erase("lockroom")
 

@@ -1056,3 +1056,32 @@ All three at the director's request.
 - **The sequence (director):** walk to the phone and press X. The phone's model turns on the left, the editor's text is on the right, and "Press X to exit" sits below.
 - **Markup:** `_between underscores_` in the text is what is written on the thing itself, shown in cyan, because the pixel font has no italics.
 - **The phone's text** is the director's, corrected for tone and grammar. The lab door code is now **2142**, the code the text gives; it supersedes the 7193 of D-085.
+
+## D-089 — The terminal screen: map, notes, inventory
+- **The mockup (director):** a cyan terminal frame with MAP, NOTES and INVENTORY tabs; her portrait with STATUS and a pulse line; a tactical minimap; the equipped weapon; weapon and melee slots; 5 belt slots; a description bar; button hints. START opens it (director).
+- **The layout** follows the mockup in a 1920 × 1080 frame scaled to fit the window (`game/view/terminal_screen.gd`). The director's utility slot (D-086) sits beside the handgun and melee slots. A 2-unit item spans two belt cells, and stacks show their count.
+- **Live, not painted:**
+  - The portrait is her own model, with the camera following her head bone. Her idle is a crouched guard.
+  - The item icons are their models, tilted toward the camera; the selected one turns.
+  - The maps draw the rooms she has visited from their floors, placed as the editor's world map places them, with an arrow where she stands.
+  - The pulse line animates.
+- **Not real yet:** STATUS stays FINE and the pulse at 72, because there is no health yet.
+- **Controls** (pad, keyboard):
+  - The stick or D-pad moves the cursor between the gear row and the belt.
+  - A equips the handgun or melee weapon (toggle), or says the item can't be used here.
+  - X (combine) says there is nothing to combine yet.
+  - Y examines: the model turns beside its description.
+  - B or START leaves. LB / RB switch tabs.
+  - New input bits above the analog bits: CANCEL (B, Backspace / B key), TAB_L (LB, Q) and TAB_R (RB, E). RB also runs outside the menu.
+- **Notes:** everything she has read is kept, by room and item, and shown in NOTES with its text.
+- **The sim** holds the menu, tab, cursors, examine flag, `equipped` and `notes`, all in the hash. The room waits while the screen is up.
+- **Dev:** `--gr-give=blodex,keycard` puts items in her inventory.
+
+## D-090 — No room for an item
+- **The rule (director):** pressing X on an item with a full belt shows the item and "My belt is full. I'll need to make some space before picking this up." X closes it and the item stays. Supersedes the plain message of D-086.
+- A full gear slot gets its own line (`INV_SLOT_FULL`).
+
+## D-091 — The keypad, after the director's mockup
+- **Layout:** a cyan-framed glass panel with 1-9, `*` 0 `#`, then CANCEL, CLEAR, OK. Corner brackets are on every key and the selected key is lit. The hints read A SELECT DIGIT, X CLEAR, B CANCEL, OK CONFIRM CODE.
+- **The code is checked on OK,** no longer when enough digits are typed (supersedes D-085). Up to 8 characters can be typed. X clears and B leaves.
+- **Added to the mockup:** a slim readout above the keys shows what has been typed. The mockup had none, and without it the player can't see their input.
