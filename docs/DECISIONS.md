@@ -406,3 +406,11 @@ The strike-entry blends stay short so the strikes keep their timing.
 
 ## D-030: idle0 settles into idle after 1 s (director: 2 s felt excessive)
 `RoomSim.IDLE_RELAX` is now 60 ticks (1 s); it was 120 in D-029. The idle0 → idle crossfade stays at 0.8 s.
+
+## D-031: Painted backgrounds sit beside the greybox renders
+**Files.** A camera's final background is `assets/rooms/<room>/cam_<cam>_paint.png`.
+- `RoomData.image()` uses it when it exists, else the greybox `cam_<cam>.png`.
+- The depth image always comes from the greybox build. A painting must keep the blockout's camera and geometry; anything new the characters walk behind has to be added to `spec.json` and rebuilt.
+- Rebuilding a room overwrites only the greybox images, never the paintings.
+
+**Import settings.** `tools/paint_imports.gd` writes the rooms' import settings for any new painting (lossless, no mipmaps, never recompressed for 3D). `scripts/run.ps1`, `test.ps1` and `dev_run.sh` run it before importing. `run.ps1` now imports first, so a newly dropped painting shows on the next run.

@@ -20,6 +20,7 @@ window/size/initial_position_type=0
 window/size/initial_position=Vector2i(%s)
 ' "$START" > "$OVERRIDE"
 trap 'rm -f "$OVERRIDE"' EXIT
+"$GODOT" --headless --path "$ROOT" --script res://tools/paint_imports.gd >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 AUDIO="--audio-driver Dummy"
 [ "${GR_DEV_SOUND:-0}" = "1" ] && AUDIO=""

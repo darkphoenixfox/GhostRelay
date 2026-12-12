@@ -18,5 +18,13 @@ static func load_room(id: String) -> Dictionary:
 	return _cache[id]
 
 
+## The background a camera shows: the director's painted version
+## (cam_<cam>_paint.png) when there is one, else the greybox render (D-031).
+## The depth image always comes from the greybox build.
 static func image(id: String, cam: String, depth: bool) -> String:
-	return DIR % id + ("cam_%s_depth.png" % cam if depth else "cam_%s.png" % cam)
+	if depth:
+		return DIR % id + "cam_%s_depth.png" % cam
+	var painted := DIR % id + "cam_%s_paint.png" % cam
+	if ResourceLoader.exists(painted):
+		return painted
+	return DIR % id + "cam_%s.png" % cam
