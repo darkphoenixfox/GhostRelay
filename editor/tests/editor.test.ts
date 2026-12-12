@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { deriveRoom, footprint, sanitizeSpec, sanitizeWorld, SpecError, toJson } from "../shared/schema.ts";
+import { constrainDoorZone, deriveRoom, doorZoneOk, footprint, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { Store } from "../server/src/store.ts";
 
@@ -80,4 +80,24 @@ test("the store writes spec and room.json, refuses bad files, keeps backups", ()
   assert.equal(store.assetPath("../secret"), null);
   assert.equal(store.assetPath("assets/../../x"), null);
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test("doors stay on the floor or halfway through a wall", () => {
+  for (const r of ROOMS) {
+    const spec = read(`assets/rooms/${r}/spec.json`);
+    for (const d of spec.doors) assert.ok(doorZoneOk(spec.floor, d.zone), `${r}'s own doors are valid`);
+  }
+  const floor: Poly = [[-4, 3], [4, 3], [4, -3], [-4, -3]];
+  const door: Poly = [[-0.6, 3], [0.6, 3], [0.6, 2.45], [-0.6, 2.45]];
+  // Dragged 2 m out through the wall: stops 0.1 m past it, shape kept.
+  const out = constrainDoorZone(floor, door, door.map(([x, z]) => [x, z + 2]));
+  assert.ok(doorZoneOk(floor, out));
+  assert.ok(Math.abs(out[0][1] - 3.1) < 0.01, `stopped at ${out[0][1]}`);
+  assert.ok(Math.abs(out[0][0] - out[1][0] + 1.2) < 1e-9, "same shape");
+  // One point dragged far out: pulled back to the wall.
+  const one = constrainDoorZone(floor, door, [[-0.6, 9], ...door.slice(1)]);
+  assert.ok(doorZoneOk(floor, one) && one[0][1] <= 3.1 + 1e-9);
+  // Inside the room it moves freely.
+  const inside = door.map(([x, z]) => [x, z - 1] as [number, number]);
+  assert.deepEqual(constrainDoorZone(floor, door, inside), inside);
 });

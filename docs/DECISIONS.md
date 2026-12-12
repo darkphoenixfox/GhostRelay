@@ -796,3 +796,9 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **Sync:** pull, and commit and push, limited to `assets/rooms` and `assets/models/{props,items}`. The NAS clone pushes with a deploy key.
 - **Hosting:** the NAS deployment at web.phoenixfox.net is a later step, and it needs the director's go-ahead.
 - **Repo:** pushed to the private repo `darkphoenixfox/GhostRelay` (the director's call).
+
+## D-059 — Doors stay in their room (editor)
+- **Rule:** a door zone's points must lie on the room's floor or at most `DOOR_MARGIN` = 0.1 m past its outline, so a door can straddle a wall but not leave the room. The director asked for this. 0.1 m is half of the 0.2 m walls `build_room.py` builds. The existing doors end exactly on their wall line.
+- **While dragging:** the handle stops at that limit. A whole zone keeps its shape and goes as far as it can along the move; a single corner is pulled to the nearest allowed spot.
+- **Every other edit:** typed numbers, duplicates, and floor changes that leave a door outside are put through the same check before they enter the undo history.
+- **Code:** `editor/shared/schema.ts` (`doorPointOk`, `constrainDoorZone`), unit-tested and checked end to end.

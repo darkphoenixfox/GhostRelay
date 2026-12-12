@@ -4,7 +4,7 @@ import {
   Plus, Redo2, RotateCw, Save, Scaling, Skull, Square, Trash2, Undo2, Upload, Grid2x2,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
-import type { RoomSpec } from "../../../shared/schema.ts";
+import { constrainDoorZone, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
 import { centroid, clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
@@ -12,6 +12,22 @@ import { renderBackdrops } from "./exportBackdrops";
 import type { Shading } from "./scene";
 
 const MAX_UNDO = 200;
+
+/** Any door zone an edit changed, pulled back inside the room (D-059). */
+function keepDoorsInRoom(cur: RoomSpec | null, next: RoomSpec): RoomSpec {
+  const doors = next.doors ?? [];
+  let out = next;
+  doors.forEach((d, i) => {
+    const before = cur?.doors?.[i]?.zone;
+    if (before && JSON.stringify(before) === JSON.stringify(d.zone) && JSON.stringify(cur?.floor) === JSON.stringify(next.floor)) return;
+    const fixed = constrainDoorZone(next.floor, before, d.zone);
+    if (fixed !== d.zone) {
+      if (out === next) out = clone(next);
+      out.doors![i].zone = fixed;
+    }
+  });
+  return out;
+}
 
 /** One room's editor (D-058): the 3D view in the middle, the room's things on
  *  the left, the selection's fields on the right. Edits are undoable and
@@ -49,8 +65,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; on
 
   const dirty = useMemo(() => spec && saved && JSON.stringify(spec) !== JSON.stringify(saved), [spec, saved]);
 
-  const commit = useCallback((next: RoomSpec) => {
+  const commit = useCallback((proposed: RoomSpec) => {
     setSpec((cur) => {
+      // Doors stay on the floor or at most halfway through a wall (D-059).
+      const next = keepDoorsInRoom(cur, proposed);
       if (!cur || JSON.stringify(cur) === JSON.stringify(next)) return cur;
       setUndo((u) => [...u.slice(-MAX_UNDO + 1), cur]);
       setRedo([]);

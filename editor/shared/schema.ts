@@ -326,3 +326,72 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
 export function toJson(v: unknown): string {
   return JSON.stringify(v, null, 1);
 }
+
+// --- door placement (D-059) ---------------------------------------------------
+
+/** How far past a wall line a door zone may reach: halfway through the wall
+ *  (build_room.py's walls are 0.2 m thick). */
+export const DOOR_MARGIN = 0.1;
+
+/** The nearest point on the polygon's outline to (x, z). */
+export function closestOnOutline(poly: Poly, x: number, z: number): Vec2 {
+  let best: Vec2 = poly[0];
+  let bd = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[(i + 1) % poly.length];
+    const ex = bx - ax, ez = bz - az;
+    const l2 = ex * ex + ez * ez;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)) : 0;
+    const px = ax + ex * t, pz = az + ez * t;
+    const d = (px - x) ** 2 + (pz - z) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = [px, pz];
+    }
+  }
+  return best;
+}
+
+/** A door zone point may lie on the floor or up to DOOR_MARGIN past its outline. */
+export function doorPointOk(floor: Poly, x: number, z: number): boolean {
+  if (inside(floor, x, z)) return true;
+  const [px, pz] = closestOnOutline(floor, x, z);
+  return Math.hypot(px - x, pz - z) <= DOOR_MARGIN + 1e-9;
+}
+
+export const doorZoneOk = (floor: Poly, zone: Poly) => zone.every(([x, z]) => doorPointOk(floor, x, z));
+
+/** A point pulled back to the nearest place a door point may be. */
+export function clampDoorPoint(floor: Poly, x: number, z: number): Vec2 {
+  if (doorPointOk(floor, x, z)) return [x, z];
+  const [px, pz] = closestOnOutline(floor, x, z);
+  const d = Math.hypot(x - px, z - pz);
+  const k = (DOOR_MARGIN * 0.999) / d;
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return [r(px + (x - px) * k), r(pz + (z - pz) * k)];
+}
+
+/** A door zone edited from `prev` to `next`, kept in the room: a zone moved
+ *  whole goes as far as it can along the move (keeping its shape); otherwise
+ *  each stray point is pulled back. */
+export function constrainDoorZone(floor: Poly, prev: Poly | undefined, next: Poly): Poly {
+  if (doorZoneOk(floor, next)) return next;
+  if (prev && prev.length === next.length && doorZoneOk(floor, prev)) {
+    const dx = next[0][0] - prev[0][0];
+    const dz = next[0][1] - prev[0][1];
+    const whole = next.every((p, i) => Math.abs(p[0] - prev[i][0] - dx) < 1e-6 && Math.abs(p[1] - prev[i][1] - dz) < 1e-6);
+    if (whole) {
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (doorZoneOk(floor, prev.map(([x, z]) => [x + dx * mid, z + dz * mid]))) lo = mid;
+        else hi = mid;
+      }
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      const moved = prev.map(([x, z]) => [r(x + dx * lo), r(z + dz * lo)] as Vec2);
+      return doorZoneOk(floor, moved) ? moved : prev;
+    }
+  }
+  return next.map(([x, z]) => clampDoorPoint(floor, x, z));
+}

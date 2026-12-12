@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { RoomSpec, Vec2, Vec3 } from "../../../shared/schema.ts";
+import { clampDoorPoint, constrainDoorZone, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
 import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading } from "./scene";
 import { clone, polyOf, r3, type Sel } from "./model";
 
@@ -118,6 +118,27 @@ export default function Viewport(p: Props) {
     const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
     st.current = s;
 
+    // Doors can't be dragged out of the room (D-059): the handle stops at the
+    // floor's edge plus half a wall.
+    tc.addEventListener("objectChange", () => {
+      const q = props.current;
+      const obj = tc.object;
+      if (!obj || !q.sel || q.sel.k !== "door") return;
+      const door = q.spec.doors?.[q.sel.i];
+      if (!door) return;
+      if (q.sel.v !== undefined) {
+        const [x, z] = clampDoorPoint(q.spec.floor, obj.position.x, obj.position.z);
+        obj.position.x = x;
+        obj.position.z = z;
+      } else {
+        const dx = obj.position.x - s.start.x;
+        const dz = obj.position.z - s.start.z;
+        const moved = door.zone.map(([x, z]) => [x + dx, z + dz] as [number, number]);
+        const ok = constrainDoorZone(q.spec.floor, door.zone, moved);
+        obj.position.x = s.start.x + (ok[0][0] - door.zone[0][0]);
+        obj.position.z = s.start.z + (ok[0][1] - door.zone[0][1]);
+      }
+    });
     tc.addEventListener("dragging-changed", (e) => {
       const on = (e as unknown as { value: boolean }).value;
       orbit.enabled = !on;

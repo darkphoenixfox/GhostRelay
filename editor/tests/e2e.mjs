@@ -68,6 +68,17 @@ try {
   const room = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
   check(room.obstacles.at(-1).length === 12, "a saved cylinder blocks as a 12-sided footprint");
 
+  // A duplicated door lands 0.5 m further out, through the wall: it must be
+  // pulled back to at most halfway through it (D-059).
+  await page.getByRole("button", { name: "to_hall → hall" }).click();
+  await page.getByTitle("Duplicate (Ctrl+D)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const spec2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
+  const zs = spec2.doors.at(-1).zone.map((p) => p[1]);
+  check(spec2.doors.length === 2 && Math.max(...zs) <= 3.1 + 1e-6, `a door can't leave the room (z up to ${Math.max(...zs)})`);
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+
   // Undo the cylinder, save, export the backdrops.
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();

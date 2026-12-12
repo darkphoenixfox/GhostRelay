@@ -215,7 +215,7 @@ export default function Inspector({ spec, sel, commit, rooms, models }: Props) {
             </select>
           </Row>
           {vertex}
-          <div className="text-[10px] text-zinc-500">The green zone is where she stands to open it with X. Door paintings: {spec.id}_door_{sel.i + 1}.png and _frame.png.</div>
+          <div className="text-[10px] text-zinc-500">The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall. Door paintings: {spec.id}_door_{sel.i + 1}.png and _frame.png.</div>
         </div>
       );
     }
