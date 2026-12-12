@@ -11,6 +11,8 @@ const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
+const ItemView = preload("res://game/view/item_view.gd")
+const PickupWindow = preload("res://game/view/pickup_window.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
 const Geom = preload("res://game/rooms/geom.gd")
@@ -45,6 +47,8 @@ var _catcher: Node3D         # the room as invisible boxes that take character s
 var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
+var _item_views: Array = []   # the room's items lying about (D-057)
+var _pickup: CanvasLayer      # the pickup window (D-057)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
@@ -153,6 +157,8 @@ func _build_view() -> void:
 	layer.add_child(_fade)
 	_door_scene = DoorScene.new()
 	add_child(_door_scene)
+	_pickup = PickupWindow.new()
+	add_child(_pickup)
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
@@ -195,6 +201,10 @@ func _floor_ok(x: float, z: float) -> bool:
 func _on_events() -> void:
 	for ev in sim.events:
 		match ev.type:
+			"pickup_open":
+				_pickup.open(ev.kind)
+			"pickup_take", "pickup_leave":
+				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index))
 			"swing":
@@ -220,6 +230,10 @@ func _draw() -> void:
 	_actor.show_sim(sim)
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
+	var lying: Array = sim.items.map(func(it): return it.index)
+	for v in _item_views:
+		v.visible = lying.has(v.index)
+	_pickup.show_choice(sim.pick_yes, get_process_delta_time())
 	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	# Through a door (D-053): the room fades to black, the door sequence plays
 	# over it, and the next room fades in. A door without paintings just fades.
@@ -279,6 +293,14 @@ func _show_camera() -> void:
 			var v := ZombieView.new()
 			_world.add_child(v)
 			_enemy_views.append(v)
+		for v in _item_views:
+			v.queue_free()
+		_item_views.clear()
+		for it in sim.items:
+			var iv := ItemView.new()
+			_world.add_child(iv)
+			iv.setup(it)
+			_item_views.append(iv)
 		_make_room_lights(room)
 		_build_catcher(room)
 

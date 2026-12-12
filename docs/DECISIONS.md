@@ -751,3 +751,24 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **View:** both animation players pause, and the zombie shudders ±2.5 cm along the blow. Sparks, blood and sound fire on the impact tick.
 - **Why:** the director asked for it, after "punches don't feel satisfying" (D-051). It gives blows weight.
 - **Determinism:** the freeze lives in the sim and is part of the state hash.
+
+## D-057 — Items and the pickup window; the BLODEX Injector
+- **The first item:** the BLODEX Injector (kind `blodex`), a healing syringe on the office's broken shelving unit. Requested by the director.
+  - It lies on the broken shelf at `[3.3, 0.89, 0.3]`.
+  - Model: `assets/models/items/blodex.glb`, made in Forma.
+- **Data:** rooms list `items` in `spec.json` as `{kind, pos [x, y, z], yaw}`. `build_room.py` copies them into `room.json`.
+  - Kinds are in `game/rooms/item_kinds.gd`: the model and the translation key for the name.
+- **In the room:** the item's model is drawn live over the backdrop, depth-tested against it, with a soft pulsing glint (`item_view.gd`).
+- **Picking up:** pressing INTERACT (X / A) with an item within 0.85 m, anywhere in her front half, opens the pickup window, the way the classic survival horror games do it.
+  - The front-half rule exists because the cameras look on at angles.
+  - She turns to face the item.
+  - The room waits while the window is open.
+- **The window** (`pickup_window.gd`):
+  - The room dims, and the item turns in the middle of the screen.
+  - The text reads "Found a BLODEX Injector. Pick it up?" with YES / NO.
+  - Left / right choose and INTERACT settles it.
+  - The right stick turns the model. That is view-only: the directions already choose YES / NO. Untouched, it spins slowly.
+- **The result:**
+  - YES adds the item to `inventory` and it is taken for good in that room, like `killed`.
+  - NO leaves it where it is.
+- **Not yet:** healing. The player has no health yet. No sounds either (after D-054).

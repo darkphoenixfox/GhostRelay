@@ -68,6 +68,10 @@ const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## strike lands, longer for heavier blows and longest for a knockdown.
 const HIT_STOP := {"punch1": 4, "punch2": 4, "kick1": 5, "kick2": 5, "kick3": 6, "run_kick": 6}
 const HIT_STOP_KO := 9
+## Items (D-057): pressing INTERACT this close to one, roughly facing it,
+## opens the pickup window; the room waits while it is open.
+const PICK_RANGE := 0.85      # m from her centre to the item's spot on the floor
+const PICK_CONE := 0.0        # cos: anywhere in her front half (the cameras look on at angles)
 const INTERACT := Buttons.JUMP   # the bottom face button (X / A, keyboard X or K): rooms have no jump
 const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
 const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
@@ -109,6 +113,11 @@ var sight_walls: Array = []  # what blocks sight: the room's outline and every t
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
 var relaxed := false          # standing long enough, with room, for the swaying idle
 var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
+var items: Array = []         # this room's items still lying about: room.json entries plus "index"
+var taken := {}               # room id -> indices of its items picked up (they don't come back)
+var inventory: Array = []     # item kinds she carries, in pickup order
+var pickup := -1              # index into `items` while the pickup window is open, else -1
+var pick_yes := true          # the window's choice: YES (true) or NO
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -137,6 +146,14 @@ func enter(id: String, spawn: String) -> void:
 	moving = false
 	action = ""
 	queued = ""
+	pickup = -1
+	items.clear()
+	var its: Array = room.get("items", [])
+	for i in its.size():
+		if not taken.get(id, []).has(i):
+			var it: Dictionary = its[i].duplicate()
+			it["index"] = i
+			items.append(it)
 	enemies.clear()
 	var specs: Array = room.get("enemies", [])
 	for i in specs.size():
@@ -171,12 +188,30 @@ func step(inputs: Array) -> void:
 		return
 	var pressed := m & ~prev_mask
 	prev_mask = m
+	if pickup >= 0:   # the pickup window: the room waits
+		_pickup_tick(pressed)
+		return
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
 		_queue(pressed)
 		for e in enemies:
 			e.step(self, DT)
 		return
+	if action == "" and pressed & INTERACT:
+		var near := _item_in_reach()
+		if near >= 0:
+			pickup = near
+			pick_yes = true
+			var p: Array = items[near].pos   # she turns to it
+			var to := Vector2(p[0] - x, p[2] - z)
+			if to.length() > 0.001:
+				to = to.normalized()
+				fx = to.x
+				fz = to.y
+			moving = false
+			running = false
+			events.append({"type": "pickup_open", "kind": items[near].kind})
+			return
 	if action != "":
 		_attack_tick(m, pressed)
 	else:
@@ -204,6 +239,43 @@ func step(inputs: Array) -> void:
 			door_t = DOOR_TICKS
 			events.append({"type": "door", "to": d.to, "index": room.doors.find(d) + 1})
 			break
+
+
+## The nearest item within PICK_RANGE that she roughly faces, or -1.
+func _item_in_reach() -> int:
+	var best := -1
+	var bd := PICK_RANGE
+	for i in items.size():
+		var p: Array = items[i].pos
+		var dx: float = p[0] - x
+		var dz: float = p[2] - z
+		var d := sqrt(dx * dx + dz * dz)
+		if d >= bd or (d > 0.001 and (fx * dx + fz * dz) / d < PICK_CONE):
+			continue
+		best = i
+		bd = d
+	return best
+
+
+## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles it.
+func _pickup_tick(pressed: int) -> void:
+	if pressed & Buttons.LEFT:
+		pick_yes = true
+	elif pressed & Buttons.RIGHT:
+		pick_yes = false
+	if not pressed & INTERACT:
+		return
+	var it: Dictionary = items[pickup]
+	if pick_yes:
+		inventory.append(it.kind)
+		if not taken.has(room_id):
+			taken[room_id] = []
+		taken[room_id].append(it.index)
+		items.remove_at(pickup)
+		events.append({"type": "pickup_take", "kind": it.kind})
+	else:
+		events.append({"type": "pickup_leave", "kind": it.kind})
+	pickup = -1
 
 
 func _begin(name: String, m: int) -> void:
@@ -427,5 +499,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze,
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

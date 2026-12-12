@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_idle_room_and_punch_box()
 	test_air_slide()
 	test_hit_stop()
+	test_pickup()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -637,6 +638,45 @@ func test_idle_room_and_punch_box() -> void:
 	for i in 20:
 		s2.step([0])
 	check(e.hp < hp, "a punch 60 degrees off her facing turns to the zombie and lands")
+
+
+func test_pickup() -> void:
+	# The BLODEX Injector in the office shelf (D-057): X in front of it opens the
+	# pickup window, the room waits, NO leaves it, YES takes it for good.
+	var sim := RoomSim.new("office", "from_hall")
+	sim.enemies.clear()
+	check(sim.items.size() == 1 and sim.items[0].kind == "blodex", "the office has the injector")
+	var it: Dictionary = sim.items[0]
+	sim.x = 1.0
+	sim.z = -1.5
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.pickup < 0, "X away from the item opens nothing")
+	sim.step([0])
+	sim.x = it.pos[0] - 0.55
+	sim.z = it.pos[2]
+	sim.fx = 1.0
+	sim.fz = 0.0
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.pickup == 0 and sim.pick_yes, "X in front of the shelf opens the window on YES")
+	var tick: int = sim.tick
+	var x0: float = sim.x
+	for i in 20:
+		sim.step([Buttons.UP])
+	check(sim.x == x0 and sim.pickup == 0, "the room waits while the window is open")
+	sim.step([Buttons.RIGHT])
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.pickup < 0 and sim.items.size() == 1 and sim.inventory.is_empty(), "NO leaves the item")
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.items.is_empty() and sim.inventory == ["blodex"], "YES takes it")
+	sim.enter("hall", "from_office")
+	sim.enter("office", "from_hall")
+	check(sim.items.is_empty(), "taken, it stays gone")
 
 
 func test_hit_stop() -> void:

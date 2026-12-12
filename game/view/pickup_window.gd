@@ -1,0 +1,158 @@
+## The pickup window (D-057), as in the classic survival horror games: the room
+## dims, the item turns in the middle of the screen, and "Found a ... Pick it
+## up?" waits for YES or NO. Left / right choose (the sim's RoomSim.pick_yes);
+## the right stick turns the model, which is only for looking (view-only, it
+## never reaches the sim). Untouched it spins slowly.
+extends CanvasLayer
+
+const ItemKinds = preload("res://game/rooms/item_kinds.gd")
+const UI = preload("res://core/ui/ui.gd")
+const VIEW := 1.0            # the item is scaled to about this long...
+const CAM_DIST := 1.6        # ...and seen from this far
+const TURN_SPEED := 2.4      # radians a second at full stick
+const SPIN := 0.35           # slow idle spin while untouched
+const DIM := 0.72
+
+var _vp: SubViewport
+var _pivot: Node3D
+var _view: TextureRect
+var _dim: ColorRect
+var _text: Label
+var _yes: Label
+var _no: Label
+var _kind := ""
+var _yaw := 0.0
+var _pitch := 0.0
+var _yaw_v := 0.0
+var _pitch_v := 0.0
+
+
+func _init() -> void:
+	layer = 6
+	_dim = ColorRect.new()
+	_dim.color = Color(0, 0, 0, DIM)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
+	_vp = SubViewport.new()
+	_vp.size = Vector2i(1080, 1080)
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	add_child(_vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.35, 0.35, 0.4)
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_vp.add_child(we)
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.position = Vector3(0, 0, CAM_DIST)
+	_vp.add_child(cam)
+	_light(Vector3(-40, -35, 0), 1.4)
+	_light(Vector3(-10, 60, 0), 0.5)
+	_light(Vector3(-20, 170, 0), 0.8)
+	_pivot = Node3D.new()
+	_vp.add_child(_pivot)
+	_view = TextureRect.new()
+	_view.texture = _vp.get_texture()
+	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.anchor_left = 0.0
+	_view.anchor_right = 1.0
+	_view.anchor_top = 0.08
+	_view.anchor_bottom = 0.72
+	add_child(_view)
+	_text = UI.label("", 48)
+	_text.anchor_left = 0.0
+	_text.anchor_right = 1.0
+	_text.anchor_top = 0.75
+	_text.anchor_bottom = 0.82
+	add_child(_text)
+	_yes = UI.label(tr("PICKUP_YES"), 48)
+	_no = UI.label(tr("PICKUP_NO"), 48)
+	for pair in [[_yes, 0.3], [_no, 0.52]]:
+		var l: Label = pair[0]
+		l.anchor_left = pair[1]
+		l.anchor_right = pair[1] + 0.18
+		l.anchor_top = 0.85
+		l.anchor_bottom = 0.92
+		add_child(l)
+	visible = false
+
+
+func _light(rot_deg: Vector3, energy: float) -> void:
+	var l := DirectionalLight3D.new()
+	l.rotation_degrees = rot_deg
+	l.light_energy = energy
+	_vp.add_child(l)
+
+
+## Opens on an item kind: its model, centred and scaled to fit.
+func open(kind: String) -> void:
+	_kind = kind
+	for c in _pivot.get_children():
+		c.queue_free()
+	var path := ItemKinds.model(kind)
+	if path != "":
+		var m: Node3D = load(path).instantiate()
+		_pivot.add_child(m)
+		var box := _bounds(m)
+		var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
+		var k := VIEW / maxf(longest, 0.001)
+		m.scale = Vector3.ONE * k
+		m.position = -box.get_center() * k
+	_yaw = 0.2
+	_pitch = 0.35
+	_yaw_v = 0.0
+	_pitch_v = 0.0
+	_text.text = tr("PICKUP_FOUND") % tr(ItemKinds.name_key(kind))
+	visible = true
+
+
+func close() -> void:
+	visible = false
+
+
+## Each frame while open: the YES / NO highlight from the sim, the model
+## turned by the right stick of any pad.
+func show_choice(yes: bool, dt: float) -> void:
+	if not visible:
+		return
+	UI.set_color(_yes, UI.YELLOW if yes else UI.GREY)
+	UI.set_color(_no, UI.GREY if yes else UI.YELLOW)
+	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES")
+	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO")
+	var sx := 0.0
+	var sy := 0.0
+	for d in Input.get_connected_joypads():
+		var ax := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
+		var ay := Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y)
+		if absf(ax) > 0.2:
+			sx = ax
+		if absf(ay) > 0.2:
+			sy = ay
+	var want_y := sx * TURN_SPEED if sx != 0.0 or sy != 0.0 else SPIN
+	_yaw_v = lerpf(_yaw_v, want_y, minf(1.0, dt * 8.0))
+	_pitch_v = lerpf(_pitch_v, sy * TURN_SPEED, minf(1.0, dt * 8.0))
+	_yaw += _yaw_v * dt
+	_pitch = clampf(_pitch + _pitch_v * dt, -1.3, 1.3)
+	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+
+
+static func _bounds(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var b: AABB = m.transform * m.get_aabb()
+		var p := m.get_parent()
+		while p != n and p is Node3D:
+			b = (p as Node3D).transform * b
+			p = p.get_parent()
+		box = b if first else box.merge(b)
+		first = false
+	return box

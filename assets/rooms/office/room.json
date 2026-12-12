@@ -183,6 +183,18 @@
    "spawn": "from_office"
   }
  ],
+ "enemies": [],
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    3.3,
+    0.89,
+    0.3
+   ],
+   "yaw": 90
+  }
+ ],
  "spawns": {
   "from_hall": [
    0.0,
