@@ -431,6 +431,29 @@ func test_door_types() -> void:
 		turns.append(ds._hinge.rotation.y)
 		ds.free()
 	check(turns[0] < -1.0 and turns[1] > 1.0, "hinged left and right, it swings opposite ways toward the camera (%s)" % [turns])
+	# D-080: the door's size over the frame.
+	var sizes := []
+	for sc in [1.0, 0.5]:
+		var ds = DoorScene.new()
+		root.add_child(ds)
+		ds.prepare([paths[0], paths[1], {"type": "swing", "hinge": w - 20.0, "scale": sc}])
+		sizes.append((ds._door_quad.mesh as QuadMesh).size.x)
+		ds.show_door(200.0)
+		turns.append(ds._hinge.rotation.y)
+		ds.free()
+	var sw = DoorScene.new()
+	root.add_child(sw)
+	sw.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}])
+	var sl = DoorScene.new()
+	root.add_child(sl)
+	sl.prepare([paths[0], paths[1], {"type": "slide_up"}])
+	var swc = sw._door_mat.get_shader_parameter("clip")   # null: the shader's default, no clip
+	var slc = sl._door_mat.get_shader_parameter("clip")
+	check(swc == null and slc is Vector4 and slc.x > -5.0,
+		"only sliding doors are clipped to the frame; a swinging one opens out past it")
+	sw.free()
+	sl.free()
+	check(is_equal_approx(sizes[1], sizes[0] * 0.5) and turns[3] > 1.0, "a door at half size is half as wide, and still hinged right (%s)" % [sizes])
 
 
 func test_door() -> void:

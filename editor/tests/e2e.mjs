@@ -286,6 +286,25 @@ try {
   check(dl?.type === "slide_up" && dl.offset && dl.offset[0] > 48 && dl.offset[1] > 0, `dragging the door sets its offset; it slides up (${JSON.stringify(dl)})`);
   const roomJson = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
   check(roomJson.doors[0].look?.type === "slide_up", "room.json carries the door's look");
+  // D-080: dragging the door's corner sizes it; its hinge stays put.
+  await page.getByRole("combobox", { name: "How it opens" }).selectOption("swing");
+  await page.getByLabel("Open (preview)").fill("0");
+  const hingeAt = async () => { const b = await page.getByLabel("Hinge line").boundingBox(); return b.x + b.width / 2; };
+  await page.getByLabel("Door size handle").scrollIntoViewIfNeeded();
+  await page.getByLabel("Door fitter").screenshot({ path: path.join(OUT, "door_size_before.png") });
+  const h0 = await hingeAt();
+  const hb = await page.getByLabel("Door size handle").boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb.x + hb.width / 2 - 30, hb.y + hb.height / 2 - 50, { steps: 6 });
+  await page.mouse.up();
+  const h1 = await hingeAt();
+  await page.getByLabel("Door fitter").screenshot({ path: path.join(OUT, "door_size_after.png") });
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  const sl = officeSpec().doors[0].look;
+  check(sl.scale > 0.5 && sl.scale < 0.95 && Math.abs(h1 - h0) < 1.5 && Math.abs(((sl.offset?.[0] ?? 0) + (sl.hinge ?? 0) * sl.scale) - (dl.offset[0] + (sl.hinge ?? 0))) < 2,
+    `dragging the corner shrinks the door (scale ${sl.scale}) and the hinge stays put (${h0.toFixed(1)} → ${h1.toFixed(1)} px)`);
   const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1.png"));
   const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1_frame.png"));
   await page.getByLabel("Frame painting").setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: oldFrame });

@@ -2,7 +2,7 @@
 // and a visual fitter: drag the door onto the frame, drag the hinge line, and
 // scrub "Open" to preview the movement as the game plays it.
 import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, DoorClosed, Film, Frame, Move, Upload } from "lucide-react";
+import { ClipboardPaste, DoorClosed, Film, Frame, Move, Scaling, Upload } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
 import { keyWhite } from "./keyWhite";
 import { DOOR_TYPES, doorImages, type DoorLook, type DoorType, type Vec2 } from "../../../shared/schema.ts";
@@ -21,6 +21,8 @@ interface Props {
 }
 
 const OPEN_DEG = 100;   // as game/view/door_scene.gd
+/** A handle's place, kept inside the fitter even when the door's corner is off the frame. */
+const pin = (pc: number) => Math.min(100, Math.max(0, pc));
 
 /** The image as a PNG of its own size; a fully opaque one on white gets its
  *  white background back as see-through (D-079: Photoshop's clipboard). */
@@ -62,14 +64,25 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   const L: DoorLook = look ?? { type: "swing", ...(oldFit ?? {}) };
   const off: Vec2 = L.offset ?? [0, 0];
   const hinge = L.hinge ?? 0;
+  const sc = L.scale ?? 1;   // the door's size over the frame (D-080)
   const set = (patch: Partial<DoorLook>, preview = false) => {
     const n: DoorLook = { ...L, ...patch };
     if (n.offset && !n.offset[0] && !n.offset[1]) delete n.offset;
     if (n.type !== "swing" || !n.hinge) delete n.hinge;
+    if (n.scale === undefined || Math.abs(n.scale - 1) < 1e-4) delete n.scale;
     setLook(n, preview);
   };
 
   const [open, setOpen] = useState(0);
+  // Sizing (D-080) keeps the hinge where it is on the frame (a swinging door
+  // grows from its hinge); a sliding door keeps its top-left.
+  const hingedRight = !!ds && L.type === "swing" && hinge > ds.w / 2;
+  const sizeTo = (to: number, from = { off, sc }): Partial<DoorLook> => {
+    const s2 = Math.round(Math.min(10, Math.max(0.1, to)) * 1000) / 1000;
+    if (L.type !== "swing") return { scale: s2 };
+    const hx = from.off[0] + hinge * from.sc;   // the hinge on the frame, in frame pixels
+    return { scale: s2, offset: [Math.round(hx - hinge * s2), from.off[1]] };
+  };
   const upload = async (which: "door" | "frame", f: File) => {
     try {
       const { blob, note } = await asPng(f, which === "frame");
@@ -107,19 +120,27 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   const doorIn = useRef<HTMLInputElement>(null);
   const frameIn = useRef<HTMLInputElement>(null);
 
-  // Dragging in the fitter: the door (offset) or the hinge line, in door pixels.
+  // Dragging in the fitter: the door (offset, frame pixels), the hinge line
+  // (door painting pixels) or the door's corner (its size, D-080).
   const box = useRef<HTMLDivElement>(null);
-  const drag = (what: "door" | "hinge") => (e: React.PointerEvent) => {
+  const drag = (what: "door" | "hinge" | "size") => (e: React.PointerEvent) => {
     if (!fs || !box.current) return;
     e.preventDefault();
     e.stopPropagation();
     const scale = fs.w / box.current.clientWidth;   // frame pixels per screen pixel
     const x0 = e.clientX, y0 = e.clientY;
-    const start = { off, hinge };
+    const start = { off, hinge, sc };
     let last: Partial<DoorLook> = {};
     const move = (ev: PointerEvent) => {
       const dx = Math.round((ev.clientX - x0) * scale), dy = Math.round((ev.clientY - y0) * scale);
-      last = what === "door" ? { offset: [start.off[0] + dx, start.off[1] + dy] } : { hinge: Math.max(0, Math.min(ds?.w ?? 1e4, start.hinge + dx)) };
+      if (what === "door") last = { offset: [start.off[0] + dx, start.off[1] + dy] };
+      else if (what === "hinge") last = { hinge: Math.max(0, Math.min(ds?.w ?? 1e4, Math.round(start.hinge + dx / start.sc))) };
+      else if (ds) {
+        // The corner along the door's own diagonal: its top-left stays, its proportions too.
+        const w0 = ds.w * start.sc;
+        const grow = ((hingedRight ? -dx : dx) + dy * (ds.w / ds.h)) / 2;
+        last = sizeTo((start.sc * (w0 + grow)) / w0, { off: start.off, sc: start.sc });
+      }
       set(last, true);
     };
     const up = () => {
@@ -136,7 +157,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   let hingeLeft = 0;
   if (fs && ds) {
     const pc = (v: number, of: number) => `${(v / of) * 100}%`;
-    hingeLeft = ((off[0] + hinge) / fs.w) * 100;
+    hingeLeft = ((off[0] + hinge * sc) / fs.w) * 100;
     const right = hinge > ds.w / 2;
     let transform = "";
     if (L.type === "swing") transform = `rotateY(${(right ? 1 : -1) * OPEN_DEG * open}deg)`;
@@ -145,7 +166,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       transform = `translate(${d[0] * 102 * open}%, ${d[1] * 102 * open}%)`;
     }
     doorStyle = {
-      left: pc(off[0], fs.w), top: pc(off[1], fs.h), width: pc(ds.w, fs.w), height: pc(ds.h, fs.h),
+      left: pc(off[0], fs.w), top: pc(off[1], fs.h), width: pc(ds.w * sc, fs.w), height: pc(ds.h * sc, fs.h),
       transform, transformOrigin: `${(hinge / ds.w) * 100}% 50%`,
       zIndex: L.type === "swing" ? 2 : 0,
       filter: L.type === "swing" ? `brightness(${1 - 0.65 * open})` : undefined,
@@ -170,10 +191,19 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
         onChange={(e) => { const f = e.target.files?.[0]; if (f) upload("door", f); e.target.value = ""; }} />
       {frameUrl && doorUrl && fs && ds ? (
         <>
-          <Label icon={Move} text="Fit" tip="Drag the door onto the frame. Swinging: drag the cyan line onto the hinge barrel." />
-          <div ref={box} onDragOver={(e) => e.preventDefault()} onDrop={drop(pasteTo)} className="relative w-full overflow-hidden rounded bg-black select-none" style={{ aspectRatio: `${fs.w} / ${fs.h}`, perspective: "900px" }} aria-label="Door fitter">
-            <img src={frameUrl} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }} draggable={false} alt="frame" />
-            <img src={doorUrl} className="absolute cursor-move" style={doorStyle} draggable={false} onPointerDown={drag("door")} alt="door" aria-label="Door painting in the fitter" />
+          <Label icon={Move} text="Fit" tip="Drag the door onto the frame, and its corner square to size it. Swinging: drag the cyan line onto the hinge barrel." />
+          <div className="p-2 rounded bg-zinc-950">
+          {/* Images clipped to the frame; handles above, unclipped, so a corner on the edge can be grabbed. */}
+          <div ref={box} onDragOver={(e) => e.preventDefault()} onDrop={drop(pasteTo)} className="relative w-full select-none" style={{ aspectRatio: `${fs.w} / ${fs.h}` }} aria-label="Door fitter">
+            <div className="absolute inset-0 overflow-hidden bg-black" style={{ perspective: "900px" }}>
+              <img src={frameUrl} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }} draggable={false} alt="frame" />
+              <img src={doorUrl} className="absolute cursor-move" style={doorStyle} draggable={false} onPointerDown={drag("door")} alt="door" aria-label="Door painting in the fitter" />
+            </div>
+            {open === 0 && (
+              <div className={`absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-sm border border-cyan-300 bg-cyan-500/70 ${hingedRight ? "cursor-nesw-resize" : "cursor-nwse-resize"}`}
+                style={{ left: `${pin(((off[0] + (hingedRight ? 0 : ds.w * sc)) / fs.w) * 100)}%`, top: `${pin(((off[1] + ds.h * sc) / fs.h) * 100)}%`, zIndex: 4 }}
+                onPointerDown={drag("size")} title="Drag to size the door on the frame" aria-label="Door size handle" />
+            )}
             {L.type === "swing" && (
               <div className="absolute top-0 bottom-0 w-3 -ml-1.5 cursor-ew-resize flex justify-center" style={{ left: `${hingeLeft}%`, zIndex: 3 }}
                 onPointerDown={drag("hinge")} title="The hinge: drag it onto the barrel" aria-label="Hinge line">
@@ -181,6 +211,9 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
               </div>
             )}
           </div>
+          </div>
+          <Slider icon={Scaling} label="Door size" tip="The door's size on the frame; 100% is as painted. Or drag the door's corner." min={25} max={200} step={0.5} unit="%"
+            value={Math.round(sc * 1000) / 10} onPreview={(v) => set(sizeTo(v / 100), true)} onChange={(v) => set(sizeTo(v / 100))} />
           <Slider icon={Film} label="Open (preview)" min={0} max={1} step={0.01} value={open} onChange={setOpen} onPreview={setOpen} lo="shut" hi="open" />
           <div className="grid grid-cols-3 gap-1">
             <Scrub axis="x" label="X" step={1} pxPerStep={2} value={off[0]} onPreview={(v) => set({ offset: [v, off[1]] }, true)} onChange={(v) => set({ offset: [v, off[1]] })} />
@@ -189,7 +222,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
           </div>
           <Hint>
             {useOld ? `Showing the older paintings ${src.door} and ${src.frame}; uploads are saved as ${names.door} and ${names.frame}. ` : ""}
-            Offsets and hinge are in the door painting's pixels. {L.type === "swing" ? `Hinged ${hinge > ds.w / 2 ? "right" : "left"}: it swings toward the camera.` : "It slides behind the frame and out of sight."}
+            X and Y are in the frame painting's pixels, the hinge in the door painting's. {L.type === "swing" ? `Hinged ${hinge > ds.w / 2 ? "right" : "left"}: it swings toward the camera.` : "It slides behind the frame and out of sight."}
           </Hint>
         </>
       ) : (

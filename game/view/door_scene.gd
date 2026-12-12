@@ -85,12 +85,13 @@ func prepare(paths: Array) -> bool:
 	var px := size.y / frame_tex.get_height()          # metres per pixel
 	var fit: Dictionary = paths[2] if paths.size() > 2 else {}
 	var off: Array = fit.get("offset", [0, 0])
-	var dsize := Vector2(door_tex.get_size()) * px
-	var hinge_px: float = fit.get("hinge", 0.0)
+	var dscale: float = fit.get("scale", 1.0)   # the door's size over the frame (D-080)
+	var dsize := Vector2(door_tex.get_size()) * px * dscale
+	var hinge_px: float = fit.get("hinge", 0.0) * dscale   # in frame pixels from here on
 	# The door canvas's top-left, in the frame's metres (frame top-left = (-size.x/2, size.y)).
 	var top_left := Vector2(-size.x / 2.0 + off[0] * px, size.y - off[1] * px)
 	_type = str(fit.get("type", "swing"))
-	_hinge_sign = -1.0 if hinge_px > door_tex.get_width() / 2.0 else 1.0
+	_hinge_sign = -1.0 if hinge_px > door_tex.get_width() * dscale / 2.0 else 1.0
 	# A swinging door sits just in front of the frame; a sliding one just
 	# behind it, so it slides away behind the wall.
 	_hinge = Node3D.new()
@@ -99,7 +100,10 @@ func prepare(paths: Array) -> bool:
 	_door_mat = ShaderMaterial.new()
 	_door_mat.shader = DOOR_SHADER
 	_door_mat.set_shader_parameter("tex", door_tex)
-	_door_mat.set_shader_parameter("clip", Vector4(-size.x / 2.0, 0.0, size.x / 2.0, size.y))
+	# Only a sliding door is clipped to the frame painting, to vanish behind the
+	# wall; a swinging door opens out past the frame's edge (D-080 fix).
+	if _type != "swing":
+		_door_mat.set_shader_parameter("clip", Vector4(-size.x / 2.0, 0.0, size.x / 2.0, size.y))
 	_door_size = dsize
 	_door_quad = MeshInstance3D.new()
 	var dq := QuadMesh.new()

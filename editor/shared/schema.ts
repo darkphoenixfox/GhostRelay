@@ -63,6 +63,7 @@ export interface DoorLook {
   type: DoorType;
   offset?: Vec2;   // where the door painting sits on the frame, in pixels
   hinge?: number;  // swing: the hinge barrel's x in the door painting; right of its middle = hinged on the right
+  scale?: number;  // the door's size over the frame (D-080): 1 = as painted, pixel for pixel
 }
 export interface Enemy { kind: string; pos: Vec2; yaw?: number }
 export interface EnemyArea { poly: Poly; kinds: string[]; count: number }
@@ -566,6 +567,7 @@ function doorLook(v: unknown, path: string): DoorLook {
   const out: DoorLook = { type };
   opt(out, o, "offset", (x) => vec(x, 2, `${path}.offset`, -8192, 8192));
   opt(out, o, "hinge", (x) => num(x, `${path}.hinge`, -8192, 8192));
+  opt(out, o, "scale", (x) => num(x, `${path}.scale`, 0.1, 10));
   return out;
 }
 

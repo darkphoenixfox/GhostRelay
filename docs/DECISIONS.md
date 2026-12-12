@@ -983,3 +983,11 @@ All three at the director's request.
   - **What stays:** white enclosed by the painting, such as highlights.
   - Camera paintings are never keyed.
 - **Drag and drop, for real transparency:** a PNG file (e.g. Photoshop's Quick Export as PNG) can be dropped on the door fitter (it goes where Ctrl+V would), on the Frame… or Door… buttons, or on a camera's Paint button. Dropped PNGs keep their own alpha.
+
+## D-080 — Door size on the frame; the hinge stays put; swinging doors no longer clipped
+- **Door size:** at the director's request, a door's look has a `scale`, its size over the frame (1 = as painted). It is set with a "Door size" slider (25–200%) or by dragging the door's corner square in the fitter.
+  - **The hinge stays put while sizing (director):** a swinging door grows from its hinge, its height from the top. The corner square sits on the free edge: bottom-right when hinged left, bottom-left when hinged right.
+  - **Sliding doors** keep their top-left.
+  - **Units:** the offset is in frame pixels; the hinge stays in the door painting's pixels.
+  - **Off the frame:** the fitter's handles sit in an unclipped layer, and the corner square stays inside the fitter even when the door's corner is off the frame, so it can always be grabbed.
+- **Fix:** D-075 clipped every door to the frame painting's rectangle. A swinging door's free edge opens out past the frame's edge, so it was cut along a straight line (seen by the director). Only sliding doors are clipped now.
