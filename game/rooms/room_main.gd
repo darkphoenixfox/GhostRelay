@@ -180,8 +180,8 @@ func _on_events() -> void:
 				var at := Vector3(ev.x - ev.dx * 0.15, 1.15, ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.organic:
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok)
-					if ev.ko:   # it falls back about a metre (its death clip) and bleeds there
-						_blood.pool(Vector3(ev.x - ev.fx * 1.0, 0.0, ev.z - ev.fz * 1.0), Vector2(-ev.fx, -ev.fz))
+					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
+						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz))
 				else:
 					_fx.hit(at, ev.heavy, Color(1.0, 0.85, 0.5))
 				Audio.play("gr_hit_heavy" if ev.heavy or ev.ko else "gr_hit", 0.0, randf_range(0.95, 1.05))

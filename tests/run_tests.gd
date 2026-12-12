@@ -564,12 +564,22 @@ func test_zombie_hits() -> void:
 		if e.stun > 0:
 			stunned = true
 	check(stunned, "a hit staggers the zombie")
-	check(hits == 5 and e.dead and e.hp == 0, "five hits drop it (%d hits, dead %s)" % [hits, e.dead])
+	var Zombie = RoomSim.Zombie
+	check(hits == 5 and e.lying() and not e.dead, "five hits drop it, the first time not for good (%d hits)" % hits)
+	var hp_down: int = e.hp
+	var left: int = e.floor_t   # (punches thrown at it while it's down don't count)
+	for i in left:
+		sim.step([Buttons.ATTACK if i % 30 == 0 and i < left - 60 else 0])
+	check(hp_down == 0 and not e.lying() and e.hp == Zombie.HP, "it gets up once, at full strength (hp %d)" % e.hp)
+	# Down again: stays down.
+	for i in Zombie.HP:
+		e.take_hit(sim.x, sim.z, 0.0)
+	check(e.dead, "the second time it stays down")
 	var at := Vector2(e.x, e.z)
 	sim.x = e.x + 3.0
-	for i in 300:
+	for i in 600:
 		sim.step([0])
-	check(Vector2(e.x, e.z) == at and not e.moving, "once down it stops moving")
+	check(Vector2(e.x, e.z) == at and not e.moving and e.dead, "once dead it never moves or rises")
 	# A strike that misses (facing away) doesn't hit.
 	var sim2 := RoomSim.new("hall", "start")
 	var e2 = sim2.enemies[0]

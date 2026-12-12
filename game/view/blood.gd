@@ -56,9 +56,10 @@ func hit(at: Vector3, dir: Vector2, heavy: bool, floor_ok: Callable) -> void:
 			_splat(Vector3(p.x, 0.0, p.y), dir, size, 0.18 + dist * 0.12)
 
 
-## The body went down: a pool spreads slowly where it lies.
+## The body went down for good: once it has landed (its death clip, ~2 s) a
+## pool spreads slowly under it.
 func pool(at: Vector3, dir: Vector2) -> void:
-	_splat(at, dir, 1.6, 1.4, 4.0)
+	_splat(at, dir, 1.7, 2.1, 6.0)
 
 
 func clear() -> void:

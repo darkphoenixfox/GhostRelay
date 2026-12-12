@@ -213,7 +213,7 @@ func _attack_tick(m: int, pressed: int) -> void:
 func _strike_enemies() -> void:
 	var s: Dictionary = STRIKE[action]
 	for e in enemies:
-		if e.dead:
+		if e.lying():
 			continue
 		var dx: float = e.x - x
 		var dz: float = e.z - z
@@ -222,7 +222,9 @@ func _strike_enemies() -> void:
 			continue
 		landed = action_n
 		e.take_hit(x, z, s.push)
-		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.dead,
+		var body: Vector2 = e.local_to_world(e.BODY_AT)
+		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
+			"body_x": body.x, "body_z": body.y,
 			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz})
 		return
 
@@ -299,11 +301,13 @@ func _try_move(dx: float, dz: float) -> void:
 		if Geom.inside(o, nx, nz):
 			blocked = true
 	for e in enemies:   # the player can't walk through an enemy (a fallen one she steps over)
-		if e.dead:
+		if e.lying():
 			continue
 		var ex: float = nx - e.x
 		var ez: float = nz - e.z
-		if ex * ex + ez * ez < pow(RADIUS + e.RADIUS, 2):
+		var d2 := ex * ex + ez * ez
+		# (if it got up under her she can still step away)
+		if d2 < pow(RADIUS + e.RADIUS, 2) and d2 < pow(x - e.x, 2) + pow(z - e.z, 2):
 			blocked = true
 	if not blocked:
 		x = nx

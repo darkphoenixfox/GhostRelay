@@ -547,3 +547,15 @@ The strike-entry blends stay short so the strikes keep their timing.
   - They land only on the walkable floor, at most 40 at a time, and are cleared when the room changes.
 
 **A killing blow** also spreads a pool (1.6 m, over 4 s) where the body falls, about 1 m behind where it stood, as its death clip carries it.
+
+## D-040: The zombie gets up once; the second time it stays down and bleeds out (director)
+**First knockdown.** The first time its HP runs out it falls (`death` clip) and lies for `Zombie.DOWN` 210 ticks (the 2.97 s fall plus a beat). Then it gets up with the director's `zombie_stand.fbx`:
+- The clip starts 0.9 s in, skipping most of its lying still, and plays at 1.2×, so it takes `RISE` 250 ticks.
+- It gets up with full HP (5 hits again).
+- Lying or rising it can't be hit and doesn't block her. If it gets up under her, she can still step away.
+
+**Second knockdown.** It stays down, dead. Once the body has landed (about 2.1 s) a 1.7 m pool spreads under it over 6 s, centred between where the hips and head lie. Only this final death leaves a pool; hits still splatter as in D-039.
+
+**Matching the get-up to the fall.** The death clip carries the body back about 1.1 m. When the rise starts, the sim moves the zombie to where its stand clip's hips meet the death clip's last pose (`RISE_SHIFT`). The hand-off is measured within 5 mm at the hips; the 0.5 s blend covers the rest.
+
+**The clip pipeline.** `scripts/tools/zombie_clips.py` (Blender) retargets Mixamo FBX clips onto the zombie's rig. The rests match exactly, so local rotations copy across and the hips' travel is scaled. It writes `zombie_extra.glb`, which holds only the new clips; `zombie.glb` stays as HeroAR built it. `ZombieView` adds them as the `extra` animation library.
