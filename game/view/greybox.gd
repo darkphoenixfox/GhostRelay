@@ -1,5 +1,5 @@
 ## The live greybox (D-065): a room drawn from its spec in the editor's
-## colours, for cameras the director hasn't painted yet. Floor (checkered),
+## colours, for cameras the director hasn't painted yet. Floor (a plain colour, D-071),
 ## walls facing in, ceiling, and every prop that isn't a live model (those are
 ## drawn anyway, D-058). See-through props are faint glass.
 extends RefCounted
@@ -18,7 +18,7 @@ static func build(room: Dictionary, spec: Dictionary) -> Node3D:
 		pts.append(Vector2(p[0], p[1]))
 	var ccw := _area(pts) > 0.0
 	var tris := Geometry2D.triangulate_polygon(pts)
-	root.add_child(_mi(_flat(pts, tris, 0.0, ccw, true), _mat(cols.get("floor", [0.12, 0.12, 0.15]), 0.0, true)))
+	root.add_child(_mi(_flat(pts, tris, 0.0, ccw, true), _mat(cols.get("floor", [0.12, 0.12, 0.15]), 0.0, false)))
 	root.add_child(_mi(_flat(pts, tris, h, ccw, false), _mat(cols.get("ceiling", [0.05, 0.05, 0.06]), 0.0, false)))
 	root.add_child(_mi(_walls(pts, h, ccw), _mat(cols.get("wall", [0.18, 0.17, 0.22]), 0.0, false)))
 	for pr in spec.get("props", []):

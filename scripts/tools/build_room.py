@@ -117,7 +117,7 @@ def build(spec):
     sc = bpy.context.scene
     floor = spec["floor"]
     cols = spec.get("colors", {})
-    fmat = material("floor", cols.get("floor", (0.12, 0.12, 0.15)), rough=0.35, checker=True)
+    fmat = material("floor", cols.get("floor", (0.12, 0.12, 0.15)), rough=0.35)   # plain, no tiles (D-071)
     wmat = material("wall", cols.get("wall", (0.18, 0.17, 0.22)), rough=0.8)
     # Floor: the outline as one face (y = 0).
     verts = [b((x, 0.0, z)) for x, z in floor]

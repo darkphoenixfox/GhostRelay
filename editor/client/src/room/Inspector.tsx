@@ -77,6 +77,8 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
       return (
         <>
           <Section icon={Pentagon} title="Floor">
+            <ColorField icon={Palette} label="Floor colour" tip="A plain colour in the greybox: name the floor you want in the painting prompt"
+              value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
             <Hint>Click a corner dot to move it; “+ point” adds a corner after the selected one.</Hint>
           </Section>
           {vertex}

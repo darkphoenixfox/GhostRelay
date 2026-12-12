@@ -899,3 +899,9 @@ All three at the director's request.
   - A copy button copies the path.
   - Each exported file is listed as a link that opens the image, and the `cam_<id>.png` files are marked "paint over this".
 - **Where the path comes from:** the server's checkout root, which `api/me` already gives to signed-in users.
+
+## D-071 — Greybox floors are a plain colour, not tiles
+- **Why:** the 1 m checker on greybox floors made the AI painter turn every floor into tiles (the director's finding).
+- **Now:** the floor is a flat colour like the boxes, in the editor's view and exports, in the game's live greybox (D-065) and in `build_room.py`.
+- **Setting it:** select the Floor in the outliner; its colour is now there as well as in the room's settings. The floor you want is named in the painting prompt instead.
+- **Existing images:** the exported greyboxes already in the repo keep their tiles until they are exported again.

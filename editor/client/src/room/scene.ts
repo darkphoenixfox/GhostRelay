@@ -37,23 +37,6 @@ export function polyMesh(poly: Poly, y: number, mat: THREE.Material): THREE.Mesh
   return m;
 }
 
-let checker: THREE.Texture | null = null;
-function checkerTexture(): THREE.Texture {
-  if (checker) return checker;
-  const c = document.createElement("canvas");
-  c.width = c.height = 2;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, 2, 2);
-  g.fillStyle = "#b3b3b3";
-  g.fillRect(0, 0, 1, 1);
-  g.fillRect(1, 1, 1, 1);
-  checker = new THREE.CanvasTexture(c);
-  checker.magFilter = THREE.NearestFilter;
-  checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
-  checker.colorSpace = THREE.SRGBColorSpace;
-  return checker;
-}
 
 /** Wall faces along each floor edge, wound to face into the room. */
 function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
@@ -188,9 +171,7 @@ export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
   const cols = spec.colors ?? {};
   const h = spec.wall_h ?? 3.2;
   const floorMat = material(linearColor(cols.floor, [0.12, 0.12, 0.15]), o.shading, { rough: 0.35, side: THREE.DoubleSide });
-  if (o.shading !== "flat" && "map" in floorMat) {
-    (floorMat as THREE.MeshLambertMaterial).map = checkerTexture();   // 1 m tiles, for perspective
-  }
+  // A plain colour, like the boxes (D-071): tiles in the greybox made the AI painter tile every floor.
   const floor = polyMesh(spec.floor, 0, floorMat);
   floor.receiveShadow = true;
   floor.name = "floor";
