@@ -64,6 +64,10 @@ const STRIKE := {
 ## (D-052): [first tick, last tick, metres], eased in and out. The windows are
 ## measured from the clips (both feet above their standing height).
 const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
+## Hit-stop (D-056): ticks she and the zombie she hit both hold still when a
+## strike lands, longer for heavier blows and longest for a knockdown.
+const HIT_STOP := {"punch1": 4, "punch2": 4, "kick1": 5, "kick2": 5, "kick3": 6, "run_kick": 6}
+const HIT_STOP_KO := 9
 const INTERACT := Buttons.JUMP   # the bottom face button (X / A, keyboard X or K): rooms have no jump
 const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
 const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
@@ -104,6 +108,7 @@ var enemies: Array = []      # this room's enemies (D-037), from room.json, back
 var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
 var relaxed := false          # standing long enough, with room, for the swaying idle
+var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -166,6 +171,12 @@ func step(inputs: Array) -> void:
 		return
 	var pressed := m & ~prev_mask
 	prev_mask = m
+	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
+		freeze -= 1
+		_queue(pressed)
+		for e in enemies:
+			e.step(self, DT)
+		return
 	if action != "":
 		_attack_tick(m, pressed)
 	else:
@@ -233,17 +244,7 @@ func _aim(r: float) -> void:
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = ATTACKS[action]
 	action_t += 1
-	# Only the same button carries a chain on: a punch can't cut into a kick or
-	# a kick into a punch, and the last move of a chain (or the running kick)
-	# takes no follow-up (D-035).
-	for b in CHAINS:
-		if pressed & b:
-			var chain: Array = CHAINS[b]
-			var at := chain.find(action)
-			if at >= 0 and at + 1 < chain.size():
-				queued = chain[at + 1]
-			elif LINKS.get(action, {}).has(b):
-				queued = LINKS[action][b]
+	_queue(pressed)
 	if action_t > a.start and action_t <= a.start + a.active and landed != action_n:
 		_strike_enemies()
 	# Travel: the clip's own forward motion this tick.
@@ -267,6 +268,22 @@ func _attack_tick(m: int, pressed: int) -> void:
 		action = ""
 
 
+## A press during a move queues the next one. Only the same button carries a
+## chain on: a punch can't cut into a kick or a kick into a punch, and the last
+## move of a chain (or the running kick) takes no follow-up (D-035).
+func _queue(pressed: int) -> void:
+	if action == "":
+		return
+	for b in CHAINS:
+		if pressed & b:
+			var chain: Array = CHAINS[b]
+			var at := chain.find(action)
+			if at >= 0 and at + 1 < chain.size():
+				queued = chain[at + 1]
+			elif LINKS.get(action, {}).has(b):
+				queued = LINKS[action][b]
+
+
 ## This tick of a strike's active window: the first enemy in reach and in
 ## front takes the hit (one per strike).
 func _strike_enemies() -> void:
@@ -285,10 +302,12 @@ func _strike_enemies() -> void:
 		e.take_hit(x, z, s.push)
 		if e.lying():
 			e.make_room(self)   # room behind for the fall (D-050)
+		freeze = HIT_STOP_KO if e.lying() else HIT_STOP[action]
+		e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
 			"body_x": body.x, "body_z": body.y,
-			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz})
+			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze})
 		return
 
 
@@ -408,5 +427,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed,
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze,
 		enemies.map(func(e): return e.state()), killed])

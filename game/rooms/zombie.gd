@@ -73,6 +73,7 @@ var aggro := false           # has seen her (or been hit): hunts her from now on
 var roar := 0                # ticks of its first scream left
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
+var freeze := 0              # hit-stop ticks left (D-056): it holds, then reels
 
 
 func _init(spec: Dictionary) -> void:
@@ -132,6 +133,9 @@ func local_to_world(p: Vector2) -> Vector2:
 
 func step(sim, dt: float) -> void:
 	moving = false
+	if freeze > 0:   # hit-stop: the blow's push, stagger and fall all wait
+		freeze -= 1
+		return
 	if settle.length() > 0.0005:   # eases out of the way before it lands
 		var part := settle * SETTLE if settle.length() > 0.01 else settle
 		x += part.x
@@ -256,4 +260,4 @@ func _slide(sim, dx: float, dz: float) -> bool:
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO]
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze]

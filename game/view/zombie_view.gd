@@ -9,6 +9,7 @@ const IdleSway = preload("res://game/view/idle_sway.gd")
 const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like the player
 const BLEND := 0.35
 const METAL := 0.35           # scales its metal map (see _ready)
+const SHAKE := 0.025          # m it jolts to and fro during hit-stop (D-056)
 
 var _player: AnimationPlayer
 var _anim := ""
@@ -43,6 +44,9 @@ func show_enemy(e) -> void:
 	_sway.target = 0.0
 	position = Vector3(e.x, 0.0, e.z)
 	rotation.y = atan2(e.fx, e.fz)
+	_player.speed_scale = 0.0 if e.freeze > 0 else 1.0
+	if e.freeze > 0:   # holds its pose and shudders along the blow
+		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (1.0 if e.freeze % 2 == 0 else -1.0)
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
 			_play("stand", 0.5, Zombie.STAND_SPEED)

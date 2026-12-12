@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_body_pills()
 	test_idle_room_and_punch_box()
 	test_air_slide()
+	test_hit_stop()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -636,6 +637,32 @@ func test_idle_room_and_punch_box() -> void:
 	for i in 20:
 		s2.step([0])
 	check(e.hp < hp, "a punch 60 degrees off her facing turns to the zombie and lands")
+
+
+func test_hit_stop() -> void:
+	# A landed punch freezes her and the zombie for HIT_STOP ticks (D-056), then both go on.
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.x = e.x
+	sim.z = e.z - 0.8
+	sim.fx = 0.0
+	sim.fz = 1.0
+	var hp: int = e.hp
+	sim.step([Buttons.ATTACK])
+	var t := 0
+	while e.hp == hp and t < 30:
+		sim.step([0])
+		t += 1
+	var n: int = RoomSim.HIT_STOP["punch1"]
+	check(sim.freeze == n, "a landed punch starts %d ticks of hit-stop" % n)
+	var at: int = sim.action_t
+	var ex: float = e.x
+	var stun: int = e.stun
+	for i in n:
+		sim.step([0])
+	check(sim.action_t == at and e.x == ex and e.stun == stun, "she and the zombie hold through the hit-stop")
+	sim.step([0])
+	check(sim.action_t == at + 1 and e.stun == stun - 1, "both carry on after it")
 
 
 func test_air_slide() -> void:

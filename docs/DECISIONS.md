@@ -743,3 +743,11 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
   - office: hinge 30, offset [48, 0]
 - **Defaults:** a door without the file turns about x = 0, with no offset.
 - **Removed:** the opening and door-body detection.
+
+## D-056 — Hit-stop on punches and kicks
+- **Decision:** when a strike lands, she and the zombie she hit both freeze for a few ticks (`RoomSim.HIT_STOP`): punches 4, kick1 and kick2 5, kick3 and run_kick 6, any knockdown 9.
+- **What freezes:** her move's clock (presses during the freeze still queue the next move) and the zombie's step. The zombie's push, stagger and fall all start after the freeze.
+- **Everything else** in the room keeps running.
+- **View:** both animation players pause, and the zombie shudders ±2.5 cm along the blow. Sparks, blood and sound fire on the impact tick.
+- **Why:** the director asked for it, after "punches don't feel satisfying" (D-051). It gives blows weight.
+- **Determinism:** the freeze lives in the sim and is part of the state hash.

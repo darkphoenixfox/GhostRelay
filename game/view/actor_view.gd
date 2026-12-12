@@ -47,6 +47,7 @@ func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
 	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
 	_trail.active = sim.action != ""
+	_player.speed_scale = 0.0 if sim.freeze > 0 else 1.0   # hit-stop (D-056)
 	if sim.action != "":
 		if sim.action_n != _action_n:
 			_action_n = sim.action_n
