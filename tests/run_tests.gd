@@ -38,6 +38,7 @@ func _initialize() -> void:
 	test_room_attacks()
 	test_run_kick()
 	test_idle_settle()
+	test_no_cross_cancel()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -464,3 +465,19 @@ func test_idle_settle() -> void:
 	check(sim.still_t >= RoomSim.IDLE_RELAX, "idle after IDLE_RELAX standing still")
 	sim.step([Buttons.ATTACK])
 	check(sim.still_t == 0, "a punch resets the idle count")
+
+
+func test_no_cross_cancel() -> void:
+	# A kick pressed during a punch, or a punch during a kick, is ignored.
+	for pair in [[Buttons.ATTACK, Buttons.SPECIAL, "punch1", "kick1"], [Buttons.SPECIAL, Buttons.ATTACK, "kick1", "punch1"]]:
+		var sim := RoomSim.new("office", "from_hall")
+		var seen := {}
+		for i in 120:
+			var m := 0
+			if i == 0:
+				m = pair[0]
+			elif i == 4 or i == 10:
+				m = pair[1]
+			sim.step([m])
+			seen[sim.action] = true
+		check(seen.has(pair[2]) and not seen.has(pair[3]), "%s can't be cut into by %s (%s)" % [pair[2], pair[3], seen.keys()])

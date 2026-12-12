@@ -483,3 +483,7 @@ The strike-entry blends stay short so the strikes keep their timing.
 | door lamp | (4.5, 2.4, -7.5) | warm, in the branch corridor |
 
 **hall/cam_b_paint.png** is the director's painting for camera B. It lines up with the greybox outlines.
+
+## D-035: No cutting across chains (director: a kick must not interrupt a punch, or a punch a kick)
+- **Chains:** during a move, only its own button queues the next move of its chain. The other button is ignored until the move is over; that replaces D-024's "the other button queues that chain's first move".
+- **Ends of chains:** pressing during the last move of a chain (punch2, kick3), or during the running kick, queues nothing.

@@ -11,7 +11,7 @@
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
 ## soon as the current move's strike is over (CANCEL ticks after its active
-## ticks). A move starts facing where the stick points. Moves that travel
+## ticks). The other button does nothing until the move is over (D-035). A move starts facing where the stick points. Moves that travel
 ## carry the body along their clip's own forward motion, a tick at a time
 ## (fighter_root.json, written by the bake), so feet never slide (D-027).
 ## SPECIAL after RUN_KICK_AFTER ticks of running is the running kick.
@@ -153,11 +153,15 @@ func _begin(name: String, m: int) -> void:
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = ATTACKS[action]
 	action_t += 1
+	# Only the same button carries a chain on: a punch can't cut into a kick or
+	# a kick into a punch, and the last move of a chain (or the running kick)
+	# takes no follow-up (D-035).
 	for b in CHAINS:
 		if pressed & b:
 			var chain: Array = CHAINS[b]
 			var at := chain.find(action)
-			queued = chain[at + 1] if at >= 0 and at + 1 < chain.size() else ("" if at >= 0 else chain[0])
+			if at >= 0 and at + 1 < chain.size():
+				queued = chain[at + 1]
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
 	var tr: Array = root_motion().get(action, [])
