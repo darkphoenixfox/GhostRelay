@@ -1,98 +1,29 @@
 import { useEffect, useState } from "react";
+import {
+  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
+  Hash, Hand, Lightbulb, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
+} from "lucide-react";
 import { api } from "../api";
 import { ENEMY_KINDS, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
-import { clone, polyOf, r3, type Sel } from "./model";
-
-// --- small fields ------------------------------------------------------------
-
-function Num({ value, onChange, step = 0.05, min, max }: { value: number | undefined; onChange: (v: number) => void; step?: number; min?: number; max?: number }) {
-  const [text, setText] = useState(String(value ?? ""));
-  useEffect(() => setText(String(value ?? "")), [value]);
-  return (
-    <input
-      className="field"
-      type="number"
-      step={step}
-      min={min}
-      max={max}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => {
-        const v = parseFloat(text);
-        if (Number.isFinite(v) && v !== value) onChange(r3(v));
-        else setText(String(value ?? ""));
-      }}
-      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-    />
-  );
-}
-
-function Vec({ value, onChange, labels = ["x", "y", "z"], step }: { value: number[]; onChange: (v: number[]) => void; labels?: string[]; step?: number }) {
-  return (
-    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${value.length}, 1fr)` }}>
-      {value.map((v, i) => (
-        <label key={i} className="text-[10px] text-zinc-500">
-          {labels[i]}
-          <Num value={v} step={step} onChange={(n) => onChange(value.map((x, j) => (j === i ? n : x)))} />
-        </label>
-      ))}
-    </div>
-  );
-}
-
-const toHex = (c: Vec3) =>
-  "#" + c.map((v) => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)) * 255).toString(16).padStart(2, "0")).join("");
-const fromHex = (h: string): Vec3 =>
-  [1, 3, 5].map((i) => {
-    const s = parseInt(h.slice(i, i + 2), 16) / 255;
-    return r3(s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4));
-  }) as Vec3;
-
-/** A colour as the spec keeps it (linear, like Blender's), picked as sRGB. */
-function Colour({ value, onChange }: { value: Vec3 | undefined; onChange: (v: Vec3) => void }) {
-  const v = value ?? [0.3, 0.3, 0.3];
-  return (
-    <div className="flex items-center gap-2">
-      <input type="color" value={toHex(v)} onChange={(e) => onChange(fromHex(e.target.value))} className="w-8 h-6 bg-transparent" />
-      <span className="text-[10px] text-zinc-500">{v.join(", ")}</span>
-    </div>
-  );
-}
-
-function Check({ value, onChange, label }: { value: boolean | undefined; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <label className="flex items-center gap-1.5 text-xs">
-      <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {label}
-    </label>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="mb-2">
-      <div className="text-[10px] text-zinc-500 mb-0.5">{label}</div>
-      {children}
-    </div>
-  );
-}
-
-function Text({ value, onChange, placeholder }: { value: string | undefined; onChange: (v: string) => void; placeholder?: string }) {
-  const [t, setT] = useState(value ?? "");
-  useEffect(() => setT(value ?? ""), [value]);
-  return <input className="field" value={t} placeholder={placeholder} onChange={(e) => setT(e.target.value)} onBlur={() => t !== (value ?? "") && onChange(t)} />;
-}
-
-// --- the panel -------------------------------------------------------------------
+import { clone, polyOf, type Sel } from "./model";
+import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
 
 interface Props {
   spec: RoomSpec;
   sel: Sel;
   commit: (s: RoomSpec) => void;
+  /** Shows a change live without putting it in the undo history (while dragging a slider). */
+  preview: (s: RoomSpec) => void;
   rooms: string[];
   models: string[];
 }
 
-export default function Inspector({ spec, sel, commit, rooms, models }: Props) {
+const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
+const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+
+/** The selection's fields (D-061): grouped in sections, bounded values as
+ *  sliders, positions as drag fields with axis colours. */
+export default function Inspector({ spec, sel, commit, preview, rooms, models }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -100,203 +31,229 @@ export default function Inspector({ spec, sel, commit, rooms, models }: Props) {
     api.room(door.to).then((r) => setTargetSpawns(Object.keys(r.spec.spawns ?? {}))).catch(() => setTargetSpawns([]));
   }, [door?.to]);
 
-  /** Edits a copy of the spec and commits it. */
-  const edit = (f: (s: RoomSpec) => void) => {
-    const s = clone(spec);
-    f(s);
-    commit(s);
-  };
+  /** A field's pair of callbacks: f edits a copy of the spec; onChange commits, onPreview only shows. */
+  function bind<T>(f: (s: RoomSpec, v: T) => void) {
+    const run = (to: (s: RoomSpec) => void) => (v: T) => {
+      const s = clone(spec);
+      f(s, v);
+      to(s);
+    };
+    return { onChange: run(commit), onPreview: run(preview) };
+  }
+  const yaw = (get: (s: RoomSpec) => { rot?: number; yaw?: number }, key: "rot" | "yaw") =>
+    bind<number>((s, v) => {
+      const o = get(s) as Record<string, number>;
+      if (v || key === "yaw") o[key] = normYaw(v);
+      else delete o[key];
+    });
 
   if (!sel) {
     return (
-      <div>
-        <div className="panel-title">Room {spec.id}</div>
-        <Row label="Wall height (m)"><Num value={spec.wall_h ?? 3.2} onChange={(v) => edit((s) => (s.wall_h = v))} /></Row>
-        <Row label="Floor colour"><Colour value={spec.colors?.floor} onChange={(v) => edit((s) => ((s.colors ??= {}).floor = v))} /></Row>
-        <Row label="Wall colour"><Colour value={spec.colors?.wall} onChange={(v) => edit((s) => ((s.colors ??= {}).wall = v))} /></Row>
-        <Row label="Ceiling colour"><Colour value={spec.colors?.ceiling} onChange={(v) => edit((s) => ((s.colors ??= {}).ceiling = v))} /></Row>
-        <div className="text-[10px] text-zinc-500 mt-3">Click something in the view or the list to edit it. Select the floor to move its corners.</div>
-      </div>
+      <Section icon={BrickWall} title={`Room ${spec.id}`}>
+        <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={2} max={8} step={0.1} value={spec.wall_h ?? 3.2}
+          {...bind<number>((s, v) => (s.wall_h = v))} />
+        <ColorField icon={Palette} label="Floor colour" value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
+        <ColorField icon={Palette} label="Wall colour" value={spec.colors?.wall} {...bind<Vec3>((s, v) => ((s.colors ??= {}).wall = v))} />
+        <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />
+        <Hint>Click something in the view or the outliner to edit it. Select the floor to move its corners; reshape the whole room on the map.</Hint>
+      </Section>
     );
   }
 
   const poly = polyOf(spec, sel);
   const vertex = poly && "v" in sel && sel.v !== undefined ? (
-    <Row label={`Point ${sel.v + 1} (x, z)`}>
-      <Vec value={poly[sel.v]} labels={["x", "z"]} onChange={(v) => edit((s) => (polyOf(s, sel)![sel.v!] = [v[0], v[1]]))} />
-    </Row>
+    <Section icon={Pentagon} title={`Point ${sel.v + 1}`}>
+      <VecField icon={MapPin} label="Position" axes={["x", "z"]} value={poly[sel.v]}
+        {...bind<number[]>((s, v) => (polyOf(s, sel)![sel.v!] = [v[0], v[1]]))} />
+    </Section>
   ) : null;
 
   switch (sel.k) {
     case "floor":
-      return <div><div className="panel-title">Floor</div>{vertex ?? <div className="text-[10px] text-zinc-500">Click a corner dot to move it; + adds a corner after the selected one.</div>}</div>;
+      return (
+        <>
+          <Section icon={Pentagon} title="Floor">
+            <Hint>Click a corner dot to move it; “+ point” adds a corner after the selected one.</Hint>
+          </Section>
+          {vertex}
+        </>
+      );
     case "prop": {
       const p = spec.props![sel.i];
-      const set = (f: (q: NonNullable<RoomSpec["props"]>[number]) => void) => edit((s) => f(s.props![sel.i]));
+      const P = (f: (q: NonNullable<RoomSpec["props"]>[number], v: any) => void) => bind<any>((s, v) => f(s.props![sel.i], v));
+      const cyl = p.shape === "cylinder";
       return (
-        <div>
-          <div className="panel-title">{p.model ? "Model" : p.shape === "cylinder" ? "Cylinder" : "Box"}</div>
-          <Row label="Name"><Text value={p.name} onChange={(v) => set((q) => (q.name = v))} /></Row>
-          <Row label="Position (base centre)"><Vec value={p.pos} onChange={(v) => set((q) => (q.pos = v as Vec3))} /></Row>
-          <Row label={p.shape === "cylinder" ? "Size (diameter, height, -)" : "Size (w, h, d)"}><Vec value={p.size} labels={["w", "h", "d"]} onChange={(v) => set((q) => (q.size = v as Vec3))} /></Row>
-          {p.shape !== "cylinder" && <Row label="Yaw (degrees)"><Num value={p.rot ?? 0} step={15} onChange={(v) => set((q) => (v ? (q.rot = v) : delete q.rot))} /></Row>}
+        <>
+          <Section icon={p.model ? Package : cyl ? Cylinder : Box} title={p.model ? "3D model" : cyl ? "Cylinder" : "Box"}>
+            <TextField icon={Tag} label="Name" value={p.name} {...P((q, v) => (q.name = v))} />
+            {!p.model && (
+              <Segmented value={cyl ? "cylinder" : "box"} onChange={(v) => P((q) => (v === "box" ? delete q.shape : (q.shape = "cylinder"))).onChange(v)}
+                options={[{ v: "box", icon: Box, label: "Box" }, { v: "cylinder", icon: Cylinder, label: "Cylinder" }]} />
+            )}
+          </Section>
+          <Section icon={Move3d} title="Transform">
+            <VecField icon={MapPin} label="Position (base centre)" unit="" value={p.pos} {...P((q, v) => (q.pos = v))} />
+            <VecField icon={Ruler} label={cyl ? "Size (diameter, height)" : "Size"} axes={cyl ? ["⌀", "h"] : ["w", "h", "d"]} min={0.02}
+              value={cyl ? [p.size[0], p.size[1]] : p.size}
+              {...P((q, v) => (q.size = cyl ? [v[0], v[1], v[0]] : v))} />
+            {!cyl && <Slider icon={Compass} label="Turn" {...YAW} value={p.rot ?? 0} {...yaw((s) => s.props![sel.i], "rot")} />}
+          </Section>
           {!p.model && (
-            <>
-              <Row label="Shape">
-                <select className="field" value={p.shape ?? "box"} onChange={(e) => set((q) => (e.target.value === "box" ? delete q.shape : (q.shape = "cylinder")))}>
-                  <option value="box">box</option>
-                  <option value="cylinder">cylinder</option>
-                </select>
-              </Row>
-              <Row label="Colour (for the greybox and prompting)"><Colour value={p.color} onChange={(v) => set((q) => (q.color = v))} /></Row>
-              <Row label="Glow"><Num value={p.emit ?? 0} step={0.5} min={0} onChange={(v) => set((q) => (v ? (q.emit = v) : delete q.emit))} /></Row>
-              <Row label="Roughness"><Num value={p.rough ?? 0.6} step={0.05} min={0} max={1} onChange={(v) => set((q) => (q.rough = v))} /></Row>
-              <Check label="See-through glass" value={p.glass} onChange={(v) => set((q) => (v ? (q.glass = true) : delete q.glass))} />
-            </>
+            <Section icon={Palette} title="Look">
+              <ColorField icon={Palette} label="Colour" tip="Flat colour in the greybox: name it in the painting prompt" value={p.color} {...P((q, v) => (q.color = v))} />
+              <Slider icon={Sparkles} label="Glow" min={0} max={20} step={0.5} value={p.emit ?? 0} lo="none" hi="lamp"
+                {...P((q, v) => (v ? (q.emit = v) : delete q.emit))} />
+              <Slider icon={Droplets} label="Roughness" min={0} max={1} step={0.05} value={p.rough ?? 0.6} lo="glossy" hi="matte"
+                {...P((q, v) => (q.rough = v))} />
+            </Section>
           )}
-          <Check label="Blocks walking" value={p.block} onChange={(v) => set((q) => (v ? (q.block = true) : delete q.block))} />
-          <Row label="3D model (drawn live, not painted)">
-            <select className="field" value={p.model ?? ""} onChange={(e) => set((q) => (e.target.value ? (q.model = e.target.value) : delete q.model))}>
-              <option value="">none: a painted shape</option>
-              {models.map((m) => <option key={m} value={m}>{m.replace("assets/models/", "")}</option>)}
-            </select>
-          </Row>
-          {p.model && <Row label="Interact event id (X next to it)"><Text value={p.interact} placeholder="e.g. terminal" onChange={(v) => set((q) => (v ? (q.interact = v) : delete q.interact))} /></Row>}
-        </div>
+          <Section icon={Shield} title="Behaviour">
+            <div className="grid grid-cols-1 gap-1">
+              <Toggle icon={Shield} label="Blocks walking" value={p.block} onChange={(v) => P((q) => (v ? (q.block = true) : delete q.block)).onChange(v)} />
+              {!p.model && <Toggle icon={Glasses} label="See-through glass" tip="Characters behind it show through" value={p.glass}
+                onChange={(v) => P((q) => (v ? (q.glass = true) : delete q.glass)).onChange(v)} />}
+            </div>
+            <Select icon={Package} label="3D model" tip="Drawn live in the game, not painted into the backdrop" value={p.model ?? ""}
+              options={[{ v: "", label: "none: a painted shape" }, ...models.map((m) => ({ v: m, label: m.replace("assets/models/", "") }))]}
+              onChange={(v) => P((q) => (v ? (q.model = v) : delete q.model)).onChange(v)} />
+            {p.model && <TextField icon={Hand} label="Interact event" tip="X next to it raises this event id" value={p.interact} placeholder="e.g. terminal"
+              {...P((q, v) => (v ? (q.interact = v) : delete q.interact))} />}
+          </Section>
+        </>
       );
     }
     case "light": {
       const l = spec.lights![sel.i];
-      const set = (f: (q: NonNullable<RoomSpec["lights"]>[number]) => void) => edit((s) => f(s.lights![sel.i]));
+      const L = (f: (q: NonNullable<RoomSpec["lights"]>[number], v: any) => void) => bind<any>((s, v) => f(s.lights![sel.i], v));
       return (
-        <div>
-          <div className="panel-title">Light</div>
-          <Row label="Position"><Vec value={l.pos} onChange={(v) => set((q) => (q.pos = v as Vec3))} /></Row>
-          <Row label="Colour"><Colour value={l.color ?? [1, 1, 1]} onChange={(v) => set((q) => (q.color = v))} /></Row>
-          <Row label="Power (greybox, Blender watts)"><Num value={l.power ?? 300} step={25} min={0} onChange={(v) => set((q) => (q.power = v))} /></Row>
-          <Row label="Energy (on the characters)"><Num value={l.energy ?? 1} step={0.1} min={0} onChange={(v) => set((q) => (q.energy = v))} /></Row>
-          <Row label="Range (m)"><Num value={l.range ?? 8} step={0.5} min={0} onChange={(v) => set((q) => (q.range = v))} /></Row>
-          <div className="text-[10px] text-zinc-500">Switch the view to Lit to see the lights live.</div>
-        </div>
+        <>
+          <Section icon={Lightbulb} title="Light">
+            <TextField icon={Tag} label="Name" value={l.name} placeholder={`light ${sel.i + 1}`} {...L((q, v) => (v ? (q.name = v) : delete q.name))} />
+            <VecField icon={MapPin} label="Position" value={l.pos} {...L((q, v) => (q.pos = v))} />
+            <ColorField icon={Palette} label="Colour" value={l.color ?? [1, 1, 1]} {...L((q, v) => (q.color = v))} />
+          </Section>
+          <Section icon={Sun} title="Strength">
+            <Slider icon={Zap} label="Power (greybox)" tip="Blender watts: how bright the exported greybox is" min={0} max={2000} step={25} unit=" W"
+              value={l.power ?? 300} {...L((q, v) => (q.power = v))} />
+            <Slider icon={Sun} label="Energy (characters)" tip="How strongly it lights her and the zombies in the game" min={0} max={5} step={0.1}
+              value={l.energy ?? 1} {...L((q, v) => (q.energy = v))} />
+            <Slider icon={Radius} label="Range" min={0.5} max={30} step={0.5} unit=" m" value={l.range ?? 8} {...L((q, v) => (q.range = v))} />
+            <Hint>Switch shading to Lit to see the lights live.</Hint>
+          </Section>
+        </>
       );
     }
     case "camera": {
       const c = spec.cameras[sel.i];
-      const set = (f: (q: RoomSpec["cameras"][number]) => void) => edit((s) => f(s.cameras[sel.i]));
+      const C = (f: (q: RoomSpec["cameras"][number], v: any) => void) => bind<any>((s, v) => f(s.cameras[sel.i], v));
       return (
-        <div>
-          <div className="panel-title">Camera {c.id}</div>
-          <Row label="Id (its images are cam_<id>…)"><Text value={c.id} onChange={(v) => /^[a-z0-9]{1,16}$/.test(v) && set((q) => (q.id = v))} /></Row>
-          <Row label="Position"><Vec value={c.pos} onChange={(v) => set((q) => (q.pos = v as Vec3))} /></Row>
-          <Row label="Looks at"><Vec value={c.look} onChange={(v) => set((q) => (q.look = v as Vec3))} /></Row>
-          <Row label="Vertical field of view (degrees)"><Num value={c.fov ?? 50} step={1} min={5} max={150} onChange={(v) => set((q) => (q.fov = v))} /></Row>
+        <>
+          <Section icon={Camera} title={`Camera ${c.id}`}>
+            <TextField icon={Hash} label="Id" tip="Its images are cam_<id>.png, _depth, _paint…" value={c.id}
+              {...C((q, v) => /^[a-z0-9]{1,16}$/.test(v) && (q.id = v))} />
+            <VecField icon={MapPin} label="Position" value={c.pos} {...C((q, v) => (q.pos = v))} />
+            <VecField icon={Crosshair} label="Looks at" value={c.look} {...C((q, v) => (q.look = v))} />
+            <Slider icon={Aperture} label="Field of view" tip="Vertical, in degrees" min={10} max={120} step={1} unit="°" lo="tele" hi="wide"
+              value={c.fov ?? 50} {...C((q, v) => (q.fov = v))} />
+            <Hint>Its zone (blue) is the floor where this camera is in use. Click the body, the look-at dot or the zone to move them.</Hint>
+          </Section>
           {vertex}
-          <div className="text-[10px] text-zinc-500">Its zone (blue) is the floor where this camera is the one in use. Click the camera body, its look-at dot or its zone to move them.</div>
-        </div>
+        </>
       );
     }
     case "door": {
       const d = spec.doors![sel.i];
-      const set = (f: (q: NonNullable<RoomSpec["doors"]>[number]) => void) => edit((s) => f(s.doors![sel.i]));
+      const D = (f: (q: NonNullable<RoomSpec["doors"]>[number], v: any) => void) => bind<any>((s, v) => f(s.doors![sel.i], v));
       return (
-        <div>
-          <div className="panel-title">Door</div>
-          <Row label="Id"><Text value={d.id} onChange={(v) => set((q) => (q.id = v))} /></Row>
-          <Row label="Leads to room">
-            <select className="field" value={d.to} onChange={(e) => set((q) => (q.to = e.target.value))}>
-              {!rooms.includes(d.to) && <option value={d.to}>{d.to} (missing)</option>}
-              {rooms.filter((r) => r !== spec.id).map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Row>
-          <Row label="Arrives at spawn">
-            <select className="field" value={d.spawn} onChange={(e) => set((q) => (q.spawn = e.target.value))}>
-              {!targetSpawns.includes(d.spawn) && <option value={d.spawn}>{d.spawn} (missing)</option>}
-              {targetSpawns.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </Row>
+        <>
+          <Section icon={DoorOpen} title="Door">
+            <TextField icon={Tag} label="Id" value={d.id} {...D((q, v) => (q.id = v))} />
+            <Select icon={Link} label="Leads to room" value={d.to}
+              options={[...(!rooms.includes(d.to) ? [{ v: d.to, label: `${d.to} (missing)` }] : []), ...rooms.filter((r) => r !== spec.id).map((r) => ({ v: r }))]}
+              onChange={D((q, v) => (q.to = v)).onChange} />
+            <Select icon={Footprints} label="Arrives at spawn" value={d.spawn}
+              options={[...(!targetSpawns.includes(d.spawn) ? [{ v: d.spawn, label: `${d.spawn} (missing)` }] : []), ...targetSpawns.map((s) => ({ v: s }))]}
+              onChange={D((q, v) => (q.spawn = v)).onChange} />
+            <Hint>The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall. Door paintings: {spec.id}_door_{sel.i + 1}.png and _frame.png.</Hint>
+          </Section>
           {vertex}
-          <div className="text-[10px] text-zinc-500">The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall. Door paintings: {spec.id}_door_{sel.i + 1}.png and _frame.png.</div>
-        </div>
+        </>
       );
     }
     case "spawn": {
       const s0 = spec.spawns![sel.key];
       return (
-        <div>
-          <div className="panel-title">Spawn</div>
-          <Row label="Name (doors arrive here)">
-            <Text value={sel.key} onChange={(v) => /^[a-z][a-z0-9_]{0,31}$/.test(v) && !spec.spawns![v] && edit((s) => {
+        <Section icon={Footprints} title="Spawn">
+          <TextField icon={Tag} label="Name" tip="Doors in other rooms arrive here by this name" value={sel.key}
+            onChange={(v) => /^[a-z][a-z0-9_]{0,31}$/.test(v) && !spec.spawns![v] && commit((() => {
+              const s = clone(spec);
               s.spawns![v] = s.spawns![sel.key];
               delete s.spawns![sel.key];
-            })} />
-          </Row>
-          <Row label="x, z, facing (degrees, 0 = toward the viewer)">
-            <Vec value={s0} labels={["x", "z", "yaw"]} onChange={(v) => edit((s) => (s.spawns![sel.key] = [v[0], v[1], v[2]]))} />
-          </Row>
-        </div>
+              return s;
+            })())} />
+          <VecField icon={MapPin} label="Position" axes={["x", "z"]} value={[s0[0], s0[1]]}
+            {...bind<number[]>((s, v) => (s.spawns![sel.key] = [v[0], v[1], s0[2]]))} />
+          <Slider icon={Compass} label="Facing" tip="0° = toward the viewer (+z), 90° = +x" {...YAW} value={normYaw(s0[2])}
+            {...bind<number>((s, v) => (s.spawns![sel.key] = [s0[0], s0[1], normYaw(v)]))} />
+        </Section>
       );
     }
     case "enemy": {
       const e = spec.enemies![sel.i];
       return (
-        <div>
-          <div className="panel-title">Enemy</div>
-          <Row label="Kind">
-            <select className="field" value={e.kind} onChange={(ev) => edit((s) => (s.enemies![sel.i].kind = ev.target.value))}>
-              {ENEMY_KINDS.map((k) => <option key={k}>{k}</option>)}
-            </select>
-          </Row>
-          <Row label="x, z"><Vec value={e.pos} labels={["x", "z"]} onChange={(v) => edit((s) => (s.enemies![sel.i].pos = [v[0], v[1]]))} /></Row>
-          <Row label="Facing (degrees)"><Num value={e.yaw ?? 0} step={15} onChange={(v) => edit((s) => (s.enemies![sel.i].yaw = v))} /></Row>
-        </div>
+        <Section icon={Skull} title="Enemy">
+          <Select icon={Skull} label="Kind" value={e.kind} options={ENEMY_KINDS.map((k) => ({ v: k }))}
+            onChange={bind<string>((s, v) => (s.enemies![sel.i].kind = v)).onChange} />
+          <VecField icon={MapPin} label="Position" axes={["x", "z"]} value={e.pos} {...bind<number[]>((s, v) => (s.enemies![sel.i].pos = [v[0], v[1]]))} />
+          <Slider icon={Compass} label="Facing" {...YAW} value={normYaw(e.yaw ?? 0)} {...yaw((s) => s.enemies![sel.i], "yaw")} />
+        </Section>
       );
     }
     case "area": {
       const a = spec.enemy_areas![sel.i];
       return (
-        <div>
-          <div className="panel-title">Enemy spawn area</div>
-          <Row label="Kinds (any of)">
-            {ENEMY_KINDS.map((k) => (
-              <Check key={k} label={k} value={a.kinds.includes(k)} onChange={(on) => edit((s) => {
-                const q = s.enemy_areas![sel.i];
-                q.kinds = on ? [...new Set([...q.kinds, k])] : q.kinds.filter((x) => x !== k);
-                if (q.kinds.length === 0) q.kinds = [k];
-              })} />
-            ))}
-          </Row>
-          <Row label="How many"><Num value={a.count} step={1} min={0} max={50} onChange={(v) => edit((s) => (s.enemy_areas![sel.i].count = Math.round(v)))} /></Row>
+        <>
+          <Section icon={Grid2x2} title="Enemy spawn area">
+            <div className="flex flex-col gap-1">
+              {ENEMY_KINDS.map((k) => (
+                <Toggle key={k} icon={Skull} label={k} value={a.kinds.includes(k)} onChange={(on) => commit((() => {
+                  const s = clone(spec);
+                  const q = s.enemy_areas![sel.i];
+                  q.kinds = on ? [...new Set([...q.kinds, k])] : q.kinds.filter((x) => x !== k);
+                  if (q.kinds.length === 0) q.kinds = [k];
+                  return s;
+                })())} />
+              ))}
+            </div>
+            <Slider icon={Users} label="How many" min={0} max={20} step={1} value={a.count}
+              {...bind<number>((s, v) => (s.enemy_areas![sel.i].count = Math.round(v)))} />
+            <Hint>Each visit, this many appear at random spots inside the red area, clear of scenery and of the door she came in by.</Hint>
+          </Section>
           {vertex}
-          <div className="text-[10px] text-zinc-500">Each visit, this many appear at random spots inside the red area.</div>
-        </div>
+        </>
       );
     }
     case "item": {
       const it = spec.items![sel.i];
       return (
-        <div>
-          <div className="panel-title">Item</div>
-          <Row label="Kind">
-            <select className="field" value={it.kind} onChange={(ev) => edit((s) => (s.items![sel.i].kind = ev.target.value))}>
-              {ITEM_KINDS.map((k) => <option key={k}>{k}</option>)}
-            </select>
-          </Row>
-          <Row label="Position"><Vec value={it.pos} onChange={(v) => edit((s) => (s.items![sel.i].pos = v as Vec3))} /></Row>
-          <Row label="Yaw (degrees)"><Num value={it.yaw ?? 0} step={15} onChange={(v) => edit((s) => (s.items![sel.i].yaw = v))} /></Row>
-          <div className="text-[10px] text-zinc-500">She picks it up with X when she stands close, facing it.</div>
-        </div>
+        <Section icon={Gem} title="Item">
+          <Select icon={Gem} label="Kind" value={it.kind} options={ITEM_KINDS.map((k) => ({ v: k }))}
+            onChange={bind<string>((s, v) => (s.items![sel.i].kind = v)).onChange} />
+          <VecField icon={MapPin} label="Position" value={it.pos} {...bind<number[]>((s, v) => (s.items![sel.i].pos = v as Vec3))} />
+          <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(it.yaw ?? 0)} {...yaw((s) => s.items![sel.i], "yaw")} />
+          <Hint>She picks it up with X when she stands close, facing it.</Hint>
+        </Section>
       );
     }
     case "glass": {
       const g = spec.glass_areas![sel.i];
       return (
-        <div>
-          <div className="panel-title">See-through area</div>
-          <Row label="Position (base centre)"><Vec value={g.pos} onChange={(v) => edit((s) => (s.glass_areas![sel.i].pos = v as Vec3))} /></Row>
-          <Row label="Size"><Vec value={g.size} labels={["w", "h", "d"]} onChange={(v) => edit((s) => (s.glass_areas![sel.i].size = v as Vec3))} /></Row>
-          <Row label="Yaw (degrees)"><Num value={g.rot ?? 0} step={15} onChange={(v) => edit((s) => (v ? (s.glass_areas![sel.i].rot = v) : delete s.glass_areas![sel.i].rot))} /></Row>
-          <div className="text-[10px] text-zinc-500">Not drawn in the backdrop: where it covers the view, characters behind show through (the glass mask).</div>
-        </div>
+        <Section icon={Square} title="See-through area">
+          <VecField icon={MapPin} label="Position (base centre)" value={g.pos} {...bind<number[]>((s, v) => (s.glass_areas![sel.i].pos = v as Vec3))} />
+          <VecField icon={Ruler} label="Size" axes={["w", "h", "d"]} min={0.02} value={g.size} {...bind<number[]>((s, v) => (s.glass_areas![sel.i].size = v as Vec3))} />
+          <Slider icon={Compass} label="Turn" {...YAW} value={g.rot ?? 0} {...yaw((s) => s.glass_areas![sel.i], "rot")} />
+          <Hint><Blend size={10} className="inline" /> Not drawn in the backdrop: where it covers the view, characters behind show through (the glass mask).</Hint>
+        </Section>
       );
     }
   }

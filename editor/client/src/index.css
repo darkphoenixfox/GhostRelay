@@ -9,3 +9,12 @@ input[type="number"] { -moz-appearance: textfield; }
 .btn-on { @apply bg-cyan-700 hover:bg-cyan-600; }
 .btn-warn { @apply bg-rose-800 hover:bg-rose-700; }
 .panel-title { @apply text-[10px] uppercase tracking-wider text-zinc-500 mt-3 mb-1; }
+body { @apply bg-zinc-950 text-zinc-200; font-feature-settings: "tnum"; }
+/* Sliders (D-061): a thin filled track and a round thumb. */
+.gr-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; cursor: pointer; outline: none; }
+.gr-range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #e4e4e7; border: 2px solid #0891b2; }
+.gr-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #e4e4e7; border: 2px solid #0891b2; }
+.gr-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35); }
+/* Thin scrollbars in the side panels. */
+aside::-webkit-scrollbar { width: 8px; }
+aside::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }

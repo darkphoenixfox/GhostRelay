@@ -395,3 +395,62 @@ export function constrainDoorZone(floor: Poly, prev: Poly | undefined, next: Pol
   }
   return next.map(([x, z]) => clampDoorPoint(floor, x, z));
 }
+
+// --- floor shapes (D-060) -------------------------------------------------------
+
+export function area(poly: Poly): number {
+  let s = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return s / 2;
+}
+
+function cross(a: Vec2, b: Vec2, c: Vec2): number {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+
+function segmentsMeet(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  const on = (p: Vec2, q: Vec2, r: Vec2) =>
+    Math.abs(cross(p, q, r)) < 1e-9 && Math.min(p[0], q[0]) - 1e-9 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 1e-9 &&
+    Math.min(p[1], q[1]) - 1e-9 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 1e-9;
+  return on(c, d, a) || on(c, d, b) || on(a, b, c) || on(a, b, d);
+}
+
+/** A usable floor: 3+ corners, no two the same, edges that don't cross, and
+ *  at least MIN_FLOOR square metres. */
+export const MIN_FLOOR = 1.0;
+export function floorOk(poly: Poly): boolean {
+  const n = poly.length;
+  if (n < 3 || Math.abs(area(poly)) < MIN_FLOOR) return false;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (Math.hypot(poly[i][0] - poly[j][0], poly[i][1] - poly[j][1]) < 1e-6) return false;
+      const adjacent = j === i + 1 || (i === 0 && j === n - 1);
+      if (!adjacent && segmentsMeet(poly[i], poly[(i + 1) % n], poly[j], poly[(j + 1) % n])) return false;
+    }
+  }
+  return true;
+}
+
+/** The room after its floor changed: doors pulled back inside (D-059). */
+export function withFloor(spec: RoomSpec, floor: Poly): RoomSpec {
+  const s: RoomSpec = structuredClone(spec);
+  s.floor = floor;
+  for (const d of s.doors ?? []) d.zone = constrainDoorZone(floor, undefined, d.zone);
+  return s;
+}
+
+/** What no longer stands on the floor: spawns, enemies, items, camera zones. */
+export function offFloor(spec: RoomSpec): string[] {
+  const out: string[] = [];
+  for (const [k, sp] of Object.entries(spec.spawns ?? {})) if (!inside(spec.floor, sp[0], sp[1])) out.push(`spawn ${k}`);
+  (spec.enemies ?? []).forEach((e, i) => !inside(spec.floor, e.pos[0], e.pos[1]) && out.push(`enemy ${i + 1}`));
+  (spec.items ?? []).forEach((it, i) => !inside(spec.floor, it.pos[0], it.pos[2]) && out.push(`item ${it.kind} ${i + 1}`));
+  (spec.props ?? []).forEach((p) => !inside(spec.floor, p.pos[0], p.pos[2]) && out.push(`prop ${p.name}`));
+  return out;
+}

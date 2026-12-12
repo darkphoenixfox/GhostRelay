@@ -802,3 +802,25 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **While dragging:** the handle stops at that limit. A whole zone keeps its shape and goes as far as it can along the move; a single corner is pulled to the nearest allowed spot.
 - **Every other edit:** typed numbers, duplicates, and floor changes that leave a door outside are put through the same check before they enter the undo history.
 - **Code:** `editor/shared/schema.ts` (`doorPointOk`, `constrainDoorZone`), unit-tested and checked end to end.
+
+## D-060 — Rooms are reshaped on the map (editor)
+- **Where:** the director asked to edit a room's shape and size on the 2D map. Selecting a room there shows handles on its floor.
+- **Editing:**
+  - Drag a corner, or drag a wall to move it in or out along its own normal, in 10 cm steps.
+  - Double-click a wall to add a corner. Delete removes the selected corner.
+  - A Size field (w, d) stretches the floor about its middle.
+- **Checks:**
+  - A shape that crosses itself, repeats a corner or is under 1 m² is refused.
+  - Doors follow their wall in (D-059).
+  - Spawns, enemies, items and props left off the floor are listed as warnings, not moved.
+- **Saving and undo:** the map has its own undo and one Save, which writes the reshaped rooms' specs (and their `room.json`) and `world.json`.
+- **Code:** `floorOk`, `withFloor`, `offFloor` in `shared/schema.ts`.
+
+## D-061 — The editor looks and works like a 3D tool
+- **The kit:** at the director's request, following HeroAR's editor kit (Card, Slider), `client/src/ui.tsx` gives:
+  - collapsible sections with icons
+  - sliders with value fields and end words for bounded values (glow, roughness, light power/energy/range, field of view, turns, counts, wall height, picture opacity)
+  - Blender-style drag-to-scrub number fields with x/y/z axis colours, which also take typed arithmetic
+  - icon switches, segmented icon buttons and colour swatches
+- **Layout:** an icon toolbar with tooltips and keys, an outliner with an icon and a + per group, a properties panel and a status bar.
+- **Undo:** while a slider or field is dragged, the view follows live without entering the undo history. Letting go makes one undo step.

@@ -44,10 +44,32 @@ try {
   page.on("response", (r) => r.status() >= 400 && !r.url().includes("git/status") && errors.push(`${r.status()} ${r.request().method()} ${r.url()}`));
 
   await page.goto(`http://localhost:${PORT}/`);
-  await page.getByText("Links").waitFor();
+  await page.getByText("Links", { exact: true }).waitFor();
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, "map.png") });
-  check(await page.getByText("hall → office").isVisible(), "the map shows the hall-office link");
+  check(await page.getByText("hall → office", { exact: true }).isVisible(), "the map shows the hall-office link");
+
+  // Reshape a room on the map (D-060): type a width, drag a wall, undo both.
+  await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().click();
+  await page.getByText("48.0 m²").waitFor();
+  await page.getByRole("spinbutton", { name: "w" }).click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("10");
+  await page.keyboard.press("Enter");
+  check(await page.getByText("60.0 m²").isVisible(), "typing a width stretches the room (8 x 6 m to 10 x 6 m)");
+  const wall = await page.locator('[data-wall="1"]').boundingBox();
+  await page.mouse.move(wall.x + wall.width / 2, wall.y + wall.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(wall.x + wall.width / 2 + 40, wall.y + wall.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const after = await page.getByText(/m² ·/).textContent();
+  check(!after.startsWith("60.0"), `dragging a wall resizes the room (${after})`);
+  await page.screenshot({ path: path.join(OUT, "map_reshape.png") });
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  check(await page.getByText("48.0 m²").isVisible(), "undo restores the room's shape");
+  await page.getByTitle(/^Save the map/).click();
+  await page.waitForTimeout(300);
 
   await page.goto(`http://localhost:${PORT}/#room=office`);
   await page.getByText("Export greybox").waitFor();
@@ -58,7 +80,20 @@ try {
   await page.screenshot({ path: path.join(OUT, "room_top.png") });
 
   // Select the shelf, then add a cylinder and save.
-  await page.getByRole("button", { name: "□ shelf" }).click();
+  // A slider moves a value live and is one undo step (D-061).
+  await page.getByRole("button", { name: "light 1", exact: true }).click();
+  const range = page.locator('input[aria-label="Range"]');
+  const r0 = await range.inputValue();
+  await range.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const r1 = await range.inputValue();
+  await page.screenshot({ path: path.join(OUT, "room_light.png") });
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  check(Number(r1) === Number(r0) + 1 && (await range.inputValue()) === r0, `a slider changes the light's range (${r0} → ${r1}) and undoes`);
+
+  await page.getByRole("button", { name: "shelf", exact: true }).click();
   await page.waitForTimeout(300);
   check(await page.getByText("nothing selected").count() === 0, "selecting a prop from the list");
   await page.screenshot({ path: path.join(OUT, "room_selected.png") });

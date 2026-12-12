@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Footprints, Image as ImageIcon, Lightbulb, Move, Package,
-  Plus, Redo2, RotateCw, Save, Scaling, Skull, Square, Trash2, Undo2, Upload, Grid2x2,
+  Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
+  Move, Package, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
 import { constrainDoorZone, type RoomSpec } from "../../../shared/schema.ts";
@@ -9,6 +10,7 @@ import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
 import { centroid, clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
+import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
 import type { Shading } from "./scene";
 
 const MAX_UNDO = 200;
@@ -65,12 +67,25 @@ export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; on
 
   const dirty = useMemo(() => spec && saved && JSON.stringify(spec) !== JSON.stringify(saved), [spec, saved]);
 
+  // A slider or drag field shows its value live with preview(); the spec from
+  // before the drag is kept so the one commit() at the end is one undo step.
+  const beforePreview = useRef<RoomSpec | null>(null);
+  const preview = useCallback((proposed: RoomSpec) => {
+    setSpec((cur) => {
+      if (!cur) return cur;
+      beforePreview.current ??= cur;
+      return keepDoorsInRoom(cur, proposed);
+    });
+  }, []);
   const commit = useCallback((proposed: RoomSpec) => {
     setSpec((cur) => {
+      const base = beforePreview.current ?? cur;
+      beforePreview.current = null;
       // Doors stay on the floor or at most halfway through a wall (D-059).
       const next = keepDoorsInRoom(cur, proposed);
-      if (!cur || JSON.stringify(cur) === JSON.stringify(next)) return cur;
-      setUndo((u) => [...u.slice(-MAX_UNDO + 1), cur]);
+      if (!cur || !base) return cur;
+      if (JSON.stringify(base) === JSON.stringify(next)) return base;
+      setUndo((u) => [...u.slice(-MAX_UNDO + 1), base]);
       setRedo([]);
       return next;
     });
@@ -218,136 +233,172 @@ export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; on
     }
   };
 
-  const groups: [string, ListKind | "spawn", { label: string; sel: Sel }[]][] = [
-    ["Props", "prop", (spec.props ?? []).map((p, i) => ({ label: `${p.model ? "◆" : p.shape === "cylinder" ? "○" : "□"} ${p.name}`, sel: { k: "prop", i } }))],
-    ["Cameras", "camera", spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" } }))],
-    ["Lights", "light", (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i } }))],
-    ["Doors", "door", (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i } }))],
-    ["Spawns", "spawn", Object.keys(spec.spawns ?? {}).map((key) => ({ label: key, sel: { k: "spawn", key } }))],
-    ["Enemies", "enemy", (spec.enemies ?? []).map((e, i) => ({ label: `${e.kind} ${i + 1}`, sel: { k: "enemy", i } }))],
-    ["Enemy areas", "area", (spec.enemy_areas ?? []).map((a, i) => ({ label: `${a.count} × ${a.kinds.join("/")}`, sel: { k: "area", i } }))],
-    ["Items", "item", (spec.items ?? []).map((it, i) => ({ label: it.kind, sel: { k: "item", i } }))],
-    ["See-through areas", "glass", (spec.glass_areas ?? []).map((_, i) => ({ label: `area ${i + 1}`, sel: { k: "glass", i } }))],
+  const addBox = () => add("prop", { name: nextName("box"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 1], color: [0.3, 0.3, 0.3], block: true });
+  const addCyl = () => add("prop", { name: nextName("cyl"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [0.6, 1, 0.6], color: [0.3, 0.3, 0.3], block: true, shape: "cylinder" });
+  const addLight = () => add("light", { pos: [r3(mid[0]), r3((spec.wall_h ?? 3) - 0.4), r3(mid[1])], color: [1, 0.9, 0.8], power: 300, energy: 1, range: 8 });
+  const addCam = () => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5) });
+  const addDoor = () => add("door", { id: `door${(spec.doors?.length ?? 0) + 1}`, zone: square(0.5), to: rooms.find((r) => r !== id) ?? id, spawn: "start" });
+  const addEnemy = () => add("enemy", { kind: "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 });
+  const addArea = () => add("area", { poly: square(1), kinds: ["zombie"], count: 1 });
+  const addItem = () => add("item", { kind: "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
+  const addGlass = () => add("glass", { pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 0.1] });
+
+  type Row = { label: string; sel: Sel; icon: Icon };
+  const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; rows: Row[] }[] = [
+    { title: "Props", icon: Box, add: addBox, addTip: "Add box", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
+    { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
+    { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
+    { title: "Doors", icon: DoorOpen, add: addDoor, addTip: "Add door", rows: (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i }, icon: DoorOpen })) },
+    { title: "Spawns", icon: Footprints, add: () => add("spawn", null), addTip: "Add spawn point", rows: Object.keys(spec.spawns ?? {}).map((key) => ({ label: key, sel: { k: "spawn", key }, icon: Footprints })) },
+    { title: "Enemies", icon: Skull, add: addEnemy, addTip: "Add enemy", rows: (spec.enemies ?? []).map((e, i) => ({ label: `${e.kind} ${i + 1}`, sel: { k: "enemy", i }, icon: Skull })) },
+    { title: "Enemy areas", icon: Grid2x2, add: addArea, addTip: "Add enemy spawn area", rows: (spec.enemy_areas ?? []).map((a, i) => ({ label: `${a.count} × ${a.kinds.join("/")}`, sel: { k: "area", i }, icon: Grid2x2 })) },
+    { title: "Items", icon: Gem, add: addItem, addTip: "Add item", rows: (spec.items ?? []).map((it, i) => ({ label: it.kind, sel: { k: "item", i }, icon: Gem })) },
+    { title: "See-through areas", icon: Square, add: addGlass, addTip: "Add see-through area", rows: (spec.glass_areas ?? []).map((_, i) => ({ label: `area ${i + 1}`, sel: { k: "glass", i }, icon: Square })) },
   ];
   const same = (a: Sel, b: Sel) => JSON.stringify(a && { ...a, v: undefined }) === JSON.stringify(b && { ...b, v: undefined });
+  const fileState = (name: string, need = false) =>
+    files[name] ? <CheckCircle2 size={13} className="text-emerald-400" /> : <CircleDashed size={13} className={need ? "text-rose-400" : "text-zinc-600"} />;
 
   return (
     <div className="h-full flex flex-col">
-      {/* Toolbar */}
-      <div className="flex items-center gap-1 px-2 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0 overflow-x-auto">
-        <button className={`btn ${dirty ? "btn-on" : ""}`} disabled={!dirty || busy} onClick={save} title="Save (Ctrl+S)"><Save size={14} /> Save</button>
-        <button className="btn" disabled={!undo.length} onClick={doUndo} title="Undo (Ctrl+Z)"><Undo2 size={14} /></button>
-        <button className="btn" disabled={!redo.length} onClick={doRedo} title="Redo (Ctrl+Y)"><Redo2 size={14} /></button>
-        <span className="w-px h-6 bg-zinc-700 mx-1" />
-        <span className="text-[10px] text-zinc-500">Add</span>
-        <button className="btn" title="Add box" onClick={() => add("prop", { name: nextName("box"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 1], color: [0.3, 0.3, 0.3], block: true })}><Box size={14} /></button>
-        <button className="btn" title="Add cylinder" onClick={() => add("prop", { name: nextName("cyl"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [0.6, 1, 0.6], color: [0.3, 0.3, 0.3], block: true, shape: "cylinder" })}><Cylinder size={14} /></button>
-        <button className="btn" title="Add a 3D model (upload a .glb)" onClick={() => modelInput.current?.click()}><Package size={14} /></button>
-        <button className="btn" title="Add light" onClick={() => add("light", { pos: [r3(mid[0]), r3((spec.wall_h ?? 3) - 0.4), r3(mid[1])], color: [1, 0.9, 0.8], power: 300, energy: 1, range: 8 })}><Lightbulb size={14} /></button>
-        <button className="btn" title="Add camera" onClick={() => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5) })}><CamIcon size={14} /></button>
-        <button className="btn" title="Add door" onClick={() => add("door", { id: `door${(spec.doors?.length ?? 0) + 1}`, zone: square(0.5), to: rooms.find((r) => r !== id) ?? id, spawn: "start" })}><DoorOpen size={14} /></button>
-        <button className="btn" title="Add spawn point" onClick={() => add("spawn", null)}><Footprints size={14} /></button>
-        <button className="btn" title="Add enemy" onClick={() => add("enemy", { kind: "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 })}><Skull size={14} /></button>
-        <button className="btn" title="Add enemy spawn area" onClick={() => add("area", { poly: square(1), kinds: ["zombie"], count: 1 })}><Grid2x2 size={14} /></button>
-        <button className="btn" title="Add item" onClick={() => add("item", { kind: "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 })}><Plus size={14} /></button>
-        <button className="btn" title="Add see-through area" onClick={() => add("glass", { pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 0.1] })}><Square size={14} /></button>
-        <span className="w-px h-6 bg-zinc-700 mx-1" />
-        <button className={`btn ${gizmo === "translate" ? "btn-on" : ""}`} onClick={() => setGizmo("translate")} title="Move (W)"><Move size={14} /></button>
-        <button className={`btn ${gizmo === "rotate" ? "btn-on" : ""}`} onClick={() => setGizmo("rotate")} title="Turn (E)"><RotateCw size={14} /></button>
-        <button className={`btn ${gizmo === "scale" ? "btn-on" : ""}`} onClick={() => setGizmo("scale")} title="Resize (R)"><Scaling size={14} /></button>
-        <label className="flex items-center gap-1 text-[11px] ml-1"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> snap</label>
-        <span className="w-px h-6 bg-zinc-700 mx-1" />
-        {(["persp", "top", "cam"] as ViewMode[]).map((v) => (
-          <button key={v} className={`btn ${view === v ? "btn-on" : ""}`} onClick={() => setView(v)}>{v === "persp" ? "3D" : v === "top" ? "Top" : "Camera"}</button>
-        ))}
+      {/* Toolbar: file · add · transform · view */}
+      <div className="flex items-center gap-0.5 px-2 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0 overflow-x-auto">
+        <ToolButton icon={Save} label="Save" tip="Save (Ctrl+S)" on={!!dirty} disabled={!dirty || busy} onClick={save} />
+        <ToolButton icon={Undo2} tip="Undo (Ctrl+Z)" disabled={!undo.length} onClick={doUndo} />
+        <ToolButton icon={Redo2} tip="Redo (Ctrl+Y)" disabled={!redo.length} onClick={doRedo} />
+        <Divider />
+        <ToolButton icon={Box} tip="Add box" onClick={addBox} />
+        <ToolButton icon={Cylinder} tip="Add cylinder" onClick={addCyl} />
+        <ToolButton icon={Package} tip="Add a 3D model (upload a .glb)" onClick={() => modelInput.current?.click()} />
+        <ToolButton icon={Lightbulb} tip="Add light" onClick={addLight} />
+        <ToolButton icon={CamIcon} tip="Add camera" onClick={addCam} />
+        <ToolButton icon={DoorOpen} tip="Add door" onClick={addDoor} />
+        <ToolButton icon={Footprints} tip="Add spawn point" onClick={() => add("spawn", null)} />
+        <ToolButton icon={Skull} tip="Add enemy" onClick={addEnemy} />
+        <ToolButton icon={Grid2x2} tip="Add enemy spawn area" onClick={addArea} />
+        <ToolButton icon={Gem} tip="Add item" onClick={addItem} />
+        <ToolButton icon={Square} tip="Add see-through area" onClick={addGlass} />
+        <Divider />
+        <Segmented value={gizmo} onChange={setGizmo} options={[
+          { v: "translate", icon: Move, tip: "Move (W)" }, { v: "rotate", icon: RotateCw, tip: "Turn (E)" }, { v: "scale", icon: Scaling, tip: "Resize (R)" },
+        ]} />
+        <ToolButton icon={Magnet} tip={`Snap ${snap ? "on" : "off"}: 5 cm, 15°`} on={snap} onClick={() => setSnap(!snap)} />
+        <Divider />
+        <Segmented value={view} onChange={setView} options={[
+          { v: "persp", icon: Rotate3d, label: "3D", tip: "Orbit view" }, { v: "top", icon: MapIcon, label: "Top", tip: "Top view" }, { v: "cam", icon: Video, label: "Camera", tip: "Through a game camera" },
+        ]} />
         {view === "cam" && (
-          <select className="field !w-20" value={camIndex} onChange={(e) => setCamIndex(Number(e.target.value))}>
+          <select className="field !w-20 ml-1" value={camIndex} onChange={(e) => setCamIndex(Number(e.target.value))} title="Which camera">
             {spec.cameras.map((c, i) => <option key={c.id} value={i}>cam {c.id}</option>)}
           </select>
         )}
-        <select className="field !w-20" value={shading} onChange={(e) => setShading(e.target.value as Shading)} title="Shading">
-          <option value="clay">Clay</option>
-          <option value="flat">Flat</option>
-          <option value="lit">Lit</option>
-        </select>
-        <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={show.zones} onChange={(e) => setShow({ ...show, zones: e.target.checked })} /> zones</label>
-        <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={show.cameras} onChange={(e) => setShow({ ...show, cameras: e.target.checked })} /> cameras</label>
+        <span className="w-1" />
+        <Segmented value={shading} onChange={setShading} options={[
+          { v: "clay", icon: Circle, tip: "Clay: shaded grey light" }, { v: "flat", icon: Square, tip: "Flat: the prompt colours" }, { v: "lit", icon: Sun, tip: "Lit: the room's lights" },
+        ]} />
+        <Divider />
+        <ToolButton icon={show.zones ? Scan : EyeOff} tip="Show zones (doors, cameras, areas)" on={show.zones} onClick={() => setShow({ ...show, zones: !show.zones })} />
+        <ToolButton icon={show.cameras ? Eye : EyeOff} tip="Show cameras" on={show.cameras} onClick={() => setShow({ ...show, cameras: !show.cameras })} />
       </div>
       <div className="flex-1 flex min-h-0">
         {/* Outliner */}
-        <aside className="w-52 border-r border-zinc-800 bg-zinc-900 p-2 text-xs overflow-auto shrink-0">
-          <button className={`w-full text-left px-1 rounded ${sel?.k === "floor" ? "bg-cyan-900" : "hover:bg-zinc-800"}`} onClick={() => setSel({ k: "floor" })}>Floor</button>
-          {groups.map(([title, , items]) => (
-            <div key={title}>
-              <div className="panel-title">{title}</div>
-              {items.length === 0 && <div className="text-zinc-600 px-1">none</div>}
-              {items.map((it, j) => (
-                <button key={j} className={`w-full text-left px-1 rounded truncate ${same(sel, it.sel) ? "bg-cyan-900" : "hover:bg-zinc-800"}`} onClick={() => setSel(it.sel)}>
-                  {it.label}
-                </button>
+        <aside className="w-56 border-r border-zinc-800 bg-zinc-900 text-xs overflow-auto shrink-0">
+          <div className="flex items-center gap-1.5 h-7 px-2 bg-zinc-850 border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+            <Layers size={13} className="text-cyan-400" /> Outliner
+          </div>
+          <button className={`w-full flex items-center gap-1.5 px-3 h-6 text-left ${sel?.k === "floor" ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`} onClick={() => setSel({ k: "floor" })}>
+            <Pentagon size={12} className="text-zinc-400" /> Floor
+          </button>
+          {groups.map((g) => (
+            <Section key={g.title} icon={g.icon} title={g.title} count={g.rows.length} open={g.rows.length > 0}
+              actions={g.add && <button title={g.addTip} aria-label={g.addTip} className="text-zinc-400 hover:text-cyan-300" onClick={g.add}><Plus size={13} /></button>}>
+              <div className="-mx-2 -my-1">
+                {g.rows.length === 0 && <div className="text-zinc-600 px-3 h-6 leading-6">none</div>}
+                {g.rows.map((it, j) => {
+                  const I = it.icon;
+                  return (
+                    <button key={j} className={`w-full flex items-center gap-1.5 px-3 h-6 text-left truncate ${same(sel, it.sel) ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`}
+                      onClick={() => setSel(it.sel)}>
+                      <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+          ))}
+          <Section icon={DoorOpen} title="Doors lead to" open>
+            <div className="flex flex-wrap gap-1">
+              {(spec.doors ?? []).map((d, i) => (
+                <button key={i} className="btn" onClick={() => (dirty ? setStatus("Save first.") : onOpenRoom(d.to))}>{d.to}</button>
               ))}
             </div>
-          ))}
-          <div className="panel-title">Doors lead to</div>
-          {(spec.doors ?? []).map((d, i) => (
-            <button key={i} className="btn mb-1 mr-1" onClick={() => (dirty ? setStatus("Save first.") : onOpenRoom(d.to))}>{d.to}</button>
-          ))}
+          </Section>
         </aside>
         {/* View */}
         <section className="flex-1 min-w-0 relative">
           <Viewport spec={spec} sel={sel} setSel={setSel} commit={commit} view={view} camIndex={camIndex} shading={shading}
             gizmo={gizmo} snap={snap} show={show} backdrop={backdrop} backdropOpacity={opacity} />
-          <div className="absolute left-2 top-2 text-[11px] text-zinc-400 bg-zinc-950/70 rounded px-2 py-1 pointer-events-none">
-            {sel ? label(spec, sel) : "nothing selected"} {dirty ? "· unsaved" : ""}
+          <div className="absolute left-2 top-2 text-[11px] text-zinc-300 bg-zinc-950/80 rounded px-2 py-1 pointer-events-none">
+            {sel ? label(spec, sel) : "nothing selected"}
           </div>
           {view === "cam" && (
-            <div className="absolute right-2 top-2 flex items-center gap-2 text-[11px] bg-zinc-950/80 rounded px-2 py-1">
-              {backdrop ? <>picture <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /></> : "no picture yet: export"}
+            <div className="absolute right-2 top-2 w-56 text-[11px] bg-zinc-950/85 rounded px-2 py-1.5">
+              {backdrop ? <Slider icon={Paintbrush} label="Picture over the view" min={0} max={1} step={0.05} value={opacity} onChange={setOpacity} onPreview={setOpacity} lo="3D" hi="picture" /> : "No picture yet: export the backdrops."}
             </div>
           )}
         </section>
-        {/* Inspector */}
-        <aside className="w-64 border-l border-zinc-800 bg-zinc-900 p-3 text-xs overflow-auto shrink-0">
-          {sel && (
-            <div className="flex gap-1 mb-2">
-              {polyOf(spec, sel) && (
-                <button className="btn" title="Add a point after this one" onClick={() => {
-                  const [s, n] = insertPoint(spec, sel);
-                  commit(s);
-                  setSel(n);
-                }}><Plus size={13} /> point</button>
-              )}
-              <button className="btn" title="Duplicate (Ctrl+D)" onClick={() => {
-                const [s, n] = duplicate(spec, sel);
+        {/* Properties */}
+        <aside className="w-72 border-l border-zinc-800 bg-zinc-900 text-xs overflow-auto shrink-0">
+          <div className="flex items-center gap-1 h-7 px-2 bg-zinc-850 border-b border-zinc-800">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300 flex-1">
+              <Scan size={13} className="text-cyan-400" /> Properties
+            </span>
+            {sel && polyOf(spec, sel) && (
+              <button className="btn !h-5 !py-0" title="Add a point after this one" onClick={() => {
+                const [s, n] = insertPoint(spec, sel);
                 commit(s);
                 setSel(n);
-              }}><Copy size={13} /></button>
-              <button className="btn" title="Delete (Del)" onClick={() => {
-                commit(remove(spec, sel));
-                setSel(null);
-              }}><Trash2 size={13} /></button>
-            </div>
-          )}
-          <Inspector spec={spec} sel={sel} commit={commit} rooms={rooms} models={models} />
-          <div className="panel-title">Backdrops</div>
-          <button className="btn w-full justify-center" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading})</button>
-          <div className="text-[10px] text-zinc-500 mt-1">Renders every camera's cam_&lt;id&gt;.png (to paint over), its depth and glass images. Saves the room first.</div>
-          <div className="mt-2 space-y-1">
-            {spec.cameras.map((c) => (
-              <div key={c.id} className="flex items-center gap-1">
-                <span className="w-12">cam {c.id}</span>
-                <span className={files[`cam_${c.id}.png`] ? "text-emerald-400" : "text-zinc-600"}>grey</span>
-                <span className={files[`cam_${c.id}_depth.png`] ? "text-emerald-400" : "text-rose-400"}>depth</span>
-                <span className={files[`cam_${c.id}_paint.png`] ? "text-emerald-400" : "text-zinc-600"}>painted</span>
-              </div>
-            ))}
+              }}><Plus size={12} /> point</button>
+            )}
+            {sel && <button className="text-zinc-400 hover:text-cyan-300 p-0.5" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => {
+              const [s, n] = duplicate(spec, sel);
+              commit(s);
+              setSel(n);
+            }}><Copy size={13} /></button>}
+            {sel && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={() => {
+              commit(remove(spec, sel));
+              setSel(null);
+            }}><Trash2 size={13} /></button>}
           </div>
-          <button className="btn w-full justify-center mt-2" disabled={busy} onClick={() => paintInput.current?.click()}>
-            <Upload size={13} /> Upload painting for cam {cam.id}
-          </button>
-          <div className="text-[10px] text-zinc-500 mt-1">Choose the camera in the Camera view. The painting must keep the greybox framing (1920×1080).</div>
-          {status && <div className="mt-3 text-[11px] text-zinc-300 break-words">{status}</div>}
+          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} />
+          <Section icon={ImageIcon} title="Backdrops">
+            <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading})</button>
+            <Hint>Renders every camera's cam_&lt;id&gt;.png (to paint over), its depth and glass images. Saves the room first.</Hint>
+            <table className="w-full text-[11px]">
+              <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th></tr></thead>
+              <tbody>
+                {spec.cameras.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-0.5"><span className="inline-flex items-center gap-1"><CamIcon size={11} className="text-zinc-500" /> {c.id}</span></td>
+                    <td><span className="flex justify-center">{fileState(`cam_${c.id}.png`)}</span></td>
+                    <td><span className="flex justify-center">{fileState(`cam_${c.id}_depth.png`, true)}</span></td>
+                    <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <button className="btn w-full justify-center h-7" disabled={busy} onClick={() => paintInput.current?.click()}>
+              <Upload size={13} /> Upload painting for cam {cam.id}
+            </button>
+            <Hint>Pick the camera in the Camera view. The painting must keep the greybox framing (1920×1080).</Hint>
+          </Section>
         </aside>
+      </div>
+      {/* Status bar */}
+      <div className="flex items-center gap-3 h-6 px-2 border-t border-zinc-800 bg-zinc-900 text-[11px] text-zinc-400 shrink-0">
+        <span className={dirty ? "text-amber-400" : "text-emerald-400"}>{dirty ? "● unsaved" : "✓ saved"}</span>
+        <span className="truncate flex-1">{status}</span>
+        <span className="text-zinc-600 hidden xl:inline">W move · E turn · R resize · Ctrl+D duplicate · Del delete · drag a number sideways to change it</span>
       </div>
       <input ref={paintInput} type="file" accept="image/png" className="hidden" onChange={(e) => e.target.files?.[0] && uploadPaint(e.target.files[0])} />
       <input ref={modelInput} type="file" accept=".glb" className="hidden" onChange={(e) => e.target.files?.[0] && uploadModel(e.target.files[0])} />

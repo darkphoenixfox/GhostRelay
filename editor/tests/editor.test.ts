@@ -101,3 +101,14 @@ test("doors stay on the floor or halfway through a wall", () => {
   const inside = door.map(([x, z]) => [x, z - 1] as [number, number]);
   assert.deepEqual(constrainDoorZone(floor, door, inside), inside);
 });
+
+test("floor shapes: simple, big enough; doors follow a smaller floor", async () => {
+  const { floorOk, withFloor } = await import("../shared/schema.ts");
+  assert.ok(floorOk([[-4, 3], [4, 3], [4, -3], [-4, -3]]));
+  assert.ok(!floorOk([[-4, 3], [4, -3], [4, 3], [-4, -3]]), "a bow tie crosses itself");
+  assert.ok(!floorOk([[0, 0], [0.5, 0], [0.5, 0.5]]), "too small");
+  assert.ok(!floorOk([[0, 0], [4, 0], [4, 0], [0, 4]]), "two corners in one place");
+  const spec = read("assets/rooms/office/spec.json");
+  const s = withFloor(spec, [[-4, 2], [4, 2], [4, -3], [-4, -3]]);   // the door wall moves in 1 m
+  assert.ok(doorZoneOk(s.floor, s.doors[0].zone), "the door was pulled in with its wall");
+});
