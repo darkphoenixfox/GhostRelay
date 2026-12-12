@@ -845,3 +845,15 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **Hidden things:** not drawn and not clickable, but the selected thing always shows, so it can still be edited from the outliner. Hiding lights hides only their markers; the Lit view still uses them.
 - **Scope:** the choice is kept in the browser, and it never affects the exported backdrops.
 - **Replaced:** the old "zones" and "cameras" toolbar switches.
+
+## D-065 — Unpainted cameras draw the room live; the game opens on the "start" spawn
+- **Live greybox:** at the director's request, a camera without a painting (`cam_<id>_paint.png`) no longer needs exported images. The game draws the room live (`game/view/greybox.gd`, `greybox.gdshader`):
+  - checkered floor, inward walls and ceiling, and the props as boxes and 12-sided cylinders
+  - colours and glow from the room's `spec.json`, shaded by a fixed light, with see-through props as faint glass
+  - characters are hidden behind it by real depth, pushed back 3 cm like the painted backdrop's, so the shadow catcher still draws her shadow on it
+- **Painted cameras** keep the painting with its depth and glass images.
+- **Exports:** `spec.json` is now read at run time, so future export presets must include `*.json`.
+- **Starting room:** with no `--gr-room`, the game opens on the room that has a spawn called `start`, which the director sets in the editor. It falls back to the hall.
+- **Tests:**
+  - The sim tests play frozen copies of the hall and office (`tests/fixtures/rooms`, through `RoomData.fixtures`), so editing the real rooms can't break them.
+  - The room check requires images only for painted cameras.

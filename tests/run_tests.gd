@@ -30,6 +30,7 @@ func _initialize() -> void:
 	test_determinism()
 	test_body_parts()
 	test_rooms_built()
+	_use_fixture_rooms()
 	test_room_walls()
 	test_camera_hold()
 	test_door()
@@ -290,6 +291,13 @@ func _room_ids() -> Array:
 	return out
 
 
+## From here on the sim tests play frozen copies of the hall and office
+## (tests/fixtures/rooms), not the rooms as the director last edited them.
+func _use_fixture_rooms() -> void:
+	for id in ["hall", "office"]:
+		RoomData.fixtures[id] = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/rooms/%s.json" % id))
+
+
 func test_rooms_built() -> void:
 	var ids := _room_ids()
 	check(ids.size() >= 2, "at least two rooms (got %d)" % ids.size())
@@ -299,6 +307,8 @@ func test_rooms_built() -> void:
 		if room.is_empty():
 			continue
 		for c in room.cameras:
+			if not RoomData.painted(id, c.id):
+				continue   # drawn live as a greybox until painted (D-065): needs no images
 			for depth in [false, true]:
 				var png := RoomData.image(id, c.id, depth)
 				check(ResourceLoader.exists(png), "room %s camera %s image: %s" % [id, c.id, png])

@@ -23,6 +23,7 @@ const Buttons = preload("res://game/sim/buttons.gd")
 const BACKDROP = preload("res://game/view/shaders/backdrop.gdshader")
 const GLASS = preload("res://game/view/shaders/glass.gdshader")
 const CATCHER = preload("res://game/view/shaders/shadow_catcher.gdshader")
+const Greybox = preload("res://game/view/greybox.gd")
 const FIGHTER_LAYER := 2
 const CATCHER_LAYER := 8       # the shadow catcher: lit only by the key light (D-033)
 const PLAYER_BODY := "kunoichi"
@@ -44,6 +45,8 @@ var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
+var _greybox: Node3D         # the room drawn live, for cameras not painted yet (D-065)
+var _backdrop_quad: MeshInstance3D
 var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
@@ -59,7 +62,7 @@ func _ready() -> void:
 	var dev := Dev.new()
 	dev.world_viewport = _vp
 	add_child(dev)
-	sim = RoomSim.new(Config.value("gr-room", "hall"), Config.value("gr-spawn", "start"))
+	sim = RoomSim.new(Config.value("gr-room", RoomData.start_room()), Config.value("gr-spawn", "start"))
 	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z puts her there (D-042)
 	if at != "":
 		var xz := at.split(",")
@@ -110,6 +113,7 @@ func _build_view() -> void:
 	_backdrop.shader = BACKDROP
 	quad.material_override = _backdrop
 	_cam.add_child(quad)
+	_backdrop_quad = quad
 	_glass = MeshInstance3D.new()
 	_glass.mesh = QuadMesh.new()
 	_glass.custom_aabb = quad.custom_aabb
@@ -269,10 +273,22 @@ func _show_camera() -> void:
 	_cam.fov = c.fov
 	_cam.position = Vector3(c.pos[0], c.pos[1], c.pos[2])
 	_cam.look_at(Vector3(c.look[0], c.look[1], c.look[2]))
-	_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
-	_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
-	_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
-	var glass := RoomData.glass(sim.room_id, c.id)
+	# A painted camera shows its picture with the depth image; an unpainted one
+	# shows the room drawn live (D-065), which needs no exported images.
+	var painted := RoomData.painted(sim.room_id, c.id)
+	_backdrop_quad.visible = painted
+	if _greybox == null or _greybox.get_meta("room", "") != sim.room_id:
+		if _greybox != null:
+			_greybox.queue_free()
+		_greybox = Greybox.build(room, RoomData.spec(sim.room_id))
+		_greybox.set_meta("room", sim.room_id)
+		_world.add_child(_greybox)
+	_greybox.visible = not painted
+	if painted:
+		_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
+		_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
+		_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
+	var glass := RoomData.glass(sim.room_id, c.id) if painted else []
 	_backdrop.set_shader_parameter("has_glass", not glass.is_empty())
 	_glass.visible = not glass.is_empty()
 	if not glass.is_empty():

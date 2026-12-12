@@ -5,9 +5,14 @@ extends RefCounted
 const DIR := "res://assets/rooms/%s/"
 
 static var _cache := {}
+## Rooms that stand in for the real ones (D-065): the tests use frozen copies,
+## so the director editing a room in the editor can't break them.
+static var fixtures := {}
 
 
 static func load_room(id: String) -> Dictionary:
+	if fixtures.has(id):
+		return fixtures[id]
 	if not _cache.has(id):
 		var text := FileAccess.get_file_as_string(DIR % id + "room.json")
 		var data = JSON.parse_string(text)
@@ -28,6 +33,34 @@ static func image(id: String, cam: String, depth: bool) -> String:
 	if ResourceLoader.exists(painted):
 		return painted
 	return DIR % id + "cam_%s.png" % cam
+
+
+## The room the game opens on: the one with a spawn called "start" (D-065),
+## set in the editor. "hall" if none has one.
+static func start_room() -> String:
+	var dirs := DirAccess.get_directories_at("res://assets/rooms")
+	dirs.sort()
+	for id in dirs:
+		if FileAccess.file_exists(DIR % id + "room.json") and load_room(id).get("spawns", {}).has("start"):
+			return id
+	return "hall"
+
+
+## Whether the director has painted this camera's background. Without a
+## painting the room is drawn live as a greybox (D-065).
+static func painted(id: String, cam: String) -> bool:
+	return ResourceLoader.exists(DIR % id + "cam_%s_paint.png" % cam)
+
+
+static var _specs := {}
+
+
+## The room's editor spec (spec.json): the greybox's colours (D-065). {} if missing.
+static func spec(id: String) -> Dictionary:
+	if not _specs.has(id):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(DIR % id + "spec.json"))
+		_specs[id] = data if typeof(data) == TYPE_DICTIONARY else {}
+	return _specs[id]
 
 
 ## The door sequence's paintings (D-053) for a room's n-th door (from 1):
