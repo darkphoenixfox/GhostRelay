@@ -6,6 +6,7 @@
 ## (backdrop.gdshader), so she goes behind the furniture in the picture.
 extends Node
 
+const DoorScene = preload("res://game/view/door_scene.gd")
 const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
@@ -36,6 +37,8 @@ var _glass: MeshInstance3D     # see-through glass over the scene (D-042), when 
 var _lights: Node3D
 var _actor: Node3D
 var _fade: ColorRect
+var _door_scene: CanvasLayer   # the door opening between rooms (D-053)
+var _door_last := -1.0
 var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
@@ -149,6 +152,8 @@ func _build_view() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_fade)
+	_door_scene = DoorScene.new()
+	add_child(_door_scene)
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
@@ -191,6 +196,9 @@ func _floor_ok(x: float, z: float) -> bool:
 func _on_events() -> void:
 	for ev in sim.events:
 		match ev.type:
+			"door":   # the room she leaves is still sim.room_id here
+				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index))
+				_door_last = -1.0
 			"swing":
 				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
 			"hit":
@@ -215,11 +223,21 @@ func _draw() -> void:
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
 	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
+	# Through a door (D-053): the room fades to black, the door sequence plays
+	# over it, and the next room fades in. A door without paintings just fades.
 	var a := 0.0
+	var t := -1.0
 	if sim.door_t > 0:
-		var half := RoomSim.DOOR_TICKS / 2.0
-		a = 1.0 - absf(sim.door_t - half) / half
+		t = RoomSim.DOOR_TICKS - sim.door_t
+		var out := clampf(t / 18.0, 0.0, 1.0)
+		var back := clampf((RoomSim.DOOR_TICKS - t) / float(RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER), 0.0, 1.0)
+		a = minf(out, back)
 	_fade.color.a = a
+	_door_scene.show_door(t if t < RoomSim.DOOR_ENTER else -1.0)
+	for c in DoorScene.CUES:   # its sounds, on the sequence's clock
+		if t >= c[0] and _door_last < c[0]:
+			Audio.play(c[1], c[2])
+	_door_last = t
 	if _input_label != null:
 		var held := []
 		var m: int = PlayerInput.mask(0)

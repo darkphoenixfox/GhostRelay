@@ -377,11 +377,13 @@ func test_door() -> void:
 		sim.step([mask])
 	check(sim.room_id == "hall", "walking into the door alone doesn't open it (D-052)")
 	var went := false
-	for i in 60:
+	for i in RoomSim.DOOR_TICKS + 20:
 		sim.step([(mask | (RoomSim.INTERACT if i == 2 else 0)) if sim.room_id == "hall" else 0])
 		if sim.room_id == "office":
 			went = true
 	check(went, "at the door, the interact button takes you to the office")
+	check(RoomSim.DOOR_ENTER < RoomSim.DOOR_TICKS, "the room changes inside the door sequence")
+	check(RoomData.door_images("hall", 1).size() == 2 and RoomData.door_images("office", 1).size() == 2, "both doors have their sequence paintings (D-053)")
 	check(went and _on_floor(sim), "and you arrive on the office floor")
 
 

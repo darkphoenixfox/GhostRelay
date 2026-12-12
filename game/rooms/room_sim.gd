@@ -5,8 +5,9 @@
 ## where you want to go on screen. When the camera cuts, the old camera's
 ## directions hold until the stick changes, so a cut never turns you round.
 ## The body turns smoothly toward where it walks. It stays on the room's floor
-## and out of its obstacles. Walking into a door's zone takes you through:
-## DOOR_TICKS of fade, the room changes halfway.
+## and out of its obstacles. At a door's zone the interact button takes her
+## through (D-052): DOOR_TICKS of the door sequence (D-053), the room changing
+## at DOOR_ENTER while the screen is black.
 ##
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
@@ -30,7 +31,8 @@ const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
 const PILL_FRONT := 0.25     # ...running from this far ahead of her centre
 const PILL_BACK := 0.1       # to this far behind (her kicks and punches lean forward)
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
-const DOOR_TICKS := 40
+const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
+const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CANCEL := 4            # ticks after a strike before a queued move may start
 ## start / active / rec in ticks (the clips are timed to land on the first
@@ -156,7 +158,7 @@ func step(inputs: Array) -> void:
 	var m: int = inputs[0] if inputs.size() > 0 else 0
 	if door_t > 0:
 		door_t -= 1
-		if door_t == DOOR_TICKS / 2:
+		if door_t == DOOR_TICKS - DOOR_ENTER:
 			enter(door.to, door.spawn)
 		moving = false
 		running = false
@@ -189,7 +191,7 @@ func step(inputs: Array) -> void:
 		if pressed & INTERACT and Geom.inside(d.zone, x, z):
 			door = d
 			door_t = DOOR_TICKS
-			events.append({"type": "door", "to": d.to})
+			events.append({"type": "door", "to": d.to, "index": room.doors.find(d) + 1})
 			break
 
 

@@ -30,6 +30,16 @@ static func image(id: String, cam: String, depth: bool) -> String:
 	return DIR % id + "cam_%s.png" % cam
 
 
+## The door sequence's paintings (D-053) for a room's n-th door (from 1):
+## [door, frame] paths, or [] when the director hasn't painted that door.
+static func door_images(id: String, n: int) -> Array:
+	var d := DIR % id + "%s_door_%d.png" % [id, n]
+	var f := DIR % id + "%s_door_%d_frame.png" % [id, n]
+	if ResourceLoader.exists(d) and ResourceLoader.exists(f):
+		return [d, f]
+	return []
+
+
 ## A camera's see-through glass (D-042): [mask, behind-depth] paths, or [] if
 ## the view shows none. The mask may be the director's (from the PSD's glass layer).
 static func glass(id: String, cam: String) -> Array:

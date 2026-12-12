@@ -697,3 +697,28 @@ Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/st
 The slide moves her through `_try_move`, so walls, props and enemies still stop her. The full kick chain now travels 0.85 m (the old test pinned it in place).
 
 **Doors take her through only on a fresh press of the interact button.** The director said "X". I read that as the bottom face button: Cross on PlayStation, A on Xbox, and the keyboard's X key (also K), all mapped to `JUMP`. Rooms have no jump, so `RoomSim.INTERACT` = `Buttons.JUMP`. Walking into a door zone alone no longer opens it. There is no on-screen prompt yet.
+
+## D-053: The door sequence between rooms (director)
+In the style of the classic survival horror games. Going through a door now plays `game/view/door_scene.gd`, using the director's paintings `<room>_door_<n>.png` and `<room>_door_<n>_frame.png`. Both images are the same size, with the door and frame in register and the hinges on the left. `RoomData.door_images` finds them for a room's n-th door; a door without them just fades.
+
+**The scene:**
+- It is its own small 3D world in a SubViewport, on black.
+- The frame quad sits 1 cm in front of the door's, because the door painting reaches under the frame. The door turns about its left painted edge.
+- The door opens 100° toward the camera with a smootherstep ease (slow out of rest, like a heavy door). It darkens to 35% as it turns edge-on.
+- The camera pushes from 3.3 m to 1.5 m, until the dark doorway fills the view.
+
+**Timeline** (sim ticks since the interact press; `DOOR_TICKS` 226):
+
+| Ticks | What happens |
+|---|---|
+| 0–18 | The room fades to black. |
+| 18–38 | The door fades in. |
+| 44 | Latch sound. |
+| 52–140 | The door swings, with a creak. |
+| 62–196 | The camera pushes in. |
+| 150 | A thud. |
+| 166–196 | The door scene fades out. |
+| 200 (`DOOR_ENTER`) | The room changes. |
+| 200–226 | The new room fades in. |
+
+The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The scene runs on the sim's door clock, so it stays in step with the room change.

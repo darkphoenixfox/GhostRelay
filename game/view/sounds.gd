@@ -33,6 +33,14 @@ const SOUNDS := {
 	"gr_over": {"voices": [[{"f": [392.0, 392.0], "t": 0.25, "w": "triangle", "v": 0.26, "env": "hold"},
 		{"f": [330.0, 330.0], "t": 0.25, "w": "triangle", "v": 0.26, "env": "hold"},
 		{"f": [262.0, 180.0], "t": 0.9, "w": "triangle", "v": 0.28, "vib": [5.0, 0.4]}]], "echo": ECHO},
+	# The door sequence (D-053): the latch, a long low creak, the door settling.
+	"gr_door_latch": {"voices": [[{"f": [140.0, 70.0], "t": 0.07, "w": "square", "v": 0.26, "lp": 0.4}],
+		[{"f": [4000.0, 1500.0], "t": 0.04, "w": "lfsr", "v": 0.16},
+		{"f": [3000.0, 1200.0], "t": 0.05, "w": "lfsr", "v": 0.12, "gap": 0.09}]]},
+	"gr_door_creak": {"voices": [[{"f": [210.0, 150.0], "t": 1.5, "w": "saw", "v": 0.12, "lp": 0.22, "vib": [9.0, 0.06]}],
+		[{"f": [430.0, 300.0], "t": 1.4, "w": "pulse12", "v": 0.05, "lp": 0.3, "vib": [13.0, 0.09]}]], "echo": ECHO},
+	"gr_door_thud": {"voices": [[{"f": [80.0, 40.0], "t": 0.3, "w": "triangle", "v": 0.3}],
+		[{"f": [300.0, 80.0], "t": 0.2, "w": "noise", "v": 0.1, "lp": 0.5}]], "echo": ECHO},
 	"gr_start": {"voices": [[{"f": [440.0, 1760.0], "t": 0.25, "w": "pulse25", "v": 0.18}],
 		[{"f": [220.0, 880.0], "t": 0.25, "w": "saw", "v": 0.1, "lp": 0.4}]], "echo": ECHO},
 }
