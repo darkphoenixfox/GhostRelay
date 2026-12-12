@@ -731,3 +731,15 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
   - The door's body is the columns its paint mostly fills, so hinge plates and a handle sticking out don't count. Its height is the painting's full height, because chamfered corners would make the body look short.
   - The body is scaled to cover the opening, 1.5% over each edge, and drawn just in front of the frame. Anything sticking out of the door overlaps the jamb.
 - **Hinge:** the opening's left side, so the door turns where the frame's hinges are.
+
+## D-055: Doors overlay their frames as painted and turn about their hinge barrel (director; supersedes D-054's fitting)
+**The problems the director saw:**
+- **Hall:** D-054 scaled the door to the frame's opening. That left the frame's painted hinge plate showing beside a door that was too small.
+- **Office:** the door turned about its body edge, so the hinge strap swung through the jamb.
+
+**The fix:** the door is now laid over the frame as painted, because the two paintings are in register. It is drawn just in front of the frame and turns about its hinge barrel.
+- **Per-door file:** `<room>_door_<n>.json` gives `hinge`, the barrel's x in the door painting, and an `offset` [x, y] in door pixels that lines the barrel up with the frame's hinge. Both were measured from the paintings:
+  - hall: hinge 20, offset [0, 0]
+  - office: hinge 30, offset [48, 0]
+- **Defaults:** a door without the file turns about x = 0, with no offset.
+- **Removed:** the opening and door-body detection.

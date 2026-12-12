@@ -31,13 +31,18 @@ static func image(id: String, cam: String, depth: bool) -> String:
 
 
 ## The door sequence's paintings (D-053) for a room's n-th door (from 1):
-## [door, frame] paths, or [] when the director hasn't painted that door.
+## [door, frame, fit] (fit: the door's JSON, hinge and offset, D-055), or []
+## when the director hasn't painted that door.
 static func door_images(id: String, n: int) -> Array:
 	var d := DIR % id + "%s_door_%d.png" % [id, n]
 	var f := DIR % id + "%s_door_%d_frame.png" % [id, n]
-	if ResourceLoader.exists(d) and ResourceLoader.exists(f):
-		return [d, f]
-	return []
+	if not (ResourceLoader.exists(d) and ResourceLoader.exists(f)):
+		return []
+	var fit := {}
+	var j := DIR % id + "%s_door_%d.json" % [id, n]
+	if FileAccess.file_exists(j):
+		fit = JSON.parse_string(FileAccess.get_file_as_string(j))
+	return [d, f, fit]
 
 
 ## A camera's see-through glass (D-042): [mask, behind-depth] paths, or [] if

@@ -383,7 +383,7 @@ func test_door() -> void:
 			went = true
 	check(went, "at the door, the interact button takes you to the office")
 	check(RoomSim.DOOR_ENTER < RoomSim.DOOR_TICKS, "the room changes inside the door sequence")
-	check(RoomData.door_images("hall", 1).size() == 2 and RoomData.door_images("office", 1).size() == 2, "both doors have their sequence paintings (D-053)")
+	check(RoomData.door_images("hall", 1).size() == 3 and RoomData.door_images("office", 1).size() == 3, "both doors have their sequence paintings (D-053)")
 	check(went and _on_floor(sim), "and you arrive on the office floor")
 
 
