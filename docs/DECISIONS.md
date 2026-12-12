@@ -377,3 +377,8 @@ The travel is eased within that window, so take-off and landing feet stay plante
 - Stopping, letting go of RUN or starting any move resets the count.
 
 **Old street slice.** It keeps its own kick timings, which no longer match these clips.
+
+## D-028: Updated kick3 (director replaced kuno_kick3.fbx)
+- **The move:** kick3 is now a crouched wind-up and a jumping left kick in place. The hips move under 0.1 m, so it has no root motion.
+- **Timing:** it plays source frames 24 to 62, starting in the crouch, at `KICK_SPEED` 1.4. Its furthest reach (frame 41) falls in the active ticks: 21 / 5 / 28.
+- **The chain:** none of the three kicks travels now. Only the running kick has root motion (D-027).

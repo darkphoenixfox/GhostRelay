@@ -131,7 +131,7 @@ MIXAMO = {
     # to <out>_root.json, a tick at a time, for the game to move the body by.
     "kick1": {"file": "kuno_kick1.fbx", "map": _even(8, 42, KICK_SPEED)},
     "kick2": {"file": "kuno_kick2.fbx", "map": _even(6, 47, KICK_SPEED)},
-    "kick3": {"file": "kuno_kick3.fbx", "map": _even(10, 62, KICK_SPEED), "root": True},
+    "kick3": {"file": "kuno_kick3.fbx", "map": _even(24, 62, KICK_SPEED)},   # updated: a jumping kick in place (D-028)
     "run_kick": {"file": "kuno_run_kick.fbx", "map": _even(8, 56, RUN_KICK_SPEED), "root": True},
 }
 

@@ -37,7 +37,7 @@ const ATTACKS := {
 	"punch2": {"start": 12, "active": 4, "rec": 14},   # wound up (D-026)
 	"kick1": {"start": 14, "active": 7, "rec": 28},
 	"kick2": {"start": 17, "active": 16, "rec": 26},   # a right kick, then a jumping left
-	"kick3": {"start": 24, "active": 23, "rec": 27},   # two advancing kicks
+	"kick3": {"start": 21, "active": 5, "rec": 28},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
 }
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick

@@ -414,7 +414,7 @@ func test_room_attacks() -> void:
 		sim.step([m])
 		seen[sim.action] = true
 	check(seen.has("kick1") and seen.has("kick2") and seen.has("kick3"), "Triangle x3: kick1, kick2, kick3 (%s)" % [seen.keys()])
-	check(Vector2(sim.x, sim.z).distance_to(start) > 1.0, "the kick chain carries her forward (%.2f m)" % Vector2(sim.x, sim.z).distance_to(start))
+	check(Vector2(sim.x, sim.z).distance_to(start) < 0.05, "the kick chain kicks in place (%.2f m)" % Vector2(sim.x, sim.z).distance_to(start))
 	# One press, no follow-up: the chain doesn't carry on.
 	sim = RoomSim.new("office", "from_hall")
 	seen.clear()
@@ -440,9 +440,9 @@ func test_run_kick() -> void:
 	sim2.fx = 1.0
 	sim2.fz = 0.0
 	var x0 := sim2.x
-	sim2.action = "kick3"
+	sim2.action = "run_kick"
 	sim2.action_t = 0
 	for i in 120:
 		sim2.step([0])
-	var tr: Array = RoomSim.root_motion()["kick3"]
-	check(absf((sim2.x - x0) - float(tr[-1])) < 0.01, "kick3 travels its clip's %.2f m (%.2f)" % [tr[-1], sim2.x - x0])
+	var tr: Array = RoomSim.root_motion()["run_kick"]
+	check(absf((sim2.x - x0) - float(tr[-1])) < 0.01, "the running kick travels its clip's %.2f m (%.2f)" % [tr[-1], sim2.x - x0])
