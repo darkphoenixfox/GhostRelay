@@ -966,3 +966,11 @@ All three at the director's request.
   - **A locked camera:** position, aim, field of view and id are frozen; its zone (where it is in use) stays editable. Aiming at its zone (D-069) stops while it is locked, so moving the zone never re-aims it.
   - **A locked light:** position, colour and greybox power are frozen; its in-game energy and range stay editable.
 - **Saving:** `locked` is kept in `spec.json` only, never in `room.json`.
+
+## D-078 — Paste images with Ctrl+V (editor)
+- **What a paste does:** at the director's request, Ctrl+V with an image on the clipboard uploads it to what is selected:
+  - **A camera:** its painting, converted and scaled like an upload (D-073).
+  - **The Camera view with nothing selected:** the painting of the camera it shows.
+  - **A door:** its frame or door painting. A "Ctrl+V pastes into: Frame | Door" switch in the Door sequence section picks which. It starts on whichever is missing, and moves to the door after the frame is pasted.
+- **Text pastes are untouched,** so fields still take pasted text.
+- **Test aid:** the browser test now prints the line a failure came from.

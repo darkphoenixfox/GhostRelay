@@ -45,3 +45,14 @@ export function assetUrl(path: string, v?: number): string {
 
 /** A path-style URL for a file under assets/ (D-067): relative references inside it (a .gltf's .bin) resolve. */
 export const assetFileUrl = (path: string) => `${BASE}files/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+/** An image pasted with Ctrl+V (D-078), or null: text pastes are left alone. */
+export function pastedImage(e: ClipboardEvent): File | null {
+  for (const it of Array.from(e.clipboardData?.items ?? [])) {
+    if (it.kind === "file" && it.type.startsWith("image/")) {
+      const f = it.getAsFile();
+      if (f) return new File([f], f.name || "pasted.png", { type: f.type });
+    }
+  }
+  return null;
+}

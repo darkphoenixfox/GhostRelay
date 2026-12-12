@@ -4,7 +4,7 @@ import {
   Move, Package, Grid3x3, CopyPlus, Blend, X, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
-import { api, assetUrl, type Files } from "../api";
+import { api, assetUrl, pastedImage, type Files } from "../api";
 import { aimCameras, constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
@@ -214,6 +214,13 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // Ctrl+V with an image (D-078); what it does is set below, once the room is loaded.
+  const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
+  useEffect(() => {
+    const h = (e: ClipboardEvent) => pasteRef.current(e);
+    window.addEventListener("paste", h);
+    return () => window.removeEventListener("paste", h);
+  }, []);
   if (!spec) return <div className="p-6 text-sm text-zinc-500">{status || "Loading room…"}</div>;
   const sel: Sel = exists(spec, rawSel) ? rawSel : null;   // undo can take the selected thing away
 
@@ -282,6 +289,18 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const grey = files[`cam_${cam.id}.png`];
   const backdrop = paint ? assetUrl(`assets/rooms/${id}/cam_${cam.id}_paint.png`, paint) : grey ? assetUrl(`assets/rooms/${id}/cam_${cam.id}.png`, grey) : null;
 
+  // Ctrl+V with an image (D-078): a selected camera's painting, or in the
+  // Camera view with nothing else selected, that camera's. A door's paste is
+  // handled by its Door sequence section.
+  pasteRef.current = (e) => {
+    const target = sel?.k === "camera" ? spec.cameras[sel.i] : !sel && view === "cam" ? cam : null;
+    if (!target || busy) return;
+    const f = pastedImage(e);
+    if (!f) return;
+    e.preventDefault();
+    paintFor.current = target.id;
+    uploadPaint(f);
+  };
   const uploadPaint = async (f: File) => {
     setBusy(true);
     try {
@@ -606,7 +625,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <span className="truncate flex-1">{status}</span>
         <span className="text-zinc-600 hidden xl:inline">W move · E turn · R resize · Ctrl+D duplicate · Del delete · drag a number sideways to change it</span>
       </div>
-      <input ref={paintInput} type="file" accept="image/png,image/jpeg,.jpg,.jpeg" className="hidden" onChange={(e) => e.target.files?.[0] && uploadPaint(e.target.files[0])} />
+      <input ref={paintInput} type="file" accept="image/png,image/jpeg,.jpg,.jpeg" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPaint(f); e.target.value = ""; }} />
       <input ref={modelInput} type="file" accept=".glb" className="hidden" onChange={(e) => e.target.files?.[0] && uploadModel(e.target.files[0])} />
     </div>
   );

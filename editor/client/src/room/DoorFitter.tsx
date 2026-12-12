@@ -2,10 +2,10 @@
 // and a visual fitter: drag the door onto the frame, drag the hinge line, and
 // scrub "Open" to preview the movement as the game plays it.
 import { useEffect, useRef, useState } from "react";
-import { DoorClosed, Film, Frame, Move, Upload } from "lucide-react";
-import { api, assetUrl, type Files } from "../api";
+import { ClipboardPaste, DoorClosed, Film, Frame, Move, Upload } from "lucide-react";
+import { api, assetUrl, pastedImage, type Files } from "../api";
 import { DOOR_TYPES, doorImages, type DoorLook, type DoorType, type Vec2 } from "../../../shared/schema.ts";
-import { Hint, Label, Scrub, Section, Select, Slider } from "../ui";
+import { Hint, Label, Scrub, Section, Segmented, Select, Slider } from "../ui";
 
 interface Props {
   room: string;
@@ -84,6 +84,23 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       onStatus((e as Error).message);
     }
   };
+  // Ctrl+V with an image (D-078) goes to the frame or the door: whichever is
+  // still missing, or the one picked here.
+  const [pasteTo, setPasteTo] = useState<"frame" | "door">(names.frame in files && !(names.door in files) ? "door" : "frame");
+  useEffect(() => setPasteTo(names.frame in files && !(names.door in files) ? "door" : "frame"), [doorId]);
+  const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
+  pasteRef.current = (e) => {
+    const f = pastedImage(e);
+    if (!f) return;
+    e.preventDefault();
+    upload(pasteTo, f);
+    if (pasteTo === "frame" && !(names.door in files)) setPasteTo("door");   // the next paste fills the other
+  };
+  useEffect(() => {
+    const h = (e: ClipboardEvent) => pasteRef.current(e);
+    window.addEventListener("paste", h);
+    return () => window.removeEventListener("paste", h);
+  }, []);
   const doorIn = useRef<HTMLInputElement>(null);
   const frameIn = useRef<HTMLInputElement>(null);
 
@@ -139,6 +156,10 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       <div className="grid grid-cols-2 gap-1.5">
         <button className="btn h-7 justify-center" onClick={() => frameIn.current?.click()} title="Upload the frame painting (PNG with a see-through opening)"><Frame size={13} /> Frame…</button>
         <button className="btn h-7 justify-center" onClick={() => doorIn.current?.click()} title="Upload the door painting"><Upload size={13} /> Door…</button>
+      </div>
+      <div className="flex items-center gap-2">
+        <Label icon={ClipboardPaste} text="Ctrl+V pastes into" tip="Copy an image, select this door and press Ctrl+V" />
+        <Segmented size="sm" value={pasteTo} onChange={setPasteTo} options={[{ v: "frame", label: "Frame" }, { v: "door", label: "Door" }]} />
       </div>
       <input ref={frameIn} type="file" accept="image/png,image/webp,image/jpeg" className="hidden" aria-label="Frame painting"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) upload("frame", f); e.target.value = ""; }} />

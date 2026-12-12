@@ -322,6 +322,30 @@ try {
   const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
   check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
 
+  // Ctrl+V (D-078): an image pasted with a camera selected is its painting;
+  // with a door selected, it fills the frame, then the door.
+  const paste = (w, h) => page.evaluate(async ([w, h]) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d").fillRect(0, 0, 8, 8);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "image.png", { type: "image/png" }));
+    window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, [w, h]);
+  await page.getByText("camera b", { exact: true }).click();
+  await paste(2560, 1440);
+  await page.getByText("Painting for camera b uploaded.").waitFor();
+  const pb = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_b_paint.png")));
+  check(pb.width === 1920 && pb.height === 1080, "pasting an image with camera b selected makes its painting, scaled to 1920x1080");
+  await page.getByText("to_hall → hall", { exact: true }).click();
+  await page.getByLabel("Door fitter").waitFor();
+  await page.getByRole("button", { name: "Frame", exact: true }).click();
+  await paste(300, 600);
+  await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
+  check(PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png"))).width === 300, "pasting with a door selected fills its frame");
+
   // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
   const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;
   await page.goto(`http://localhost:${PORT}/#room=office`);
@@ -364,7 +388,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;
-  console.log("FAIL", e.message.split("\n")[0]);
+  console.log("FAIL", e.message.split("\n")[0], "\n", (e.stack ?? "").split("\n").filter((l) => l.includes("e2e.mjs"))[0] ?? "");
   if (errorsSeen.length) console.log("page errors:", errorsSeen.slice(0, 3).join(" | "));
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: path.join(OUT, "failure.png") });
 } finally {
