@@ -20,6 +20,7 @@ window/size/initial_position_type=0
 window/size/initial_position=Vector2i(%s)
 ' "$START" > "$OVERRIDE"
 trap 'rm -f "$OVERRIDE"' EXIT
+python "$ROOT/scripts/tools/room_psd.py" paint || true
 "$GODOT" --headless --path "$ROOT" --script res://tools/paint_imports.gd >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 AUDIO="--audio-driver Dummy"

@@ -148,15 +148,18 @@ def build(spec):
 
 
 def tree():
-    """Every mesh, in world space, as one BVH for the depth rays."""
-    verts, polys = [], []
+    """Every mesh, in world space, as one BVH for the depth rays; with which
+    object each polygon belongs to (an index into the names list)."""
+    verts, polys, owner, names = [], [], [], []
     for ob in bpy.context.scene.objects:
         if ob.type != "MESH":
             continue
         base = len(verts)
         verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
         polys += [[base + i for i in p.vertices] for p in ob.data.polygons]
-    return BVHTree.FromPolygons(verts, polys)
+        owner += [len(names)] * len(ob.data.polygons)
+        names.append(ob.name)
+    return BVHTree.FromPolygons(verts, polys), owner, names
 
 
 def camera(c):
@@ -171,8 +174,16 @@ def camera(c):
     return co
 
 
-def depth_png(cam, bvh, path):
-    """Planar depth per pixel by ray casts, packed 24-bit into RGB."""
+NONE = 255   # no object hit (the sky beyond)
+
+
+def depth_png(cam, bvh, path, owner=None, layers=None, walkable=None):
+    """Planar depth per pixel by ray casts, packed 24-bit into RGB.
+
+    With `layers` (a path), also saves for the layered PSD (D-032): which
+    object each pixel shows, four sub-pixel rays on edges between objects
+    (so cut-outs are anti-aliased), the depth in metres, and where the hit
+    is walkable floor (`walkable(x, z)` in Godot coordinates)."""
     bpy.context.view_layer.update()
     rot = cam.matrix_world.to_3x3().normalized()
     origin = cam.matrix_world.translation
@@ -180,13 +191,40 @@ def depth_png(cam, bvh, path):
     ty = math.tan(cam.data.angle / 2.0)
     tx = ty * W / H
     out = np.zeros((H, W), dtype=np.float64)
+    ids = np.full((H, W), NONE, dtype=np.uint8)
+    walk = np.zeros((H, W), dtype=bool)
+
+    def cast(px, py):
+        x = (px / W * 2.0 - 1.0) * tx
+        y = (py / H * 2.0 - 1.0) * ty
+        return bvh.ray_cast(origin, (rot @ Vector((x, y, -1.0))).normalized(), 300.0)
+
     for j in range(H):               # j = 0 is the bottom row (Blender's pixel order)
-        y = ((j + 0.5) / H * 2.0 - 1.0) * ty
         for i in range(W):
-            x = ((i + 0.5) / W * 2.0 - 1.0) * tx
-            d = rot @ Vector((x, y, -1.0))
-            hit = bvh.ray_cast(origin, d.normalized(), 300.0)
+            hit = cast(i + 0.5, j + 0.5)
             out[j, i] = (hit[0] - origin).dot(fwd) if hit[0] is not None else DEPTH_FAR
+            if layers and hit[0] is not None:
+                ids[j, i] = owner[hit[2]]
+                if walkable is not None:
+                    walk[j, i] = walkable(hit[0].x, -hit[0].y) and abs(hit[0].z) < 0.01
+    if layers:
+        # Edges: where a neighbour shows another object, four sub-pixel rays.
+        diff = np.zeros((H, W), dtype=bool)
+        diff[:, 1:] |= ids[:, 1:] != ids[:, :-1]
+        diff[:, :-1] |= ids[:, 1:] != ids[:, :-1]
+        diff[1:, :] |= ids[1:, :] != ids[:-1, :]
+        diff[:-1, :] |= ids[1:, :] != ids[:-1, :]
+        edge = np.argwhere(diff)
+        sub_ids = np.full((len(edge), 4), NONE, dtype=np.uint8)
+        for k, (j, i) in enumerate(edge):
+            for s, (ox, oy) in enumerate(((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75))):
+                hit = cast(i + ox, j + oy)
+                if hit[0] is not None:
+                    sub_ids[k, s] = owner[hit[2]]
+        # Rows top first, like the PNGs.
+        edge[:, 0] = H - 1 - edge[:, 0]
+        np.savez_compressed(layers, ids=ids[::-1], depth=out[::-1].astype(np.float32), walk=walk[::-1],
+                            edge=edge.astype(np.int32), sub_ids=sub_ids)
     v = np.round(np.clip(out / DEPTH_FAR, 0.0, 1.0) * 16777215.0).astype(np.int64)
     rgb = np.stack([(v >> 16) & 255, (v >> 8) & 255, v & 255], axis=-1).astype(np.float32) / 255.0
     rgba = np.concatenate([rgb, np.ones((H, W, 1), dtype=np.float32)], axis=-1)
@@ -236,7 +274,13 @@ def main():
     with open(os.path.join(folder, "spec.json"), encoding="utf-8") as fh:
         spec = json.load(fh)
     build(spec)
-    bvh = tree()
+    bvh, owner, names = tree()
+    src = os.path.join(folder, "..", "..", "source", "rooms", spec["id"])
+    os.makedirs(src, exist_ok=True)
+    obstacles = [_footprint(pr) for pr in spec.get("props", []) if pr.get("block", False)]
+
+    def walkable(x, z):
+        return _inside(spec["floor"], x, z) and not any(_inside(o, x, z) for o in obstacles)
     sc = bpy.context.scene
     cams = []
     for c in spec["cameras"]:
@@ -244,17 +288,12 @@ def main():
         sc.camera = co
         sc.render.filepath = os.path.join(folder, "cam_%s.png" % c["id"])
         bpy.ops.render.render(write_still=True)
-        depth_png(co, bvh, os.path.join(folder, "cam_%s_depth.png" % c["id"]))
+        depth_png(co, bvh, os.path.join(folder, "cam_%s_depth.png" % c["id"]), owner,
+                  os.path.join(src, "cam_%s_layers.npz" % c["id"]), walkable)
         for kind in ("", "_depth"):
             import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
         cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"]})
         print("camera", c["id"], "done")
-    obstacles = []
-    for pr in spec.get("props", []):
-        if pr.get("block", False):
-            x, _, z = pr["pos"]
-            w, _, d = pr["size"]
-            obstacles.append([[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]])
     room = {
         "id": spec["id"],
         "floor": spec["floor"],
@@ -270,6 +309,30 @@ def main():
     with open(os.path.join(folder, "room.json"), "w", encoding="utf-8") as fh:
         json.dump(room, fh, indent=1)
     print("wrote room", spec["id"], "cameras", [c["id"] for c in cams])
+    with open(os.path.join(src, "objects.json"), "w", encoding="utf-8") as fh:
+        json.dump(names, fh)
+    # The layered PSDs (D-032), made by the system Python (it has psd-tools).
+    import subprocess
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "room_psd.py")
+    r = subprocess.run(["python", tool, "make", folder])
+    if r.returncode != 0:
+        print("room_psd.py failed: run  python scripts/tools/room_psd.py make", folder)
+
+
+def _footprint(pr):
+    x, _, z = pr["pos"]
+    w, _, d = pr["size"]
+    return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]
+
+
+def _inside(poly, x, z):
+    c = False
+    n = len(poly)
+    for i in range(n):
+        (ax, az), (bx, bz) = poly[i], poly[(i + 1) % n]
+        if (az > z) != (bz > z) and x < ax + (z - az) * (bx - ax) / (bz - az):
+            c = not c
+    return c
 
 
 main()

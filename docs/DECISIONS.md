@@ -414,3 +414,18 @@ The strike-entry blends stay short so the strikes keep their timing.
 - Rebuilding a room overwrites only the greybox images, never the paintings.
 
 **Import settings.** `tools/paint_imports.gd` writes the rooms' import settings for any new painting (lossless, no mipmaps, never recompressed for 3D). `scripts/run.ps1`, `test.ps1` and `dev_run.sh` run it before importing. `run.ps1` now imports first, so a newly dropped painting shows on the next run.
+
+## D-032: Layered PSDs of every room camera (director asked for background and occlusion in separate layers)
+**What gets made.** `build_room.py` writes `assets/source/rooms/<room>/cam_<cam>.psd` for every camera, via `scripts/tools/room_psd.py make` and the system Python's psd-tools. The layers, bottom to top:
+
+- **background:** the whole render.
+- **occluders:** a group with one layer per prop and wall, far to near, cut out of the render. Cut-outs are anti-aliased: edge pixels get four sub-pixel rays. Floor and ceiling stay in the background, since no one walks behind them.
+- **reference:** a hidden group holding "walkable floor" (red, floor minus blocking props) and "depth" (near is bright).
+
+**How the pixels are sorted.** The builder's depth rays now also record which object each pixel shows (BVH polygon → object), saved to an ignored `cam_<cam>_layers.npz`.
+
+**Editing.** Edits are detected by content: `psd_made.json` holds the MD5 of each PSD as made. A rebuild never overwrites an edited PSD; it writes `cam_<cam>.rebuilt.psd` instead.
+
+**Into the game.** `room_psd.py paint` flattens each edited PSD's visible layers into `cam_<cam>_paint.png` (D-031). `scripts/run.ps1` and `dev_run.sh` run it before importing.
+
+**Occlusion still comes from the greybox depth.** The occluder layers are for painting. Outlines must stay where they are.

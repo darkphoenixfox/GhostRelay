@@ -13,3 +13,6 @@ Thumbs.db
 .idea/
 .claude/settings.local.json
 __pycache__/
+
+# Room builder data for the layered PSDs (D-032), rebuilt with the room
+assets/source/rooms/*/*.npz

@@ -2,7 +2,9 @@
 $godot = $env:GODOT_BIN
 if (-not $godot) { $godot = 'C:\Users\Phoenixfox\Dev\Godot\Godot_v4.7.2-stable_win64_console.exe' }
 $root = Split-Path -Parent $PSScriptRoot
-# Painted backgrounds need their import settings, then importing (D-031).
+# Edited room PSDs become painted backgrounds (D-032); those need their
+# import settings, then importing (D-031).
+python "$root\scripts\tools\room_psd.py" paint
 & $godot --headless --path $root --script res://tools/paint_imports.gd
 & $godot --headless --path $root --import | Out-Null
 & $godot --path $root -- @args
