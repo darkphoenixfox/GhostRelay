@@ -42,3 +42,6 @@ export const api = {
 export function assetUrl(path: string, v?: number): string {
   return `${BASE}asset?path=${encodeURIComponent(path)}${v ? `&v=${Math.round(v)}` : ""}`;
 }
+
+/** A path-style URL for a file under assets/ (D-067): relative references inside it (a .gltf's .bin) resolve. */
+export const assetFileUrl = (path: string) => `${BASE}files/${path.split("/").map(encodeURIComponent).join("/")}`;

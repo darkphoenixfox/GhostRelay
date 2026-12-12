@@ -20,7 +20,7 @@ const PORT = 8091;
 fs.mkdirSync(OUT, { recursive: true });
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "gr-data-"));
-for (const d of ["assets/rooms", "assets/models/items"]) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });
+for (const d of ["assets/rooms", "assets/models/items", "assets/models/characters/kunoichi", "assets/models/anims"]) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });
 
 const server = spawn(process.execPath, ["--import", "tsx", "server/src/index.ts"], {
   cwd: EDITOR, env: { ...process.env, DATA_ROOT: data, PORT: String(PORT) }, stdio: ["ignore", "pipe", "pipe"],
@@ -164,6 +164,17 @@ try {
   await page.getByRole("button", { name: "Camera", exact: true }).click();
   await page.waitForTimeout(1000);
   await page.screenshot({ path: path.join(OUT, "room_camera.png") });
+  // Her figure on the spawn, at game scale, in the camera view (D-067); the corner switch hides it.
+  const figureBtn = page.getByRole("button", { name: /^the character on the spawn points/ });
+  if ((await figureBtn.getAttribute("aria-pressed")) !== "true") await figureBtn.click();
+  await page.getByRole("slider", { name: "Picture over the view" }).fill("0");
+  await page.waitForTimeout(2500);   // the model and its pose load
+  const withFigure = (await page.locator("canvas").first().screenshot({ path: path.join(OUT, "room_camera_figure.png") })).length;
+  await figureBtn.click();
+  await page.waitForTimeout(400);
+  const noFigure = (await page.locator("canvas").first().screenshot()).length;
+  check(withFigure !== noFigure, "her figure shows on the spawn in the camera view, and hides");
+  await figureBtn.click();
 
   // Depth parity with Blender's images (planar depth, metres).
   const far = 64;

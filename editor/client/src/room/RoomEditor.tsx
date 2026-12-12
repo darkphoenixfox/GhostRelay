@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Grid3x3, CopyPlus, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, PersonStanding, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
@@ -284,6 +284,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { k: "lights", icon: Lightbulb, tip: "lights" },
     { k: "doors", icon: DoorOpen, tip: "doors" },
     { k: "spawns", icon: Footprints, tip: "spawn points" },
+    { k: "figure", icon: PersonStanding, tip: "the character on the spawn points (game scale, for framing cameras)" },
     { k: "enemies", icon: Skull, tip: "enemies" },
     { k: "areas", icon: Grid2x2, tip: "enemy areas" },
     { k: "items", icon: Gem, tip: "items" },

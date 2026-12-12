@@ -342,6 +342,7 @@ export default function Viewport(p: Props) {
     const roomPicks = room.children.filter((c) => c.userData.sel && c.visible);
     const helpers = buildHelpers(p.spec, p.sel, p.show, () => bump((n) => n + 1), roomPicks);
     if (p.view !== "cam") s.content.add(helpers.group);
+    s.content.add(helpers.figures);   // her figure frames shots in the camera view too
     s.picks = helpers.picks;
     if (p.shading === "lit") s.lights.add(buildLights(p.spec, true));
     s.lights.add(new THREE.AmbientLight(0xffffff, p.shading === "lit" ? 0.04 : 0));

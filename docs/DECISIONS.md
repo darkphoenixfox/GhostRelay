@@ -869,3 +869,10 @@ All three at the director's request.
   - Names and ids stay unique, and the copy lands 0.5 m away.
   - There is a Duplicate button in the Properties header and one on each outliner row when hovered, besides Ctrl+D.
 - **Sides:** a selected zone (floor, door, enemy area or camera zone) shows a bar at the middle of each side. Dragging a bar moves that whole side in or out along its normal, both its corners together. A door's corners are still kept in the room (D-059).
+
+## D-067 — Her figure on the spawn points, for framing cameras (editor)
+- **The figure:** at the director's request, every spawn shows the game's character in the editor, in every view including through a game camera. It is the kunoichi `full.gltf`, at the game's scale (1:1, as `body.gd` loads it), standing on the spawn and facing its way.
+- **Pose:** frozen in the `idle0` pose from `fighter.glb` (the director's pick).
+- **The switch:** a person icon in the viewport's corner bar hides it (D-064). Clicking the figure selects its spawn.
+- **Checked:** against the game at the office's `from_hall` spawn through camera a, she stands at the same spot at the same size.
+- **Asset route:** the server serves assets by path (`api/files/<path>`), so a `.gltf` finds its `.bin` and textures.

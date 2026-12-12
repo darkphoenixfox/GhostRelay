@@ -27,7 +27,7 @@ const store = new Store(ROOT, path.join(EDITOR, "editor-backup"));
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
-  ".glb": "model/gltf-binary", ".json": "application/json", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".jpg": "image/jpeg", ".json": "application/json", ".svg": "image/svg+xml", ".ico": "image/x-icon",
 };
 
 function send(res: http.ServerResponse, code: number, body: unknown): void {
@@ -112,6 +112,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   if (route === "asset" && m === "GET") {
     const url = new URL(req.url ?? "", "http://x");
     const file = store.assetPath(url.searchParams.get("path") ?? "");
+    if (!file) return send(res, 404, { error: "no such asset" });
+    return serveFile(res, file);
+  }
+  // The same, by path (D-067): a .gltf finds its .bin and textures beside it.
+  if (parts[0] === "files" && parts.length > 1 && m === "GET") {
+    const file = store.assetPath(parts.slice(1).map(decodeURIComponent).join("/"));
     if (!file) return send(res, 404, { error: "no such asset" });
     return serveFile(res, file);
   }

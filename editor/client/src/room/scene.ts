@@ -4,7 +4,8 @@
 // editing helpers (cameras, zones, spawns, enemies, items, lights, handles).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { assetUrl } from "../api";
+import { assetFileUrl, assetUrl } from "../api";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Poly, Prop, RoomSpec, Vec3 } from "../../../shared/schema.ts";
 import { centroid, type Sel } from "./model";
 
@@ -99,6 +100,46 @@ export function model(path: string, onLoad: () => void): THREE.Object3D | null {
       models.set(path, g.scene);
       onLoad();
     }, undefined, () => models.set(path, "failed"));
+  }
+  return null;
+}
+
+// --- the character, for framing (D-067) --------------------------------------
+
+const FIGURE = "assets/models/characters/kunoichi/full.gltf";   // the game's body, 1:1 (body.gd)
+const FIGURE_ANIMS = "assets/models/anims/fighter.glb";
+let figureSrc: THREE.Object3D | "loading" | "failed" | null = null;
+
+/** The game's character at game scale, in her idle pose, facing +z like in
+ *  the game; null until loaded (onLoad redraws). */
+export function figure(onLoad: () => void): THREE.Object3D | null {
+  if (figureSrc instanceof THREE.Object3D) {
+    const f = cloneSkinned(figureSrc);
+    f.userData.shared = true;
+    return f;
+  }
+  if (figureSrc === null) {
+    figureSrc = "loading";
+    loader.load(assetFileUrl(FIGURE), (g) => {
+      const body = g.scene;
+      body.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+      });
+      // Her idle0 pose (the director's pick), frozen at its first frame (the T-pose if it doesn't fit).
+      loader.load(assetUrl(FIGURE_ANIMS), (a) => {
+        const clip = a.animations.find((c) => c.name === "idle0");
+        if (clip) {
+          const mixer = new THREE.AnimationMixer(body);
+          mixer.clipAction(clip).play();
+          mixer.update(0);
+        }
+        figureSrc = body;
+        onLoad();
+      }, undefined, () => {
+        figureSrc = body;
+        onLoad();
+      });
+    }, undefined, () => (figureSrc = "failed"));
   }
   return null;
 }
@@ -247,12 +288,13 @@ type Pick = THREE.Object3D;
 
 export interface Helpers {
   group: THREE.Group;
+  figures: THREE.Group;   // the character on each spawn, shown in every view, camera views too (D-067)
   picks: Pick[];
   handle: THREE.Object3D | null;   // what the gizmo moves for the selection
 }
 
 /** Which kinds of things the views show (D-064). The selected thing is always shown. */
-export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "enemies", "areas", "items", "glass"] as const;
+export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "figure", "enemies", "areas", "items", "glass"] as const;
 export type ShowKind = (typeof SHOW_KINDS)[number];
 export type Show = Record<ShowKind, boolean>;
 export const SHOW_ALL: Show = Object.fromEntries(SHOW_KINDS.map((k) => [k, true])) as Show;
@@ -260,6 +302,7 @@ export const SHOW_ALL: Show = Object.fromEntries(SHOW_KINDS.map((k) => [k, true]
 /** Everything that is edited but not painted: zones, markers, cameras… */
 export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () => void, roomPicks: THREE.Object3D[]): Helpers {
   const group = new THREE.Group();
+  const figures = new THREE.Group();
   const picks: Pick[] = [...roomPicks];
   let handle: THREE.Object3D | null = null;
   const is = (k: string, i?: number) => sel !== null && sel.k === k && (i === undefined || ("i" in sel && sel.i === i));
@@ -334,6 +377,16 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
   });
 
   for (const [key, s] of Object.entries(spec.spawns ?? {})) {
+    if (show.figure) {
+      const f = figure(onLoad);
+      if (f) {
+        f.position.set(s[0], 0, s[1]);
+        f.rotation.y = s[2] * DEG;
+        f.userData.sel = { k: "spawn", key };
+        figures.add(f);
+        picks.push(f);
+      }
+    }
     if (!show.spawns && !(sel && sel.k === "spawn" && sel.key === key)) continue;
     const a = arrow(is("spawn") && sel && "key" in sel && sel.key === key ? HELPER.sel : HELPER.spawn);
     a.position.set(s[0], 0, s[1]);
@@ -408,7 +461,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     if (is("glass", i)) handle = g;
   });
 
-  return { group, picks, handle };
+  return { group, figures, picks, handle };
 }
 
 /** The selection a picked object (or one of its parents) stands for. */
@@ -421,10 +474,10 @@ export function selOf(o: THREE.Object3D | null): Sel {
 }
 
 export function dispose(o: THREE.Object3D): void {
-  o.traverse((n) => {
-    const m = n as THREE.Mesh;
-    m.geometry?.dispose();
-    const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
-    for (const x of mats) x.dispose();
-  });
+  if (o.userData.shared) return;   // shares its meshes with a cached model (the figure): keep them
+  const m = o as THREE.Mesh;
+  m.geometry?.dispose();
+  const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+  for (const x of mats) x.dispose();
+  for (const c of o.children) dispose(c);
 }
