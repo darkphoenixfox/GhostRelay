@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
+import type { RoomSpec, Vec2, Vec3 } from "../../../shared/schema.ts";
+import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading } from "./scene";
+import { clone, polyOf, r3, type Sel } from "./model";
+
+export type ViewMode = "persp" | "top" | "cam";
+export type Gizmo = "translate" | "rotate" | "scale";
+const DEG = Math.PI / 180;
+
+/** Writes a gizmo's move back into the spec. */
+function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.Vector3): RoomSpec {
+  if (!sel) return spec;
+  const s = clone(spec);
+  const p: Vec3 = [r3(o.position.x), r3(o.position.y), r3(o.position.z)];
+  const yaw = r3(((((o.rotation.y / DEG) % 360) + 540) % 360) - 180);
+  const poly = polyOf(s, sel);
+  if (poly) {
+    if ("v" in sel && sel.v !== undefined) poly[sel.v] = [p[0], p[2]];
+    else {
+      const dx = o.position.x - start.x;
+      const dz = o.position.z - start.z;
+      for (let k = 0; k < poly.length; k++) poly[k] = [r3(poly[k][0] + dx), r3(poly[k][1] + dz)];
+    }
+    return s;
+  }
+  switch (sel.k) {
+    case "prop": {
+      const pr = s.props![sel.i];
+      pr.pos = p;
+      if (Math.abs(yaw) > 1e-6 || pr.rot !== undefined) pr.rot = pr.shape === "cylinder" ? undefined : yaw;
+      if (pr.rot === 0 || pr.rot === undefined) delete pr.rot;
+      const k = o.scale;
+      if (k.x !== 1 || k.y !== 1 || k.z !== 1) pr.size = [r3(pr.size[0] * k.x), r3(pr.size[1] * k.y), r3(pr.size[2] * k.z)];
+      break;
+    }
+    case "glass": {
+      const g = s.glass_areas![sel.i];
+      g.pos = p;
+      if (Math.abs(yaw) > 1e-6) g.rot = yaw;
+      else delete g.rot;
+      const k = o.scale;
+      if (k.x !== 1 || k.y !== 1 || k.z !== 1) g.size = [r3(g.size[0] * k.x), r3(g.size[1] * k.y), r3(g.size[2] * k.z)];
+      break;
+    }
+    case "light": s.lights![sel.i].pos = p; break;
+    case "camera":
+      if (sel.part === "pos") s.cameras[sel.i].pos = p;
+      if (sel.part === "look") s.cameras[sel.i].look = p;
+      break;
+    case "enemy": s.enemies![sel.i].pos = [p[0], p[2]] as Vec2; s.enemies![sel.i].yaw = Math.round(yaw); break;
+    case "item": s.items![sel.i].pos = p; s.items![sel.i].yaw = Math.round(yaw); break;
+    case "spawn": s.spawns![sel.key] = [p[0], p[2], Math.round(yaw)]; break;
+  }
+  return s;
+}
+
+interface Props {
+  spec: RoomSpec;
+  sel: Sel;
+  setSel: (s: Sel) => void;
+  commit: (s: RoomSpec) => void;
+  view: ViewMode;
+  camIndex: number;
+  shading: Shading;
+  gizmo: Gizmo;
+  snap: boolean;
+  show: { zones: boolean; cameras: boolean };
+  backdrop: string | null;       // the camera view's picture, overlaid
+  backdropOpacity: number;
+}
+
+/** The 3D view: orbit, top-down, or through one of the room's cameras. */
+export default function Viewport(p: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ x: 0, y: 0, w: 1, h: 1 });
+  const [, bump] = useState(0);
+  const st = useRef<{
+    renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
+    cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
+    clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3;
+  } | null>(null);
+  const props = useRef(p);
+  props.current = p;
+
+  // One renderer for the life of the view.
+  useEffect(() => {
+    const el = host.current!;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    el.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09090b);
+    const persp = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
+    persp.position.set(6, 9, 10);
+    const top = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+    top.position.set(0, 50, 0);
+    top.up.set(0, 0, -1);
+    top.lookAt(0, 0, 0);
+    const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200);
+    const orbit = new OrbitControls(persp, renderer.domElement);
+    orbit.enableDamping = false;
+    const tc = new TransformControls(persp, renderer.domElement);
+    tc.setSize(0.8);
+    scene.add(tc.getHelper());
+    const content = new THREE.Group();
+    const lights = new THREE.Group();
+    const clay = new THREE.Group();
+    clay.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 1.4);
+    key.position.set(3, 8, 5);
+    clay.add(key);
+    scene.add(content, lights, clay);
+    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    st.current = s;
+
+    tc.addEventListener("dragging-changed", (e) => {
+      const on = (e as unknown as { value: boolean }).value;
+      orbit.enabled = !on;
+      s.dragging = on;
+      const obj = tc.object;
+      if (on && obj) s.start.copy(obj.position);
+      if (!on && obj) {
+        const q = props.current;
+        q.commit(applyHandle(q.spec, q.sel, obj, s.start));
+      }
+    });
+
+    // Click to select (a click, not the end of an orbit drag or a gizmo drag).
+    let downAt: [number, number] | null = null;
+    const ray = new THREE.Raycaster();
+    renderer.domElement.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || s.dragging || tc.axis) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      const q = props.current;
+      const camera = q.view === "top" ? top : q.view === "cam" ? cam : persp;
+      let nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      let ny = -((e.clientY - r.top) / r.height) * 2 + 1;
+      if (q.view === "cam") {   // the letterboxed 16:9 frame
+        const f = frameRef.current;
+        nx = ((e.clientX - r.left - f.x) / f.w) * 2 - 1;
+        ny = -((e.clientY - r.top - f.y) / f.h) * 2 + 1;
+      }
+      ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      const hit = ray.intersectObjects(s.picks, true).find((h) => (h.object as THREE.Mesh).isMesh && h.object.visible);
+      q.setSel(hit ? selOf(hit.object) : null);
+    });
+
+    const resize = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      renderer.setSize(w, h);
+      persp.aspect = w / h;
+      persp.updateProjectionMatrix();
+      const fw = Math.min(w, (h * 16) / 9);
+      const fh = (fw * 9) / 16;
+      const f = { x: (w - fw) / 2, y: (h - fh) / 2, w: fw, h: fh };
+      frameRef.current = f;
+      setFrame(f);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    resize();
+
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const q = props.current;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (q.view === "cam") {
+        const f = frameRef.current;
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, 0, w, h);
+        renderer.setScissor(0, 0, w, h);
+        renderer.setClearColor(0x000000);
+        renderer.clear();
+        renderer.setViewport(f.x, h - f.y - f.h, f.w, f.h);
+        renderer.setScissor(f.x, h - f.y - f.h, f.w, f.h);
+        renderer.render(scene, cam);
+        renderer.setScissorTest(false);
+      } else {
+        renderer.setViewport(0, 0, w, h);
+        if (q.view === "top") {
+          const k = w / h;
+          const half = (top.userData.half as number) ?? 8;
+          top.left = -half * k;
+          top.right = half * k;
+          top.top = half;
+          top.bottom = -half;
+          top.updateProjectionMatrix();
+        }
+        renderer.render(scene, q.view === "top" ? top : persp);
+      }
+    };
+    loop();
+    // Zoom the top view with the wheel.
+    renderer.domElement.addEventListener("wheel", (e) => {
+      if (props.current.view !== "top") return;
+      top.userData.half = Math.min(60, Math.max(1.5, ((top.userData.half as number) ?? 8) * (e.deltaY > 0 ? 1.1 : 1 / 1.1)));
+    }, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      tc.detach();
+      tc.disconnect();   // not dispose(): in three r169 it still calls Object3D.traverse and throws
+      scene.remove(tc.getHelper());
+      orbit.dispose();
+      renderer.dispose();
+      el.removeChild(renderer.domElement);
+    };
+  }, []);
+  const frameRef = useRef(frame);
+
+  // Frame the room once, when it first arrives.
+  const framed = useRef(false);
+  useEffect(() => {
+    const s = st.current;
+    if (!s || framed.current) return;
+    framed.current = true;
+    const xs = p.spec.floor.map((q) => q[0]);
+    const zs = p.spec.floor.map((q) => q[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+    s.orbit.target.set(cx, 0.5, cz);
+    s.persp.position.set(cx + size * 0.6, size * 1.1, cz + size * 1.0);
+    s.persp.lookAt(cx, 0.5, cz);
+    s.top.position.set(cx, 50, cz);
+    s.top.userData.half = size * 0.65;
+    s.orbit.update();
+  }, [p.spec]);
+
+  // Rebuild the scene from the spec.
+  useEffect(() => {
+    const s = st.current!;
+    for (const g of [s.content, s.lights]) {
+      for (const c of [...g.children]) {
+        g.remove(c);
+        dispose(c);
+      }
+    }
+    const room = buildRoom(p.spec, { shading: p.shading, ceiling: p.view === "cam", onLoad: () => bump((n) => n + 1) });
+    s.content.add(room);
+    const roomPicks = room.children.filter((c) => c.userData.sel);
+    const helpers = buildHelpers(p.spec, p.sel, p.show, () => bump((n) => n + 1), roomPicks);
+    if (p.view !== "cam") s.content.add(helpers.group);
+    s.picks = helpers.picks;
+    if (p.shading === "lit") s.lights.add(buildLights(p.spec, true));
+    s.lights.add(new THREE.AmbientLight(0xffffff, p.shading === "lit" ? 0.04 : 0));
+    s.clay.visible = p.shading !== "lit";
+    s.renderer.toneMapping = p.shading === "lit" ? THREE.AgXToneMapping : THREE.NoToneMapping;
+    // The gizmo on the selection's handle.
+    s.tc.detach();
+    const h = helpers.handle;
+    if (h && p.view !== "cam") {
+      if (!h.parent) s.content.add(h);
+      s.tc.camera = p.view === "top" ? s.top : s.persp;
+      const rotatable = p.sel && ["prop", "glass", "enemy", "item", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && p.spec.props?.[p.sel.i]?.shape === "cylinder");
+      const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass");
+      const mode = p.gizmo === "rotate" && rotatable ? "rotate" : p.gizmo === "scale" && scalable ? "scale" : "translate";
+      s.tc.setMode(mode);
+      s.tc.showX = mode !== "rotate";
+      s.tc.showZ = mode !== "rotate";
+      const flatOnly = p.sel && (polyOf(p.spec, p.sel) !== null || p.sel.k === "spawn" || p.sel.k === "enemy");
+      s.tc.showY = mode === "rotate" || !flatOnly;
+      s.tc.setTranslationSnap(p.snap ? 0.05 : null);
+      s.tc.setRotationSnap(p.snap ? 15 * DEG : null);
+      s.tc.setScaleSnap(p.snap ? 0.05 : null);
+      s.tc.attach(h);
+    }
+    // The camera view looks through the chosen camera.
+    const c = p.spec.cameras[p.camIndex] ?? p.spec.cameras[0];
+    s.cam.fov = c.fov ?? 50;
+    s.cam.position.set(...c.pos);
+    s.cam.lookAt(...c.look);
+    s.cam.updateProjectionMatrix();
+    s.orbit.enabled = p.view !== "cam";
+    s.orbit.enableRotate = p.view === "persp";
+    s.orbit.object = p.view === "top" ? s.top : s.persp;
+  });
+
+  return (
+    <div className="relative w-full h-full overflow-hidden">
+      <div ref={host} className="absolute inset-0" />
+      {p.view === "cam" && p.backdrop && (
+        <img
+          src={p.backdrop}
+          className="absolute pointer-events-none"
+          style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h, opacity: p.backdropOpacity }}
+        />
+      )}
+    </div>
+  );
+}

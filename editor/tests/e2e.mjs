@@ -1,0 +1,121 @@
+// End-to-end check of the editor in headless Chromium (D-058), on a scratch
+// copy of the rooms (the real files are never touched):
+//   node tests/e2e.mjs [outDir]
+// Starts the server on the copy, opens the map and a room, exports the
+// backdrops, and compares the browser's depth images with Blender's (the
+// committed ones): the parity check. Saves screenshots to outDir.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { PNG } from "./png.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const EDITOR = path.resolve(here, "..");
+const ROOT = path.resolve(EDITOR, "..");
+const OUT = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), "gr-editor-e2e"));
+const PORT = 8091;
+fs.mkdirSync(OUT, { recursive: true });
+
+const data = fs.mkdtempSync(path.join(os.tmpdir(), "gr-data-"));
+for (const d of ["assets/rooms", "assets/models/items"]) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });
+
+const server = spawn(process.execPath, ["--import", "tsx", "server/src/index.ts"], {
+  cwd: EDITOR, env: { ...process.env, DATA_ROOT: data, PORT: String(PORT) }, stdio: ["ignore", "pipe", "pipe"],
+});
+await new Promise((ok) => server.stdout.on("data", (d) => String(d).includes("editor on") && ok()));
+
+let failed = 0;
+const errorsSeen = [];
+const check = (ok, what) => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+  if (!ok) failed++;
+};
+
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  const errors = errorsSeen;
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
+  // (the scratch copy isn't a git checkout: its sync status fails, as it should)
+  page.on("response", (r) => r.status() >= 400 && !r.url().includes("git/status") && errors.push(`${r.status()} ${r.request().method()} ${r.url()}`));
+
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.getByText("Links").waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT, "map.png") });
+  check(await page.getByText("hall → office").isVisible(), "the map shows the hall-office link");
+
+  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.getByText("Export greybox").waitFor();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(OUT, "room_3d.png") });
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT, "room_top.png") });
+
+  // Select the shelf, then add a cylinder and save.
+  await page.getByRole("button", { name: "□ shelf" }).click();
+  await page.waitForTimeout(300);
+  check(await page.getByText("nothing selected").count() === 0, "selecting a prop from the list");
+  await page.screenshot({ path: path.join(OUT, "room_selected.png") });
+  await page.getByTitle("Add cylinder").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const room = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
+  check(room.obstacles.at(-1).length === 12, "a saved cylinder blocks as a 12-sided footprint");
+
+  // Undo the cylinder, save, export the backdrops.
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  for (const r of ["hall", "office"]) {
+    await page.goto(`http://localhost:${PORT}/#room=${r}`);
+    await page.getByText("Export greybox").waitFor();
+    await page.getByRole("button", { name: /Export greybox/ }).click();
+    await page.getByText(/Exported \d+ images/).waitFor({ timeout: 180000 });
+  }
+  await page.getByRole("button", { name: "Camera", exact: true }).click();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: path.join(OUT, "room_camera.png") });
+
+  // Depth parity with Blender's images (planar depth, metres).
+  const far = 64;
+  for (const r of ["hall", "office"]) {
+    const spec = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/rooms", r, "spec.json"), "utf8"));
+    for (const c of spec.cameras) {
+      const name = `cam_${c.id}_depth.png`;
+      const a = PNG.read(fs.readFileSync(path.join(ROOT, "assets/rooms", r, name)));
+      const b = PNG.read(fs.readFileSync(path.join(data, "assets/rooms", r, name)));
+      let close = 0;
+      let n = 0;
+      for (let k = 0; k < a.data.length; k += a.channels) {
+        const da = ((a.data[k] * 65536 + a.data[k + 1] * 256 + a.data[k + 2]) / 16777215) * far;
+        const db = ((b.data[k / a.channels * b.channels] * 65536 + b.data[k / a.channels * b.channels + 1] * 256 + b.data[k / a.channels * b.channels + 2]) / 16777215) * far;
+        n++;
+        if (Math.abs(da - db) < 0.01) close++;
+      }
+      const share = close / n;
+      check(share > 0.99, `${r} ${name}: ${(share * 100).toFixed(2)}% of pixels within 1 cm of Blender's`);
+      fs.copyFileSync(path.join(data, "assets/rooms", r, `cam_${c.id}.png`), path.join(OUT, `${r}_cam_${c.id}_grey.png`));
+    }
+    for (const f of fs.readdirSync(path.join(ROOT, "assets/rooms", r)).filter((f) => /_glass\.png$/.test(f))) {
+      check(fs.existsSync(path.join(data, "assets/rooms", r, f)), `${r} ${f} exported`);
+    }
+  }
+  check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
+} catch (e) {
+  failed++;
+  console.log("FAIL", e.message.split("\n")[0]);
+  if (errorsSeen.length) console.log("page errors:", errorsSeen.slice(0, 3).join(" | "));
+  for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: path.join(OUT, "failure.png") });
+} finally {
+  await browser.close();
+  server.kill();
+  fs.rmSync(data, { recursive: true, force: true });
+}
+console.log(`${failed ? "FAILED" : "passed"} · screenshots in ${OUT}`);
+process.exit(failed ? 1 : 0);

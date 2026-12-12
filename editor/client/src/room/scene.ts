@@ -1,0 +1,400 @@
+// The room in three.js (D-058), in Godot's coordinates (three.js is also
+// right-handed, y up). Two builders: the room itself (floor, walls, ceiling,
+// props: what the backdrop shows, used by the views and the export) and the
+// editing helpers (cameras, zones, spawns, enemies, items, lights, handles).
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { assetUrl } from "../api";
+import type { Poly, Prop, RoomSpec, Vec3 } from "../../../shared/schema.ts";
+import { centroid, type Sel } from "./model";
+
+export type Shading = "clay" | "lit" | "flat";
+const DEG = Math.PI / 180;
+
+export function linearColor(c: Vec3 | undefined, fallback: Vec3): THREE.Color {
+  const v = c ?? fallback;
+  return new THREE.Color().setRGB(v[0], v[1], v[2], THREE.LinearSRGBColorSpace);
+}
+
+function material(color: THREE.Color, shading: Shading, opts: { emit?: number; rough?: number; side?: THREE.Side } = {}): THREE.Material {
+  const side = opts.side ?? THREE.FrontSide;
+  if (shading === "flat") return new THREE.MeshBasicMaterial({ color, side });
+  if (shading === "clay") return new THREE.MeshLambertMaterial({ color, side, emissive: opts.emit ? color : undefined, emissiveIntensity: Math.min(opts.emit ?? 0, 1.5) });
+  return new THREE.MeshStandardMaterial({
+    color, side, roughness: opts.rough ?? 0.6, metalness: 0,
+    emissive: opts.emit ? color : new THREE.Color(0), emissiveIntensity: opts.emit ?? 0,
+  });
+}
+
+/** A floor polygon (x, z) as a flat mesh at height y, facing up. */
+export function polyMesh(poly: Poly, y: number, mat: THREE.Material): THREE.Mesh {
+  const shape = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ShapeGeometry(shape);
+  g.rotateX(-Math.PI / 2);   // (x, y) -> (x, 0, -y): shape y = -z
+  const m = new THREE.Mesh(g, mat);
+  m.position.y = y;
+  return m;
+}
+
+let checker: THREE.Texture | null = null;
+function checkerTexture(): THREE.Texture {
+  if (checker) return checker;
+  const c = document.createElement("canvas");
+  c.width = c.height = 2;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, 2, 2);
+  g.fillStyle = "#b3b3b3";
+  g.fillRect(0, 0, 1, 1);
+  g.fillRect(1, 1, 1, 1);
+  checker = new THREE.CanvasTexture(c);
+  checker.magFilter = THREE.NearestFilter;
+  checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
+  checker.colorSpace = THREE.SRGBColorSpace;
+  return checker;
+}
+
+/** Wall faces along each floor edge, wound to face into the room. */
+function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
+  let area = 0;
+  for (let i = 0; i < floor.length; i++) {
+    const a = floor[i];
+    const b = floor[(i + 1) % floor.length];
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  const pos: number[] = [];
+  for (let i = 0; i < floor.length; i++) {
+    const [ax, az] = floor[i];
+    const [bx, bz] = floor[(i + 1) % floor.length];
+    const p0 = [ax, 0, az], p1 = [bx, 0, bz], p2 = [bx, h, bz], p3 = [ax, h, az];
+    // Inward normal of the edge in (x, z); flip the winding to match it.
+    const ex = bx - ax, ez = bz - az;
+    const nx = area > 0 ? -ez : ez, nz = area > 0 ? ex : -ex;
+    const tri = (A: number[], B: number[], C: number[]) => {
+      const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+      const v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      const cx = u[1] * v[2] - u[2] * v[1], cz = u[0] * v[1] - u[1] * v[0];
+      if (cx * nx + cz * nz >= 0) pos.push(...A, ...B, ...C);
+      else pos.push(...A, ...C, ...B);
+    };
+    tri(p0, p1, p2);
+    tri(p0, p2, p3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+const loader = new GLTFLoader();
+const models = new Map<string, THREE.Group | "loading" | "failed">();
+
+/** A .glb under assets/, or null while it loads (`onLoad` fires when ready). */
+export function model(path: string, onLoad: () => void): THREE.Object3D | null {
+  const m = models.get(path);
+  if (m instanceof THREE.Group) return m.clone(true);
+  if (!m) {
+    models.set(path, "loading");
+    loader.load(assetUrl(path), (g) => {
+      models.set(path, g.scene);
+      onLoad();
+    }, undefined, () => models.set(path, "failed"));
+  }
+  return null;
+}
+
+/** A prop's mesh, its origin at the middle of its base, turned by its yaw. */
+export function propObject(p: Prop, shading: Shading, onLoad: () => void, forExport = false): THREE.Object3D {
+  const g = new THREE.Group();
+  g.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  g.rotation.y = (p.rot ?? 0) * DEG;
+  if (p.model) {
+    const m = model(p.model, onLoad);
+    if (m && !forExport) g.add(m);
+    if (!forExport) {   // its blocking box, as a faint outline
+      const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...p.size)),
+        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.4 }));
+      box.position.y = p.size[1] / 2;
+      g.add(box);
+    }
+    return g;
+  }
+  const color = linearColor(p.color, [0.3, 0.3, 0.3]);
+  const geo = p.shape === "cylinder"
+    ? new THREE.CylinderGeometry(p.size[0] / 2, p.size[0] / 2, p.size[1], 24)
+    : new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]);
+  const mat = p.glass && !forExport && shading !== "lit"
+    ? new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.45 })
+    : material(color, shading, { emit: p.emit, rough: p.rough });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = p.size[1] / 2;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.glass = !!p.glass;
+  g.add(mesh);
+  return g;
+}
+
+export interface RoomOptions {
+  shading: Shading;
+  ceiling: boolean;
+  forExport?: boolean;
+  onLoad: () => void;
+}
+
+/** The room as the backdrop shows it: floor, walls, ceiling, props. */
+export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
+  const root = new THREE.Group();
+  const cols = spec.colors ?? {};
+  const h = spec.wall_h ?? 3.2;
+  const floorMat = material(linearColor(cols.floor, [0.12, 0.12, 0.15]), o.shading, { rough: 0.35, side: THREE.DoubleSide });
+  if (o.shading !== "flat" && "map" in floorMat) {
+    (floorMat as THREE.MeshLambertMaterial).map = checkerTexture();   // 1 m tiles, for perspective
+  }
+  const floor = polyMesh(spec.floor, 0, floorMat);
+  floor.receiveShadow = true;
+  floor.name = "floor";
+  root.add(floor);
+  const side = o.forExport ? THREE.DoubleSide : THREE.FrontSide;
+  const w = walls(spec.floor, h, material(linearColor(cols.wall, [0.18, 0.17, 0.22]), o.shading, { rough: 0.8, side }));
+  w.receiveShadow = true;
+  w.name = "walls";
+  root.add(w);
+  if (o.ceiling) {
+    const c = polyMesh(spec.floor, h, material(linearColor(cols.ceiling, [0.05, 0.05, 0.06]), o.shading, { side: THREE.DoubleSide }));
+    c.name = "ceiling";
+    root.add(c);
+  }
+  (spec.props ?? []).forEach((p, i) => {
+    const obj = propObject(p, o.shading, o.onLoad, o.forExport);
+    obj.userData.sel = { k: "prop", i } satisfies Sel;
+    root.add(obj);
+  });
+  return root;
+}
+
+/** The room's lights as three.js point lights (the "lit" view). */
+export function buildLights(spec: RoomSpec, shadows: boolean): THREE.Group {
+  const g = new THREE.Group();
+  for (const l of spec.lights ?? []) {
+    const p = new THREE.PointLight(linearColor(l.color, [1, 1, 1]), (l.power ?? 300) * LIGHT_SCALE, l.range ?? 8, 2);
+    p.position.set(...l.pos);
+    p.castShadow = shadows;
+    p.shadow.mapSize.set(1024, 1024);
+    p.shadow.bias = -0.002;
+    g.add(p);
+  }
+  return g;
+}
+export const LIGHT_SCALE = 0.06;   // Blender watts to three.js candela, by eye
+
+// --- helpers ---------------------------------------------------------------
+
+const HELPER = {
+  zone: 0x38bdf8, door: 0x22c55e, area: 0xef4444, floorEdge: 0xa1a1aa, spawn: 0xfacc15, enemy: 0xdc2626,
+  item: 0xf472b6, light: 0xfde68a, camera: 0x38bdf8, sel: 0xffffff, glass: 0x67e8f9,
+};
+
+function flat(color: number, opacity = 1): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide });
+}
+
+function outline(poly: Poly, y: number, color: number): THREE.LineLoop {
+  const g = new THREE.BufferGeometry().setFromPoints(poly.map(([x, z]) => new THREE.Vector3(x, y, z)));
+  return new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color }));
+}
+
+function zone(poly: Poly, y: number, color: number, sel: Sel, active: boolean, picks: Pick[], out: THREE.Group) {
+  const m = polyMesh(poly, y, flat(color, active ? 0.35 : 0.15));
+  m.renderOrder = 2;
+  m.userData.sel = sel;
+  out.add(m);
+  out.add(outline(poly, y + 0.002, color));
+  picks.push(m);
+  if (active) {
+    poly.forEach(([x, z], v) => {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), flat(color));
+      dot.position.set(x, y, z);
+      dot.userData.sel = { ...(sel as object), v } as Sel;
+      out.add(dot);
+      picks.push(dot);
+    });
+  }
+}
+
+function arrow(color: number, len = 0.6): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 8), flat(color));
+  body.rotation.x = Math.PI / 2;
+  body.position.set(0, 0.05, len / 2);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 12), flat(color));
+  tip.rotation.x = Math.PI / 2;
+  tip.position.set(0, 0.05, len + 0.1);
+  g.add(body, tip);
+  return g;
+}
+
+type Pick = THREE.Object3D;
+
+export interface Helpers {
+  group: THREE.Group;
+  picks: Pick[];
+  handle: THREE.Object3D | null;   // what the gizmo moves for the selection
+}
+
+/** Everything that is edited but not painted: zones, markers, cameras… */
+export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; cameras: boolean }, onLoad: () => void, roomPicks: THREE.Object3D[]): Helpers {
+  const group = new THREE.Group();
+  const picks: Pick[] = [...roomPicks];
+  let handle: THREE.Object3D | null = null;
+  const is = (k: string, i?: number) => sel !== null && sel.k === k && (i === undefined || ("i" in sel && sel.i === i));
+  const vertexHandle = (poly: Poly, y: number) => {
+    if (!sel || !("v" in sel) || sel.v === undefined) {
+      const c = centroid(poly);
+      const o = new THREE.Object3D();
+      o.position.set(c[0], y, c[1]);
+      o.userData.centroid = true;
+      return o;
+    }
+    const o = new THREE.Object3D();
+    o.position.set(poly[sel.v][0], y, poly[sel.v][1]);
+    return o;
+  };
+
+  // The floor outline (its points when the floor is selected).
+  group.add(outline(spec.floor, 0.004, HELPER.floorEdge));
+  if (is("floor")) {
+    zone(spec.floor, 0.006, HELPER.sel, { k: "floor" }, true, picks, group);
+    handle = vertexHandle(spec.floor, 0.006);
+  }
+
+  spec.cameras.forEach((c, i) => {
+    const active = is("camera", i);
+    if (show.zones || active) zone(c.zone, 0.012, HELPER.zone, { k: "camera", i, part: "zone" }, !!(active && sel && "part" in sel && sel.part === "zone"), picks, group);
+    if (!show.cameras && !active) return;
+    const cam = new THREE.PerspectiveCamera(c.fov ?? 50, 16 / 9, 0.3, 1.2);
+    cam.position.set(...c.pos);
+    cam.lookAt(...c.look);
+    cam.updateMatrixWorld();
+    const helper = new THREE.CameraHelper(cam);
+    group.add(helper);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.18, 0.3), flat(active ? HELPER.sel : HELPER.camera));
+    body.position.set(...c.pos);
+    body.quaternion.copy(cam.quaternion);
+    body.userData.sel = { k: "camera", i, part: "pos" };
+    group.add(body);
+    picks.push(body);
+    const look = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), flat(HELPER.camera));
+    look.position.set(...c.look);
+    look.userData.sel = { k: "camera", i, part: "look" };
+    group.add(look);
+    picks.push(look);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...c.pos), new THREE.Vector3(...c.look)]),
+      new THREE.LineDashedMaterial({ color: HELPER.camera, dashSize: 0.1, gapSize: 0.08 }));
+    line.computeLineDistances();
+    group.add(line);
+    if (active && sel && "part" in sel) {
+      if (sel.part === "pos") handle = body;
+      else if (sel.part === "look") handle = look;
+      else if (sel.part === "zone") handle = vertexHandle(c.zone, 0.012);
+    }
+  });
+
+  (spec.doors ?? []).forEach((d, i) => {
+    zone(d.zone, 0.018, HELPER.door, { k: "door", i }, is("door", i), picks, group);
+    if (is("door", i)) handle = vertexHandle(d.zone, 0.018);
+  });
+  (spec.enemy_areas ?? []).forEach((a, i) => {
+    zone(a.poly, 0.024, HELPER.area, { k: "area", i }, is("area", i), picks, group);
+    if (is("area", i)) handle = vertexHandle(a.poly, 0.024);
+  });
+
+  for (const [key, s] of Object.entries(spec.spawns ?? {})) {
+    const a = arrow(is("spawn") && sel && "key" in sel && sel.key === key ? HELPER.sel : HELPER.spawn);
+    a.position.set(s[0], 0, s[1]);
+    a.rotation.y = s[2] * DEG;
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 20), flat(HELPER.spawn, 0.5));
+    disc.position.y = 0.02;
+    a.add(disc);
+    a.userData.sel = { k: "spawn", key };
+    group.add(a);
+    picks.push(a);
+    if (sel && sel.k === "spawn" && sel.key === key) handle = a;
+  }
+
+  (spec.enemies ?? []).forEach((e, i) => {
+    const g = new THREE.Group();
+    g.position.set(e.pos[0], 0, e.pos[1]);
+    g.rotation.y = (e.yaw ?? 0) * DEG;
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.0, 4, 12), flat(is("enemy", i) ? HELPER.sel : HELPER.enemy, 0.8));
+    body.position.y = 0.78;
+    g.add(body, arrow(HELPER.enemy, 0.4));
+    g.userData.sel = { k: "enemy", i };
+    group.add(g);
+    picks.push(g);
+    if (is("enemy", i)) handle = g;
+  });
+
+  (spec.items ?? []).forEach((it, i) => {
+    const g = new THREE.Group();
+    g.position.set(...it.pos);
+    g.rotation.y = (it.yaw ?? 0) * DEG;
+    const m = model(`assets/models/items/${it.kind}.glb`, onLoad);
+    if (m) g.add(m);
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), flat(is("item", i) ? HELPER.sel : HELPER.item, 0.6));
+    marker.position.y = 0.15;
+    g.add(marker);
+    g.userData.sel = { k: "item", i };
+    group.add(g);
+    picks.push(g);
+    if (is("item", i)) handle = g;
+  });
+
+  (spec.lights ?? []).forEach((l, i) => {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), flat(is("light", i) ? HELPER.sel : HELPER.light));
+    bulb.position.set(...l.pos);
+    bulb.userData.sel = { k: "light", i };
+    group.add(bulb);
+    picks.push(bulb);
+    if (is("light", i)) {
+      handle = bulb;
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
+        Array.from({ length: 48 }, (_, k) => new THREE.Vector3(Math.cos((k / 48) * Math.PI * 2) * (l.range ?? 8), 0, Math.sin((k / 48) * Math.PI * 2) * (l.range ?? 8)))),
+      new THREE.LineBasicMaterial({ color: HELPER.light, transparent: true, opacity: 0.4 }));
+      ring.position.set(l.pos[0], 0.03, l.pos[2]);
+      group.add(ring);
+    }
+  });
+
+  (spec.glass_areas ?? []).forEach((ga, i) => {
+    const g = new THREE.Group();
+    g.position.set(...ga.pos);
+    g.rotation.y = (ga.rot ?? 0) * DEG;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...ga.size), flat(is("glass", i) ? HELPER.sel : HELPER.glass, 0.25));
+    m.position.y = ga.size[1] / 2;
+    g.add(m);
+    g.userData.sel = { k: "glass", i };
+    group.add(g);
+    picks.push(g);
+    if (is("glass", i)) handle = g;
+  });
+
+  return { group, picks, handle };
+}
+
+/** The selection a picked object (or one of its parents) stands for. */
+export function selOf(o: THREE.Object3D | null): Sel {
+  while (o) {
+    if (o.userData.sel) return o.userData.sel as Sel;
+    o = o.parent;
+  }
+  return null;
+}
+
+export function dispose(o: THREE.Object3D): void {
+  o.traverse((n) => {
+    const m = n as THREE.Mesh;
+    m.geometry?.dispose();
+    const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+    for (const x of mats) x.dispose();
+  });
+}

@@ -47,6 +47,7 @@ func _initialize() -> void:
 	test_air_slide()
 	test_hit_stop()
 	test_pickup()
+	test_editor_rooms()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -638,6 +639,56 @@ func test_idle_room_and_punch_box() -> void:
 	for i in 20:
 		s2.step([0])
 	check(e.hp < hp, "a punch 60 degrees off her facing turns to the zombie and lands")
+
+
+func test_editor_rooms() -> void:
+	# Enemy areas (D-058): seeded spots inside the area, clear of scenery and each other.
+	var spots := []
+	for run in 2:
+		var sim := RoomSim.new("office", "from_hall")
+		sim.room = sim.room.duplicate(true)
+		sim.room["enemy_areas"] = [{"poly": [[-3.5, -2.5], [3.0, -2.5], [3.0, 1.0], [-3.5, 1.0]], "kinds": ["zombie"], "count": 3}]
+		sim.enemies.clear()
+		sim._spawn_areas("office", 0, sim.room.spawns.from_hall)
+		check(sim.enemies.size() == 3, "an enemy area places its zombies")
+		var at := []
+		for e in sim.enemies:
+			at.append(Vector2(snappedf(e.x, 0.001), snappedf(e.z, 0.001)))
+			check(Geom.inside(sim.room.enemy_areas[0].poly, e.x, e.z), "inside its area")
+			for o in sim.room.obstacles:
+				check(not Geom.inside(o, e.x, e.z), "not inside furniture")
+		spots.append(at)
+	check(spots[0] == spots[1], "the same visit puts them in the same spots")
+	# A cylinder (a 12-sided footprint) blocks her pill like a box does.
+	var s2 := RoomSim.new("office", "from_hall")
+	s2.room = s2.room.duplicate(true)
+	var cyl := []
+	for i in 12:
+		cyl.append([1.0 + 0.4 * cos(TAU * i / 12.0), -1.0 + 0.4 * sin(TAU * i / 12.0)])
+	s2.room.obstacles.append(cyl)
+	s2.enemies.clear()
+	s2.x = 0.0
+	s2.z = -1.0
+	s2.fx = 1.0
+	s2.fz = 0.0
+	var closest := 99.0
+	for i in 90:   # pushed straight at it, she slides round it, never into it
+		s2._try_move(0.02, 0.0)
+		closest = minf(closest, Vector2(s2.x - 1.0, s2.z + 1.0).length())
+	check(closest > 0.4 + RoomSim.RADIUS - 0.08, "a cylinder blocks her (closest %.2f m)" % closest)
+	# A model prop with an interact id raises its event on X in front of it.
+	var s3 := RoomSim.new("office", "from_hall")
+	s3.room = s3.room.duplicate(true)
+	s3.room.props.append({"name": "term", "pos": [-1.0, 0, 1.0], "size": [0.5, 1.0, 0.5], "model": "assets/models/items/blodex.glb", "interact": "terminal"})
+	s3.enemies.clear()
+	s3.x = -1.0
+	s3.z = 0.3
+	s3.fx = 0.0
+	s3.fz = 1.0
+	s3.step([0])
+	s3.step([RoomSim.INTERACT])
+	var got := s3.events.filter(func(ev): return ev.type == "interact")
+	check(got.size() == 1 and got[0].id == "terminal", "X by an interactable raises its event")
 
 
 func test_pickup() -> void:

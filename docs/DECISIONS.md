@@ -772,3 +772,27 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
   - YES adds the item to `inventory` and it is taken for good in that room, like `killed`.
   - NO leaves it where it is.
 - **Not yet:** healing. The player has no health yet. No sounds either (after D-054).
+
+## D-058 — The design editor (web) and what the rooms gained for it
+- **The editor:** a web design editor in `editor/`, as the director asked, modelled on HeroAR's. It has two halves:
+  - **The world map:** 2D, rooms placed by `assets/rooms/world.json`, with door links drawn and broken ones flagged.
+  - **A 3D room editor:** three.js with gizmos, undo, three views (orbit, top, through a camera) and three shadings (clay, flat, lit). Lit uses real-time point lights.
+- **The stack:** Node `http` (tsx), React 18, Vite 5, Tailwind 3, three 0.169.
+- **Data:** `spec.json` stays the source of truth.
+  - The server checks every write (`shared/schema.ts`), writes it atomically and keeps the old file in `editor-backup/`.
+  - It derives `room.json` the way `build_room.py` does; a test holds them equal.
+- **Rooms gained:**
+  - **Props:** `shape: "cylinder"` (a 12-sided footprint), `rot` (yaw), `model` (a `.glb` the game draws live, not painted) and `interact` (X next to it raises an `interact` event).
+  - **`enemy_areas`:** `{poly, kinds, count}`. Zombies are placed at seeded random spots inside the area, clear of scenery, of each other and of her entry. The seed is the room plus the number of visits, so play stays deterministic.
+  - **`glass_areas`:** see-through boxes that go only into the glass mask.
+  - `build_room.py` learned all of these too, so Blender stays a fallback.
+- **Backdrops:** they render in the browser.
+  - Each camera gets a greybox to paint over (flat colours, for prompting), a packed planar depth image, and the glass mask with the depth behind the glass.
+  - Depth parity with Blender is checked: at least 99.97% of pixels are within 1 cm.
+  - Paintings are uploaded as `cam_<id>_paint.png`.
+- **Access:**
+  - **On this PC:** no sign-in, since a loopback request with no proxy header is trusted.
+  - **Elsewhere:** Google sign-in. The server verifies the ID token and checks the email against `EDITOR_ALLOWED_EMAILS`, then sets a signed HttpOnly cookie.
+- **Sync:** pull, and commit and push, limited to `assets/rooms` and `assets/models/{props,items}`. The NAS clone pushes with a deploy key.
+- **Hosting:** the NAS deployment at web.phoenixfox.net is a later step, and it needs the director's go-ahead.
+- **Repo:** pushed to the private repo `darkphoenixfox/GhostRelay` (the director's call).

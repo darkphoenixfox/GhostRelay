@@ -379,12 +379,29 @@ func _build_catcher(room: Dictionary) -> void:
 			st.add_vertex(q[k])
 	_catcher_mesh(st.commit(), mat, Vector3.ZERO)
 	for pr in room.get("props", []):
-		var bm := BoxMesh.new()
-		bm.size = Vector3(pr.size[0], pr.size[1], pr.size[2])
-		_catcher_mesh(bm, mat, Vector3(pr.pos[0], pr.pos[1] + pr.size[1] / 2.0, pr.pos[2]))
+		var mesh: Mesh
+		if pr.get("shape", "box") == "cylinder":   # D-058
+			var cm := CylinderMesh.new()
+			cm.top_radius = pr.size[0] / 2.0
+			cm.bottom_radius = pr.size[0] / 2.0
+			cm.height = pr.size[1]
+			mesh = cm
+		else:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(pr.size[0], pr.size[1], pr.size[2])
+			mesh = bm
+		var mi := _catcher_mesh(mesh, mat, Vector3(pr.pos[0], pr.pos[1] + pr.size[1] / 2.0, pr.pos[2]))
+		mi.rotation.y = deg_to_rad(float(pr.get("rot", 0.0)))
+		if pr.has("model"):   # drawn live over the backdrop (D-058), lit like the characters
+			var m: Node3D = load("res://" + pr.model).instantiate()
+			m.position = Vector3(pr.pos[0], pr.pos[1], pr.pos[2])
+			m.rotation.y = mi.rotation.y
+			for n in m.find_children("*", "MeshInstance3D", true, false):
+				(n as MeshInstance3D).layers = 1 | FIGHTER_LAYER
+			_catcher.add_child(m)
 
 
-func _catcher_mesh(mesh: Mesh, mat: Material, pos: Vector3) -> void:
+func _catcher_mesh(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
@@ -392,6 +409,7 @@ func _catcher_mesh(mesh: Mesh, mat: Material, pos: Vector3) -> void:
 	mi.layers = CATCHER_LAYER
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_catcher.add_child(mi)
+	return mi
 
 
 static func _area(pts: PackedVector2Array) -> float:

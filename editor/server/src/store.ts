@@ -1,0 +1,166 @@
+// The game's files the editor reads and writes (D-058), under DATA_ROOT (a
+// GhostRelay checkout). Every write is checked, then written atomically;
+// whatever it replaces or deletes is kept in editor-backup/ first.
+import fs from "node:fs";
+import path from "node:path";
+import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, type WorldMap } from "../../shared/schema.ts";
+
+export const PNG_RE = /^cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint)?\.png$/;
+export const MODEL_RE = /^[a-z0-9_]{1,40}\.glb$/;
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+// Godot import settings for room images: lossless, no mipmaps, never
+// recompressed (as build_room.py and tools/paint_imports.gd write them).
+const IMPORT = `[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="%s"
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+mipmaps/generate=false
+detect_3d/compress_to=0
+process/fix_alpha_border=false
+`;
+
+export class Store {
+  constructor(readonly root: string, readonly backup: string) {}
+
+  roomsDir(): string {
+    return path.join(this.root, "assets", "rooms");
+  }
+
+  roomDir(id: string): string {
+    if (!ID_RE.test(id)) throw new Error("bad room id");
+    return path.join(this.roomsDir(), id);
+  }
+
+  listRooms(): string[] {
+    return fs.readdirSync(this.roomsDir(), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && ID_RE.test(d.name) && fs.existsSync(path.join(this.roomsDir(), d.name, "spec.json")))
+      .map((d) => d.name)
+      .sort();
+  }
+
+  readSpec(id: string): RoomSpec {
+    return JSON.parse(fs.readFileSync(path.join(this.roomDir(id), "spec.json"), "utf8"));
+  }
+
+  /** The room's images and when each changed (the client refetches on change). */
+  roomFiles(id: string): Record<string, number> {
+    const out: Record<string, number> = {};
+    const dir = this.roomDir(id);
+    if (!fs.existsSync(dir)) return out;
+    for (const f of fs.readdirSync(dir)) if (PNG_RE.test(f)) out[f] = fs.statSync(path.join(dir, f)).mtimeMs;
+    return out;
+  }
+
+  /** Saves a room: spec.json as sent (checked), room.json derived from it. */
+  writeSpec(id: string, raw: unknown): RoomSpec {
+    const spec = sanitizeSpec(raw);
+    if (spec.id !== id) throw new Error("the spec's id must match the room");
+    const dir = this.roomDir(id);
+    fs.mkdirSync(dir, { recursive: true });
+    this.atomic(path.join(dir, "spec.json"), toJson(spec));
+    this.atomic(path.join(dir, "room.json"), toJson(deriveRoom(spec)));
+    return spec;
+  }
+
+  deleteRoom(id: string): void {
+    const dir = this.roomDir(id);
+    if (!fs.existsSync(dir)) return;
+    const to = path.join(this.backup, `${id}-${Date.now()}`);
+    fs.mkdirSync(this.backup, { recursive: true });
+    fs.cpSync(dir, to, { recursive: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  readWorld(): WorldMap {
+    const p = path.join(this.roomsDir(), "world.json");
+    return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : { rooms: {} };
+  }
+
+  writeWorld(raw: unknown): WorldMap {
+    const w = sanitizeWorld(raw);
+    this.atomic(path.join(this.roomsDir(), "world.json"), toJson(w));
+    return w;
+  }
+
+  /** A room image (an export or a painting), with its Godot import settings. */
+  writePng(id: string, name: string, data: Buffer): void {
+    if (!PNG_RE.test(name)) throw new Error("not an allowed image name");
+    if (data.length < 8 || !data.subarray(0, 8).equals(PNG_SIG)) throw new Error("not a PNG");
+    const dir = this.roomDir(id);
+    if (!fs.existsSync(path.join(dir, "spec.json"))) throw new Error("no such room");
+    const file = path.join(dir, name);
+    this.atomic(file, data);
+    const res = "res://" + path.relative(this.root, file).split(path.sep).join("/");
+    if (!fs.existsSync(file + ".import")) fs.writeFileSync(file + ".import", IMPORT.replace("%s", res));
+  }
+
+  deletePng(id: string, name: string): void {
+    if (!PNG_RE.test(name)) throw new Error("not an allowed image name");
+    const file = path.join(this.roomDir(id), name);
+    if (!fs.existsSync(file)) return;
+    this.keep(file);
+    fs.rmSync(file);
+    fs.rmSync(file + ".import", { force: true });
+  }
+
+  /** The .glb models the editor can place: props, items, characters. */
+  listModels(): string[] {
+    const base = path.join(this.root, "assets", "models");
+    const out: string[] = [];
+    const walk = (d: string) => {
+      if (!fs.existsSync(d)) return;
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith(".glb")) out.push(path.relative(this.root, p).split(path.sep).join("/"));
+      }
+    };
+    walk(base);
+    return out.sort();
+  }
+
+  writeModel(name: string, data: Buffer): string {
+    if (!MODEL_RE.test(name)) throw new Error("model names: lower case, digits, _ and .glb");
+    if (data.length < 12 || data.toString("latin1", 0, 4) !== "glTF") throw new Error("not a .glb");
+    const dir = path.join(this.root, "assets", "models", "props");
+    fs.mkdirSync(dir, { recursive: true });
+    this.atomic(path.join(dir, name), data);
+    return `assets/models/props/${name}`;
+  }
+
+  /** A file under assets/ for the client to show (backdrops, models). */
+  assetPath(rel: string): string | null {
+    const norm = path.posix.normalize(rel);
+    if (!norm.startsWith("assets/") || norm.includes("..")) return null;
+    const p = path.join(this.root, ...norm.split("/"));
+    return fs.existsSync(p) && fs.statSync(p).isFile() ? p : null;
+  }
+
+  private keep(file: string): void {
+    const rel = path.relative(this.root, file);
+    const to = path.join(this.backup, `${Date.now()}`, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(file, to);
+  }
+
+  private atomic(file: string, data: string | Buffer): void {
+    if (fs.existsSync(file)) {
+      const old = fs.readFileSync(file);
+      if (Buffer.isBuffer(data) ? old.equals(data) : old.toString("utf8") === data) return;   // unchanged
+      this.keep(file);
+    }
+    const tmp = `${file}.tmp-${process.pid}`;
+    fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, file);
+  }
+}

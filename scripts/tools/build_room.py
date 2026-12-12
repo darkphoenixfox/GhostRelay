@@ -26,7 +26,10 @@ Blender's are x, -z, y. Spec fields:
   props    [{"name", "pos": [x, y, z] (centre of its base), "size": [w, h, d],
              "color": [r, g, b], "emit": strength (glows), "block": true
              (characters can't walk through its footprint), "glass": true
-             (see-through: characters behind it show, blurred, D-042)}]
+             (see-through: characters behind it show, blurred, D-042),
+             "shape": "box" | "cylinder" (w = diameter), "rot": yaw degrees,
+             "model": a .glb the game draws live (not in the backdrop),
+             "interact": an event id (D-058)}]
   lights   [{"pos", "color", "power" (Blender W), "energy" (Godot), "range"}]
   cameras  [{"id", "pos", "look", "fov" (vertical, degrees), "zone": [[x, z], ...]
              (the floor area where this camera is the one in use)}]
@@ -78,17 +81,29 @@ def mesh_object(name, verts, faces, mat):
     return ob
 
 
-def box(name, center_base, size, mat):
-    """An axis-aligned box: center_base is the middle of its bottom face (Godot coords)."""
+def box(name, center_base, size, mat, rot=0.0):
+    """A box: center_base is the middle of its bottom face (Godot coords),
+    turned `rot` degrees about y (D-058)."""
     cx, cy, cz = center_base
     w, h, d = size
-    x0, x1 = cx - w / 2, cx + w / 2
-    z0, z1 = cz - d / 2, cz + d / 2
     y0, y1 = cy, cy + h
-    g = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1),
-         (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
+    foot = _footprint({"pos": center_base, "size": size, "rot": rot})
+    g = [(x, y0, z) for x, z in foot] + [(x, y1, z) for x, z in foot]
     verts = [b(p) for p in g]
     faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    if signed_area(foot) < 0:   # keep the faces pointing out whichever way the corners run
+        faces = [tuple(reversed(f)) for f in faces]
+    return mesh_object(name, verts, faces, mat)
+
+
+def cylinder(name, center_base, size, mat):
+    """An upright cylinder (D-058): w is its diameter, h its height."""
+    cx, cy, cz = center_base
+    foot = _footprint({"pos": center_base, "size": size, "shape": "cylinder"})
+    n = len(foot)
+    verts = [b((x, cy, z)) for x, z in foot] + [b((x, cy + size[1], z)) for x, z in foot]
+    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]   # wound like box()
+    faces += [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
     return mesh_object(name, verts, faces, mat)
 
 
@@ -129,7 +144,12 @@ def build(spec):
     for i, pr in enumerate(spec.get("props", [])):
         m = material(pr.get("name", "prop%d" % i), pr.get("color", (0.3, 0.3, 0.3)), emit=pr.get("emit", 0.0),
                      rough=pr.get("rough", 0.6))
-        box(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m)
+        if pr.get("model"):
+            continue   # drawn live by the game, not painted into the room (D-058)
+        if pr.get("shape") == "cylinder":
+            cylinder(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m)
+        else:
+            box(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m, pr.get("rot", 0.0))
     for i, li in enumerate(spec.get("lights", [])):
         ld = bpy.data.lights.new("light%d" % i, "POINT")
         ld.color = li.get("color", (1, 1, 1))
@@ -394,6 +414,7 @@ def main():
         "cameras": cams,
         "doors": spec.get("doors", []),
         "enemies": spec.get("enemies", []),
+        **({"enemy_areas": spec["enemy_areas"]} if "enemy_areas" in spec else {}),   # D-058
         "items": spec.get("items", []),   # pickups (D-057): kind, pos [x, y, z], yaw
         "spawns": spec.get("spawns", {}),
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
@@ -401,7 +422,9 @@ def main():
         "depth_far": DEPTH_FAR,
         # The room as boxes, for the shadow catcher (D-033).
         "wall_h": spec.get("wall_h", 3.2),
-        "props": [{"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]}
+        "props": [dict({"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]},
+                       **{k: pr[k] for k in ("shape", "rot", "model", "interact")
+                          if pr.get(k) and pr.get(k) != "box"})
                   for i, pr in enumerate(spec.get("props", []))],
         "size": [W, H],
     }
@@ -420,10 +443,24 @@ def main():
         print("room_psd.py failed: run  python scripts/tools/room_psd.py make", folder)
 
 
+CYL_SIDES = 12
+
+
 def _footprint(pr):
+    """Its outline on the floor (x, z): a box's 4 corners turned by its yaw,
+    or a cylinder's CYL_SIDES (D-058; editor/shared/schema.ts matches)."""
     x, _, z = pr["pos"]
     w, _, d = pr["size"]
-    return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]
+    if pr.get("shape") == "cylinder":
+        r = w / 2
+        return [[x + r * math.cos(2 * math.pi * i / CYL_SIDES), z + r * math.sin(2 * math.pi * i / CYL_SIDES)]
+                for i in range(CYL_SIDES)]
+    a = math.radians(pr.get("rot", 0.0) or 0.0)
+    if a == 0.0:
+        return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]
+    c, s = math.cos(a), math.sin(a)
+    return [[x + lx * c + lz * s, z - lx * s + lz * c] for lx, lz in
+            ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
 
 
 def _inside(poly, x, z):

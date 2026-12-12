@@ -1,0 +1,4 @@
+node_modules/
+client/dist/
+editor-backup/
+.env

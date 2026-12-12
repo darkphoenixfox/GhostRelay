@@ -1,0 +1,328 @@
+// The room data the editor reads and writes (D-058). spec.json is the source
+// of truth (D-021); room.json is derived from it here, exactly as
+// scripts/tools/build_room.py derives it, so a room edited in the browser
+// plays without Blender. Coordinates are Godot's: x right, y up, z toward the
+// viewer, metres. Yaw in degrees about +y (Godot's and three.js's sense).
+
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+export type Poly = Vec2[];
+
+export interface Prop {
+  name: string;
+  pos: Vec3;            // centre of the base
+  size: Vec3;           // w, h, d (a cylinder: w = diameter, d ignored)
+  color?: Vec3;
+  emit?: number;
+  rough?: number;
+  block?: boolean;
+  glass?: boolean;
+  shape?: "box" | "cylinder";
+  rot?: number;         // yaw, degrees
+  model?: string;       // res-relative .glb, drawn live in the game
+  interact?: string;    // event id raised by INTERACT next to it
+}
+
+export interface Light {
+  name?: string;
+  pos: Vec3;
+  color?: Vec3;
+  power?: number;       // Blender watts (the greybox render)
+  energy?: number;      // Godot (the characters)
+  range?: number;
+}
+
+export interface Camera {
+  id: string;
+  pos: Vec3;
+  look: Vec3;
+  fov?: number;         // vertical, degrees
+  zone: Poly;
+}
+
+export interface Door { id: string; zone: Poly; to: string; spawn: string }
+export interface Enemy { kind: string; pos: Vec2; yaw?: number }
+export interface EnemyArea { poly: Poly; kinds: string[]; count: number }
+export interface Item { kind: string; pos: Vec3; yaw?: number }
+
+export interface RoomSpec {
+  id: string;
+  floor: Poly;
+  wall_h?: number;
+  colors?: { floor?: Vec3; wall?: Vec3; ceiling?: Vec3 };
+  props?: Prop[];
+  lights?: Light[];
+  cameras: Camera[];
+  doors?: Door[];
+  spawns?: Record<string, [number, number, number]>;
+  enemies?: Enemy[];
+  enemy_areas?: EnemyArea[];
+  items?: Item[];
+  glass_areas?: { pos: Vec3; size: Vec3; rot?: number }[];
+}
+
+export interface WorldMap { rooms: Record<string, { pos: Vec2; rot?: number }> }
+
+export const W = 1920;
+export const H = 1080;
+export const DEPTH_FAR = 64.0;
+export const CYL_SIDES = 12;
+export const ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
+export const ITEM_KINDS = ["blodex"];
+export const ENEMY_KINDS = ["zombie"];
+
+// --- sanitising: every write passes through here ------------------------
+
+export class SpecError extends Error {}
+
+const SPEC_KEYS = ["id", "floor", "wall_h", "colors", "props", "lights", "cameras", "doors", "spawns",
+  "enemies", "enemy_areas", "items", "glass_areas"];
+
+function fail(path: string, what: string): never {
+  throw new SpecError(`${path}: ${what}`);
+}
+
+function num(v: unknown, path: string, lo = -1e4, hi = 1e4): number {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < lo || v > hi) fail(path, `expected a number in ${lo}..${hi}`);
+  return v;
+}
+
+function str(v: unknown, path: string, re?: RegExp): string {
+  if (typeof v !== "string" || v.length > 200 || (re && !re.test(v))) fail(path, "expected a valid string");
+  return v;
+}
+
+function vec<N extends 2 | 3>(v: unknown, n: N, path: string, lo = -1e4, hi = 1e4): N extends 2 ? Vec2 : Vec3 {
+  if (!Array.isArray(v) || v.length !== n) fail(path, `expected ${n} numbers`);
+  return v.map((x, i) => num(x, `${path}[${i}]`, lo, hi)) as never;
+}
+
+function poly(v: unknown, path: string): Poly {
+  if (!Array.isArray(v) || v.length < 3 || v.length > 256) fail(path, "expected a polygon of 3+ points");
+  return v.map((p, i) => vec(p, 2, `${path}[${i}]`));
+}
+
+function arr(v: unknown, path: string): unknown[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > 1000) fail(path, "expected a list");
+  return v;
+}
+
+function obj(v: unknown, path: string): Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) fail(path, "expected an object");
+  return v as Record<string, unknown>;
+}
+
+/** Copies the optional keys that are present, checked, in the given order. */
+function opt<T extends object>(out: T, src: Record<string, unknown>, key: string, check: (v: unknown) => unknown): void {
+  if (src[key] !== undefined) (out as Record<string, unknown>)[key] = check(src[key]);
+}
+
+const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
+const bool = (p: string) => (v: unknown) => {
+  if (typeof v !== "boolean") fail(p, "expected true or false");
+  return v;
+};
+
+export function sanitizeSpec(raw: unknown): RoomSpec {
+  const s = obj(raw, "spec");
+  const out: RoomSpec = { id: str(s.id, "id", ID_RE), floor: poly(s.floor, "floor"), cameras: [] };
+  opt(out, s, "wall_h", (v) => num(v, "wall_h", 0.5, 50));
+  opt(out, s, "colors", (v) => {
+    const c = obj(v, "colors");
+    const o: RoomSpec["colors"] = {};
+    for (const k of ["floor", "wall", "ceiling"] as const) opt(o, c, k, color(`colors.${k}`));
+    return o;
+  });
+  out.props = arr(s.props, "props").map((v, i) => {
+    const p = obj(v, `props[${i}]`);
+    const path = `props[${i}]`;
+    const o: Prop = {
+      name: str(p.name ?? `prop${i}`, `${path}.name`),
+      pos: vec(p.pos, 3, `${path}.pos`),
+      size: vec(p.size, 3, `${path}.size`, 0, 1e3),
+    };
+    opt(o, p, "color", color(`${path}.color`));
+    opt(o, p, "emit", (x) => num(x, `${path}.emit`, 0, 1000));
+    opt(o, p, "rough", (x) => num(x, `${path}.rough`, 0, 1));
+    opt(o, p, "block", bool(`${path}.block`));
+    opt(o, p, "glass", bool(`${path}.glass`));
+    opt(o, p, "shape", (x) => {
+      if (x !== "box" && x !== "cylinder") fail(`${path}.shape`, "box or cylinder");
+      return x;
+    });
+    opt(o, p, "rot", (x) => num(x, `${path}.rot`, -360, 360));
+    opt(o, p, "model", (x) => str(x, `${path}.model`, /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/));
+    opt(o, p, "interact", (x) => str(x, `${path}.interact`, ID_RE));
+    return o;
+  });
+  out.lights = arr(s.lights, "lights").map((v, i) => {
+    const l = obj(v, `lights[${i}]`);
+    const path = `lights[${i}]`;
+    const o = {} as Light;
+    opt(o, l, "name", (x) => str(x, `${path}.name`));
+    o.pos = vec(l.pos, 3, `${path}.pos`);
+    opt(o, l, "color", color(`${path}.color`));
+    opt(o, l, "power", (x) => num(x, `${path}.power`, 0, 1e6));
+    opt(o, l, "energy", (x) => num(x, `${path}.energy`, 0, 100));
+    opt(o, l, "range", (x) => num(x, `${path}.range`, 0, 500));
+    return o;
+  });
+  out.cameras = arr(s.cameras, "cameras").map((v, i) => {
+    const c = obj(v, `cameras[${i}]`);
+    const path = `cameras[${i}]`;
+    const o: Camera = {
+      id: str(c.id, `${path}.id`, /^[a-z0-9]{1,16}$/),
+      pos: vec(c.pos, 3, `${path}.pos`),
+      look: vec(c.look, 3, `${path}.look`),
+      zone: [],
+    };
+    opt(o, c, "fov", (x) => num(x, `${path}.fov`, 5, 150));
+    o.zone = poly(c.zone, `${path}.zone`);
+    // Keep the key order build_room.py writes: id, pos, look, fov, zone.
+    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone };
+  });
+  if (out.cameras.length === 0) fail("cameras", "a room needs at least one camera");
+  if (new Set(out.cameras.map((c) => c.id)).size !== out.cameras.length) fail("cameras", "camera ids must differ");
+  out.doors = arr(s.doors, "doors").map((v, i) => {
+    const d = obj(v, `doors[${i}]`);
+    const path = `doors[${i}]`;
+    return {
+      id: str(d.id, `${path}.id`, ID_RE),
+      zone: poly(d.zone, `${path}.zone`),
+      to: str(d.to, `${path}.to`, ID_RE),
+      spawn: str(d.spawn, `${path}.spawn`, ID_RE),
+    };
+  });
+  if (s.spawns !== undefined) {
+    const sp = obj(s.spawns, "spawns");
+    out.spawns = {};
+    for (const [k, v] of Object.entries(sp)) out.spawns[str(k, "spawns key", ID_RE)] = vec(v, 3, `spawns.${k}`);
+  }
+  if (s.enemies !== undefined) {
+    out.enemies = arr(s.enemies, "enemies").map((v, i) => {
+      const e = obj(v, `enemies[${i}]`);
+      const o: Enemy = { kind: str(e.kind, `enemies[${i}].kind`, ID_RE), pos: vec(e.pos, 2, `enemies[${i}].pos`) };
+      opt(o, e, "yaw", (x) => num(x, `enemies[${i}].yaw`, -360, 360));
+      return o;
+    });
+  }
+  if (s.enemy_areas !== undefined) {
+    out.enemy_areas = arr(s.enemy_areas, "enemy_areas").map((v, i) => {
+      const a = obj(v, `enemy_areas[${i}]`);
+      const path = `enemy_areas[${i}]`;
+      const kinds = arr(a.kinds, `${path}.kinds`).map((k, j) => str(k, `${path}.kinds[${j}]`, ID_RE));
+      if (kinds.length === 0) fail(`${path}.kinds`, "at least one kind");
+      return { poly: poly(a.poly, `${path}.poly`), kinds, count: Math.round(num(a.count, `${path}.count`, 0, 50)) };
+    });
+  }
+  if (s.items !== undefined) {
+    out.items = arr(s.items, "items").map((v, i) => {
+      const it = obj(v, `items[${i}]`);
+      const o: Item = { kind: str(it.kind, `items[${i}].kind`, ID_RE), pos: vec(it.pos, 3, `items[${i}].pos`) };
+      opt(o, it, "yaw", (x) => num(x, `items[${i}].yaw`, -360, 360));
+      return o;
+    });
+  }
+  if (s.glass_areas !== undefined) {
+    out.glass_areas = arr(s.glass_areas, "glass_areas").map((v, i) => {
+      const g = obj(v, `glass_areas[${i}]`);
+      const o = { pos: vec(g.pos, 3, `glass_areas[${i}].pos`), size: vec(g.size, 3, `glass_areas[${i}].size`, 0, 1e3) } as {
+        pos: Vec3; size: Vec3; rot?: number;
+      };
+      opt(o, g, "rot", (x) => num(x, `glass_areas[${i}].rot`, -360, 360));
+      return o;
+    });
+  }
+  // Empty optional lists that weren't in the source stay out, and the keys
+  // keep the order the hand-written specs use.
+  for (const k of ["props", "lights", "doors"] as const) if (s[k] === undefined && out[k]?.length === 0) delete out[k];
+  const ordered: Record<string, unknown> = {};
+  for (const k of SPEC_KEYS) if ((out as unknown as Record<string, unknown>)[k] !== undefined) ordered[k] = (out as unknown as Record<string, unknown>)[k];
+  return ordered as unknown as RoomSpec;
+}
+
+export function sanitizeWorld(raw: unknown): WorldMap {
+  const w = obj(raw, "world");
+  const rooms = obj(w.rooms ?? {}, "world.rooms");
+  const out: WorldMap = { rooms: {} };
+  for (const [id, v] of Object.entries(rooms)) {
+    const r = obj(v, `world.rooms.${id}`);
+    const o: { pos: Vec2; rot?: number } = { pos: vec(r.pos, 2, `world.rooms.${id}.pos`) };
+    opt(o, r, "rot", (x) => num(x, `world.rooms.${id}.rot`, -360, 360));
+    out.rooms[str(id, "world room id", ID_RE)] = o;
+  }
+  return out;
+}
+
+// --- geometry ---------------------------------------------------------------
+
+/** A prop's footprint on the floor (x, z): 4 corners for a box (turned by its
+ *  yaw), CYL_SIDES for a cylinder. Matches build_room.py's _footprint. */
+export function footprint(p: Pick<Prop, "pos" | "size" | "shape" | "rot">): Poly {
+  const [x, , z] = p.pos;
+  const [w, , d] = p.size;
+  const a = ((p.rot ?? 0) * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  // Godot / three.js yaw: x' = x cos + z sin, z' = -x sin + z cos.
+  const turn = (lx: number, lz: number): Vec2 => [x + lx * c + lz * s, z - lx * s + lz * c];
+  if (p.shape === "cylinder") {
+    const r = w / 2;
+    const out: Poly = [];
+    for (let i = 0; i < CYL_SIDES; i++) {
+      const t = (2 * Math.PI * i) / CYL_SIDES;
+      out.push([x + r * Math.cos(t), z + r * Math.sin(t)]);
+    }
+    return out;
+  }
+  if (!p.rot) return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
+  return [turn(-w / 2, -d / 2), turn(w / 2, -d / 2), turn(w / 2, d / 2), turn(-w / 2, d / 2)];
+}
+
+export function inside(poly: Poly, x: number, z: number): boolean {
+  let c = false;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[(i + 1) % poly.length];
+    if (az > z !== bz > z && x < ax + ((z - az) * (bx - ax)) / (bz - az)) c = !c;
+  }
+  return c;
+}
+
+// --- room.json ----------------------------------------------------------------
+
+/** room.json as build_room.py writes it (same keys, same order). */
+export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
+  const props = spec.props ?? [];
+  return {
+    id: spec.id,
+    floor: spec.floor,
+    obstacles: props.filter((p) => p.block).map(footprint),
+    cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone })),
+    doors: spec.doors ?? [],
+    enemies: spec.enemies ?? [],
+    ...(spec.enemy_areas ? { enemy_areas: spec.enemy_areas } : {}),
+    items: spec.items ?? [],
+    spawns: spec.spawns ?? {},
+    lights: (spec.lights ?? []).map((l) => ({
+      pos: l.pos, color: l.color ?? [1, 1, 1], energy: l.energy ?? 1.0, range: l.range ?? 8.0,
+    })),
+    depth_far: DEPTH_FAR,
+    wall_h: spec.wall_h ?? 3.2,
+    props: props.map((p, i) => ({
+      name: p.name ?? `prop${i}`, pos: p.pos, size: p.size,
+      ...(p.shape && p.shape !== "box" ? { shape: p.shape } : {}),
+      ...(p.rot ? { rot: p.rot } : {}),
+      ...(p.model ? { model: p.model } : {}),
+      ...(p.interact ? { interact: p.interact } : {}),
+    })),
+    size: [W, H],
+  };
+}
+
+/** JSON as Python's json.dump(indent=1) lays it out (a trailing newline-free
+ *  document); numbers JS prints as integers stay integers (the game reads either). */
+export function toJson(v: unknown): string {
+  return JSON.stringify(v, null, 1);
+}

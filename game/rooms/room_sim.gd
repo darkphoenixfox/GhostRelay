@@ -118,6 +118,10 @@ var taken := {}               # room id -> indices of its items picked up (they 
 var inventory: Array = []     # item kinds she carries, in pickup order
 var pickup := -1              # index into `items` while the pickup window is open, else -1
 var pick_yes := true          # the window's choice: YES (true) or NO
+var visits := {}              # room id -> times entered: seeds its enemy areas (D-058)
+const AREA_TRIES := 40        # random spots tried for each zombie in an enemy area
+const AREA_GAP := 0.9         # m kept between zombies placed in an area...
+const AREA_CLEAR := 2.5       # ...and from where she comes in
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -161,6 +165,8 @@ func enter(id: String, spawn: String) -> void:
 			var z = Zombie.new(specs[i])
 			z.index = i
 			enemies.append(z)
+	visits[id] = int(visits.get(id, 0)) + 1
+	_spawn_areas(id, specs.size(), s)
 	sight_walls = [room.floor]
 	for pr in room.get("props", []):
 		if float(pr.pos[1]) < 0.01 and float(pr.size[1]) >= Zombie.SIGHT_H:
@@ -212,6 +218,9 @@ func step(inputs: Array) -> void:
 			running = false
 			events.append({"type": "pickup_open", "kind": items[near].kind})
 			return
+		var what := _interactable_in_reach()
+		if what != "":
+			events.append({"type": "interact", "id": what})
 	if action != "":
 		_attack_tick(m, pressed)
 	else:
@@ -239,6 +248,68 @@ func step(inputs: Array) -> void:
 			door_t = DOOR_TICKS
 			events.append({"type": "door", "to": d.to, "index": room.doors.find(d) + 1})
 			break
+
+
+## Enemy areas (D-058): each puts `count` zombies of its kinds at random
+## spots inside its polygon, clear of scenery, of each other and of where she
+## comes in. Seeded by the room and how many times she has entered it, so the
+## same play gives the same spots. They number on from the fixed enemies, so
+## the dead stay dead (D-043).
+func _spawn_areas(id: String, first_index: int, spawn: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([id, visits.get(id, 1)])
+	var index := first_index
+	var placed: Array = []
+	for e in enemies:
+		placed.append(Vector2(e.x, e.z))
+	for area in room.get("enemy_areas", []):
+		var poly: Array = area.poly
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for p in poly:
+			lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
+			hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
+		for n in int(area.count):
+			var at = null
+			for t in AREA_TRIES:
+				var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+				if _area_spot_ok(poly, q, placed, spawn):
+					at = q
+					break
+			var kinds: Array = area.kinds
+			var kind: String = kinds[rng.randi() % kinds.size()]
+			var yaw := rng.randi_range(0, 3) * 90
+			if at != null and not killed.get(id, []).has(index):
+				var z = Zombie.new({"kind": kind, "pos": [at.x, at.y], "yaw": yaw})
+				z.index = index
+				enemies.append(z)
+				placed.append(at)
+			index += 1
+
+
+func _area_spot_ok(poly: Array, q: Vector2, placed: Array, spawn: Array) -> bool:
+	if not Geom.inside(poly, q.x, q.y) or q.distance_to(Vector2(spawn[0], spawn[1])) < AREA_CLEAR:
+		return false
+	for p in placed:
+		if q.distance_to(p) < AREA_GAP:
+			return false
+	var r: Array = Geom.push_pill(room.floor, room.obstacles, q.x, q.y, 0.0, 0.0, 0.0, 0.0, Zombie.RADIUS + 0.05)
+	return absf(r[0] - q.x) < 0.0001 and absf(r[1] - q.y) < 0.0001 and Geom.inside(room.floor, q.x, q.y)
+
+
+## A model prop with an "interact" id (D-058) within reach, in her front half:
+## its id, or "".
+func _interactable_in_reach() -> String:
+	for pr in room.get("props", []):
+		if not pr.has("interact"):
+			continue
+		var dx: float = pr.pos[0] - x
+		var dz: float = pr.pos[2] - z
+		var d := sqrt(dx * dx + dz * dz)
+		var reach: float = maxf(pr.size[0], pr.size[2]) / 2.0 + PICK_RANGE
+		if d < reach and (d < 0.001 or (fx * dx + fz * dz) / d >= PICK_CONE):
+			return pr.interact
+	return ""
 
 
 ## The nearest item within PICK_RANGE that she roughly faces, or -1.
@@ -499,5 +570,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

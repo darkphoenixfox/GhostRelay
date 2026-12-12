@@ -25,6 +25,8 @@ GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds
 ```powershell
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
+cd editor; npm run dev                # the design editor (D-058) at http://localhost:5173, no sign-in on this PC
+cd editor; npm test; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
 ```
 ```sh
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs

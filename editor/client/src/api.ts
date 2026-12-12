@@ -1,0 +1,44 @@
+// The editor server's API (server/src/index.ts).
+import type { RoomSpec, WorldMap } from "../../shared/schema.ts";
+
+const BASE = import.meta.env.BASE_URL + "api/";
+
+async function call<T>(method: string, route: string, body?: unknown, raw?: Blob | ArrayBuffer): Promise<T> {
+  const res = await fetch(BASE + route, {
+    method,
+    credentials: "same-origin",
+    headers: raw ? { "Content-Type": "application/octet-stream" } : body !== undefined ? { "Content-Type": "application/json" } : {},
+    body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `${res.status}`);
+  return data as T;
+}
+
+export interface Me { user: string | null; local: boolean; clientId: string }
+export interface GitStatus { branch: string; ahead: number; behind: number; changed: string[] }
+export type Files = Record<string, number>;
+
+export const api = {
+  me: () => call<Me>("GET", "me"),
+  login: (credential: string) => call<{ user: string }>("POST", "login", { credential }),
+  logout: () => call("POST", "logout", {}),
+  rooms: () => call<string[]>("GET", "rooms"),
+  room: (id: string) => call<{ spec: RoomSpec; files: Files }>("GET", `rooms/${id}`),
+  saveRoom: (spec: RoomSpec) => call<{ spec: RoomSpec }>("PUT", `rooms/${spec.id}`, spec),
+  deleteRoom: (id: string) => call("DELETE", `rooms/${id}`),
+  putFile: (id: string, name: string, data: Blob) => call<{ files: Files }>("PUT", `rooms/${id}/files/${name}`, undefined, data),
+  deleteFile: (id: string, name: string) => call<{ files: Files }>("DELETE", `rooms/${id}/files/${name}`),
+  world: () => call<WorldMap>("GET", "world"),
+  saveWorld: (w: WorldMap) => call<WorldMap>("PUT", "world", w),
+  models: () => call<string[]>("GET", "models"),
+  putModel: (name: string, data: Blob) => call<{ path: string }>("PUT", `models/${name}`, undefined, data),
+  gitStatus: () => call<GitStatus>("GET", "git/status"),
+  pull: () => call<{ out: string }>("POST", "git/pull", {}),
+  push: (message: string) => call<{ out: string }>("POST", "git/push", { message }),
+};
+
+/** A URL for a file under assets/ (backdrops, models), cache-busted by `v`. */
+export function assetUrl(path: string, v?: number): string {
+  return `${BASE}asset?path=${encodeURIComponent(path)}${v ? `&v=${Math.round(v)}` : ""}`;
+}
