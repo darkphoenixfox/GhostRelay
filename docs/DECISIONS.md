@@ -671,3 +671,17 @@ Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/st
 **Room for the fall.** When a hit drops a zombie, `make_room` finds where its whole fall fits: a pill 0.32 wide from its feet back along the fall, `FALL_LEN` = 1.45 × SCALE. It eases there over the first few ticks of the fall, 12% of the way each tick. The blood pool is placed where the body ends up.
 
 **Limits:** side-on kicks and swings can still pass over low props; a wider pill would keep her too far from everything.
+
+## D-051: Relaxed idle only with room, and bigger, aimed strikes (director)
+**The relaxed idle clipped scenery.** It sways and leans more than idle0, so the sim now sets `relaxed` only when she has stood still for `IDLE_RELAX` ticks *and* nothing is within 0.65 m of her (`IDLE_ROOM`). Close to walls or props she stays in idle0. The view plays idle from `relaxed`, and `relaxed` is part of the state hash.
+
+**Punches were hard to land.** The director found connecting unsatisfying. Two changes:
+- **Hit box:** each strike now hits a box in front of her, not a centre-distance cone. It runs from 0.2 m behind her centre to `reach` ahead, `width` to each side, both grown by the enemy's radius, so a body that touches the box is hit.
+
+  | Strikes | Reach | Width |
+  |---|---|---|
+  | Punches | 1.1 / 1.15 | 0.45 |
+  | kick1, kick2 | 1.3 | 0.55 |
+  | Finishers | 1.35 | 0.6 |
+
+- **Aim assist:** starting a strike turns her straight at the nearest standing enemy within the strike's reach plus 0.7 m, if it is no more than about 100° either side of where she faces (or of where the stick points). A strike goes where the player means it.

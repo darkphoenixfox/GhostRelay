@@ -43,6 +43,7 @@ func _initialize() -> void:
 	test_zombie()
 	test_zombie_chase()
 	test_body_pills()
+	test_idle_room_and_punch_box()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -599,6 +600,34 @@ func test_body_pills() -> void:
 		e.step(sim, RoomSim.DT)
 	var end: Vector2 = e.local_to_world(Vector2(0.0, -e.FALL_LEN))
 	check(e.dead and end.y <= 1.5 - e.FALL_R + 0.02, "its fall lands clear of the wall (head end %.2f m from it)" % (1.5 - end.y))
+
+
+func test_idle_room_and_punch_box() -> void:
+	# Up against the terminal she keeps to idle0; out in the open she relaxes (D-051).
+	var sim := RoomSim.new("hall", "from_office")
+	sim.x = 4.6
+	sim.z = -4.5
+	for i in RoomSim.IDLE_RELAX + 5:
+		sim.step([0])
+	check(sim.still_t >= RoomSim.IDLE_RELAX and not sim.relaxed, "by the terminal she stays in idle0")
+	sim.x = 4.5
+	sim.z = -0.2
+	sim.step([0])
+	check(sim.relaxed, "with room all round she relaxes into idle")
+	# A zombie off to her side, 60 degrees round: the punch turns to it and lands.
+	var s2 := RoomSim.new("hall", "start")
+	var e = s2.enemies[0]
+	s2.x = 4.5
+	s2.z = -3.0
+	s2.fx = 0.0
+	s2.fz = -1.0
+	e.x = 4.5 + 0.85 * sin(deg_to_rad(60.0))
+	e.z = -3.0 - 0.85 * cos(deg_to_rad(60.0))
+	var hp: int = e.hp
+	s2.step([Buttons.ATTACK])
+	for i in 20:
+		s2.step([0])
+	check(e.hp < hp, "a punch 60 degrees off her facing turns to the zombie and lands")
 
 
 func test_zombie_hits() -> void:

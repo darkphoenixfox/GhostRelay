@@ -46,15 +46,22 @@ const ATTACKS := {
 }
 ## Hits (D-038): how far each strike reaches (centre to centre), how hard it
 ## pushes the enemy back, and whether it lands heavy (sound, sparks).
-const STRIKE := {   # combo hits only nudge, so the whole string stays in reach; finishers shove
-	"punch1": {"reach": 1.0, "push": 0.05, "heavy": false},
-	"punch2": {"reach": 1.05, "push": 0.05, "heavy": false},
-	"kick1": {"reach": 1.25, "push": 0.08, "heavy": false},
-	"kick2": {"reach": 1.25, "push": 0.1, "heavy": false},
-	"kick3": {"reach": 1.3, "push": 0.45, "heavy": true},
-	"run_kick": {"reach": 1.3, "push": 0.5, "heavy": true},
+## Each strike hits a box in front of her (D-051): `reach` ahead of her centre,
+## `width` to each side, both grown by the enemy's own radius, so a body that
+## overlaps the box at all is hit. Combo hits only nudge, so the whole string
+## stays in reach; finishers shove.
+const STRIKE := {
+	"punch1": {"reach": 1.1, "width": 0.45, "push": 0.05, "heavy": false},
+	"punch2": {"reach": 1.15, "width": 0.45, "push": 0.05, "heavy": false},
+	"kick1": {"reach": 1.3, "width": 0.55, "push": 0.08, "heavy": false},
+	"kick2": {"reach": 1.3, "width": 0.55, "push": 0.1, "heavy": false},
+	"kick3": {"reach": 1.35, "width": 0.6, "push": 0.45, "heavy": true},
+	"run_kick": {"reach": 1.35, "width": 0.6, "push": 0.5, "heavy": true},
 }
-const HIT_CONE := 0.4         # cos of the widest angle off her facing a strike still lands
+const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
+const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
+const AIM_CONE := -0.2        # ...and no further round than this (cos: about 100 degrees either side)
+const IDLE_ROOM := 0.65       # m clear all round she needs to relax into idle, which sways (D-051)
 const IDLE_RELAX := 60        # ticks standing still before idle0 gives way to idle (D-029, 1 s D-030)
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
@@ -89,6 +96,7 @@ var landed := 0              # action_n of the last attack that hit, so each str
 var enemies: Array = []      # this room's enemies (D-037), from room.json, back at their places each visit
 var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
+var relaxed := false          # standing long enough, with room, for the swaying idle
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -165,6 +173,7 @@ func step(inputs: Array) -> void:
 		_move(m)
 	still_t = still_t + 1 if action == "" and not moving else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
+	relaxed = still_t >= IDLE_RELAX and _room_all_round()
 	for e in enemies:
 		e.step(self, DT)
 	var c := _camera_at(cam)
@@ -191,7 +200,27 @@ func _begin(name: String, m: int) -> void:
 	if w.size() > 0:   # strike where the stick points
 		fx = w[0]
 		fz = w[1]
+	_aim(STRIKE[name].reach + AIM_RANGE)
 	events.append({"type": "swing", "move": name})
+
+
+## Turns her straight at the nearest standing enemy roughly ahead and within
+## `r`, so strikes go where the player means them (D-051).
+func _aim(r: float) -> void:
+	var best := r
+	var to := Vector2.ZERO
+	for e in enemies:
+		if e.lying():
+			continue
+		var d := Vector2(e.x - x, e.z - z)
+		var l := d.length()
+		if l < 0.001 or l >= best or (fx * d.x + fz * d.y) / l < AIM_CONE:
+			continue
+		best = l
+		to = d / l
+	if to != Vector2.ZERO:
+		fx = to.x
+		fz = to.y
 
 
 func _attack_tick(m: int, pressed: int) -> void:
@@ -232,7 +261,9 @@ func _strike_enemies() -> void:
 		var dx: float = e.x - x
 		var dz: float = e.z - z
 		var d := sqrt(dx * dx + dz * dz)
-		if d > s.reach or d < 0.001 or (fx * dx + fz * dz) / d < HIT_CONE:
+		var ahead: float = fx * dx + fz * dz
+		var side: float = absf(fx * dz - fz * dx)
+		if d < 0.001 or ahead < -HIT_BACK or ahead > s.reach + e.RADIUS or side > s.width + e.RADIUS:
 			continue
 		landed = action_n
 		e.take_hit(x, z, s.push)
@@ -323,6 +354,12 @@ func _try_move(dx: float, dz: float) -> void:
 		z = nz
 
 
+## Nothing within IDLE_ROOM of her: room for the relaxed idle's sway.
+func _room_all_round() -> bool:
+	var p: Array = Geom.push_pill(room.floor, room.obstacles, x, z, 0.0, 0.0, 0.0, 0.0, IDLE_ROOM)
+	return absf(p[0] - x) < 0.0001 and absf(p[1] - z) < 0.0001
+
+
 ## (nx, nz) moved so her pill, along her facing, is clear of walls and props.
 func _clear_of_scenery(nx: float, nz: float) -> Array:
 	return Geom.push_pill(room.floor, room.obstacles, nx, nz,
@@ -355,5 +392,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, landed,
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed,
 		enemies.map(func(e): return e.state()), killed])

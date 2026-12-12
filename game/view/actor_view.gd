@@ -41,7 +41,8 @@ func setup(who: String) -> void:
 
 ## Places and poses the body from the room rules: position, facing, and the
 ## move under way (an attack, else run, walk or an idle: idle0 after any
-## move, idle once she has stood still IDLE_RELAX ticks).
+## move, idle once she has stood still IDLE_RELAX ticks with room round her:
+## it sways, and near scenery it would clip, D-051).
 func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
 	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
@@ -57,7 +58,7 @@ func show_sim(sim) -> void:
 	if sim.moving:
 		want = "run" if sim.running else "walk"
 	else:
-		want = "idle" if sim.still_t >= sim.IDLE_RELAX else "idle0"
+		want = "idle" if sim.relaxed else "idle0"
 	if want != _anim:
 		var blend := LOOP_BLEND
 		if _strike:
