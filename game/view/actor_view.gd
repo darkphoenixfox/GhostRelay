@@ -4,6 +4,7 @@ extends Node3D
 
 const Body = preload("res://game/view/body.gd")
 const FighterView = preload("res://game/view/fighter_view.gd")
+const StrikeTrail = preload("res://game/view/strike_trail.gd")
 ## Crossfade seconds by what is changing (D-029). The strikes start and end
 ## in a boxing guard that neither idle uses, so blends out of them are longer.
 const LOOP_BLEND := 0.25      # idle0 / walk / run into each other
@@ -18,6 +19,7 @@ var _player: AnimationPlayer
 var _anim := ""
 var _action_n := 0
 var _strike := false          # the clip playing is a strike
+var _trail: MeshInstance3D    # motion blur on punches and kicks (D-048)
 
 
 func setup(who: String) -> void:
@@ -31,6 +33,9 @@ func setup(who: String) -> void:
 	for m: MeshInstance3D in body.parts.values():
 		m.layers = 1 | FIGHTER_LAYER
 	add_child(_shadow())
+	_trail = StrikeTrail.new()
+	add_child(_trail)
+	_trail.setup(body.skeleton, Body.BONE_PREFIX)
 	_play("idle", 0.0)
 
 
@@ -40,6 +45,7 @@ func setup(who: String) -> void:
 func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
 	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
+	_trail.active = sim.action != ""
 	if sim.action != "":
 		if sim.action_n != _action_n:
 			_action_n = sim.action_n

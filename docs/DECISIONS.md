@@ -643,3 +643,10 @@ The strike-entry blends stay short so the strikes keep their timing.
 - **The bug:** the cyber zombie's rig is bound in an A-pose, while Mixamo's clips are in a T-pose. D-046's retarget turned each bone from its own rest by the clip's turn from its rest, which kept that rest difference. The arms ended up about 55° off, crossed in front of the body.
 - **The fix:** `build_enemy.py` first turns each bone's rest so it points from its joint to its main child's joint the way the clip's bone does (spine, neck, head and middle finger where a joint branches), then applies the clip's turn.
 - **Checked:** idle joints now match the source clip within 2 cm. The fall-to-get-up hand-off is unchanged (4 mm at the hips).
+
+## D-048: Motion blur on punches and kicks, as smears (director)
+Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/strike_trail.gd`, on the room actor).
+- **What it samples:** every frame it takes each hand and foot as a short segment ending at the fist or toe, from just past the middle of the forearm or shin.
+- **When it smears:** while a strike is under way (`sim.action`), any limb whose tip moves faster than 2.6 m/s leaves its segment behind. Whichever limb strikes smears, with no list of moves.
+- **How it draws:** the samples of the last 0.075 s form a ribbon, alpha 0.3 at the newest end, fading to nothing at the oldest and thinner toward the elbow or knee. The colour is her suit's grey (0.42, 0.42, 0.48), unshaded and see-through.
+- **Behind scenery:** it is depth-tested, so the room's furniture hides it as it hides her. It casts no shadow.
