@@ -905,3 +905,18 @@ All three at the director's request.
 - **Now:** the floor is a flat colour like the boxes, in the editor's view and exports, in the game's live greybox (D-065) and in `build_room.py`.
 - **Setting it:** select the Floor in the outliner; its colour is now there as well as in the room's settings. The floor you want is named in the painting prompt instead.
 - **Existing images:** the exported greyboxes already in the repo keep their tiles until they are exported again.
+
+## D-072 — Gradient shading for greybox exports (editor)
+- **Why:** the director's idea, so the AI painter reads the depth of walls, floor and objects better than from flat faces.
+- **What it does:** a "Gradient shading" switch by the Export button (on by default, remembered in the browser). When on, each camera's greybox has:
+  - distance fog from 1 m out towards near-black, so the farthest corner ends about 60% darker;
+  - a lamp at the camera that falls off with distance.
+  Walls and floor then shade smoothly from near to far, and near objects stand out.
+- **Preview:** the Camera view shows it as the export will render it.
+- **Unchanged:** only the colour greybox. Depth, glass and behind images are not affected; depth still matches Blender's.
+
+## D-073 — Paintings can be JPG/JPEG and any size (editor)
+- **Formats:** the painting upload takes PNG, JPG and JPEG.
+- **Conversion:** the browser converts anything that isn't a 1920×1080 PNG into one, scaling with high-quality smoothing. Image generators like Gemini often return larger 16:9 images (e.g. 3840×2160), and these scale down cleanly.
+- **The game is unchanged:** it still reads `cam_<id>_paint.png`.
+- **Status message:** says what was converted or scaled, and warns when the image isn't 16:9 (it is stretched to fit, so check it in the Camera view).

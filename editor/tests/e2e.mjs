@@ -243,6 +243,34 @@ try {
       check(fs.existsSync(path.join(data, "assets/rooms", r, f)), `${r} ${f} exported`);
     }
   }
+  // A JPG painting (D-073) is saved as a 1920x1080 PNG.
+  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.getByText("Export greybox").waitFor();
+  const jpg = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1280;
+    c.height = 720;
+    const g = c.getContext("2d");
+    g.fillStyle = "#884422";
+    g.fillRect(0, 0, 1280, 720);
+    return c.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  await page.locator('input[type="file"][accept*="jpeg"]').setInputFiles({ name: "paint.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
+  await page.getByText(/Painting for camera a uploaded\. Converted from JPG/).waitFor();
+  const painted = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
+  check(painted.width === 1920 && painted.height === 1080, `a JPG painting is saved as a ${painted.width}x${painted.height} PNG`);
+  const big = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 3840;
+    c.height = 2160;
+    c.getContext("2d").fillRect(0, 0, 10, 10);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator('input[type="file"][accept*="jpeg"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
+  await page.getByText(/Scaled from 3840×2160 to 1920×1080\.$/).waitFor();
+  const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
+  check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
+
   // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
   const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;
   await page.goto(`http://localhost:${PORT}/#room=office`);

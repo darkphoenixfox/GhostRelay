@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { clampDoorPoint, constrainDoorZone, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
-import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading, type Show } from "./scene";
+import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, type Shading, type Show } from "./scene";
 import { clone, polyOf, r3, type Sel } from "./model";
 import { snapToObjects, type Guide, type Moving } from "../../../shared/snapping.ts";
 
@@ -94,6 +94,7 @@ interface Props {
   gizmo: Gizmo;
   snap: boolean;
   snapObjects: boolean;
+  gradient: boolean;
   show: Show;
   backdrop: string | null;       // the camera view's picture, overlaid
   backdropOpacity: number;
@@ -375,6 +376,13 @@ export default function Viewport(p: Props) {
     }
     // The camera view looks through the chosen camera.
     const c = p.spec.cameras[p.camIndex] ?? p.spec.cameras[0];
+    // Through a camera, gradient shading previews as the export will render it (D-072).
+    s.scene.fog = null;
+    if (p.gradient && p.view === "cam") {
+      const rig = gradientRig(p.spec, c.pos, p.shading);
+      s.scene.fog = rig.fog;
+      if (rig.lamp) s.lights.add(rig.lamp);
+    }
     s.cam.fov = c.fov ?? 50;
     s.cam.position.set(...c.pos);
     s.cam.lookAt(...c.look);

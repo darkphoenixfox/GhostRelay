@@ -467,3 +467,22 @@ export function dispose(o: THREE.Object3D): void {
   for (const x of mats) x.dispose();
   for (const c of o.children) dispose(c);
 }
+
+// --- gradient shading (D-072) ---------------------------------------------------
+
+/** Gradient shading for a camera's greybox: surfaces darken with distance from
+ *  the camera (fog towards near-black) and a lamp at the camera falls off, so
+ *  every wall and floor shades smoothly from near to far. Helps an AI painter
+ *  read depth. Returns what to add to the scene, and the fog to set. */
+export function gradientRig(spec: RoomSpec, camPos: Vec3, shading: Shading): { fog: THREE.Fog; lamp: THREE.PointLight | null } {
+  const h = spec.wall_h ?? 3.2;
+  let far = 0;
+  for (const [x, z] of spec.floor) {
+    for (const y of [0, h]) far = Math.max(far, Math.hypot(x - camPos[0], y - camPos[1], z - camPos[2]));
+  }
+  // The farthest corner ends about 60% darker; nothing within 1 m is touched.
+  const fog = new THREE.Fog(0x050507, 1.0, Math.max(4, far * 1.6));
+  const lamp = shading === "flat" ? null : new THREE.PointLight(0xffffff, shading === "lit" ? 6 : 14, far * 1.5, 1.2);
+  lamp?.position.set(...camPos);
+  return { fog, lamp };
+}

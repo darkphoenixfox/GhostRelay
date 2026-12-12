@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Grid3x3, CopyPlus, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, Blend, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
@@ -47,6 +47,11 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);
+  const [gradient, setGradientState] = useState(() => localStorage.getItem("gr.gradient") !== "0");
+  const setGradient = (on: boolean) => {
+    setGradientState(on);
+    localStorage.setItem("gr.gradient", on ? "1" : "0");
+  };
   const [snapObjects, setSnapObjectsState] = useState(() => localStorage.getItem("gr.snapObjects") !== "0");
   const setSnapObjects = (on: boolean) => {
     setSnapObjectsState(on);
@@ -226,7 +231,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         const r = await api.saveRoom(spec);
         setSaved(r.spec);
       }
-      const out = await renderBackdrops(spec, shading, (m) => setStatus(`Rendering ${m}…`));
+      const out = await renderBackdrops(spec, shading, (m) => setStatus(`Rendering ${m}…`), gradient);
       for (const f of out) {
         setStatus(`Uploading ${f.name}…`);
         setFiles((await api.putFile(id, f.name, f.blob)).files);
@@ -256,8 +261,27 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const uploadPaint = async (f: File) => {
     setBusy(true);
     try {
-      setFiles((await api.putFile(id, `cam_${cam.id}_paint.png`, f)).files);
-      setStatus(`Painting for camera ${cam.id} uploaded.`);
+      // The game reads cam_<id>_paint.png at 1920x1080 (D-073): JPG/JPEG and
+      // other sizes are converted here, in the browser.
+      const img = await createImageBitmap(f);
+      let note = "";
+      let blob: Blob = f;
+      if (f.type !== "image/png" || img.width !== 1920 || img.height !== 1080) {
+        const c = document.createElement("canvas");
+        c.width = 1920;
+        c.height = 1080;
+        const g = c.getContext("2d")!;
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = "high";   // big 16:9 paintings (Gemini's) scale down cleanly
+        g.drawImage(img, 0, 0, 1920, 1080);
+        blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("PNG failed"))), "image/png"));
+        if (f.type !== "image/png") note += ` Converted from ${f.type === "image/jpeg" ? "JPG" : f.type || "its format"} to PNG.`;
+        if (img.width !== 1920 || img.height !== 1080) note += ` Scaled from ${img.width}×${img.height} to 1920×1080.`;
+        if (Math.abs(img.width / img.height - 16 / 9) > 0.01) note += " Its shape isn't 16:9, so it is stretched: check it lines up in the Camera view.";
+      }
+      img.close();
+      setFiles((await api.putFile(id, `cam_${cam.id}_paint.png`, blob)).files);
+      setStatus(`Painting for camera ${cam.id} uploaded.${note}`);
       onSaved();
     } catch (e) {
       setStatus((e as Error).message);
@@ -430,7 +454,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         {/* View */}
         <section className="flex-1 min-w-0 relative">
           <Viewport spec={spec} sel={sel} setSel={setSel} commit={commit} view={view} camIndex={camIndex} shading={shading}
-            gizmo={gizmo} snap={snap} snapObjects={snapObjects} show={show} backdrop={backdrop} backdropOpacity={opacity} />
+            gizmo={gizmo} snap={snap} snapObjects={snapObjects} gradient={gradient} show={show} backdrop={backdrop} backdropOpacity={opacity} />
           <div className="absolute left-2 top-2 text-[11px] text-zinc-300 bg-zinc-950/80 rounded px-2 py-1 pointer-events-none">
             {sel ? label(spec, sel) : "nothing selected"}
           </div>
@@ -480,7 +504,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           </div>
           <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} />
           <Section icon={ImageIcon} title="Backdrops">
-            <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading})</button>
+            <Toggle icon={Blend} label="Gradient shading" tip="Surfaces darken with distance from the camera and a lamp at the camera falls off, so walls and floors shade from near to far: depth cues for the AI painter. Previewed in the Camera view."
+              value={gradient} onChange={setGradient} />
+            <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading}{gradient ? ", gradient" : ""})</button>
             <Hint>Renders every camera's cam_&lt;id&gt;.png (to paint over), its depth and glass images. Saves the room first.</Hint>
             <table className="w-full text-[11px]">
               <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th></tr></thead>
@@ -498,7 +524,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             <button className="btn w-full justify-center h-7" disabled={busy} onClick={() => paintInput.current?.click()}>
               <Upload size={13} /> Upload painting for cam {cam.id}
             </button>
-            <Hint>Pick the camera in the Camera view. The painting must keep the greybox framing (1920×1080).</Hint>
+            <Hint>Pick the camera in the Camera view. PNG or JPG; it must keep the greybox framing (16:9, saved as a 1920×1080 PNG).</Hint>
             {exported && (
               <div className="rounded border border-emerald-800/60 bg-emerald-950/30 p-2 flex flex-col gap-1" aria-label="Exported files">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
@@ -528,7 +554,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <span className="truncate flex-1">{status}</span>
         <span className="text-zinc-600 hidden xl:inline">W move · E turn · R resize · Ctrl+D duplicate · Del delete · drag a number sideways to change it</span>
       </div>
-      <input ref={paintInput} type="file" accept="image/png" className="hidden" onChange={(e) => e.target.files?.[0] && uploadPaint(e.target.files[0])} />
+      <input ref={paintInput} type="file" accept="image/png,image/jpeg,.jpg,.jpeg" className="hidden" onChange={(e) => e.target.files?.[0] && uploadPaint(e.target.files[0])} />
       <input ref={modelInput} type="file" accept=".glb" className="hidden" onChange={(e) => e.target.files?.[0] && uploadModel(e.target.files[0])} />
     </div>
   );

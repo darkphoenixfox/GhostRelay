@@ -8,7 +8,7 @@
 //   cam_<c>_behind.png  the depth behind the glass (packed like _depth)
 import * as THREE from "three";
 import { DEPTH_FAR, H, W, type Camera, type RoomSpec } from "../../../shared/schema.ts";
-import { buildLights, buildRoom, dispose, type Shading } from "./scene";
+import { buildLights, buildRoom, dispose, gradientRig, type Shading } from "./scene";
 
 const depthMaterial = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
@@ -66,7 +66,7 @@ function toPng(px: Uint8ClampedArray<ArrayBuffer>, w: number, h: number): Promis
 export interface Exported { name: string; blob: Blob }
 
 /** Every camera's images, `shading` for the greybox. */
-export async function renderBackdrops(spec: RoomSpec, shading: Shading, onProgress: (msg: string) => void): Promise<Exported[]> {
+export async function renderBackdrops(spec: RoomSpec, shading: Shading, onProgress: (msg: string) => void, gradient = false): Promise<Exported[]> {
   const out: Exported[] = [];
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
@@ -125,7 +125,13 @@ export async function renderBackdrops(spec: RoomSpec, shading: Shading, onProgre
     onProgress(`camera ${c.id}: greybox`);
     headlamp.position.set(c.pos[0] + 1, c.pos[1] + 2, c.pos[2]);
     headlamp.target.position.set(...c.look);
+    // Gradient shading (D-072): fades with distance, plus a lamp at the camera.
+    const rig = gradient ? gradientRig(spec, c.pos, shading) : null;
+    look.fog = rig?.fog ?? null;
+    if (rig?.lamp) look.add(rig.lamp);
     renderer.render(look, cam);
+    if (rig?.lamp) look.remove(rig.lamp);
+    look.fog = null;
     const colour = await new Promise<Blob>((ok, bad) => renderer.domElement.toBlob((b) => (b ? ok(b) : bad(new Error("PNG failed"))), "image/png"));
     out.push({ name: `cam_${c.id}.png`, blob: colour });
     onProgress(`camera ${c.id}: depth`);
