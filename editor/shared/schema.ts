@@ -31,6 +31,7 @@ export interface Light {
   power?: number;       // Blender watts (the greybox render)
   energy?: number;      // Godot (the characters)
   range?: number;
+  locked?: boolean;     // editor only (D-077): in a painted backdrop's light; position, colour and power stay
 }
 
 export interface Camera {
@@ -40,6 +41,7 @@ export interface Camera {
   fov?: number;         // vertical, degrees
   zone: Poly;
   aim_zone?: boolean;   // editor (D-069): looks at the middle of its zone, at look's height
+  locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
 }
 
 export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook }
@@ -188,6 +190,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, l, "power", (x) => num(x, `${path}.power`, 0, 1e6));
     opt(o, l, "energy", (x) => num(x, `${path}.energy`, 0, 100));
     opt(o, l, "range", (x) => num(x, `${path}.range`, 0, 500));
+    opt(o, l, "locked", bool(`${path}.locked`));
     return o;
   });
   out.cameras = arr(s.cameras, "cameras").map((v, i) => {
@@ -201,10 +204,11 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     };
     opt(o, c, "fov", (x) => num(x, `${path}.fov`, 5, 150));
     opt(o, c, "aim_zone", bool(`${path}.aim_zone`));
+    opt(o, c, "locked", bool(`${path}.locked`));
     o.zone = poly(c.zone, `${path}.zone`);
-    if (o.aim_zone) o.look = aimAt(o.zone, o.look);
+    if (o.aim_zone && !o.locked) o.look = aimAt(o.zone, o.look);
     // Keep the key order build_room.py writes: id, pos, look, fov, zone.
-    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone, ...(o.aim_zone ? { aim_zone: true } : {}) };
+    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone, ...(o.aim_zone ? { aim_zone: true } : {}), ...(o.locked ? { locked: true } : {}) };
   });
   if (out.cameras.length === 0) fail("cameras", "a room needs at least one camera");
   if (new Set(out.cameras.map((c) => c.id)).size !== out.cameras.length) fail("cameras", "camera ids must differ");
@@ -544,7 +548,7 @@ export function aimAt(zone: Poly, look: Vec3): Vec3 {
 export function aimCameras<T extends RoomSpec>(spec: T): T {
   let out = spec;
   spec.cameras.forEach((c, i) => {
-    if (!c.aim_zone) return;
+    if (!c.aim_zone || c.locked) return;   // a locked camera keeps its aim (D-077)
     const look = aimAt(c.zone, c.look);
     if (look[0] === c.look[0] && look[2] === c.look[2]) return;
     if (out === spec) out = structuredClone(spec);

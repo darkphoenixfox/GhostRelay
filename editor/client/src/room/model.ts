@@ -124,8 +124,18 @@ export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
   return [s, { k: sel.k, i: l.length - 1, ...(sel.k === "camera" ? { part: "pos" as const } : {}) }];
 }
 
-/** Whether a selection is locked scenery (D-068): it can be selected and duplicated, not changed. */
-export const isLocked = (spec: RoomSpec, sel: Sel): boolean => !!sel && sel.k === "prop" && !!spec.props?.[sel.i]?.locked;
+/** The kinds that can be locked: props (D-068), cameras and lights (D-077). */
+export const LOCKABLE = ["prop", "camera", "light"] as const;
+export type Lockable = (typeof LOCKABLE)[number];
+
+/** Whether a selection is locked (D-068, D-077): it can be selected and duplicated, not moved or deleted. */
+export const isLocked = (spec: RoomSpec, sel: Sel): boolean => {
+  if (!sel) return false;
+  if (sel.k === "prop") return !!spec.props?.[sel.i]?.locked;
+  if (sel.k === "camera") return !!spec.cameras[sel.i]?.locked;
+  if (sel.k === "light") return !!spec.lights?.[sel.i]?.locked;
+  return false;
+};
 
 /** Whether a selection still points at something (after undo, delete…). */
 export function exists(spec: RoomSpec, sel: Sel): boolean {

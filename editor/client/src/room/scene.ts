@@ -345,8 +345,9 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     line.computeLineDistances();
     group.add(line);
     if (active && sel && "part" in sel) {
-      if (sel.part === "pos") handle = body;
-      else if (sel.part === "look") handle = look;
+      // Locked (D-077): only its zone still changes.
+      if (sel.part === "pos" && !c.locked) handle = body;
+      else if (sel.part === "look" && !c.locked) handle = look;
       else if (sel.part === "zone") handle = vertexHandle(c.zone, 0.012);
     }
   });
@@ -424,7 +425,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     group.add(bulb);
     picks.push(bulb);
     if (is("light", i)) {
-      handle = bulb;
+      if (!l.locked) handle = bulb;   // locked (D-077): stays put
       const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
         Array.from({ length: 48 }, (_, k) => new THREE.Vector3(Math.cos((k / 48) * Math.PI * 2) * (l.range ?? 8), 0, Math.sin((k / 48) * Math.PI * 2) * (l.range ?? 8)))),
       new THREE.LineBasicMaterial({ color: HELPER.light, transparent: true, opacity: 0.4 }));

@@ -72,7 +72,7 @@ try {
   await page.waitForTimeout(300);
 
   await page.goto(`http://localhost:${PORT}/#room=office`);
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(OUT, "room_3d.png") });
   await page.getByRole("button", { name: "Top", exact: true }).click();
@@ -143,6 +143,22 @@ try {
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   check(!officeSpec().props.some((q) => q.locked || q.name === "shelf_2"), "undo takes the lock and the copy back");
 
+  // Cameras and lights lock too (D-077).
+  await page.getByRole("button", { name: "Lock all cameras" }).click();
+  await page.getByRole("button", { name: "Lock light 1" }).click({ force: true });
+  await page.getByText("camera a", { exact: true }).click();
+  check(await page.getByText("Locked: its backdrop is painted").isVisible() && !(await page.getByRole("button", { name: "Delete", exact: true }).isVisible()), "a locked camera says so and can't be deleted");
+  await page.getByText("light 1", { exact: true }).click();
+  check(await page.getByText("Locked: the paintings are lit by it").isVisible(), "a locked light says so");
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  const ls = officeSpec();
+  check(ls.cameras.every((c) => c.locked) && ls.lights[0].locked && !ls.lights[1]?.locked, "the locks are saved");
+  for (let k = 0; k < 2; k++) await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  check(!officeSpec().cameras.some((c) => c.locked) && !officeSpec().lights.some((l) => l.locked), "undo unlocks them");
+
   // A new camera aims at the middle of its zone (D-069); existing ones don't.
   await page.getByTitle("Add camera").first().click();
   check(await page.getByRole("switch", { name: "Aim at the middle of its zone" }).getAttribute("aria-checked") === "true", "a new camera aims at its zone");
@@ -197,12 +213,16 @@ try {
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   for (const r of ["hall", "office"]) {
     await page.goto(`http://localhost:${PORT}/#room=${r}`);
-    await page.getByText("Export greybox").waitFor();
+    await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
+    await page.getByRole("button", { name: /^Backdrops:/ }).click();
+    await page.getByRole("dialog", { name: "Backdrops" }).waitFor();
     await page.getByRole("button", { name: /Export greybox/ }).click();
     await page.getByText(/Exported \d+ images/).waitFor({ timeout: 180000 });
     const shown = await page.getByLabel("Exported files").textContent();
     check(shown.includes(path.join(data, "assets", "rooms", r)) && shown.includes("cam_a_depth.png"), `${r}: the export shows its folder and files`);
-    await page.getByLabel("Exported files").screenshot({ path: path.join(OUT, `${r}_exported.png`) });
+    await page.getByRole("dialog", { name: "Backdrops" }).screenshot({ path: path.join(OUT, `${r}_backdrops.png`) });
+    await page.keyboard.press("Escape");
+    check(!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible()), `${r}: Esc closes the backdrops window`);
   }
   await page.getByRole("button", { name: "Camera", exact: true }).click();
   await page.waitForTimeout(1000);
@@ -246,7 +266,7 @@ try {
   // Door sequence (D-075): the office door shows its older paintings in the
   // fitter; dragging the door sets its offset; new uploads are named by its id.
   await page.goto(`http://localhost:${PORT}/#room=office`);
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   await page.getByText("to_hall → hall", { exact: true }).click();
   const fitter = page.getByLabel("Door fitter");
   await fitter.waitFor();
@@ -276,7 +296,7 @@ try {
 
   // A JPG painting (D-073) is saved as a 1920x1080 PNG.
   await page.goto(`http://localhost:${PORT}/#room=office`);
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   const jpg = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 1280;
@@ -305,7 +325,7 @@ try {
   // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
   const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;
   await page.goto(`http://localhost:${PORT}/#room=office`);
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   const n0 = props();
   await page.getByTitle("Add box").first().click();
   await page.getByRole("button", { name: "Map", exact: true }).click();
@@ -313,7 +333,7 @@ try {
   check(props() === n0 + 1, "going to the map saves the room");
   await page.getByRole("switch", { name: "Auto-save" }).click();
   await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().dblclick();
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   await page.getByRole("button", { name: /^box\d+$/ }).last().click();
   await page.keyboard.press("Delete");
   await page.getByRole("button", { name: "Map", exact: true }).click();
@@ -324,7 +344,7 @@ try {
   check(props() === n0 + 1, "with auto-save off, Discard leaves the file as it was");
   await page.getByRole("switch", { name: "Auto-save" }).click();   // back on for next time
   await page.getByRole("combobox", { name: "Room" }).selectOption("hall");
-  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   check(page.url().endsWith("#room=hall"), "the header's room picker opens a room");
   await page.screenshot({ path: path.join(OUT, "room_picker.png"), clip: { x: 0, y: 0, width: 700, height: 80 } });
 

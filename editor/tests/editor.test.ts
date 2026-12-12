@@ -190,3 +190,18 @@ test("a door's look is checked and carried into room.json (D-075)", () => {
   spec.doors[0].look = { type: "revolving" };
   assert.throws(() => sanitizeSpec(spec), /look.type/);
 });
+
+test("locked cameras keep their aim; locks never reach room.json (D-077)", async () => {
+  const { aimCameras } = await import("../shared/schema.ts");
+  const spec = read("assets/rooms/office/spec.json");
+  const look = [...spec.cameras[0].look];
+  spec.cameras[0].aim_zone = true;
+  spec.cameras[0].locked = true;
+  spec.lights[0].locked = true;
+  const s = sanitizeSpec(spec);
+  assert.deepEqual(s.cameras[0].look, look, "the server leaves a locked camera's aim");
+  assert.deepEqual(aimCameras(s).cameras[0].look, look, "and so does the editor");
+  assert.ok(s.cameras[0].locked && s.lights![0].locked, "spec.json keeps the locks");
+  const room = deriveRoom(s);
+  assert.ok(!("locked" in room.cameras[0]) && !("locked" in room.lights[0]), "room.json doesn't");
+});

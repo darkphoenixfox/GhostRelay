@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Grid3x3, CopyPlus, Blend, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, Blend, X, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
 import { aimCameras, constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
-import { clone, duplicate, isLocked, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
+import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
@@ -73,6 +73,30 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  // The Backdrops window (D-076), placed under its toolbar button.
+  const [backdrops, setBackdrops] = useState<{ top: number; left: number } | null>(null);
+  const backdropsButton = useRef<HTMLSpanElement>(null);
+  const backdropsPanel = useRef<HTMLDivElement>(null);
+  const toggleBackdrops = () => {
+    if (backdrops) return setBackdrops(null);
+    const r = backdropsButton.current!.getBoundingClientRect();
+    setBackdrops({ top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)) });
+  };
+  useEffect(() => {
+    if (!backdrops) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setBackdrops(null);
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!backdropsPanel.current?.contains(t) && !backdropsButton.current?.contains(t)) setBackdrops(null);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", down);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", down);
+    };
+  }, [backdrops]);
+  const paintFor = useRef("");
   const [root, setRoot] = useState("");   // the checkout the server writes to (D-070)
   const [exported, setExported] = useState<{ names: string[]; at: number } | null>(null);
   const paintInput = useRef<HTMLInputElement>(null);
@@ -169,7 +193,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         } else return;
         e.preventDefault();
       } else if ((k === "delete" || k === "backspace") && spec && sel) {
-        if (isLocked(spec, sel)) return setStatus("Locked: unlock it first (it is painted into the backdrop).");
+        if (isLocked(spec, sel)) return setStatus("Locked: unlock it first (the backdrops were painted with it).");
         commit(remove(spec, sel));
         setSel(null);
       } else if (k === "w") setGizmo("translate");
@@ -280,8 +304,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         if (Math.abs(img.width / img.height - 16 / 9) > 0.01) note += " Its shape isn't 16:9, so it is stretched: check it lines up in the Camera view.";
       }
       img.close();
-      setFiles((await api.putFile(id, `cam_${cam.id}_paint.png`, blob)).files);
-      setStatus(`Painting for camera ${cam.id} uploaded.${note}`);
+      const cid = paintFor.current || cam.id;
+      setFiles((await api.putFile(id, `cam_${cid}_paint.png`, blob)).files);
+      setStatus(`Painting for camera ${cid} uploaded.${note}`);
       onSaved();
     } catch (e) {
       setStatus((e as Error).message);
@@ -324,23 +349,28 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   ];
   const allShown = SHOW_KINDS.every((k) => show[k]);
 
-  /** Locks or unlocks props (D-068); one undo step. */
-  const setLocked = (idx: number[], on: boolean) => {
+  /** Locks or unlocks props (D-068), cameras or lights (D-077); one undo step. */
+  const lockList = (s: RoomSpec, k: Lockable): { locked?: boolean }[] => (k === "prop" ? s.props : k === "camera" ? s.cameras : s.lights) ?? [];
+  const setLocked = (k: Lockable, idx: number[], on: boolean) => {
     const s2 = clone(spec);
+    const l = lockList(s2, k);
     for (const i of idx) {
-      if (on) s2.props![i].locked = true;
-      else delete s2.props![i].locked;
+      if (on) l[i].locked = true;
+      else delete l[i].locked;
     }
     commit(s2);
   };
-  const allProps = (spec.props ?? []).map((_, i) => i);
-  const allLocked = allProps.length > 0 && (spec.props ?? []).every((p) => p.locked);
+  const LOCK_WHY: Record<Lockable, string> = {
+    prop: "painted into the backdrops: keep them where they are",
+    camera: "their backdrops are painted: keep their framing; zones stay editable",
+    light: "the paintings are lit by them: keep them; in-game energy and range stay editable",
+  };
 
   type Row = { label: string; sel: Sel; icon: Icon };
-  const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; lockAll?: boolean; rows: Row[] }[] = [
-    { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: true, rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
-    { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
-    { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
+  const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; lockAll?: Lockable; rows: Row[] }[] = [
+    { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: "prop", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
+    { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", lockAll: "camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
+    { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", lockAll: "light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
     { title: "Doors", icon: DoorOpen, add: addDoor, addTip: "Add door", rows: (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i }, icon: DoorOpen })) },
     { title: "Spawns", icon: Footprints, add: () => add("spawn", null), addTip: "Add spawn point", rows: Object.keys(spec.spawns ?? {}).map((key) => ({ label: key, sel: { k: "spawn", key }, icon: Footprints })) },
     { title: "Enemies", icon: Skull, add: addEnemy, addTip: "Add enemy", rows: (spec.enemies ?? []).map((e, i) => ({ label: `${e.kind} ${i + 1}`, sel: { k: "enemy", i }, icon: Skull })) },
@@ -390,6 +420,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <Segmented value={shading} onChange={setShading} options={[
           { v: "clay", icon: Circle, tip: "Clay: shaded grey light" }, { v: "flat", icon: Square, tip: "Flat: the prompt colours" }, { v: "lit", icon: Sun, tip: "Lit: the room's lights" },
         ]} />
+        <Divider />
+        <span ref={backdropsButton} className="inline-flex">
+          <ToolButton icon={ImageIcon} label="Backdrops" tip="Backdrops: export the greybox and depth, upload paintings" on={!!backdrops} onClick={toggleBackdrops} />
+        </span>
       </div>
       <div className="flex-1 flex min-h-0">
         {/* Outliner */}
@@ -403,12 +437,18 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           {groups.map((g) => (
             <Section key={g.title} icon={g.icon} title={g.title} count={g.rows.length} open={g.rows.length > 0}
               actions={<>
-                {g.lockAll && g.rows.length > 0 && (
-                  <button title={allLocked ? "Unlock all props" : "Lock all props (painted into the backdrops: keep them where they are)"} aria-label={allLocked ? "Unlock all props" : "Lock all props"}
-                    className="text-zinc-400 hover:text-amber-300 mr-1" onClick={() => setLocked(allProps, !allLocked)}>
-                    {allLocked ? <Lock size={13} /> : <LockOpen size={13} />}
-                  </button>
-                )}
+                {g.lockAll && g.rows.length > 0 && (() => {
+                  const k = g.lockAll;
+                  const l = lockList(spec, k);
+                  const all = l.every((x) => x.locked);
+                  const what = g.title.toLowerCase();
+                  return (
+                    <button title={all ? `Unlock all ${what}` : `Lock all ${what} (${LOCK_WHY[k]})`} aria-label={all ? `Unlock all ${what}` : `Lock all ${what}`}
+                      className={`mr-1 ${all ? "text-amber-400" : "text-zinc-400"} hover:text-amber-300`} onClick={() => setLocked(k, l.map((_, i) => i), !all)}>
+                      {all ? <Lock size={13} /> : <LockOpen size={13} />}
+                    </button>
+                  );
+                })()}
                 {g.add && <button title={g.addTip} aria-label={g.addTip} className="text-zinc-400 hover:text-cyan-300" onClick={g.add}><Plus size={13} /></button>}
               </>}>
               <div className="-mx-2 -my-1">
@@ -420,13 +460,14 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                       <button className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 h-6 text-left" onClick={() => setSel(it.sel)}>
                         <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
                       </button>
-                      {it.sel?.k === "prop" && (() => {
+                      {it.sel && (LOCKABLE as readonly string[]).includes(it.sel.k) && (() => {
+                        const k = it.sel!.k as Lockable;
                         const i = (it.sel as { i: number }).i;
-                        const on = !!spec.props![i].locked;
+                        const on = isLocked(spec, it.sel);
                         return (
-                          <button title={on ? `Unlock ${it.label}` : `Lock ${it.label} (it's painted into a backdrop)`} aria-label={`${on ? "Unlock" : "Lock"} ${it.label}`}
+                          <button title={on ? `Unlock ${it.label}` : `Lock ${it.label} (${LOCK_WHY[k].split(":")[0]})`} aria-label={`${on ? "Unlock" : "Lock"} ${it.label}`}
                             className={`p-0.5 ${on ? "text-amber-400" : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-500 hover:text-amber-300"}`}
-                            onClick={() => setLocked([i], !on)}>
+                            onClick={() => setLocked(k, [i], !on)}>
                             {on ? <Lock size={12} /> : <LockOpen size={12} />}
                           </button>
                         );
@@ -503,13 +544,23 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             }}><Trash2 size={13} /></button>}
           </div>
           <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus} />
-          <Section icon={ImageIcon} title="Backdrops">
+        </aside>
+      </div>
+      {/* Backdrops (D-076): a floating window under its toolbar button. */}
+      {backdrops && (
+        <div ref={backdropsPanel} className="fixed z-40 w-80 max-h-[80vh] overflow-auto rounded-md border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/60 text-xs"
+          style={{ top: backdrops.top, left: backdrops.left }} role="dialog" aria-label="Backdrops">
+          <div className="flex items-center gap-1.5 h-8 px-2 border-b border-zinc-800 bg-zinc-850 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+            <ImageIcon size={13} className="text-cyan-400" /> Backdrops <span className="normal-case font-normal tracking-normal text-zinc-500">· import / export</span>
+            <button className="ml-auto text-zinc-400 hover:text-white p-1" title="Close (Esc)" aria-label="Close backdrops" onClick={() => setBackdrops(null)}><X size={13} /></button>
+          </div>
+          <div className="p-2 flex flex-col gap-2">
             <Toggle icon={Blend} label="Gradient shading" tip="Surfaces darken with distance from the camera and a lamp at the camera falls off, so walls and floors shade from near to far: depth cues for the AI painter. Previewed in the Camera view."
               value={gradient} onChange={setGradient} />
             <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading}{gradient ? ", gradient" : ""})</button>
             <Hint>Renders every camera's cam_&lt;id&gt;.png (to paint over), its depth and glass images. Saves the room first.</Hint>
             <table className="w-full text-[11px]">
-              <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th></tr></thead>
+              <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th><th /></tr></thead>
               <tbody>
                 {spec.cameras.map((c) => (
                   <tr key={c.id}>
@@ -517,14 +568,15 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}.png`)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_depth.png`, true)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
+                    <td className="text-right">
+                      <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id}`} aria-label={`Upload painting for camera ${c.id}`}
+                        onClick={() => { paintFor.current = c.id; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <button className="btn w-full justify-center h-7" disabled={busy} onClick={() => paintInput.current?.click()}>
-              <Upload size={13} /> Upload painting for cam {cam.id}
-            </button>
-            <Hint>Pick the camera in the Camera view. PNG or JPG; it must keep the greybox framing (16:9, saved as a 1920×1080 PNG).</Hint>
+            <Hint>Paintings: PNG or JPG, keeping the greybox framing (16:9; saved as a 1920×1080 PNG, larger ones scaled down).</Hint>
             {exported && (
               <div className="rounded border border-emerald-800/60 bg-emerald-950/30 p-2 flex flex-col gap-1" aria-label="Exported files">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
@@ -545,9 +597,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 </ul>
               </div>
             )}
-          </Section>
-        </aside>
-      </div>
+          </div>
+        </div>
+      )}
       {/* Status bar */}
       <div className="flex items-center gap-3 h-6 px-2 border-t border-zinc-800 bg-zinc-900 text-[11px] text-zinc-400 shrink-0">
         <span className={dirty ? "text-amber-400" : "text-emerald-400"}>{dirty ? "● unsaved" : "✓ saved"}</span>

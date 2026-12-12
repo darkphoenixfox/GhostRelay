@@ -23,6 +23,22 @@ interface Props {
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
+
+/** The note on locked things (D-068, D-077), with its Unlock button. */
+function LockNote({ text, onUnlock }: { text: string; onUnlock: () => void }) {
+  return (
+    <div className="mx-2 mt-2 flex items-center gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
+      <Lock size={13} className="shrink-0" />
+      <span className="flex-1">{text}</span>
+      <button className="btn !h-5 !py-0" onClick={onUnlock}><LockOpen size={12} /> Unlock</button>
+    </div>
+  );
+}
+
+/** Greys out and blocks the fields a lock covers. */
+const Frozen = ({ on, children }: { on?: boolean; children: React.ReactNode }) => (
+  <div className={on ? "pointer-events-none opacity-50 select-none" : ""} aria-disabled={!!on}>{children}</div>
+);
 const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
@@ -93,11 +109,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       const P = (f: (q: NonNullable<RoomSpec["props"]>[number], v: any) => void) => bind<any>((s, v) => f(s.props![sel.i], v));
       const cyl = p.shape === "cylinder";
       const lockNote = p.locked ? (
-        <div className="mx-2 mt-2 flex items-center gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
-          <Lock size={13} className="shrink-0" />
-          <span className="flex-1">Locked: it's painted into a backdrop. Duplicate it to place a copy elsewhere.</span>
-          <button className="btn !h-5 !py-0" onClick={() => P((q) => delete q.locked).onChange(null)}><LockOpen size={12} /> Unlock</button>
-        </div>
+        <LockNote text="Locked: it's painted into a backdrop. Duplicate it to place a copy elsewhere." onUnlock={() => P((q) => delete q.locked).onChange(null)} />
       ) : null;
       return (
         <>
@@ -147,14 +159,19 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       const L = (f: (q: NonNullable<RoomSpec["lights"]>[number], v: any) => void) => bind<any>((s, v) => f(s.lights![sel.i], v));
       return (
         <>
+          {l.locked && <LockNote text="Locked: the paintings are lit by it. Its in-game energy and range can still change." onUnlock={() => L((q) => delete q.locked).onChange(null)} />}
+          <Frozen on={l.locked}>
           <Section icon={Lightbulb} title="Light">
             <TextField icon={Tag} label="Name" value={l.name} placeholder={`light ${sel.i + 1}`} {...L((q, v) => (v ? (q.name = v) : delete q.name))} />
             <VecField icon={MapPin} label="Position" value={l.pos} {...L((q, v) => (q.pos = v))} />
             <ColorField icon={Palette} label="Colour" value={l.color ?? [1, 1, 1]} {...L((q, v) => (q.color = v))} />
           </Section>
+          </Frozen>
           <Section icon={Sun} title="Strength">
+            <Frozen on={l.locked}>
             <Slider icon={Zap} label="Power (greybox)" tip="Blender watts: how bright the exported greybox is" min={0} max={2000} step={25} unit=" W"
               value={l.power ?? 300} {...L((q, v) => (q.power = v))} />
+            </Frozen>
             <Slider icon={Sun} label="Energy (characters)" tip="How strongly it lights her and the zombies in the game" min={0} max={5} step={0.1}
               value={l.energy ?? 1} {...L((q, v) => (q.energy = v))} />
             <Slider icon={Radius} label="Range" min={0.5} max={30} step={0.5} unit=" m" value={l.range ?? 8} {...L((q, v) => (q.range = v))} />
@@ -168,6 +185,8 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       const C = (f: (q: RoomSpec["cameras"][number], v: any) => void) => bind<any>((s, v) => f(s.cameras[sel.i], v));
       return (
         <>
+          {c.locked && <LockNote text="Locked: its backdrop is painted, so its framing stays. Its zone can still change." onUnlock={() => C((q) => delete q.locked).onChange(null)} />}
+          <Frozen on={c.locked}>
           <Section icon={Camera} title={`Camera ${c.id}`}>
             <TextField icon={Hash} label="Id" tip="Its images are cam_<id>.png, _depth, _paint…" value={c.id}
               {...C((q, v) => /^[a-z0-9]{1,16}$/.test(v) && (q.id = v))} />
@@ -184,6 +203,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               value={c.fov ?? 50} {...C((q, v) => (q.fov = v))} />
             <Hint>Its zone (blue) is the floor where this camera is in use. Click the body, the look-at dot or the zone to move them.</Hint>
           </Section>
+          </Frozen>
           {vertex}
         </>
       );

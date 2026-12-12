@@ -951,3 +951,18 @@ All three at the director's request.
   - pixel fields for fine-tuning
 - **Game:** sliding doors sit just behind the frame and slide their own size away. The door is clipped to the frame painting's rectangle (`door_quad.gdshader`), so it vanishes behind the wall.
 - **Editor test fix:** the browser test waits for the "✓ saved" marker instead of the status text, which could still show the previous save. That race made a check fail now and then (seen in D-069).
+
+## D-076 — Backdrops open from the toolbar as a floating window (editor)
+- **The change:** at the director's request, the Backdrops section left the properties column. A "Backdrops" button at the end of the main toolbar opens it as a floating window under the button. Esc, a click outside, or its × close it.
+- **Inside:**
+  - the gradient-shading switch and Export
+  - each camera's grey, depth and painted state
+  - a **Paint** upload button per camera, so the Camera view no longer has to be on that camera
+  - the exported folder and files (D-070)
+
+## D-077 — Cameras and lights lock too (editor)
+- **The change:** at the director's request, cameras and lights can be locked like props (D-068): a padlock on each outliner row, a lock-all padlock in the Cameras and Lights headers, and a banner with Unlock in the properties. A locked one can't be deleted; a duplicate comes out unlocked.
+- **What stays editable**, because it doesn't change the painting:
+  - **A locked camera:** position, aim, field of view and id are frozen; its zone (where it is in use) stays editable. Aiming at its zone (D-069) stops while it is locked, so moving the zone never re-aims it.
+  - **A locked light:** position, colour and greybox power are frozen; its in-game energy and range stay editable.
+- **Saving:** `locked` is kept in `spec.json` only, never in `room.json`.
