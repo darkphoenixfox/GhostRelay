@@ -43,6 +43,7 @@ func _initialize() -> void:
 	test_zombie()
 	test_zombie_hits()
 	test_glass()
+	test_dead_stay_dead()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -600,3 +601,20 @@ func test_glass() -> void:
 	check(RoomData.glass("hall", "a").is_empty(), "a view without glass has none")
 	var sh: Shader = load("res://game/view/shaders/glass.gdshader")
 	check(sh != null and sh.get_code().contains("hint_screen_texture"), "the glass shader loads")
+
+
+func test_dead_stay_dead() -> void:
+	# A zombie killed for good isn't there when she comes back (D-043); one only knocked down is.
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	e.getups = 0
+	for i in RoomSim.Zombie.HP:
+		e.take_hit(sim.x, sim.z, 0.0)
+	check(e.dead, "the zombie is dead")
+	sim.enter("office", "from_hall")
+	sim.enter("hall", "from_office")
+	check(sim.enemies.is_empty(), "a dead zombie doesn't come back when she returns")
+	var sim2 := RoomSim.new("hall", "start")
+	sim2.enter("office", "from_hall")
+	sim2.enter("hall", "from_office")
+	check(sim2.enemies.size() == 1, "a living zombie is still there when she returns")

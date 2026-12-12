@@ -13,7 +13,9 @@ const FIGHTER_LAYER := 2          # droplets are lit like the characters, by the
 var _drop_mat: StandardMaterial3D
 var _mist_mat: StandardMaterial3D
 var _masks: Array = []
-var _splats: Array = []
+var _splats: Array = []          # this room's hit splatters (oldest first; pools are never dropped)
+var _rooms := {}                  # room id -> Node3D holding its blood, kept while away (D-043)
+var _room: Node3D
 
 
 func _ready() -> void:
@@ -63,11 +65,17 @@ func pool(at: Vector3, dir: Vector2) -> void:
 	_splat(at, dir, 1.7, 2.1, 6.0, true)
 
 
-func clear() -> void:
-	for s in _splats:
-		if is_instance_valid(s):
-			s.queue_free()
-	_splats.clear()
+## The room on screen: its blood shows again as it was left; other rooms' hides.
+func show_room(id: String) -> void:
+	for k in _rooms:
+		_rooms[k].visible = k == id
+	if not _rooms.has(id):
+		var n := Node3D.new()
+		n.set_meta("splats", [])
+		add_child(n)
+		_rooms[id] = n
+	_room = _rooms[id]
+	_splats = _room.get_meta("splats")
 
 
 func _spray(at: Vector3, d: Vector3, heavy: bool) -> void:
@@ -160,8 +168,9 @@ func _splat(at: Vector3, dir: Vector2, size: float, delay: float, grow: float = 
 	# Turned so its thrown side points the way the blow went (the masks throw along +u at angle 0
 	# in a random direction: a random turn reads as natural).
 	mi.rotation.y = randf_range(0.0, TAU)
-	add_child(mi)
-	_splats.append(mi)
+	_room.add_child(mi)
+	if not on_top:
+		_splats.append(mi)
 	while _splats.size() > MAX_SPLATS:
 		var old = _splats.pop_front()
 		if is_instance_valid(old):

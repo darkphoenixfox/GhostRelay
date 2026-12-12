@@ -63,6 +63,7 @@ const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}}
 
 var room: Dictionary
 var room_id := ""
+var killed := {}             # room id -> indices of its enemies killed for good: they don't come back (D-043)
 var tick := 0
 var x := 0.0
 var z := 0.0
@@ -94,6 +95,12 @@ func _init(start_room: String = "hall", spawn: String = "start") -> void:
 
 ## Puts the player in `id` at spawn point `spawn`.
 func enter(id: String, spawn: String) -> void:
+	for e in enemies:   # leaving: remember who is dead for good
+		if e.dead:
+			if not killed.has(room_id):
+				killed[room_id] = []
+			if not killed[room_id].has(e.index):
+				killed[room_id].append(e.index)
 	room = RoomData.load_room(id)
 	room_id = id
 	var s: Array = room.spawns[spawn]
@@ -109,8 +116,12 @@ func enter(id: String, spawn: String) -> void:
 	action = ""
 	queued = ""
 	enemies.clear()
-	for e in room.get("enemies", []):
-		enemies.append(Zombie.new(e))
+	var specs: Array = room.get("enemies", [])
+	for i in specs.size():
+		if not killed.get(id, []).has(i):
+			var z = Zombie.new(specs[i])
+			z.index = i
+			enemies.append(z)
 	sight_walls = [room.floor]
 	for pr in room.get("props", []):
 		if float(pr.pos[1]) < 0.01 and float(pr.size[1]) >= Zombie.SIGHT_H:
@@ -341,4 +352,4 @@ func _camera_at(current: int) -> int:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, landed,
-		enemies.map(func(e): return e.state())])
+		enemies.map(func(e): return e.state()), killed])

@@ -37,6 +37,7 @@ const RISE_SHIFT := Vector2(-0.176, -0.19) * SCALE   # the stand clip's hips sit
 const BODY_AT := Vector2(-0.04, -1.25)               # the middle of the lying body (for its blood pool)
 
 var kind := "zombie"
+var index := 0               # its place in the room's enemy list (the dead stay dead, D-043)
 var x := 0.0
 var z := 0.0
 var fx := 0.0

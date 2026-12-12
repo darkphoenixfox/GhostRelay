@@ -259,7 +259,7 @@ func _show_camera() -> void:
 		gm.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 		gm.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	if not _shown.begins_with(sim.room_id + ":"):
-		_blood.clear()
+		_blood.show_room(sim.room_id)
 		for v in _enemy_views:
 			v.queue_free()
 		_enemy_views.clear()

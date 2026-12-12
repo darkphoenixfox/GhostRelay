@@ -586,3 +586,9 @@ The strike-entry blends stay short so the strikes keep their timing.
 - A dark figure behind a bright screen otherwise disappears, hence the lift and the low glow.
 
 **Dev flag.** `--gr-pos=x,z` places her for screenshots.
+
+## D-043: The dead stay dead; their blood stays (director)
+**The sim.** `RoomSim.killed` remembers, per room, the indices of enemies killed for good. When she leaves a room, its dead enemies are recorded; when she comes back, they aren't created again, so there's no body. It is part of the state hash.
+- A zombie only knocked down, not yet dead, when she leaves comes back fresh.
+
+**The blood.** `Blood` keeps each room's floor blood in its own node. It hides that node while she's elsewhere and shows it again, as it was left, when she returns. Hit splatters still cap at 40 a room, oldest first; body pools are never dropped.
