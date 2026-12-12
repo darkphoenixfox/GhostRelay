@@ -1,6 +1,8 @@
 ## Floor geometry for the room rules (D-021): polygons are arrays of [x, z].
 extends RefCounted
 
+const PILL_SAMPLES := 4
+
 
 static func inside(poly: Array, x: float, z: float) -> bool:
 	var hit := false
@@ -41,6 +43,57 @@ static func push_out(poly: Array, x: float, z: float, r: float) -> Array:
 			x = cx + dx / d * r
 			z = cz + dz / d * r
 	return [x, z]
+
+
+## Pushes a pill (a capsule seen from above: the segment from (x+ax, z+az) to
+## (x+bx, z+bz), `r` round it) inside `floor` and out of every obstacle by
+## moving its centre (x, z); returns the new [x, z]. Bodies use it so the parts
+## that lean out in their moves keep clear of scenery (D-050). A point of it
+## right through a wall or deep in a prop comes back to the right side too.
+static func push_pill(floor: Array, obstacles: Array, x: float, z: float, ax: float, az: float, bx: float, bz: float, r: float) -> Array:
+	for k in 4:
+		for i in PILL_SAMPLES:
+			var s := float(i) / (PILL_SAMPLES - 1)
+			var px := x + lerpf(ax, bx, s)
+			var pz := z + lerpf(az, bz, s)
+			var q: Array
+			if not inside(floor, px, pz):
+				q = _back_across(floor, px, pz, r)
+			else:
+				q = push_out(floor, px, pz, r)
+			for o in obstacles:
+				q = _back_across(o, q[0], q[1], r) if inside(o, q[0], q[1]) else push_out(o, q[0], q[1], r)
+			x += q[0] - px
+			z += q[1] - pz
+	return [x, z]
+
+
+## (x, z) on the wrong side of the nearest edge of `poly`: back across it, `r` past.
+static func _back_across(poly: Array, x: float, z: float, r: float) -> Array:
+	var best := INF
+	var cx := x
+	var cz := z
+	var n := poly.size()
+	for i in n:
+		var ax: float = poly[i][0]
+		var az: float = poly[i][1]
+		var ex: float = poly[(i + 1) % n][0] - ax
+		var ez: float = poly[(i + 1) % n][1] - az
+		var len2 := ex * ex + ez * ez
+		var t := 0.0
+		if len2 > 0.0:
+			t = clampf(((x - ax) * ex + (z - az) * ez) / len2, 0.0, 1.0)
+		var px := ax + ex * t
+		var pz := az + ez * t
+		var d2 := (x - px) * (x - px) + (z - pz) * (z - pz)
+		if d2 < best:
+			best = d2
+			cx = px
+			cz = pz
+	var d := sqrt(best)
+	if d < 0.000001:
+		return [x, z]
+	return [cx + (cx - x) / d * r, cz + (cz - z) / d * r]
 
 
 ## True when segment a-b crosses segment c-d (touching ends count as crossing).

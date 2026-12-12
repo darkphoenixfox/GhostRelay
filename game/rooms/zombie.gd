@@ -28,7 +28,12 @@ const ROAR := 120           # ticks screaming when it first spots her: the screa
 const ROAR_SPEED := 1.4
 const CRUMB := 0.35         # m between the crumbs of her trail it follows out of sight
 const CRUMBS := 64          # crumbs kept (the oldest drop off)
-const RADIUS := 0.3
+const RADIUS := 0.3         # its footprint: a pill this wide (D-050), PILL_FRONT ahead to PILL_BACK behind
+const PILL_FRONT := 0.2
+const PILL_BACK := 0.1
+const FALL_LEN := 1.45 * SCALE   # its fall carries the body this far back: kept clear of scenery
+const FALL_R := 0.32
+const SETTLE := 0.12             # share of its shift toward room for the fall made each tick
 const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
 const SIGHT_H := 1.2        # props at least this tall block its sight
@@ -66,6 +71,7 @@ var push_x := 0.0
 var push_z := 0.0
 var aggro := false           # has seen her (or been hit): hunts her from now on
 var roar := 0                # ticks of its first scream left
+var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
 
 
@@ -126,6 +132,11 @@ func local_to_world(p: Vector2) -> Vector2:
 
 func step(sim, dt: float) -> void:
 	moving = false
+	if settle.length() > 0.0005:   # eases out of the way before it lands
+		var part := settle * SETTLE if settle.length() > 0.01 else settle
+		x += part.x
+		z += part.y
+		settle -= part
 	if dead:
 		return
 	if floor_t > 0:
@@ -216,18 +227,25 @@ func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
 	moving = _slide(sim, fx * step_len, fz * step_len)
 
 
+## Knocked down: where must it be so its whole fall (the body carried back
+## FALL_LEN) clears walls and props? It slides there as it falls.
+func make_room(sim) -> void:
+	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z,
+		0.0, 0.0, -fx * FALL_LEN, -fz * FALL_LEN, FALL_R)
+	settle = Vector2(p[0] - x, p[1] - z)
+
+
+## Where the middle of its lying body ends up (for the blood pool).
+func body_at() -> Vector2:
+	return local_to_world(BODY_AT) + settle
+
+
 ## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
 func _slide(sim, dx: float, dz: float) -> bool:
-	var nx := x + dx
-	var nz := z + dz
-	for i in 2:
-		var p: Array = Geom.push_out(sim.room.floor, nx, nz, RADIUS)
-		nx = p[0]
-		nz = p[1]
-		for o in sim.room.obstacles:
-			p = Geom.push_out(o, nx, nz, RADIUS)
-			nx = p[0]
-			nz = p[1]
+	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x + dx, z + dz,
+		-fx * PILL_BACK, -fz * PILL_BACK, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
+	var nx: float = p[0]
+	var nz: float = p[1]
 	if Geom.inside(sim.room.floor, nx, nz):
 		x = nx
 		z = nz
@@ -237,5 +255,5 @@ func _slide(sim, dx: float, dz: float) -> bool:
 
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
-		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(),
+		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO]

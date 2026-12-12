@@ -658,3 +658,16 @@ Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/st
 - **Pursuit:** once it has seen her or been hit, it stays aggroed. While she is out of sight it records her trail (a crumb every 0.35 m, up to 64). Each tick it heads for the newest crumb it can walk to in a straight line, past walls and props of any height, so it follows her round corners rather than into them. When it sees her again it goes straight for her.
 - **Doors:** rooms are joined by closed doors and each zombie belongs to its room, so it never follows her through one.
 - **Determinism:** `aggro`, `roar` and the trail are in the state hash.
+
+## D-050: Bodies are pills, not points, against scenery (director)
+**The problem:** she could walk up to scenery until her centre was a body radius away, and then her kicks leaned her torso into the console. A zombie dropped with its back to a wall fell through it, because its death clip carries the body about 1.3 m back.
+
+**Pill footprints.** Each body's footprint is now a pill: a segment along its facing, `RADIUS` wide (`Geom.push_pill`).
+- **Her:** from 0.1 m behind to 0.25 m ahead of her centre, 0.28 wide. Facing a wall she stops with her centre 0.53 m from it.
+- **The zombie:** 0.1 behind to 0.2 ahead, 0.3 wide.
+- **Turning:** turning on the spot swings the pill, so the sim pushes her clear every tick, not only when she moves.
+- **Points past an edge:** a point of the pill beyond a wall, or deep inside a prop, is brought back across the nearest edge, not pushed further out.
+
+**Room for the fall.** When a hit drops a zombie, `make_room` finds where its whole fall fits: a pill 0.32 wide from its feet back along the fall, `FALL_LEN` = 1.45 × SCALE. It eases there over the first few ticks of the fall, 12% of the way each tick. The blood pool is placed where the body ends up.
+
+**Limits:** side-on kicks and swings can still pass over low props; a wider pill would keep her too far from everything.

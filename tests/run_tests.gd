@@ -42,6 +42,7 @@ func _initialize() -> void:
 	test_punch_into_kicks()
 	test_zombie()
 	test_zombie_chase()
+	test_body_pills()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -570,6 +571,34 @@ func test_zombie_chase() -> void:
 		out = out or e.z > -1.5
 	var gap := Vector2(e.x, e.z).distance_to(Vector2(sim.x, sim.z))
 	check(out and gap < 1.0, "it follows her trail out of the branch to her (%.2f m away)" % gap)
+
+
+func test_body_pills() -> void:
+	# Her footprint is a pill out ahead of her: facing a wall she stops with
+	# room for her lean (D-050).
+	var sim := RoomSim.new("hall", "start")
+	sim.x = 0.0
+	sim.z = 0.0
+	sim.fx = 0.0
+	sim.fz = 1.0
+	sim._try_move(0.0, 3.0)
+	check(sim.z <= 1.5 - RoomSim.RADIUS - RoomSim.PILL_FRONT + 0.01, "facing the wall she stops short of it (centre %.2f m from it)" % (1.5 - sim.z))
+	# A zombie dropped with its back to a wall slides clear before it lands.
+	var e = sim.enemies[0]
+	e.x = 0.0
+	e.z = 1.0
+	e.fx = 0.0
+	e.fz = -1.0
+	e.getups = 0
+	e.hp = 1
+	sim.x = 0.0
+	sim.z = 0.2
+	e.take_hit(sim.x, sim.z, 0.0)
+	e.make_room(sim)
+	for i in 60:
+		e.step(sim, RoomSim.DT)
+	var end: Vector2 = e.local_to_world(Vector2(0.0, -e.FALL_LEN))
+	check(e.dead and end.y <= 1.5 - e.FALL_R + 0.02, "its fall lands clear of the wall (head end %.2f m from it)" % (1.5 - end.y))
 
 
 func test_zombie_hits() -> void:

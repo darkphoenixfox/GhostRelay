@@ -26,7 +26,9 @@ const Zombie = preload("res://game/rooms/zombie.gd")
 const DT := 1.0 / 60.0
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
-const RADIUS := 0.28         # the body's footprint
+const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
+const PILL_FRONT := 0.25     # ...running from this far ahead of her centre
+const PILL_BACK := 0.1       # to this far behind (her kicks and punches lean forward)
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
 const DOOR_TICKS := 40
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
@@ -162,6 +164,7 @@ func step(inputs: Array) -> void:
 	if action == "":
 		_move(m)
 	still_t = still_t + 1 if action == "" and not moving else 0
+	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	for e in enemies:
 		e.step(self, DT)
 	var c := _camera_at(cam)
@@ -233,7 +236,9 @@ func _strike_enemies() -> void:
 			continue
 		landed = action_n
 		e.take_hit(x, z, s.push)
-		var body: Vector2 = e.local_to_world(e.BODY_AT)
+		if e.lying():
+			e.make_room(self)   # room behind for the fall (D-050)
+		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
 			"body_x": body.x, "body_z": body.y,
 			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz})
@@ -297,16 +302,9 @@ func _move(m: int) -> void:
 
 ## Moves the body by (dx, dz), kept on the floor and out of obstacles.
 func _try_move(dx: float, dz: float) -> void:
-	var nx := x + dx
-	var nz := z + dz
-	for i in 3:
-		var p: Array = Geom.push_out(room.floor, nx, nz, RADIUS)
-		nx = p[0]
-		nz = p[1]
-		for o in room.obstacles:
-			p = Geom.push_out(o, nx, nz, RADIUS)
-			nx = p[0]
-			nz = p[1]
+	var p: Array = _clear_of_scenery(x + dx, z + dz)
+	var nx: float = p[0]
+	var nz: float = p[1]
 	var blocked := not Geom.inside(room.floor, nx, nz)
 	for o in room.obstacles:
 		if Geom.inside(o, nx, nz):
@@ -323,6 +321,12 @@ func _try_move(dx: float, dz: float) -> void:
 	if not blocked:
 		x = nx
 		z = nz
+
+
+## (nx, nz) moved so her pill, along her facing, is clear of walls and props.
+func _clear_of_scenery(nx: float, nz: float) -> Array:
+	return Geom.push_pill(room.floor, room.obstacles, nx, nz,
+		-fx * PILL_BACK, -fz * PILL_BACK, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
 
 
 ## A camera's screen right and screen up as directions on the floor: [rx, rz, ux, uz].
