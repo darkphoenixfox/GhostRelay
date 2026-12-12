@@ -164,6 +164,10 @@ export default function Viewport(p: Props) {
     tc.addEventListener("objectChange", () => {
       const q = props.current;
       const obj = tc.object;
+      if (obj && q.sel?.k === "camera" && q.sel.part === "look" && q.spec.cameras[q.sel.i]?.aim_zone) {
+        obj.position.x = s.start.x;   // aimed at its zone (D-069): only its height moves
+        obj.position.z = s.start.z;
+      }
       const poly = polyOf(q.spec, q.sel);
       if (!obj || !poly || !q.sel || !("e" in q.sel) || q.sel.e === undefined) return;
       const [nx, nz] = edgeNormal(poly, q.sel.e);
@@ -358,8 +362,10 @@ export default function Viewport(p: Props) {
       const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass");
       const mode = p.gizmo === "rotate" && rotatable ? "rotate" : p.gizmo === "scale" && scalable ? "scale" : "translate";
       s.tc.setMode(mode);
-      s.tc.showX = mode !== "rotate";
-      s.tc.showZ = mode !== "rotate";
+      // A camera aimed at its zone (D-069): its look-at dot only goes up and down.
+      const aimed = p.sel?.k === "camera" && p.sel.part === "look" && !!p.spec.cameras[p.sel.i]?.aim_zone;
+      s.tc.showX = mode !== "rotate" && !aimed;
+      s.tc.showZ = mode !== "rotate" && !aimed;
       const flatOnly = p.sel && (polyOf(p.spec, p.sel) !== null || p.sel.k === "spawn" || p.sel.k === "enemy");
       s.tc.showY = mode === "rotate" || !flatOnly;
       s.tc.setTranslationSnap(p.snap ? 0.05 : null);

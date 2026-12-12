@@ -166,7 +166,14 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
             <TextField icon={Hash} label="Id" tip="Its images are cam_<id>.png, _depth, _paint…" value={c.id}
               {...C((q, v) => /^[a-z0-9]{1,16}$/.test(v) && (q.id = v))} />
             <VecField icon={MapPin} label="Position" value={c.pos} {...C((q, v) => (q.pos = v))} />
-            <VecField icon={Crosshair} label="Looks at" value={c.look} {...C((q, v) => (q.look = v))} />
+            <Toggle icon={Crosshair} label="Aim at the middle of its zone" tip="The look-at point follows the zone's middle as you move or reshape the zone; set its height below"
+              value={c.aim_zone} onChange={(on) => C((q) => (on ? (q.aim_zone = true) : delete q.aim_zone)).onChange(on)} />
+            {c.aim_zone ? (
+              <Slider icon={ArrowUpDown} label="Look height" tip="How high above the zone's middle it looks" min={0} max={3} step={0.05} unit=" m"
+                value={c.look[1]} {...C((q, v) => (q.look = [q.look[0], v, q.look[2]]))} />
+            ) : (
+              <VecField icon={Crosshair} label="Looks at" value={c.look} {...C((q, v) => (q.look = v))} />
+            )}
             <Slider icon={Aperture} label="Field of view" tip="Vertical, in degrees" min={10} max={120} step={1} unit="°" lo="tele" hi="wide"
               value={c.fov ?? 50} {...C((q, v) => (q.fov = v))} />
             <Hint>Its zone (blue) is the floor where this camera is in use. Click the body, the look-at dot or the zone to move them.</Hint>

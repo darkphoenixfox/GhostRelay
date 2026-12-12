@@ -884,3 +884,12 @@ All three at the director's request.
   - A padlock on each outliner row locks one prop; the padlock in the Props header locks or unlocks them all.
   - A locked prop can be selected and duplicated, and the copy comes out unlocked, free to place elsewhere. It has no gizmo, its fields are greyed out, and it can't be deleted.
   - Unlock it from the banner in its properties. Locking is one undo step.
+
+## D-069 — Cameras can aim at the middle of their zone (editor)
+- **The switch:** at the director's request, a camera has an "Aim at the middle of its zone" switch (`aim_zone`, editor only, not written to `room.json`).
+  - **New cameras:** on by default.
+  - **Existing cameras:** left off, so their hand-set aim and the paintings made from it stay as they are.
+- **When it's on:**
+  - The look-at point's x and z follow the zone's area centroid on every edit, including moving or reshaping the zone.
+  - The server applies it on save too, so the saved `look` always matches.
+  - Only the look height is set by hand: a slider, or the look-at dot, which then only moves up and down.

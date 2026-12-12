@@ -39,6 +39,7 @@ export interface Camera {
   look: Vec3;
   fov?: number;         // vertical, degrees
   zone: Poly;
+  aim_zone?: boolean;   // editor (D-069): looks at the middle of its zone, at look's height
 }
 
 export interface Door { id: string; zone: Poly; to: string; spawn: string }
@@ -180,9 +181,11 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       zone: [],
     };
     opt(o, c, "fov", (x) => num(x, `${path}.fov`, 5, 150));
+    opt(o, c, "aim_zone", bool(`${path}.aim_zone`));
     o.zone = poly(c.zone, `${path}.zone`);
+    if (o.aim_zone) o.look = aimAt(o.zone, o.look);
     // Keep the key order build_room.py writes: id, pos, look, fov, zone.
-    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone };
+    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone, ...(o.aim_zone ? { aim_zone: true } : {}) };
   });
   if (out.cameras.length === 0) fail("cameras", "a room needs at least one camera");
   if (new Set(out.cameras.map((c) => c.id)).size !== out.cameras.length) fail("cameras", "camera ids must differ");
@@ -492,4 +495,40 @@ export function fitSquare(floor: Poly, half: number): { x: number; z: number; ha
     if (best) return { ...best, half: h };
   }
   return { x: cx, z: cz, half };
+}
+
+// --- cameras aimed at their zone (D-069) ----------------------------------------
+
+/** A polygon's area centroid (its middle, also for L shapes' bounding sense). */
+export function polyCentroid(p: Poly): Vec2 {
+  let a = 0, cx = 0, cz = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % p.length];
+    const k = x0 * z1 - x1 * z0;
+    a += k;
+    cx += (x0 + x1) * k;
+    cz += (z0 + z1) * k;
+  }
+  if (Math.abs(a) < 1e-9) return [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+  return [cx / (3 * a), cz / (3 * a)];
+}
+
+/** Where a camera aimed at its zone looks: the zone's middle, at the old look's height. */
+export function aimAt(zone: Poly, look: Vec3): Vec3 {
+  const [x, z] = polyCentroid(zone);
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return [r(x), look[1], r(z)];
+}
+
+/** The spec with every zone-aimed camera's look brought up to date (a copy only if one changed). */
+export function aimCameras<T extends RoomSpec>(spec: T): T {
+  let out = spec;
+  spec.cameras.forEach((c, i) => {
+    if (!c.aim_zone) return;
+    const look = aimAt(c.zone, c.look);
+    if (look[0] === c.look[0] && look[2] === c.look[2]) return;
+    if (out === spec) out = structuredClone(spec);
+    out.cameras[i].look = look;
+  });
+  return out;
 }

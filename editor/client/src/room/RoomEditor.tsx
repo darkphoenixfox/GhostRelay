@@ -5,7 +5,7 @@ import {
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
-import { constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
+import { aimCameras, constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
 import { clone, duplicate, isLocked, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
@@ -90,7 +90,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     setSpec((cur) => {
       if (!cur) return cur;
       beforePreview.current ??= cur;
-      return keepDoorsInRoom(cur, proposed);
+      return aimCameras(keepDoorsInRoom(cur, proposed));
     });
   }, []);
   const commit = useCallback((proposed: RoomSpec) => {
@@ -98,7 +98,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       const base = beforePreview.current ?? cur;
       beforePreview.current = null;
       // Doors stay on the floor or at most halfway through a wall (D-059).
-      const next = keepDoorsInRoom(cur, proposed);
+      const next = aimCameras(keepDoorsInRoom(cur, proposed));   // and zone-aimed cameras follow their zone (D-069)
       if (!cur || !base) return cur;
       if (JSON.stringify(base) === JSON.stringify(next)) return base;
       setUndo((u) => [...u.slice(-MAX_UNDO + 1), base]);
@@ -271,7 +271,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const addBox = () => add("prop", { name: nextName("box"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 1], color: [0.3, 0.3, 0.3], block: true });
   const addCyl = () => add("prop", { name: nextName("cyl"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [0.6, 1, 0.6], color: [0.3, 0.3, 0.3], block: true, shape: "cylinder" });
   const addLight = () => add("light", { pos: [r3(mid[0]), r3((spec.wall_h ?? 3) - 0.4), r3(mid[1])], color: [1, 0.9, 0.8], power: 300, energy: 1, range: 8 });
-  const addCam = () => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5) });
+  const addCam = () => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5), aim_zone: true });
   const addDoor = () => add("door", { id: `door${(spec.doors?.length ?? 0) + 1}`, zone: square(0.5), to: rooms.find((r) => r !== id) ?? id, spawn: "start" });
   const addEnemy = () => add("enemy", { kind: "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 });
   const addArea = () => add("area", { poly: square(1), kinds: ["zombie"], count: 1 });

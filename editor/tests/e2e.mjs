@@ -143,6 +143,19 @@ try {
   await page.getByText("Saved: spec.json").waitFor();
   check(!officeSpec().props.some((q) => q.locked || q.name === "shelf_2"), "undo takes the lock and the copy back");
 
+  // A new camera aims at the middle of its zone (D-069); existing ones don't.
+  await page.getByTitle("Add camera").first().click();
+  check(await page.getByRole("switch", { name: "Aim at the middle of its zone" }).getAttribute("aria-checked") === "true", "a new camera aims at its zone");
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const cams = officeSpec().cameras;
+  const nc = cams.at(-1);
+  const cx = nc.zone.reduce((a, p) => a + p[0], 0) / nc.zone.length, cz = nc.zone.reduce((a, p) => a + p[1], 0) / nc.zone.length;
+  check(nc.aim_zone && Math.abs(nc.look[0] - cx) < 1e-3 && Math.abs(nc.look[2] - cz) < 1e-3 && !cams[0].aim_zone, `it looks at its zone's middle; camera a is untouched (${JSON.stringify(nc)})`);
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+
   // Select the shelf, then add a cylinder and save.
   // A slider moves a value live and is one undo step (D-061).
   await page.getByRole("button", { name: "light 1", exact: true }).click();
