@@ -345,6 +345,32 @@ try {
   await paste(300, 600);
   await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
   check(PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png"))).width === 300, "pasting with a door selected fills its frame");
+  // D-079: Photoshop's clipboard flattens onto white; a frame pasted like that
+  // gets its white surround and opening back as see-through.
+  await page.getByRole("button", { name: "Frame", exact: true }).click();
+  await page.evaluate(async () => {
+    const c = document.createElement("canvas");
+    c.width = 200;
+    c.height = 400;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 200, 400);
+    g.fillStyle = "#4a4038";
+    g.fillRect(20, 20, 160, 380);      // the frame
+    g.fillStyle = "#fff";
+    g.fillRect(45, 45, 110, 355);      // its opening, white
+    g.fillStyle = "#f8f8f8";
+    g.fillRect(25, 25, 10, 10);        // a near-white highlight on the frame: stays
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "image.jpg", { type: "image/jpeg" }));
+    window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.getByText(/white background was made see-through/).waitFor();
+  const kf = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png")));
+  const A = (x, y) => kf.data[(y * kf.width + x) * kf.channels + 3];
+  check(kf.channels === 4 && A(5, 5) === 0 && A(100, 200) === 0 && A(30, 100) === 255 && A(29, 29) === 255,
+    `a frame pasted on white gets its surround and opening back as see-through (corner ${A(5, 5)}, opening ${A(100, 200)}, frame ${A(30, 100)}, highlight ${A(29, 29)})`);
 
   // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
   const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;

@@ -974,3 +974,12 @@ All three at the director's request.
   - **A door:** its frame or door painting. A "Ctrl+V pastes into: Frame | Door" switch in the Door sequence section picks which. It starts on whichever is missing, and moves to the door after the frame is pasted.
 - **Text pastes are untouched,** so fields still take pasted text.
 - **Test aid:** the browser test now prints the line a failure came from.
+
+## D-079 — Transparency for pasted door paintings; drag and drop
+- **The finding:** the director's pasted PNGs from Photoshop showed white backgrounds. Photoshop on Windows puts only a flattened 24-bit bitmap on the clipboard, plus private formats that other apps can't read. It offers no PNG, so every browser gets transparent pixels as white. Checked on the director's clipboard.
+- **Pasting door paintings:** a frame or door image that is fully opaque, with a mostly white border, gets its white background back as see-through.
+  - **The fill:** white (every channel ≥ 248) connected to the image's border is cleared. For a frame, white connected to its middle (the opening) is cleared too.
+  - **Edges:** the one-pixel rim beside the cleared area is un-blended from white, so edges don't halo.
+  - **What stays:** white enclosed by the painting, such as highlights.
+  - Camera paintings are never keyed.
+- **Drag and drop, for real transparency:** a PNG file (e.g. Photoshop's Quick Export as PNG) can be dropped on the door fitter (it goes where Ctrl+V would), on the Frame… or Door… buttons, or on a camera's Paint button. Dropped PNGs keep their own alpha.

@@ -588,7 +588,14 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_depth.png`, true)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
                     <td className="text-right">
-                      <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id}`} aria-label={`Upload painting for camera ${c.id}`}
+                      <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id} (or drop an image here)`}
+                        onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+                          const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
+                          if (!f) return;
+                          e.preventDefault();
+                          paintFor.current = c.id;
+                          uploadPaint(f);
+                        }} aria-label={`Upload painting for camera ${c.id}`}
                         onClick={() => { paintFor.current = c.id; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
                     </td>
                   </tr>

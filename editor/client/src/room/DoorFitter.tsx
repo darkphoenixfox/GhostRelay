@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ClipboardPaste, DoorClosed, Film, Frame, Move, Upload } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
+import { keyWhite } from "./keyWhite";
 import { DOOR_TYPES, doorImages, type DoorLook, type DoorType, type Vec2 } from "../../../shared/schema.ts";
 import { Hint, Label, Scrub, Section, Segmented, Select, Slider } from "../ui";
 
@@ -21,17 +22,11 @@ interface Props {
 
 const OPEN_DEG = 100;   // as game/view/door_scene.gd
 
-/** The image as a PNG of its own size (JPG and WebP converted). */
-async function asPng(f: File): Promise<{ blob: Blob; note: string }> {
-  if (f.type === "image/png") return { blob: f, note: "" };
-  const img = await createImageBitmap(f);
-  const c = document.createElement("canvas");
-  c.width = img.width;
-  c.height = img.height;
-  c.getContext("2d")!.drawImage(img, 0, 0);
-  img.close();
-  const blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("PNG failed"))), "image/png"));
-  return { blob, note: f.type === "image/jpeg" ? " A JPG has no see-through parts: the frame's opening needs them." : "" };
+/** The image as a PNG of its own size; a fully opaque one on white gets its
+ *  white background back as see-through (D-079: Photoshop's clipboard). */
+async function asPng(f: Blob, frame: boolean): Promise<{ blob: Blob; note: string }> {
+  const k = await keyWhite(f, frame);
+  return { blob: k.blob, note: k.keyed ? " Its white background was made see-through (the clipboard drops transparency)." : "" };
 }
 
 function useSize(url: string | null): { w: number; h: number } | null {
@@ -77,7 +72,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   const [open, setOpen] = useState(0);
   const upload = async (which: "door" | "frame", f: File) => {
     try {
-      const { blob, note } = await asPng(f);
+      const { blob, note } = await asPng(f, which === "frame");
       setFiles((await api.putFile(room, names[which], blob)).files);
       onStatus(`${which === "door" ? "Door" : "Frame"} painting saved as ${names[which]}.${note}`);
     } catch (e) {
@@ -101,6 +96,14 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
     window.addEventListener("paste", h);
     return () => window.removeEventListener("paste", h);
   }, []);
+  // A PNG file dropped on a button, or on the fitter (D-079): keeps its transparency.
+  const drop = (which: "frame" | "door") => (e: React.DragEvent) => {
+    const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
+    if (!f) return;
+    e.preventDefault();
+    e.stopPropagation();
+    upload(which, f);
+  };
   const doorIn = useRef<HTMLInputElement>(null);
   const frameIn = useRef<HTMLInputElement>(null);
 
@@ -154,11 +157,11 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       <Select icon={DoorClosed} label="How it opens" value={L.type} options={DOOR_TYPES.map((t) => ({ v: t.v, label: t.label }))}
         onChange={(v) => set({ type: v as DoorType })} />
       <div className="grid grid-cols-2 gap-1.5">
-        <button className="btn h-7 justify-center" onClick={() => frameIn.current?.click()} title="Upload the frame painting (PNG with a see-through opening)"><Frame size={13} /> Frame…</button>
-        <button className="btn h-7 justify-center" onClick={() => doorIn.current?.click()} title="Upload the door painting"><Upload size={13} /> Door…</button>
+        <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("frame")} onClick={() => frameIn.current?.click()} title="Upload the frame painting (PNG with a see-through opening)"><Frame size={13} /> Frame…</button>
+        <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("door")} onClick={() => doorIn.current?.click()} title="Upload the door painting"><Upload size={13} /> Door…</button>
       </div>
       <div className="flex items-center gap-2">
-        <Label icon={ClipboardPaste} text="Ctrl+V pastes into" tip="Copy an image, select this door and press Ctrl+V" />
+        <Label icon={ClipboardPaste} text="Ctrl+V / drop into" tip="Copy an image and press Ctrl+V, or drop a PNG file on the fitter. Photoshop's clipboard loses transparency: white around the edges (and a frame's white opening) is made see-through again. Dropped PNG files keep their own." />
         <Segmented size="sm" value={pasteTo} onChange={setPasteTo} options={[{ v: "frame", label: "Frame" }, { v: "door", label: "Door" }]} />
       </div>
       <input ref={frameIn} type="file" accept="image/png,image/webp,image/jpeg" className="hidden" aria-label="Frame painting"
@@ -168,7 +171,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       {frameUrl && doorUrl && fs && ds ? (
         <>
           <Label icon={Move} text="Fit" tip="Drag the door onto the frame. Swinging: drag the cyan line onto the hinge barrel." />
-          <div ref={box} className="relative w-full overflow-hidden rounded bg-black select-none" style={{ aspectRatio: `${fs.w} / ${fs.h}`, perspective: "900px" }} aria-label="Door fitter">
+          <div ref={box} onDragOver={(e) => e.preventDefault()} onDrop={drop(pasteTo)} className="relative w-full overflow-hidden rounded bg-black select-none" style={{ aspectRatio: `${fs.w} / ${fs.h}`, perspective: "900px" }} aria-label="Door fitter">
             <img src={frameUrl} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }} draggable={false} alt="frame" />
             <img src={doorUrl} className="absolute cursor-move" style={doorStyle} draggable={false} onPointerDown={drag("door")} alt="door" aria-label="Door painting in the fitter" />
             {L.type === "swing" && (
