@@ -7,6 +7,7 @@ export default function SyncBar({ tick }: { tick: number }) {
   const [st, setSt] = useState<GitStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
 
@@ -18,6 +19,7 @@ export default function SyncBar({ tick }: { tick: number }) {
   const act = async (f: () => Promise<{ out: string }>) => {
     setBusy(true);
     setNote("");
+    setFailed(false);
     try {
       const r = await f();
       setNote(r.out.split("\n").slice(-1)[0] || "done");
@@ -25,6 +27,7 @@ export default function SyncBar({ tick }: { tick: number }) {
       setMsg("");
     } catch (e) {
       setNote((e as Error).message);
+      setFailed(true);
     }
     setBusy(false);
     refresh();
@@ -52,7 +55,9 @@ export default function SyncBar({ tick }: { tick: number }) {
           <button className="btn btn-on" disabled={busy} onClick={() => act(() => api.push(msg))}>Commit &amp; push</button>
         </div>
       )}
-      {note && <span className="text-zinc-400 max-w-64 truncate" title={note}>{note}</span>}
+      {note && (failed
+        ? <span className="text-rose-300 max-w-[40rem] text-[11px] leading-tight line-clamp-2 select-text" title={note}>{note}</span>
+        : <span className="text-zinc-400 max-w-64 truncate" title={note}>{note}</span>)}
     </div>
   );
 }

@@ -445,7 +445,8 @@ func test_door_types() -> void:
 	# D-082: the other side of the hall's office door is the office's hall door.
 	var hall_doors: Array = RoomData.load_room("hall").doors
 	var to_office: Dictionary = hall_doors.filter(func(d): return d.to == "office")[0]
-	check(RoomData.door_back("hall", to_office).ends_with("office_door_1.png"), "a door's back is the next room's painting of it (%s)" % RoomData.door_back("hall", to_office))
+	var back := RoomData.door_back("hall", to_office)
+	check(back.begins_with("res://assets/rooms/office/") and (back.ends_with("/door_to_hall.png") or back.ends_with("/office_door_1.png")), "a door's back is the next room's painting of it (%s)" % back)
 	var bk = DoorScene.new()
 	root.add_child(bk)
 	bk.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}], RoomData.door_back("hall", to_office))

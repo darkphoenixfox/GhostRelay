@@ -205,3 +205,28 @@ test("locked cameras keep their aim; locks never reach room.json (D-077)", async
   const room = deriveRoom(s);
   assert.ok(!("locked" in room.cameras[0]) && !("locked" in room.lights[0]), "room.json doesn't");
 });
+
+test("commit & push works without a props folder, and reports git's own error (D-083)", async () => {
+  const os = await import("node:os");
+  const { execFileSync } = await import("node:child_process");
+  const Git = await import("../server/src/git.ts");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gr-git-"));
+  const g = (cwd: string, ...a: string[]) => execFileSync("git", a, { cwd, stdio: "pipe" }).toString();
+  g(tmp, "init", "--bare", "-b", "main", "remote.git");
+  g(tmp, "clone", "remote.git", "work");
+  const work = path.join(tmp, "work");
+  fs.mkdirSync(path.join(work, "assets/rooms/x"), { recursive: true });
+  fs.writeFileSync(path.join(work, "assets/rooms/x/spec.json"), "{}");
+  fs.writeFileSync(path.join(work, "README"), "hi");
+  g(work, "add", "README");
+  g(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "start");
+  g(work, "push", "-u", "origin", "main");
+  fs.writeFileSync(path.join(work, "README"), "an unrelated local change");
+  await Git.commitAndPush(work, "Room edits", "local");
+  assert.match(g(path.join(tmp, "remote.git"), "log", "--oneline", "-1"), /Room edits/, "the room edit reached the remote");
+  assert.equal(fs.readFileSync(path.join(work, "README"), "utf8"), "an unrelated local change", "other local changes stay");
+  fs.writeFileSync(path.join(work, "assets/rooms/x/spec.json"), "{\"a\":1}");
+  g(work, "remote", "set-url", "origin", path.join(tmp, "nowhere.git"));
+  await assert.rejects(Git.commitAndPush(work, "more", "local"), (e: Error) => /git (pull|push).*(nowhere|does not appear|not found|repository)/is.test(e.message));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

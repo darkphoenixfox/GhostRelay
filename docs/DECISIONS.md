@@ -1005,3 +1005,13 @@ All three at the director's request.
 - **Fallback:** with no painting on the other side, the back stays as before: this side's painting.
 - **Sliding doors** never show their back.
 - **Dev fix:** `--gr-room=<room>` without `--gr-spawn` now starts at the room's first spawn when it has no "start" spawn. The hall lost its "start" when the director made the start room.
+
+## D-083 — Fix: Commit & push from the editor
+- **The failure:** the editor's Commit & push always failed, and the director saw only "command failed".
+- **The cause:** the editor commits a fixed list of paths, and `assets/models/props` doesn't exist until a prop model is uploaded. Git refuses an `add` that names a missing path.
+- **The fix:**
+  - Only the paths that exist are used.
+  - The pull before the push autostashes, so other local changes don't block it.
+  - Errors carry git's own message, shown in red and readable in the sync bar.
+- **Test:** a unit test pushes to a scratch repo with no props folder and an unrelated local change, and checks a bad remote reports git's message.
+- **Game test:** it now accepts either name for the office's door painting, since the director replaced `office_door_1` with `door_to_hall`.
