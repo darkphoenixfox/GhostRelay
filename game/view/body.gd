@@ -18,7 +18,7 @@ var cloth: SkeletonModifier3D   # spring bones on the cloth chains (D-044), if t
 ## each joint is against the colliders.
 const CLOTH := {
 	"Band": {"stiffness": 0.5, "drag": 0.35, "gravity": 0.6, "radius": 0.015},
-	"Sash": {"stiffness": 0.8, "drag": 0.45, "gravity": 1.2, "radius": 0.03},
+	"Sash": {"stiffness": 0.3, "drag": 0.7, "gravity": 1.6, "radius": 0.03},   # loose, but damped: no whip (D-045)
 }
 # Colliders: bone, radius, from the bone's head to its child's (capsule), or a sphere at the head.
 const COLLIDERS := [

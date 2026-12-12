@@ -627,6 +627,6 @@ func test_cloth() -> void:
 	var b = Body.new()
 	root.add_child(b)
 	b.build({}, "kunoichi")
-	check(b.cloth != null and b.cloth.get_setting_count() == 4, "the kunoichi has 4 cloth chains")
-	check(b.skeleton.find_bone("Band0_0") >= 0 and b.skeleton.find_bone("SashFront_2") >= 0, "cloth bones are on the skeleton")
+	check(b.cloth != null and b.cloth.get_setting_count() == 3, "the kunoichi has 3 cloth chains")
+	check(b.skeleton.find_bone("Band0_0") >= 0 and b.skeleton.find_bone("Sash_3") >= 0, "cloth bones are on the skeleton")
 	b.free()

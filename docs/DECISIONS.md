@@ -613,3 +613,8 @@ The strike-entry blends stay short so the strikes keep their timing.
 - Sash: stiffness 0.8, drag 0.45, gravity 1.2.
 - The last bone of each chain swings too.
 - They collide with capsules on the thighs, shins and neck and spheres at the hips and chest, so they don't pass through her.
+
+## D-045: One sash chain, looser and damped (director: "the sash is rigid and breaks on some movements"; amends D-044)
+- **Why it broke:** the sash's front and back tails are pieces that overlap. As two chains they swung apart in fast spins, so the sash came apart on screen. It is now one 4-bone `Sash` chain on `Hips`, so every piece moves together.
+- **Why it was rigid:** it was too stiff. Stiffness is now 0.3 (was 0.8) so it sways; drag 0.7 (was 0.45) so it can't whip in spins and kicks; gravity 1.6 (was 1.2) so it settles back to hanging.
+- The headband stays as in D-044.
