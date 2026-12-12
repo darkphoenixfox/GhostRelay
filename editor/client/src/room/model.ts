@@ -107,6 +107,7 @@ export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
   for (const key of ["zone", "poly"]) {
     if (Array.isArray(copy[key])) copy[key] = (copy[key] as Poly).map(([x, z]) => [off(x), off(z)]);
   }
+  delete copy.locked;   // a copy of locked scenery is new: free to move (D-068)
   if (sel.k === "camera") {
     // Camera ids name image files (cam_<id>.png): the next free letter.
     const ids = new Set(s.cameras.map((c) => c.id));
@@ -122,6 +123,9 @@ export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
   l.push(copy);
   return [s, { k: sel.k, i: l.length - 1, ...(sel.k === "camera" ? { part: "pos" as const } : {}) }];
 }
+
+/** Whether a selection is locked scenery (D-068): it can be selected and duplicated, not changed. */
+export const isLocked = (spec: RoomSpec, sel: Sel): boolean => !!sel && sel.k === "prop" && !!spec.props?.[sel.i]?.locked;
 
 /** Whether a selection still points at something (after undo, delete…). */
 export function exists(spec: RoomSpec, sel: Sel): boolean {

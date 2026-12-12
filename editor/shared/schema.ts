@@ -21,6 +21,7 @@ export interface Prop {
   rot?: number;         // yaw, degrees
   model?: string;       // res-relative .glb, drawn live in the game
   interact?: string;    // event id raised by INTERACT next to it
+  locked?: boolean;     // editor only (D-068): painted into a backdrop, so it can't be moved
 }
 
 export interface Light {
@@ -154,6 +155,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, p, "rot", (x) => num(x, `${path}.rot`, -360, 360));
     opt(o, p, "model", (x) => str(x, `${path}.model`, /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/));
     opt(o, p, "interact", (x) => str(x, `${path}.interact`, ID_RE));
+    opt(o, p, "locked", bool(`${path}.locked`));
     return o;
   });
   out.lights = arr(s.lights, "lights").map((v, i) => {

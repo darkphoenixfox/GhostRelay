@@ -876,3 +876,11 @@ All three at the director's request.
 - **The switch:** a person icon in the viewport's corner bar hides it (D-064). Clicking the figure selects its spawn.
 - **Checked:** against the game at the office's `from_hall` spawn through camera a, she stands at the same spot at the same size.
 - **Asset route:** the server serves assets by path (`api/files/<path>`), so a `.gltf` finds its `.bin` and textures.
+
+## D-068 — Props move with the gizmo; painted scenery can be locked (editor)
+- **The gap:** props had no move gizmo (only their typed fields), so the director couldn't place a duplicated piece of furniture in another part of a room.
+- **Now:** a selected prop moves, turns and resizes with the gizmo like everything else, and snaps to objects (D-066).
+- **Locking:** at the director's request, a prop can be locked (`locked: true`, editor only, never written to `room.json`) when it is painted into a backdrop and must stay where it is.
+  - A padlock on each outliner row locks one prop; the padlock in the Props header locks or unlocks them all.
+  - A locked prop can be selected and duplicated, and the copy comes out unlocked, free to place elsewhere. It has no gizmo, its fields are greyed out, and it can't be deleted.
+  - Unlock it from the banner in its properties. Locking is one undo step.

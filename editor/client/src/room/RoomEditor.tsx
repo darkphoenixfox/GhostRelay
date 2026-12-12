@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Grid3x3, CopyPlus, PersonStanding, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, PersonStanding, Lock, LockOpen, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
 import { constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
-import { clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
+import { clone, duplicate, isLocked, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
@@ -161,6 +161,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         } else return;
         e.preventDefault();
       } else if ((k === "delete" || k === "backspace") && spec && sel) {
+        if (isLocked(spec, sel)) return setStatus("Locked: unlock it first (it is painted into the backdrop).");
         commit(remove(spec, sel));
         setSel(null);
       } else if (k === "w") setGizmo("translate");
@@ -292,9 +293,21 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   ];
   const allShown = SHOW_KINDS.every((k) => show[k]);
 
+  /** Locks or unlocks props (D-068); one undo step. */
+  const setLocked = (idx: number[], on: boolean) => {
+    const s2 = clone(spec);
+    for (const i of idx) {
+      if (on) s2.props![i].locked = true;
+      else delete s2.props![i].locked;
+    }
+    commit(s2);
+  };
+  const allProps = (spec.props ?? []).map((_, i) => i);
+  const allLocked = allProps.length > 0 && (spec.props ?? []).every((p) => p.locked);
+
   type Row = { label: string; sel: Sel; icon: Icon };
-  const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; rows: Row[] }[] = [
-    { title: "Props", icon: Box, add: addBox, addTip: "Add box", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
+  const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; lockAll?: boolean; rows: Row[] }[] = [
+    { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: true, rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
     { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
     { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
     { title: "Doors", icon: DoorOpen, add: addDoor, addTip: "Add door", rows: (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i }, icon: DoorOpen })) },
@@ -358,7 +371,15 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           </button>
           {groups.map((g) => (
             <Section key={g.title} icon={g.icon} title={g.title} count={g.rows.length} open={g.rows.length > 0}
-              actions={g.add && <button title={g.addTip} aria-label={g.addTip} className="text-zinc-400 hover:text-cyan-300" onClick={g.add}><Plus size={13} /></button>}>
+              actions={<>
+                {g.lockAll && g.rows.length > 0 && (
+                  <button title={allLocked ? "Unlock all props" : "Lock all props (painted into the backdrops: keep them where they are)"} aria-label={allLocked ? "Unlock all props" : "Lock all props"}
+                    className="text-zinc-400 hover:text-amber-300 mr-1" onClick={() => setLocked(allProps, !allLocked)}>
+                    {allLocked ? <Lock size={13} /> : <LockOpen size={13} />}
+                  </button>
+                )}
+                {g.add && <button title={g.addTip} aria-label={g.addTip} className="text-zinc-400 hover:text-cyan-300" onClick={g.add}><Plus size={13} /></button>}
+              </>}>
               <div className="-mx-2 -my-1">
                 {g.rows.length === 0 && <div className="text-zinc-600 px-3 h-6 leading-6">none</div>}
                 {g.rows.map((it, j) => {
@@ -368,6 +389,17 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                       <button className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 h-6 text-left" onClick={() => setSel(it.sel)}>
                         <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
                       </button>
+                      {it.sel?.k === "prop" && (() => {
+                        const i = (it.sel as { i: number }).i;
+                        const on = !!spec.props![i].locked;
+                        return (
+                          <button title={on ? `Unlock ${it.label}` : `Lock ${it.label} (it's painted into a backdrop)`} aria-label={`${on ? "Unlock" : "Lock"} ${it.label}`}
+                            className={`p-0.5 ${on ? "text-amber-400" : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-500 hover:text-amber-300"}`}
+                            onClick={() => setLocked([i], !on)}>
+                            {on ? <Lock size={12} /> : <LockOpen size={12} />}
+                          </button>
+                        );
+                      })()}
                       <button title={`Duplicate ${it.label}`} aria-label={`Duplicate ${it.label}`} className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-cyan-300 p-0.5"
                         onClick={() => {
                           const [s2, n] = duplicate(spec, it.sel);
@@ -434,7 +466,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
               commit(s);
               setSel(n);
             }}><CopyPlus size={12} /> Duplicate</button>}
-            {sel && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={() => {
+            {sel && !isLocked(spec, sel) && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={() => {
               commit(remove(spec, sel));
               setSel(null);
             }}><Trash2 size={13} /></button>}

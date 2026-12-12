@@ -116,6 +116,33 @@ try {
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("Saved: spec.json").waitFor();
 
+  // Locked scenery (D-068): it stays put; its duplicate is free and moves with the gizmo.
+  const officeSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
+  await page.getByRole("button", { name: "Lock all props" }).click();
+  await page.getByRole("button", { name: "shelf", exact: true }).click();
+  check(await page.getByText("Locked: it's painted into a backdrop").isVisible(), "a locked prop says so");
+  await page.keyboard.press("Delete");
+  check(await page.getByRole("button", { name: "shelf", exact: true }).isVisible(), "a locked prop can't be deleted");
+  await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, "locked_copy.png") });
+  // The copy is at x 4.15, z 0.5: in the 1600x900 Top view that is about (1085, 516). Drag its red (x) arrow left.
+  await page.mouse.move(1085 + 50, 516);
+  await page.mouse.down();
+  await page.mouse.move(1085 - 150, 516, { steps: 10 });
+  await page.mouse.up();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const sp = officeSpec();
+  const copy = sp.props.find((q) => q.name === "shelf_2");
+  const orig = sp.props.find((q) => q.name === "shelf");
+  check(orig.locked === true && copy && !copy.locked && copy.pos[0] < 3.2 && orig.pos[0] === 3.65,
+    `the shelf stays locked where it is; its copy is unlocked and moved (x ${copy && copy.pos[0]})`);
+  for (let k = 0; k < 3; k++) await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  check(!officeSpec().props.some((q) => q.locked || q.name === "shelf_2"), "undo takes the lock and the copy back");
+
   // Select the shelf, then add a cylinder and save.
   // A slider moves a value live and is one undo step (D-061).
   await page.getByRole("button", { name: "light 1", exact: true }).click();

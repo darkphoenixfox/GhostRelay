@@ -326,6 +326,11 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     return o;
   };
 
+  // A selected prop moves by its own mesh, unless it is locked (D-068).
+  if (sel && sel.k === "prop" && !spec.props?.[sel.i]?.locked) {
+    handle = roomPicks.find((o) => (o.userData.sel as { i?: number }).i === sel.i) ?? null;
+  }
+
   // The floor outline (its points when the floor is selected).
   group.add(outline(spec.floor, 0.004, HELPER.floorEdge));
   if (is("floor")) {

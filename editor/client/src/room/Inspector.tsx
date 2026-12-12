@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, Lightbulb, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
+  Hash, Hand, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
 } from "lucide-react";
 import { api } from "../api";
 import { ENEMY_KINDS, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
@@ -86,8 +86,17 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
       const p = spec.props![sel.i];
       const P = (f: (q: NonNullable<RoomSpec["props"]>[number], v: any) => void) => bind<any>((s, v) => f(s.props![sel.i], v));
       const cyl = p.shape === "cylinder";
+      const lockNote = p.locked ? (
+        <div className="mx-2 mt-2 flex items-center gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
+          <Lock size={13} className="shrink-0" />
+          <span className="flex-1">Locked: it's painted into a backdrop. Duplicate it to place a copy elsewhere.</span>
+          <button className="btn !h-5 !py-0" onClick={() => P((q) => delete q.locked).onChange(null)}><LockOpen size={12} /> Unlock</button>
+        </div>
+      ) : null;
       return (
         <>
+          {lockNote}
+          <div className={p.locked ? "pointer-events-none opacity-50 select-none" : ""} aria-disabled={!!p.locked}>
           <Section icon={p.model ? Package : cyl ? Cylinder : Box} title={p.model ? "3D model" : cyl ? "Cylinder" : "Box"}>
             <TextField icon={Tag} label="Name" value={p.name} {...P((q, v) => (q.name = v))} />
             {!p.model && (
@@ -123,6 +132,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
             {p.model && <TextField icon={Hand} label="Interact event" tip="X next to it raises this event id" value={p.interact} placeholder="e.g. terminal"
               {...P((q, v) => (v ? (q.interact = v) : delete q.interact))} />}
           </Section>
+          </div>
         </>
       );
     }
