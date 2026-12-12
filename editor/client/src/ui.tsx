@@ -257,7 +257,7 @@ export function Select({ icon, label, tip, value, options, onChange }: {
   return (
     <div className="flex flex-col gap-1">
       <Label icon={icon} text={label} tip={tip} />
-      <select className="field !py-[3px]" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="field !py-[3px]" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => <option key={o.v} value={o.v}>{o.label ?? o.v}</option>)}
       </select>
     </div>

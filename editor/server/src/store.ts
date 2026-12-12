@@ -5,7 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, type WorldMap } from "../../shared/schema.ts";
 
-export const PNG_RE = /^cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint)?\.png$/;
+export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
+// Door paintings named by the door's place in the list (D-053), from before
+// D-075: listed so the editor can show them, never written.
+const OLD_DOOR_RE = /^[a-z][a-z0-9_]{0,31}_door_\d+(_frame)?\.png$/;
 export const MODEL_RE = /^[a-z0-9_]{1,40}\.glb$/;
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -57,7 +60,7 @@ export class Store {
     const out: Record<string, number> = {};
     const dir = this.roomDir(id);
     if (!fs.existsSync(dir)) return out;
-    for (const f of fs.readdirSync(dir)) if (PNG_RE.test(f)) out[f] = fs.statSync(path.join(dir, f)).mtimeMs;
+    for (const f of fs.readdirSync(dir)) if (PNG_RE.test(f) || OLD_DOOR_RE.test(f)) out[f] = fs.statSync(path.join(dir, f)).mtimeMs;
     return out;
   }
 

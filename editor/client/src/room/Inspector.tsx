@@ -3,7 +3,8 @@ import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
   Hash, Hand, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
 } from "lucide-react";
-import { api } from "../api";
+import { api, type Files } from "../api";
+import DoorFitter from "./DoorFitter";
 import { ENEMY_KINDS, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, polyOf, type Sel } from "./model";
 import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
@@ -16,6 +17,9 @@ interface Props {
   preview: (s: RoomSpec) => void;
   rooms: string[];
   models: string[];
+  files: Files;
+  setFiles: (f: Files) => void;
+  onStatus: (msg: string) => void;
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
@@ -23,7 +27,7 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
-export default function Inspector({ spec, sel, commit, preview, rooms, models }: Props) {
+export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -197,8 +201,14 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
             <Select icon={Footprints} label="Arrives at spawn" value={d.spawn}
               options={[...(!targetSpawns.includes(d.spawn) ? [{ v: d.spawn, label: `${d.spawn} (missing)` }] : []), ...targetSpawns.map((s) => ({ v: s }))]}
               onChange={D((q, v) => (q.spawn = v)).onChange} />
-            <Hint>The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall. Door paintings: {spec.id}_door_{sel.i + 1}.png and _frame.png.</Hint>
+            <Hint>The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall.</Hint>
           </Section>
+          <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
+            setLook={(look, only) => {
+              const s = clone(spec);
+              s.doors![sel.i].look = look;
+              (only ? preview : commit)(s);
+            }} />
           {vertex}
         </>
       );

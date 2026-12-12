@@ -34,6 +34,7 @@ func _initialize() -> void:
 	test_room_walls()
 	test_camera_hold()
 	test_door()
+	test_door_types()
 	test_room_determinism()
 	test_run()
 	test_room_attacks()
@@ -401,6 +402,35 @@ func test_camera_hold() -> void:
 	check(s2.hold_cam == 0, "a slow drift keeps them too")
 	s2.step([an.call(80.0)])
 	check(s2.hold_cam == s2.cam and s2.cam != 0, "a quick turn of over 10° takes the new camera's directions")
+
+
+func test_door_types() -> void:
+	# D-075: a door's look in room.json overrides the old fit file; sliding
+	# doors move their own size; a door hinged on the right swings the other way.
+	var DoorScene = load("res://game/view/door_scene.gd")
+	var look: Dictionary = RoomData.door_images("hall", 1, {"id": "to_office", "look": {"type": "slide_up"}})[2]
+	check(look.get("type") == "slide_up", "a door's look from the editor is used with its old paintings")
+	var paths: Array = RoomData.door_images("hall", 1)
+	for t in ["slide_up", "slide_down", "slide_left", "slide_right"]:
+		var ds = DoorScene.new()
+		root.add_child(ds)
+		ds.prepare([paths[0], paths[1], {"type": t}])
+		var rest: Vector3 = ds._door_quad.position
+		ds.show_door(200.0)
+		var moved: Vector3 = ds._door_quad.position - rest
+		var want := {"slide_up": Vector3.UP, "slide_down": Vector3.DOWN, "slide_left": Vector3.LEFT, "slide_right": Vector3.RIGHT}[t] as Vector3
+		check(moved.normalized().dot(want) > 0.99 and moved.length() > 1.0 and is_zero_approx(ds._hinge.rotation.y), "%s: the door slides its size that way (%s)" % [t, moved])
+		ds.free()
+	var w: float = load(paths[0]).get_width()
+	var turns := []
+	for h in [20.0, w - 20.0]:
+		var ds = DoorScene.new()
+		root.add_child(ds)
+		ds.prepare([paths[0], paths[1], {"type": "swing", "hinge": h}])
+		ds.show_door(200.0)
+		turns.append(ds._hinge.rotation.y)
+		ds.free()
+	check(turns[0] < -1.0 and turns[1] > 1.0, "hinged left and right, it swings opposite ways toward the camera (%s)" % [turns])
 
 
 func test_door() -> void:

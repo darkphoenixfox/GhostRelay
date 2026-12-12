@@ -931,3 +931,23 @@ All three at the director's request.
   - The direction bits are still set, so movement stays 8-way and everything else reads input as before.
   - Keyboard and D-pad have no analog angle. Their 45° steps always count as a quick turn, as before.
 - **Determinism:** the recent angles are part of the sim state and hash.
+
+## D-075 — Door sequences set up in the editor: paintings, fit, hinge, and how the door opens
+- **The director's request:** each door's frame and door paintings set in the editor, a visual way to place the door on the frame and position its hinge, and a choice of door types.
+- **Data:** a door gets `look: {type, offset, hinge}` in `spec.json`, carried into `room.json`. It replaces `<room>_door_<n>.json` (D-055) for that door.
+  - **Types:**
+    - `swing`: on hinges. A hinge right of the painting's middle swings the other way, still toward the camera.
+    - `slide_up`, `slide_down`, `slide_left`, `slide_right`.
+  - **Adding a type:** new kinds of doorway are added to `DOOR_TYPES` and `door_scene.gd`.
+- **Paintings:** `door_<door id>.png` and `door_<door id>_frame.png`, named by the door's id so reordering doors can't mix them up.
+  - The older `<room>_door_<n>` paintings and their fit files still work until replaced.
+  - Uploads take PNG, WebP or JPG; JPG is converted, and warned about because it has no see-through parts.
+  - The server writes the Godot import settings.
+- **Editor:** the door's "Door sequence" section has:
+  - the type dropdown
+  - Frame… and Door… uploads
+  - a fitter: the door drags onto the frame, and a cyan hinge line drags onto the barrel
+  - an "Open" slider that previews the movement as the game plays it
+  - pixel fields for fine-tuning
+- **Game:** sliding doors sit just behind the frame and slide their own size away. The door is clipped to the frame painting's rectangle (`door_quad.gdshader`), so it vanishes behind the wall.
+- **Editor test fix:** the browser test waits for the "✓ saved" marker instead of the status text, which could still show the previous save. That race made a check fail now and then (seen in D-069).

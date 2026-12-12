@@ -42,7 +42,26 @@ export interface Camera {
   aim_zone?: boolean;   // editor (D-069): looks at the middle of its zone, at look's height
 }
 
-export interface Door { id: string; zone: Poly; to: string; spawn: string }
+export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook }
+
+/** How a door's sequence (D-053) opens (D-075). New kinds of doorway go here. */
+export const DOOR_TYPES = [
+  { v: "swing", label: "Swinging, on hinges" },
+  { v: "slide_up", label: "Sliding up" },
+  { v: "slide_down", label: "Sliding down" },
+  { v: "slide_left", label: "Sliding left" },
+  { v: "slide_right", label: "Sliding right" },
+] as const;
+export type DoorType = (typeof DOOR_TYPES)[number]["v"];
+
+/** A door's sequence paintings, door_<id>.png over door_<id>_frame.png (same
+ *  size, in register), and how the door moves (D-075). Pixels are the door
+ *  painting's. */
+export interface DoorLook {
+  type: DoorType;
+  offset?: Vec2;   // where the door painting sits on the frame, in pixels
+  hinge?: number;  // swing: the hinge barrel's x in the door painting; right of its middle = hinged on the right
+}
 export interface Enemy { kind: string; pos: Vec2; yaw?: number }
 export interface EnemyArea { poly: Poly; kinds: string[]; count: number }
 export interface Item { kind: string; pos: Vec3; yaw?: number }
@@ -197,6 +216,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       zone: poly(d.zone, `${path}.zone`),
       to: str(d.to, `${path}.to`, ID_RE),
       spawn: str(d.spawn, `${path}.spawn`, ID_RE),
+      ...(d.look !== undefined ? { look: doorLook(d.look, `${path}.look`) } : {}),
     };
   });
   if (s.spawns !== undefined) {
@@ -532,3 +552,18 @@ export function aimCameras<T extends RoomSpec>(spec: T): T {
   });
   return out;
 }
+
+// --- door sequences (D-075) -------------------------------------------------------
+
+function doorLook(v: unknown, path: string): DoorLook {
+  const o = obj(v, path);
+  const type = str(o.type ?? "swing", `${path}.type`) as DoorType;
+  if (!DOOR_TYPES.some((t) => t.v === type)) fail(`${path}.type`, `expected one of ${DOOR_TYPES.map((t) => t.v).join(", ")}`);
+  const out: DoorLook = { type };
+  opt(out, o, "offset", (x) => vec(x, 2, `${path}.offset`, -8192, 8192));
+  opt(out, o, "hinge", (x) => num(x, `${path}.hinge`, -8192, 8192));
+  return out;
+}
+
+/** The door's sequence image names (D-075). */
+export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png` });

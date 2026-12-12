@@ -181,3 +181,12 @@ test("a camera aimed at its zone looks at the zone's middle, on save too", async
   assert.ok(!("aim_zone" in deriveRoom(s).cameras[0]), "room.json doesn't carry the flag");
   assert.equal(aimCameras(read("assets/rooms/office/spec.json")).cameras[0].look.join(), read("assets/rooms/office/spec.json").cameras[0].look.join(), "cameras without the flag are left alone");
 });
+
+test("a door's look is checked and carried into room.json (D-075)", () => {
+  const spec = read("assets/rooms/office/spec.json");
+  spec.doors[0].look = { type: "slide_up", offset: [12, -4] };
+  const s = sanitizeSpec(spec);
+  assert.deepEqual(deriveRoom(s).doors[0].look, { type: "slide_up", offset: [12, -4] });
+  spec.doors[0].look = { type: "revolving" };
+  assert.throws(() => sanitizeSpec(spec), /look.type/);
+});

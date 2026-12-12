@@ -502,7 +502,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
               setSel(null);
             }}><Trash2 size={13} /></button>}
           </div>
-          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} />
+          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus} />
           <Section icon={ImageIcon} title="Backdrops">
             <Toggle icon={Blend} label="Gradient shading" tip="Surfaces darken with distance from the camera and a lamp at the camera falls off, so walls and floors shade from near to far: depth cues for the AI painter. Previewed in the Camera view."
               value={gradient} onChange={setGradient} />

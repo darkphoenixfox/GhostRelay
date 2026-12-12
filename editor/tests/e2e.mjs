@@ -108,13 +108,13 @@ try {
   await page.mouse.move(814 + 100, 687, { steps: 8 });
   await page.mouse.up();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const z1 = zoneOf();
   const span = (z, k) => Math.max(...z.map((p) => p[k])) - Math.min(...z.map((p) => p[k]));
   check(span(z1, 0) > span(z0, 0) + 0.1 && Math.abs(span(z1, 1) - span(z0, 1)) < 1e-6, `dragging a door's side widens it (${span(z0, 0).toFixed(2)} → ${span(z1, 0).toFixed(2)} m)`);
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
 
   // Locked scenery (D-068): it stays put; its duplicate is free and moves with the gizmo.
   const officeSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
@@ -132,7 +132,7 @@ try {
   await page.mouse.move(1085 - 150, 516, { steps: 10 });
   await page.mouse.up();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const sp = officeSpec();
   const copy = sp.props.find((q) => q.name === "shelf_2");
   const orig = sp.props.find((q) => q.name === "shelf");
@@ -140,21 +140,21 @@ try {
     `the shelf stays locked where it is; its copy is unlocked and moved (x ${copy && copy.pos[0]})`);
   for (let k = 0; k < 3; k++) await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   check(!officeSpec().props.some((q) => q.locked || q.name === "shelf_2"), "undo takes the lock and the copy back");
 
   // A new camera aims at the middle of its zone (D-069); existing ones don't.
   await page.getByTitle("Add camera").first().click();
   check(await page.getByRole("switch", { name: "Aim at the middle of its zone" }).getAttribute("aria-checked") === "true", "a new camera aims at its zone");
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const cams = officeSpec().cameras;
   const nc = cams.at(-1);
   const cx = nc.zone.reduce((a, p) => a + p[0], 0) / nc.zone.length, cz = nc.zone.reduce((a, p) => a + p[1], 0) / nc.zone.length;
   check(nc.aim_zone && Math.abs(nc.look[0] - cx) < 1e-3 && Math.abs(nc.look[2] - cz) < 1e-3 && !cams[0].aim_zone, `it looks at its zone's middle; camera a is untouched (${JSON.stringify(nc)})`);
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
 
   // Select the shelf, then add a cylinder and save.
   // A slider moves a value live and is one undo step (D-061).
@@ -176,7 +176,7 @@ try {
   await page.screenshot({ path: path.join(OUT, "room_selected.png") });
   await page.getByTitle("Add cylinder").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const room = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
   check(room.obstacles.at(-1).length === 12, "a saved cylinder blocks as a 12-sided footprint");
 
@@ -185,7 +185,7 @@ try {
   await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
   await page.getByTitle("Duplicate (Ctrl+D)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const spec2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
   const zs = spec2.doors.at(-1).zone.map((p) => p[1]);
   check(spec2.doors.length === 2 && Math.max(...zs) <= 3.1 + 1e-6, `a door can't leave the room (z up to ${Math.max(...zs)})`);
@@ -194,7 +194,7 @@ try {
   // Undo the cylinder, save, export the backdrops.
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   for (const r of ["hall", "office"]) {
     await page.goto(`http://localhost:${PORT}/#room=${r}`);
     await page.getByText("Export greybox").waitFor();
@@ -243,6 +243,37 @@ try {
       check(fs.existsSync(path.join(data, "assets/rooms", r, f)), `${r} ${f} exported`);
     }
   }
+  // Door sequence (D-075): the office door shows its older paintings in the
+  // fitter; dragging the door sets its offset; new uploads are named by its id.
+  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.getByText("Export greybox").waitFor();
+  await page.getByText("to_hall → hall", { exact: true }).click();
+  const fitter = page.getByLabel("Door fitter");
+  await fitter.waitFor();
+  await page.waitForTimeout(500);
+  const door = page.getByLabel("Door painting in the fitter");
+  const db = await door.boundingBox();
+  await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(db.x + db.width / 2 + 30, db.y + db.height / 2 + 10, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole("combobox", { name: "How it opens" }).selectOption("slide_up");
+  await page.getByLabel("Open (preview)").fill("0.5");
+  await fitter.screenshot({ path: path.join(OUT, "door_fitter.png") });
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
+  const dl = officeSpec().doors[0].look;
+  check(dl?.type === "slide_up" && dl.offset && dl.offset[0] > 48 && dl.offset[1] > 0, `dragging the door sets its offset; it slides up (${JSON.stringify(dl)})`);
+  const roomJson = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
+  check(roomJson.doors[0].look?.type === "slide_up", "room.json carries the door's look");
+  const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1.png"));
+  const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1_frame.png"));
+  await page.getByLabel("Frame painting").setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: oldFrame });
+  await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
+  await page.getByLabel("Door painting", { exact: true }).setInputFiles({ name: "door.png", mimeType: "image/png", buffer: oldDoor });
+  await page.getByText("Door painting saved as door_to_hall.png").waitFor();
+  check(fs.existsSync(path.join(data, "assets/rooms/office/door_to_hall.png.import")), `door paintings are saved by the door's id, with Godot import settings (${fs.readdirSync(path.join(data, "assets/rooms/office")).filter((f) => f.startsWith("door")).join(", ")})`);
+
   // A JPG painting (D-073) is saved as a 1920x1080 PNG.
   await page.goto(`http://localhost:${PORT}/#room=office`);
   await page.getByText("Export greybox").waitFor();
@@ -255,7 +286,7 @@ try {
     g.fillRect(0, 0, 1280, 720);
     return c.toDataURL("image/jpeg", 0.9).split(",")[1];
   });
-  await page.locator('input[type="file"][accept*="jpeg"]').setInputFiles({ name: "paint.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
+  await page.locator('input[type="file"][accept*=".jpg"]').setInputFiles({ name: "paint.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
   await page.getByText(/Painting for camera a uploaded\. Converted from JPG/).waitFor();
   const painted = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
   check(painted.width === 1920 && painted.height === 1080, `a JPG painting is saved as a ${painted.width}x${painted.height} PNG`);
@@ -266,7 +297,7 @@ try {
     c.getContext("2d").fillRect(0, 0, 10, 10);
     return c.toDataURL("image/png").split(",")[1];
   });
-  await page.locator('input[type="file"][accept*="jpeg"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
+  await page.locator('input[type="file"][accept*=".jpg"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
   await page.getByText(/Scaled from 3840×2160 to 1920×1080\.$/).waitFor();
   const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
   check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
@@ -300,7 +331,7 @@ try {
   // A new door in the L-shaped hall (whose centroid is off the floor) starts as a 1 m square on the floor (D-063).
   await page.getByTitle("Add door").first().click();
   await page.getByTitle("Save (Ctrl+S)").click();
-  await page.getByText("Saved: spec.json").waitFor();
+  await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const hall = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
   const z = hall.doors.at(-1).zone;
   const w = Math.max(...z.map((p) => p[0])) - Math.min(...z.map((p) => p[0]));

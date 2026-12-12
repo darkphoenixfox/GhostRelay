@@ -66,7 +66,16 @@ static func spec(id: String) -> Dictionary:
 ## The door sequence's paintings (D-053) for a room's n-th door (from 1):
 ## [door, frame, fit] (fit: the door's JSON, hinge and offset, D-055), or []
 ## when the director hasn't painted that door.
-static func door_images(id: String, n: int) -> Array:
+## D-075: door_<door id>.png and _frame.png, with the door's "look" from
+## room.json ({type, offset, hinge}); else the D-053 names by the door's place
+## in the list, with their <room>_door_<n>.json fit (a swinging door).
+static func door_images(id: String, n: int, door: Dictionary = {}) -> Array:
+	var look: Dictionary = door.get("look", {})
+	if door.has("id"):
+		var d2 := DIR % id + "door_%s.png" % door.id
+		var f2 := DIR % id + "door_%s_frame.png" % door.id
+		if ResourceLoader.exists(d2) and ResourceLoader.exists(f2):
+			return [d2, f2, look]
 	var d := DIR % id + "%s_door_%d.png" % [id, n]
 	var f := DIR % id + "%s_door_%d_frame.png" % [id, n]
 	if not (ResourceLoader.exists(d) and ResourceLoader.exists(f)):
@@ -75,6 +84,8 @@ static func door_images(id: String, n: int) -> Array:
 	var j := DIR % id + "%s_door_%d.json" % [id, n]
 	if FileAccess.file_exists(j):
 		fit = JSON.parse_string(FileAccess.get_file_as_string(j))
+	if not look.is_empty():
+		fit = look   # set in the editor, painted before D-075
 	return [d, f, fit]
 
 

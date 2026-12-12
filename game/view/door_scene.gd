@@ -2,10 +2,11 @@
 ## games: the room fades to black, the door she is going through stands in its
 ## frame on black, swings open toward the camera on its hinges while the camera
 ## pushes through the doorway into the dark, and the next room fades in.
-## The director's paintings: <room>_door_<n>.png and <room>_door_<n>_frame.png,
-## the same size, door and frame in register. The hinges are on the left; the
-## door's <room>_door_<n>.json gives its "hinge" (the barrel's x) and an
-## "offset" [x, y] to line its hinge up with the frame's, in door pixels.
+## The director's paintings: door_<id>.png and door_<id>_frame.png (or the
+## older <room>_door_<n>.png), the same size, door and frame in register. The
+## door's look (D-075) gives its "type" (swing, slide_up/down/left/right), an
+## "offset" [x, y] placing it on the frame and, swinging, the "hinge" barrel's
+## x, all in door pixels. Hinged right of its middle, it swings the other way.
 ##
 ## Driven by the sim's door clock (`show_door(t)`, t = ticks since the press),
 ## so it stays in step with the room change.
@@ -23,9 +24,14 @@ const PUSH := [62, 196]       # the camera pushes in
 const OUT := [166, 196]       # the scene fades back to black
 
 var _vp: SubViewport
+var _type := "swing"
+var _hinge_sign := 1.0          # -1: hinged on the right
+var _door_quad: MeshInstance3D
+var _door_size := Vector2.ONE
 var _cam: Camera3D
 var _hinge: Node3D
-var _door_mat: StandardMaterial3D
+var _door_mat: ShaderMaterial
+const DOOR_SHADER := preload("res://game/view/shaders/door_quad.gdshader")
 var _cover: ColorRect
 var _view: TextureRect
 
@@ -83,11 +89,26 @@ func prepare(paths: Array) -> bool:
 	var hinge_px: float = fit.get("hinge", 0.0)
 	# The door canvas's top-left, in the frame's metres (frame top-left = (-size.x/2, size.y)).
 	var top_left := Vector2(-size.x / 2.0 + off[0] * px, size.y - off[1] * px)
+	_type = str(fit.get("type", "swing"))
+	_hinge_sign = -1.0 if hinge_px > door_tex.get_width() / 2.0 else 1.0
+	# A swinging door sits just in front of the frame; a sliding one just
+	# behind it, so it slides away behind the wall.
 	_hinge = Node3D.new()
-	_hinge.position = Vector3(top_left.x + hinge_px * px, 0, 0.01)
+	_hinge.position = Vector3(top_left.x + hinge_px * px, 0, 0.01 if _type == "swing" else -0.01)
 	_vp.add_child(_hinge)
-	_door_mat = StandardMaterial3D.new()
-	_hinge.add_child(_quad(door_tex, dsize, Vector3(dsize.x / 2.0 - hinge_px * px, top_left.y - dsize.y / 2.0, 0), _door_mat))
+	_door_mat = ShaderMaterial.new()
+	_door_mat.shader = DOOR_SHADER
+	_door_mat.set_shader_parameter("tex", door_tex)
+	_door_mat.set_shader_parameter("clip", Vector4(-size.x / 2.0, 0.0, size.x / 2.0, size.y))
+	_door_size = dsize
+	_door_quad = MeshInstance3D.new()
+	var dq := QuadMesh.new()
+	dq.size = dsize
+	_door_quad.mesh = dq
+	_door_quad.position = Vector3(dsize.x / 2.0 - hinge_px * px, top_left.y - dsize.y / 2.0, 0)
+	_door_quad.material_override = _door_mat
+	_door_rest = _door_quad.position
+	_hinge.add_child(_door_quad)
 	_view.texture = _vp.get_texture()
 	_cam.position = Vector3(0, size.y * 0.5, CAM_FROM)
 	_size = size
@@ -95,6 +116,7 @@ func prepare(paths: Array) -> bool:
 
 
 var _size := Vector2.ONE
+var _door_rest := Vector3.ZERO
 
 
 func _quad(tex: Texture2D, size: Vector2, at: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
@@ -120,11 +142,19 @@ func show_door(t: float) -> void:
 	if not visible:
 		return
 	var swing := _ease(_span(t, SWING))
-	# Opens toward the camera: the free edge swings out to +z.
-	_hinge.rotation.y = -deg_to_rad(OPEN_DEG) * swing
-	# Turning away from the light, the door darkens (its face goes edge-on).
-	var lit := lerpf(1.0, 0.35, swing)
-	_door_mat.albedo_color = Color(lit, lit, lit)
+	var lit := 1.0
+	match _type:
+		"slide_up", "slide_down", "slide_left", "slide_right":
+			# Slides its own size along, behind the frame.
+			var dir := {"slide_up": Vector3.UP, "slide_down": Vector3.DOWN, "slide_left": Vector3.LEFT, "slide_right": Vector3.RIGHT}[_type] as Vector3
+			var run := _door_size.y if dir.y != 0.0 else _door_size.x
+			_door_quad.position = _door_rest + dir * run * 1.02 * swing
+		_:
+			# Opens toward the camera: the free edge swings out to +z.
+			_hinge.rotation.y = -deg_to_rad(OPEN_DEG) * swing * _hinge_sign
+			# Turning away from the light, the door darkens (its face goes edge-on).
+			lit = lerpf(1.0, 0.35, swing)
+	_door_mat.set_shader_parameter("lit", lit)
 	var push := _ease(_span(t, PUSH))
 	push = push * push * (3.0 - 2.0 * push) * 0.5 + push * 0.5   # slow start, steady push
 	_cam.position.z = lerpf(CAM_FROM, CAM_TO, push)

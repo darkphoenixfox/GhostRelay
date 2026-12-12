@@ -210,7 +210,7 @@ func _on_events() -> void:
 			"pickup_take", "pickup_leave":
 				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
-				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index))
+				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, sim.room.doors[ev.index - 1]))
 			"swing":
 				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
 			"hit":
