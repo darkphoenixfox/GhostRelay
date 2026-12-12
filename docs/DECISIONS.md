@@ -491,3 +491,21 @@ The strike-entry blends stay short so the strikes keep their timing.
 ## D-036: The punches chain into the kicks (director)
 - **The link:** Triangle during punch2 queues kick1, so Square, Square, Triangle, Triangle, Triangle is one five-move combo.
 - **Where it lives:** `RoomSim.LINKS` holds such joins. This is the only one; everything else stays as in D-035: Triangle during punch1 does nothing, and nothing leads from the kicks into the punches.
+
+## D-037: A zombie at the end of the hall that comes for the player on sight (director's zombie from HeroAR)
+**The model.**
+- `assets/models/characters/zombie/zombie.glb` is the director's HeroAR zombie: a Meshy AI model with a Mixamo rig and ten clips (idle, walk, run, melee, hit, death…).
+- Godot couldn't decode its colour JPEG, which is why it imported white. The GLB is repacked with that image re-encoded as a baseline JPEG; nothing else changed.
+- `test_body_parts` skips whole-model characters (`<who>/<who>.glb`).
+- It is drawn at `Zombie.SCALE` 0.93, so it stands about the kunoichi's height: head at 1.28 m standing, 1.19 m shambling, against her 1.34 m standing. The director asked it not be much taller.
+- Its idle plays forwards then backwards, as in HeroAR.
+
+**The rules (`game/rooms/zombie.gd`).**
+- Rooms list enemies in `spec.json` → `room.json` `enemies`. The hall has one at (4.5, -5.9), at the far end of the branch corridor, by the door to the office.
+- **Sight:** a straight line on the floor plan (`Geom.clear_line`). The room's walls and props at least 1.2 m tall block it; crates and the bench don't.
+- **While it sees her:** it turns toward her (slowly; straight behind turns through the side first) and walks only once roughly facing her. Its speed is its walk clip's stride × scale (0.6 m/s), so its feet don't slide. It stops at 0.75 m.
+- **When it loses sight,** it stops where it is.
+- She can't walk through it.
+- Enemies are back at their places each time a room is entered, and are part of `state_hash`.
+
+**Not yet:** attacks, hits or deaths, either way.

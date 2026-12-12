@@ -40,6 +40,7 @@ func _initialize() -> void:
 	test_idle_settle()
 	test_no_cross_cancel()
 	test_punch_into_kicks()
+	test_zombie()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -232,10 +233,13 @@ func test_determinism() -> void:
 	check(hashes[0] == hashes[1], "same seed and inputs give the same game after 3000 ticks")
 
 
-## Every character's parts share one skeleton, so any part fits any body (D-013).
+## Every part-built character's parts share one skeleton, so any part fits any
+## body (D-013). Whole-model characters (<who>/<who>.glb, e.g. the zombie, D-037) aren't built from parts.
 func test_body_parts() -> void:
 	var base := "res://assets/models/characters"
 	for who in DirAccess.get_directories_at(base):
+		if ResourceLoader.exists("%s/%s/%s.glb" % [base, who, who]):
+			continue
 		var names: Array = []
 		for part in ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]:
 			var path := "%s/%s/%s.gltf" % [base, who, part]
@@ -497,3 +501,41 @@ func test_punch_into_kicks() -> void:
 		if sim.action != "" and (order.is_empty() or order[-1] != sim.action):
 			order.append(sim.action)
 	check(order == ["punch1", "punch2", "kick1", "kick2", "kick3"], "punch, punch chains into kick, kick, kick (%s)" % [order])
+
+
+func test_zombie() -> void:
+	var sim := RoomSim.new("hall", "start")
+	check(sim.enemies.size() == 1 and sim.enemies[0].kind == "zombie", "the hall has its zombie")
+	var z0 := Vector2(sim.enemies[0].x, sim.enemies[0].z)
+	for i in 120:
+		sim.step([0])
+	check(not sim.enemies[0].sees and Vector2(sim.enemies[0].x, sim.enemies[0].z) == z0, "round the corner, it can't see her and stays put")
+	# Into the junction: in sight down the branch corridor.
+	sim.x = 4.5
+	sim.z = 0.5
+	sim.step([0])
+	check(sim.enemies[0].sees, "from the junction it sees her")
+	for i in 300:
+		sim.step([0])
+	var zz := Vector2(sim.enemies[0].x, sim.enemies[0].z)
+	var walked := zz.distance_to(z0)
+	check(walked > 2.0 and walked <= RoomSim.Zombie.WALK * 302.0 / 60.0, "it shambles toward her at its walk speed (%.2f m in 5 s)" % walked)
+	for i in 900:
+		sim.step([0])
+	var gap := Vector2(sim.enemies[0].x, sim.enemies[0].z).distance_to(Vector2(sim.x, sim.z))
+	check(gap >= 0.7 and gap < 0.8 and not sim.enemies[0].moving, "it stops at arm's length (%.2f m)" % gap)
+	# Seen from straight behind, it turns round and comes, never walks off.
+	var sim2 := RoomSim.new("hall", "from_office")
+	var d0 := Vector2(sim2.enemies[0].x, sim2.enemies[0].z).distance_to(Vector2(sim2.x, sim2.z))
+	var further := false
+	for i in 240:
+		sim2.step([0])
+		if Vector2(sim2.enemies[0].x, sim2.enemies[0].z).distance_to(Vector2(sim2.x, sim2.z)) > d0 + 0.01:
+			further = true
+	check(not further, "a zombie facing away turns to her instead of walking off")
+	# She can't walk through it.
+	var ex: float = sim.enemies[0].x
+	var ez: float = sim.enemies[0].z
+	for i in 120:
+		sim.step([Buttons.DOWN])   # camera-relative; whichever way, check no overlap
+	check(Vector2(sim.x, sim.z).distance_to(Vector2(sim.enemies[0].x, sim.enemies[0].z)) >= 0.55, "she can't walk through it")

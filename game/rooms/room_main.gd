@@ -9,6 +9,7 @@ extends Node
 const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
+const ZombieView = preload("res://game/view/zombie_view.gd")
 const Dev = preload("res://core/dev.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
 const BACKDROP = preload("res://game/view/shaders/backdrop.gdshader")
@@ -32,6 +33,7 @@ var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
+var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
@@ -150,6 +152,8 @@ func _draw() -> void:
 		_show_camera()
 		_shown = key
 	_actor.show_sim(sim)
+	for i in _enemy_views.size():
+		_enemy_views[i].show_enemy(sim.enemies[i])
 	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	var a := 0.0
 	if sim.door_t > 0:
@@ -183,6 +187,13 @@ func _show_camera() -> void:
 	_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 	_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	if not _shown.begins_with(sim.room_id + ":"):
+		for v in _enemy_views:
+			v.queue_free()
+		_enemy_views.clear()
+		for e in sim.enemies:
+			var v := ZombieView.new()
+			_world.add_child(v)
+			_enemy_views.append(v)
 		_make_room_lights(room)
 		_build_catcher(room)
 

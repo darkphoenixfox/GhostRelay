@@ -304,6 +304,7 @@ def main():
         "obstacles": obstacles,
         "cameras": cams,
         "doors": spec.get("doors", []),
+        "enemies": spec.get("enemies", []),
         "spawns": spec.get("spawns", {}),
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],

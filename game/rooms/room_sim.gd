@@ -21,6 +21,7 @@ extends RefCounted
 const Buttons = preload("res://game/sim/buttons.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
+const Zombie = preload("res://game/rooms/zombie.gd")
 
 const DT := 1.0 / 60.0
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
@@ -70,6 +71,8 @@ var action_n := 0            # counts attacks begun, so the view restarts a repe
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
 var run_t := 0               # ticks running without a break
+var enemies: Array = []      # this room's enemies (D-037), from room.json, back at their places each visit
+var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
 
 
@@ -93,6 +96,16 @@ func enter(id: String, spawn: String) -> void:
 	moving = false
 	action = ""
 	queued = ""
+	enemies.clear()
+	for e in room.get("enemies", []):
+		enemies.append(Zombie.new(e))
+	sight_walls = [room.floor]
+	for pr in room.get("props", []):
+		if float(pr.pos[1]) < 0.01 and float(pr.size[1]) >= Zombie.SIGHT_H:
+			var hx: float = pr.size[0] / 2.0
+			var hz: float = pr.size[2] / 2.0
+			sight_walls.append([[pr.pos[0] - hx, pr.pos[2] - hz], [pr.pos[0] + hx, pr.pos[2] - hz],
+				[pr.pos[0] + hx, pr.pos[2] + hz], [pr.pos[0] - hx, pr.pos[2] + hz]])
 	cam = _camera_at(-1)
 	hold_cam = -1
 	hold_mask = 0
@@ -126,6 +139,8 @@ func step(inputs: Array) -> void:
 	if action == "":
 		_move(m)
 	still_t = still_t + 1 if action == "" and not moving else 0
+	for e in enemies:
+		e.step(self, DT)
 	var c := _camera_at(cam)
 	if c != cam:
 		cam = c
@@ -250,6 +265,11 @@ func _try_move(dx: float, dz: float) -> void:
 	for o in room.obstacles:
 		if Geom.inside(o, nx, nz):
 			blocked = true
+	for e in enemies:   # the player can't walk through an enemy
+		var ex: float = nx - e.x
+		var ez: float = nz - e.z
+		if ex * ex + ez * ez < pow(RADIUS + e.RADIUS, 2):
+			blocked = true
 	if not blocked:
 		x = nx
 		z = nz
@@ -281,4 +301,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t])
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t,
+		enemies.map(func(e): return e.state())])

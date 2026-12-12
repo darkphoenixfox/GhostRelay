@@ -267,6 +267,16 @@
    "spawn": "from_hall"
   }
  ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    4.5,
+    -5.9
+   ],
+   "yaw": 0
+  }
+ ],
  "spawns": {
   "start": [
    -3.0,
