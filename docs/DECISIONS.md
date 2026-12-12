@@ -403,3 +403,6 @@ The travel is eased within that window, so take-off and landing feet stay plante
 The strike-entry blends stay short so the strikes keep their timing.
 
 **Proposed, not done.** A Mixamo fighting-idle in the same boxing guard as the strikes, used as the on-guard stance after combat, would remove the biggest jump outright.
+
+## D-030: idle0 settles into idle after 1 s (director: 2 s felt excessive)
+`RoomSim.IDLE_RELAX` is now 60 ticks (1 s); it was 120 in D-029. The idle0 → idle crossfade stays at 0.8 s.

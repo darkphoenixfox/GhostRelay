@@ -458,9 +458,9 @@ func test_idle_settle() -> void:
 	check(sim.still_t == 0, "walking resets the idle count")
 	for i in RoomSim.IDLE_RELAX - 1:
 		sim.step([0])
-	check(sim.still_t < RoomSim.IDLE_RELAX, "still idle0 just before 2 s")
+	check(sim.still_t < RoomSim.IDLE_RELAX, "still idle0 just before IDLE_RELAX")
 	sim.step([0])
 	sim.step([0])
-	check(sim.still_t >= RoomSim.IDLE_RELAX, "idle after 2 s standing still")
+	check(sim.still_t >= RoomSim.IDLE_RELAX, "idle after IDLE_RELAX standing still")
 	sim.step([Buttons.ATTACK])
 	check(sim.still_t == 0, "a punch resets the idle count")

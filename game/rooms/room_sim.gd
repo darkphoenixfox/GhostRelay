@@ -40,7 +40,7 @@ const ATTACKS := {
 	"kick3": {"start": 21, "active": 5, "rec": 28},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
 }
-const IDLE_RELAX := 120       # ticks standing still before idle0 gives way to idle (D-029)
+const IDLE_RELAX := 60        # ticks standing still before idle0 gives way to idle (D-029, 1 s D-030)
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
