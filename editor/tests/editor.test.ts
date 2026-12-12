@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { constrainDoorZone, deriveRoom, doorZoneOk, footprint, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
+import { constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { Store } from "../server/src/store.ts";
 
@@ -111,4 +111,17 @@ test("floor shapes: simple, big enough; doors follow a smaller floor", async () 
   const spec = read("assets/rooms/office/spec.json");
   const s = withFloor(spec, [[-4, 2], [4, 2], [4, -3], [-4, -3]]);   // the door wall moves in 1 m
   assert.ok(doorZoneOk(s.floor, s.doors[0].zone), "the door was pulled in with its wall");
+});
+
+test("new things start as squares wholly inside the room, even an L-shaped one", async () => {
+  const { fitSquare, squareAt, doorZoneOk } = await import("../shared/schema.ts");
+  const hall = read("assets/rooms/hall/spec.json");
+  for (const floor of [hall.floor, [[-4, 3], [4, 3], [4, -3], [-4, -3]]] as Poly[]) {
+    const f = fitSquare(floor, 0.5);
+    const z = squareAt(f.x, f.z, f.half);
+    assert.equal(f.half, 0.5);
+    assert.ok(z.every(([x, y]) => inside(floor, x, y)), `inside: ${JSON.stringify(z)}`);
+    assert.ok(doorZoneOk(floor, z));
+    assert.equal(Math.abs(z[1][0] - z[0][0]), Math.abs(z[2][1] - z[1][1]), "square");
+  }
 });

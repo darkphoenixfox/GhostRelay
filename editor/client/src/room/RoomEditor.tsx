@@ -5,10 +5,10 @@ import {
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
-import { constrainDoorZone, type RoomSpec } from "../../../shared/schema.ts";
+import { constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
-import { centroid, clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
+import { clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
@@ -169,7 +169,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   if (!spec) return <div className="p-6 text-sm text-zinc-500">{status || "Loading room…"}</div>;
   const sel: Sel = exists(spec, rawSel) ? rawSel : null;   // undo can take the selected thing away
 
-  const mid = centroid(spec.floor);
+  // New things go where a 1 m square fits on the floor nearest its middle:
+  // an L-shaped room's centroid can lie outside it (D-063).
+  const spot = fitSquare(spec.floor, 0.5);
+  const mid: [number, number] = [spot.x, spot.z];
   const add = (k: ListKind | "spawn", thing: unknown) => {
     const s = clone(spec);
     if (k === "spawn") {
@@ -185,7 +188,11 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     commit(s);
     setSel({ k, i: l.length - 1, ...(k === "camera" ? { part: "pos" as const } : {}) });
   };
-  const square = (r: number) => [[mid[0] - r, mid[1] - r], [mid[0] + r, mid[1] - r], [mid[0] + r, mid[1] + r], [mid[0] - r, mid[1] + r]].map(([x, z]) => [r3(x), r3(z)]);
+  /** A square zone of half-size r on the floor: around the middle spot if it fits there, else wherever nearest one does. */
+  const square = (r: number) => {
+    const f = squareFits(spec.floor, mid[0], mid[1], r) ? { x: mid[0], z: mid[1], half: r } : fitSquare(spec.floor, r);
+    return squareAt(f.x, f.z, f.half);
+  };
   const nextName = (base: string) => {
     let n = 1;
     while ((spec.props ?? []).some((p) => p.name === `${base}${n}`)) n++;

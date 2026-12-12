@@ -831,3 +831,9 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **The switch:** an "Auto-save" switch in the header, remembered in the browser's localStorage. When it's off, leaving with unsaved changes asks in the page: Save, Discard or Stay.
 - **On the map:** adding or deleting a room also saves pending map edits first when auto-save is on.
 - **Code:** the open view registers what is unsaved and how to save it (`client/src/nav.ts`), and `App.go()` is the only way views switch.
+
+## D-063 — New things start as squares on the floor (editor)
+- **The bug:** new doors (and areas, zones and props) used to be centred on the floor's centroid. An L-shaped room's centroid lies off its floor, so a new door there had its corners pulled in one by one (D-059) and stopped being square.
+- **Now:** at the director's request, everything new is placed at the 5 cm grid spot nearest the floor's middle where a 1 m square fits wholly on the floor. Wholly means its corners and middle are on it, with no inner corner of the room inside it.
+- **Shape:** new doors, enemy areas and camera zones are axis-aligned squares of their usual size, moved to the nearest spot where they fit.
+- **Code:** `fitSquare`, `squareFits`, `squareAt` in `shared/schema.ts`.

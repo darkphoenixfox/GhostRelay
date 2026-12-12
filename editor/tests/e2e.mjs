@@ -178,6 +178,19 @@ try {
   check(page.url().endsWith("#room=hall"), "the header's room picker opens a room");
   await page.screenshot({ path: path.join(OUT, "room_picker.png"), clip: { x: 0, y: 0, width: 700, height: 80 } });
 
+  // A new door in the L-shaped hall (whose centroid is off the floor) starts as a 1 m square on the floor (D-063).
+  await page.getByTitle("Add door").first().click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const hall = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
+  const z = hall.doors.at(-1).zone;
+  const w = Math.max(...z.map((p) => p[0])) - Math.min(...z.map((p) => p[0]));
+  const d = Math.max(...z.map((p) => p[1])) - Math.min(...z.map((p) => p[1]));
+  const onFloor = z.every(([x, y]) => { let c = false; const f = hall.floor;
+    for (let i = 0, j = f.length - 1; i < f.length; j = i++) if ((f[i][1] > y) !== (f[j][1] > y) && x < ((f[j][0] - f[i][0]) * (y - f[i][1])) / (f[j][1] - f[i][1]) + f[i][0]) c = !c;
+    return c; });
+  check(z.length === 4 && Math.abs(w - 1) < 1e-6 && Math.abs(d - 1) < 1e-6 && onFloor, `a new door is a 1 m square on the floor (${JSON.stringify(z)})`);
+
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;

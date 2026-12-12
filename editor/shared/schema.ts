@@ -454,3 +454,40 @@ export function offFloor(spec: RoomSpec): string[] {
   (spec.props ?? []).forEach((p) => !inside(spec.floor, p.pos[0], p.pos[2]) && out.push(`prop ${p.name}`));
   return out;
 }
+
+// --- placing new things (D-063) ----------------------------------------------
+
+/** An axis-aligned square of half-size `half` centred at (x, z). */
+export const squareAt = (x: number, z: number, half: number): Poly => {
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return [[r(x - half), r(z - half)], [r(x + half), r(z - half)], [r(x + half), r(z + half)], [r(x - half), r(z + half)]];
+};
+
+/** Whether the square lies wholly on the floor: its corners and middle on it,
+ *  and no floor corner poking into it (an L-shaped room's inner corner). */
+export function squareFits(floor: Poly, x: number, z: number, half: number): boolean {
+  if (!squareAt(x, z, half).every(([px, pz]) => inside(floor, px, pz)) || !inside(floor, x, z)) return false;
+  return !floor.some(([fx, fz]) => Math.abs(fx - x) < half - 1e-9 && Math.abs(fz - z) < half - 1e-9);
+}
+
+/** The centre, on a 5 cm grid, nearest the floor's middle where a square of
+ *  half-size `half` fits on the floor (smaller squares if none fits). */
+export function fitSquare(floor: Poly, half: number): { x: number; z: number; half: number } {
+  const xs = floor.map((p) => p[0]), zs = floor.map((p) => p[1]);
+  const cx = xs.reduce((a, b) => a + b, 0) / xs.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length;
+  for (let h = half; h >= 0.05; h /= 2) {
+    let best: { x: number; z: number } | null = null;
+    let bd = Infinity;
+    for (let x = Math.ceil(Math.min(...xs) / 0.05) * 0.05; x <= Math.max(...xs); x += 0.05) {
+      for (let z = Math.ceil(Math.min(...zs) / 0.05) * 0.05; z <= Math.max(...zs); z += 0.05) {
+        const d = (x - cx) ** 2 + (z - cz) ** 2;
+        if (d < bd && squareFits(floor, x, z, h)) {
+          bd = d;
+          best = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 };
+        }
+      }
+    }
+    if (best) return { ...best, half: h };
+  }
+  return { x: cx, z: cz, half };
+}
