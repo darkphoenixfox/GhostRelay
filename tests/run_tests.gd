@@ -442,6 +442,15 @@ func test_door_types() -> void:
 		ds.show_door(200.0)
 		turns.append(ds._hinge.rotation.y)
 		ds.free()
+	# D-082: the other side of the hall's office door is the office's hall door.
+	var hall_doors: Array = RoomData.load_room("hall").doors
+	var to_office: Dictionary = hall_doors.filter(func(d): return d.to == "office")[0]
+	check(RoomData.door_back("hall", to_office).ends_with("office_door_1.png"), "a door's back is the next room's painting of it (%s)" % RoomData.door_back("hall", to_office))
+	var bk = DoorScene.new()
+	root.add_child(bk)
+	bk.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}], RoomData.door_back("hall", to_office))
+	check(bk._door_mat.get_shader_parameter("has_back") == true and bk._door_mat.get_shader_parameter("back_tex") != null, "the door scene puts it on the back face")
+	bk.free()
 	var sw = DoorScene.new()
 	root.add_child(sw)
 	sw.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}])

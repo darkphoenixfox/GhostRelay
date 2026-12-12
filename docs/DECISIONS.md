@@ -998,3 +998,10 @@ All three at the director's request.
   - a lamp at the camera lights what faces it, falling off with distance.
 - **How:** `greybox.gd`'s `aim()` gives every surface's shader the distance from the camera to the room's farthest corner on each cut.
 - **Found on the way:** an early version used `return` in the fragment shader, which Godot rejects. The shader then fell back to plain grey without an error in the screenshots. The test run reports it, so watch for "SHADER ERROR" in the test output.
+
+## D-082 — A swinging door shows its other side's painting
+- **The change:** at the director's suggestion, when a swinging door turns past edge-on, its back face shows the door as painted for the room it leads to: the door there that leads back here, nearest her arrival spawn if several do (`RoomData.door_back`).
+- **Orientation:** the back face samples that painting with U flipped, so it reads as painted and its hinge lands on this side's hinge.
+- **Fallback:** with no painting on the other side, the back stays as before: this side's painting.
+- **Sliding doors** never show their back.
+- **Dev fix:** `--gr-room=<room>` without `--gr-spawn` now starts at the room's first spawn when it has no "start" spawn. The hall lost its "start" when the director made the start room.

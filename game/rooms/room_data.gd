@@ -89,6 +89,39 @@ static func door_images(id: String, n: int, door: Dictionary = {}) -> Array:
 	return [d, f, fit]
 
 
+## The door painting for the other side of `door` (D-082): in the room it
+## leads to, the door that leads back here (the one nearest her arrival spawn,
+## if several do), or "" when that side isn't painted.
+static func door_back(id: String, door: Dictionary) -> String:
+	var to: String = door.get("to", "")
+	if to == "" or not FileAccess.file_exists(DIR % to + "room.json"):
+		return ""
+	var there := load_room(to)
+	var sp: Array = there.get("spawns", {}).get(door.get("spawn", ""), [0.0, 0.0])
+	var best: Dictionary = {}
+	var best_d := INF
+	var n := 0
+	var best_n := 0
+	for d in there.get("doors", []):
+		n += 1
+		if d.get("to", "") != id:
+			continue
+		var cx := 0.0
+		var cz := 0.0
+		for p in d.zone:
+			cx += p[0]
+			cz += p[1]
+		var dist := Vector2(cx / d.zone.size(), cz / d.zone.size()).distance_to(Vector2(sp[0], sp[1]))
+		if dist < best_d:
+			best_d = dist
+			best = d
+			best_n = n
+	if best.is_empty():
+		return ""
+	var imgs := door_images(to, best_n, best)
+	return imgs[0] if not imgs.is_empty() else ""
+
+
 ## A camera's see-through glass (D-042): [mask, behind-depth] paths, or [] if
 ## the view shows none. The mask may be the director's (from the PSD's glass layer).
 static func glass(id: String, cam: String) -> Array:

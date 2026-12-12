@@ -62,7 +62,12 @@ func _ready() -> void:
 	var dev := Dev.new()
 	dev.world_viewport = _vp
 	add_child(dev)
-	sim = RoomSim.new(Config.value("gr-room", RoomData.start_room()), Config.value("gr-spawn", "start"))
+	var rid: String = Config.value("gr-room", RoomData.start_room())
+	var spawn: String = Config.value("gr-spawn", "start")
+	var spawns: Dictionary = RoomData.load_room(rid).get("spawns", {})
+	if not spawns.has(spawn) and not spawns.is_empty():
+		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
+	sim = RoomSim.new(rid, spawn)
 	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z puts her there (D-042)
 	if at != "":
 		var xz := at.split(",")
@@ -210,7 +215,8 @@ func _on_events() -> void:
 			"pickup_take", "pickup_leave":
 				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
-				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, sim.room.doors[ev.index - 1]))
+				var dr: Dictionary = sim.room.doors[ev.index - 1]
+				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, dr), RoomData.door_back(sim.room_id, dr))
 			"swing":
 				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
 			"hit":

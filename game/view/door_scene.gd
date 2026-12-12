@@ -53,7 +53,7 @@ func _init() -> void:
 
 
 ## Loads the door (paths from RoomData.door_images); false if there is none.
-func prepare(paths: Array) -> bool:
+func prepare(paths: Array, back := "") -> bool:
 	if _vp != null:
 		_vp.queue_free()
 		_vp = null
@@ -100,6 +100,10 @@ func prepare(paths: Array) -> bool:
 	_door_mat = ShaderMaterial.new()
 	_door_mat.shader = DOOR_SHADER
 	_door_mat.set_shader_parameter("tex", door_tex)
+	# The other side's painting on the back face, seen as it swings past edge-on (D-082).
+	_door_mat.set_shader_parameter("has_back", back != "" and _type == "swing")
+	if back != "" and _type == "swing":
+		_door_mat.set_shader_parameter("back_tex", load(back))
 	# Only a sliding door is clipped to the frame painting, to vanish behind the
 	# wall; a swinging door opens out past the frame's edge (D-080 fix).
 	if _type != "swing":
