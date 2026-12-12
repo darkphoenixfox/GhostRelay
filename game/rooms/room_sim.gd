@@ -42,6 +42,17 @@ const ATTACKS := {
 	"kick3": {"start": 21, "active": 5, "rec": 28},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
 }
+## Hits (D-038): how far each strike reaches (centre to centre), how hard it
+## pushes the enemy back, and whether it lands heavy (sound, sparks).
+const STRIKE := {   # combo hits only nudge, so the whole string stays in reach; finishers shove
+	"punch1": {"reach": 1.0, "push": 0.05, "heavy": false},
+	"punch2": {"reach": 1.05, "push": 0.05, "heavy": false},
+	"kick1": {"reach": 1.25, "push": 0.08, "heavy": false},
+	"kick2": {"reach": 1.25, "push": 0.1, "heavy": false},
+	"kick3": {"reach": 1.3, "push": 0.45, "heavy": true},
+	"run_kick": {"reach": 1.3, "push": 0.5, "heavy": true},
+}
+const HIT_CONE := 0.4         # cos of the widest angle off her facing a strike still lands
 const IDLE_RELAX := 60        # ticks standing still before idle0 gives way to idle (D-029, 1 s D-030)
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
@@ -71,6 +82,7 @@ var action_n := 0            # counts attacks begun, so the view restarts a repe
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
 var run_t := 0               # ticks running without a break
+var landed := 0              # action_n of the last attack that hit, so each strike hits once
 var enemies: Array = []      # this room's enemies (D-037), from room.json, back at their places each visit
 var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
@@ -182,6 +194,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 				queued = chain[at + 1]
 			elif LINKS.get(action, {}).has(b):
 				queued = LINKS[action][b]
+	if action_t > a.start and action_t <= a.start + a.active and landed != action_n:
+		_strike_enemies()
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
 	var tr: Array = root_motion().get(action, [])
@@ -192,6 +206,24 @@ func _attack_tick(m: int, pressed: int) -> void:
 		_begin(queued, m)
 	elif action_t >= span + a.rec:
 		action = ""
+
+
+## This tick of a strike's active window: the first enemy in reach and in
+## front takes the hit (one per strike).
+func _strike_enemies() -> void:
+	var s: Dictionary = STRIKE[action]
+	for e in enemies:
+		if e.dead:
+			continue
+		var dx: float = e.x - x
+		var dz: float = e.z - z
+		var d := sqrt(dx * dx + dz * dz)
+		if d > s.reach or d < 0.001 or (fx * dx + fz * dz) / d < HIT_CONE:
+			continue
+		landed = action_n
+		e.take_hit(x, z, s.push)
+		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.dead})
+		return
 
 
 ## Each travelling move's forward metres from its start, one value a tick.
@@ -265,7 +297,9 @@ func _try_move(dx: float, dz: float) -> void:
 	for o in room.obstacles:
 		if Geom.inside(o, nx, nz):
 			blocked = true
-	for e in enemies:   # the player can't walk through an enemy
+	for e in enemies:   # the player can't walk through an enemy (a fallen one she steps over)
+		if e.dead:
+			continue
 		var ex: float = nx - e.x
 		var ez: float = nz - e.z
 		if ex * ex + ez * ez < pow(RADIUS + e.RADIUS, 2):
@@ -301,5 +335,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t,
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, landed,
 		enemies.map(func(e): return e.state())])

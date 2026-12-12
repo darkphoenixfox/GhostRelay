@@ -9,6 +9,7 @@ const BLEND := 0.35
 
 var _player: AnimationPlayer
 var _anim := ""
+var _hits := 0
 
 
 func _ready() -> void:
@@ -27,11 +28,22 @@ func _ready() -> void:
 func show_enemy(e) -> void:
 	position = Vector3(e.x, 0.0, e.z)
 	rotation.y = atan2(e.fx, e.fz)
+	if e.dead:   # falls back and stays down (D-038)
+		if _anim != "death":
+			_play("death", 0.08)
+		return
+	if e.hits != _hits:   # a fresh hit: the reaction from the top
+		_hits = e.hits
+		_play("hit", 0.05, Zombie.HIT_SPEED)
+		_player.seek(0.0, true)
+		return
+	if e.stun > 0:
+		return
 	var want := "walk" if e.moving else "idle"
 	if want != _anim:
 		_play(want, BLEND)
 
 
-func _play(n: String, blend: float) -> void:
-	_player.play(n, blend)
+func _play(n: String, blend: float, speed: float = 1.0) -> void:
+	_player.play(n, blend, speed)
 	_anim = n

@@ -10,6 +10,9 @@ const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
+const Fx = preload("res://game/view/fx.gd")
+const Synth = preload("res://core/util/synth.gd")
+const Sounds = preload("res://game/view/sounds.gd")
 const Dev = preload("res://core/dev.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
 const BACKDROP = preload("res://game/view/shaders/backdrop.gdshader")
@@ -33,11 +36,14 @@ var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
+var _fx: Node3D               # hit sparks (from the street slice)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
 func _ready() -> void:
+	for s in Sounds.SOUNDS:
+		Audio.register_sfx(s, Synth.make(Sounds.SOUNDS[s]))
 	_build_view()
 	var dev := Dev.new()
 	dev.world_viewport = _vp
@@ -98,6 +104,8 @@ func _build_view() -> void:
 	_catcher = Node3D.new()
 	_world.add_child(_catcher)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	_fx = Fx.new()
+	_world.add_child(_fx)
 	_actor = ActorView.new()
 	_world.add_child(_actor)
 	_actor.setup(PLAYER_BODY)
@@ -143,7 +151,21 @@ func _process(delta: float) -> void:
 	while _acc >= RoomSim.DT:
 		_acc -= RoomSim.DT
 		sim.step([PlayerInput.mask(0)])
+		_on_events()
 	_draw()
+
+
+## Sounds and sparks for what happened this tick (D-038).
+func _on_events() -> void:
+	for ev in sim.events:
+		match ev.type:
+			"swing":
+				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
+			"hit":
+				_fx.hit(Vector3(ev.x, 1.2, ev.z), ev.heavy, Color(1.0, 0.85, 0.5))
+				Audio.play("gr_hit_heavy" if ev.heavy or ev.ko else "gr_hit", 0.0, randf_range(0.95, 1.05))
+				if ev.ko:
+					Audio.play("gr_ko", -2.0)
 
 
 func _draw() -> void:

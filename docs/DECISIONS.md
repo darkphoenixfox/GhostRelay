@@ -509,3 +509,27 @@ The strike-entry blends stay short so the strikes keep their timing.
 - Enemies are back at their places each time a room is entered, and are part of `state_hash`.
 
 **Not yet:** attacks, hits or deaths, either way.
+
+## D-038: The zombie takes hits and goes down after five (director)
+**Landing a hit.**
+- `RoomSim.STRIKE`: during a strike's active ticks, the first enemy within its reach (centre to centre) and within ~66° of her facing (`HIT_CONE` 0.4) takes the hit. Each strike lands at most once.
+- Reach and push per move:
+
+| Move | Reach | Push |
+|---|---|---|
+| punch1 | 1.0 m | 0.05 m |
+| punch2 | 1.05 m | 0.05 m |
+| kick1 | 1.25 m | 0.08 m |
+| kick2 | 1.25 m | 0.1 m |
+| kick3 (heavy) | 1.3 m | 0.45 m |
+| run_kick (heavy) | 1.3 m | 0.5 m |
+
+- Combo hits only nudge, so the full punch-punch-kick-kick-kick string stays in reach.
+
+**A hit (`Zombie.take_hit`).**
+- The zombie turns to face the attacker, is pushed back (eased over a few ticks) and is staggered for 48 ticks: no turning, no walking.
+- The view restarts its `hit` clip at 1.6× each time.
+
+**The fifth hit** (`Zombie.HP` 5) kills it: it plays `death` and stays down where it falls, never moves again, and no longer blocks her. The death clip carries the body back about 1 m as it falls; this is left in.
+
+**Sounds and sparks.** `RoomMain` plays the street slice's synth sounds (swing, hit / heavy hit, KO) and its hit sparks.

@@ -41,6 +41,7 @@ func _initialize() -> void:
 	test_no_cross_cancel()
 	test_punch_into_kicks()
 	test_zombie()
+	test_zombie_hits()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -539,3 +540,43 @@ func test_zombie() -> void:
 	for i in 120:
 		sim.step([Buttons.DOWN])   # camera-relative; whichever way, check no overlap
 	check(Vector2(sim.x, sim.z).distance_to(Vector2(sim.enemies[0].x, sim.enemies[0].z)) >= 0.55, "she can't walk through it")
+
+
+func test_zombie_hits() -> void:
+	# Put her in front of the zombie, facing it; the five-move combo drops it.
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.x = e.x
+	sim.z = e.z + 0.9
+	sim.fx = 0.0
+	sim.fz = -1.0
+	var presses := {0: Buttons.ATTACK, 6: Buttons.ATTACK, 20: Buttons.SPECIAL}
+	var hits := 0
+	var stunned := false
+	for i in 300:
+		var m: int = presses.get(i, 0)
+		if sim.action == "kick1" and sim.action_t == 3 or sim.action == "kick2" and sim.action_t == 3:
+			m = Buttons.SPECIAL
+		sim.step([m])
+		for ev in sim.events:
+			if ev.type == "hit":
+				hits += 1
+		if e.stun > 0:
+			stunned = true
+	check(stunned, "a hit staggers the zombie")
+	check(hits == 5 and e.dead and e.hp == 0, "five hits drop it (%d hits, dead %s)" % [hits, e.dead])
+	var at := Vector2(e.x, e.z)
+	sim.x = e.x + 3.0
+	for i in 300:
+		sim.step([0])
+	check(Vector2(e.x, e.z) == at and not e.moving, "once down it stops moving")
+	# A strike that misses (facing away) doesn't hit.
+	var sim2 := RoomSim.new("hall", "start")
+	var e2 = sim2.enemies[0]
+	sim2.x = e2.x
+	sim2.z = e2.z + 0.9
+	sim2.fx = 0.0
+	sim2.fz = 1.0
+	for i in 40:
+		sim2.step([Buttons.ATTACK if i == 0 else 0])
+	check(e2.hp == RoomSim.Zombie.HP, "a punch thrown the other way misses")

@@ -3,6 +3,10 @@
 ## goes, and stops at arm's length. It sees along a straight line on the floor
 ## plan: the room's walls and anything taller than SIGHT_H block it, low props
 ## (crates, benches) don't. When it loses sight it stops where it is.
+##
+## Hits (D-038): each punch or kick that connects staggers it for STUN ticks
+## (it turns to face the attacker and is pushed back); the HP-th hit drops it,
+## dead, where it stands.
 extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
@@ -13,6 +17,10 @@ const RADIUS := 0.3
 const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
 const SIGHT_H := 1.2        # props at least this tall block its sight
+const HP := 5               # hits to drop it (director)
+const STUN := 48            # ticks staggered by a hit (its hit clip at HIT_SPEED)
+const HIT_SPEED := 1.6      # the hit clip plays this much faster than its own pace
+const PUSH_TICKS := 8
 
 var kind := "zombie"
 var x := 0.0
@@ -21,6 +29,13 @@ var fx := 0.0
 var fz := 1.0
 var moving := false
 var sees := false
+var hp := HP
+var stun := 0                # ticks of stagger left
+var hits := 0                # hits taken, so the view restarts the hit clip each time
+var dead := false
+var push := 0.0              # metres still to be pushed back
+var push_x := 0.0
+var push_z := 0.0
 
 
 func _init(spec: Dictionary) -> void:
@@ -34,9 +49,42 @@ func _init(spec: Dictionary) -> void:
 	fz = f[1]
 
 
-func step(sim, dt: float) -> void:
-	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
+## A punch or kick from (from_x, from_z) connects; `push` metres of knockback.
+func take_hit(from_x: float, from_z: float, push_m: float) -> void:
+	if dead:
+		return
+	hits += 1
+	hp -= 1
+	var dx := from_x - x
+	var dz := from_z - z
+	var d := sqrt(dx * dx + dz * dz)
+	if d > 0.001:   # face the attacker, so the reaction reads (and a death falls away from them)
+		fx = dx / d
+		fz = dz / d
 	moving = false
+	if hp <= 0:
+		dead = true
+		stun = 0
+		push = 0.0
+		return
+	stun = STUN
+	push = push_m
+	push_x = -fx
+	push_z = -fz
+
+
+func step(sim, dt: float) -> void:
+	moving = false
+	if dead:
+		return
+	if push > 0.0:
+		var part := minf(push, maxf(push / 3.0, 0.01))   # eased out over a few ticks
+		_slide(sim, push_x * part, push_z * part)
+		push -= part
+	if stun > 0:
+		stun -= 1
+		return
+	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
 	if not sees:
 		return
 	var dx: float = sim.x - x
@@ -61,8 +109,13 @@ func step(sim, dt: float) -> void:
 		return
 	# It walks the way it faces, so it curves round as it turns.
 	var step_len: float = minf(WALK * dt, d - REACH)
-	var nx := x + fx * step_len
-	var nz := z + fz * step_len
+	moving = _slide(sim, fx * step_len, fz * step_len)
+
+
+## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
+func _slide(sim, dx: float, dz: float) -> bool:
+	var nx := x + dx
+	var nz := z + dz
 	for i in 2:
 		var p: Array = Geom.push_out(sim.room.floor, nx, nz, RADIUS)
 		nx = p[0]
@@ -74,8 +127,10 @@ func step(sim, dt: float) -> void:
 	if Geom.inside(sim.room.floor, nx, nz):
 		x = nx
 		z = nz
-		moving = true
+		return true
+	return false
 
 
 func state() -> Array:
-	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees]
+	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
+		hp, stun, hits, dead, snappedf(push, 0.0001)]
