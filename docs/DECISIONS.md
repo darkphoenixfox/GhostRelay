@@ -559,3 +559,9 @@ The strike-entry blends stay short so the strikes keep their timing.
 **Matching the get-up to the fall.** The death clip carries the body back about 1.1 m. When the rise starts, the sim moves the zombie to where its stand clip's hips meet the death clip's last pose (`RISE_SHIFT`). The hand-off is measured within 5 mm at the hips; the 0.5 s blend covers the rest.
 
 **The clip pipeline.** `scripts/tools/zombie_clips.py` (Blender) retargets Mixamo FBX clips onto the zombie's rig. The rests match exactly, so local rotations copy across and the hips' travel is scaled. It writes `zombie_extra.glb`, which holds only the new clips; `zombie.glb` stays as HeroAR built it. `ZombieView` adds them as the `extra` animation library.
+
+## D-041: Hit blood toned down (director)
+- **Darker:** the spray and mist are the dark red of the floor splatters, not bright red. Droplet shades run from (0.13, 0, 0) to (0.26, 0.01, 0.01), and the room lights brighten them. The mist starts at (0.24, 0.01, 0.01).
+- **Smaller droplets:** 0.9 × 6 cm (they were 1.6 × 11 cm).
+- **Fewer, smaller floor splatters from hits:** none or one per hit, one for a heavy hit, each 0.3–0.6 m across.
+- **The death pool on top:** it is drawn above every hit splatter (raised and with a higher render priority), so it always shows.

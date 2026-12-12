@@ -46,20 +46,21 @@ func hit(at: Vector3, dir: Vector2, heavy: bool, floor_ok: Callable) -> void:
 	var d3 := Vector3(dir.x, 0.0, dir.y)
 	_spray(at, d3, heavy)
 	_mist(at, d3, heavy)
-	var n := 3 if heavy else 1 + randi() % 2
+	# Few and small, so the pool under a fallen body still reads (director, D-041).
+	var n := 1 if heavy else randi() % 2
 	for i in n:
 		var dist := randf_range(0.35, 1.3 if heavy else 0.9)
 		var side := randf_range(-0.35, 0.35)
 		var p := Vector2(at.x, at.z) + dir * dist + Vector2(-dir.y, dir.x) * side
 		if floor_ok.call(p.x, p.y):
-			var size := randf_range(0.5, 0.95) * (1.3 if heavy else 1.0)
+			var size := randf_range(0.3, 0.5) * (1.25 if heavy else 1.0)
 			_splat(Vector3(p.x, 0.0, p.y), dir, size, 0.18 + dist * 0.12)
 
 
 ## The body went down for good: once it has landed (its death clip, ~2 s) a
 ## pool spreads slowly under it.
 func pool(at: Vector3, dir: Vector2) -> void:
-	_splat(at, dir, 1.7, 2.1, 6.0)
+	_splat(at, dir, 1.7, 2.1, 6.0, true)
 
 
 func clear() -> void:
@@ -83,16 +84,16 @@ func _spray(at: Vector3, d: Vector3, heavy: bool) -> void:
 	p.damping_min = 0.3
 	p.damping_max = 1.0
 	p.particle_flag_align_y = true      # droplets stretch along their flight
-	p.scale_amount_min = 0.25
-	p.scale_amount_max = 1.2
+	p.scale_amount_min = 0.3
+	p.scale_amount_max = 1.0
 	p.color = Color(1, 1, 1)
 	var ramp := Gradient.new()            # each droplet's shade, dark to fresh red
-	ramp.set_color(0, Color(0.45, 0.02, 0.02))
-	ramp.set_color(1, Color(0.9, 0.06, 0.05))
+	ramp.set_color(0, Color(0.13, 0.004, 0.004))   # dark, like the floor splatters (the room lights brighten them)
+	ramp.set_color(1, Color(0.26, 0.012, 0.01))
 	p.color_initial_ramp = ramp
 	var m := SphereMesh.new()
-	m.radius = 0.016             # readable at the fixed cameras' distance
-	m.height = 0.11              # stretched along the flight
+	m.radius = 0.009
+	m.height = 0.06              # stretched along the flight
 	m.radial_segments = 6
 	m.rings = 3
 	m.material = _drop_mat
@@ -125,8 +126,8 @@ func _mist(at: Vector3, d: Vector3, heavy: bool) -> void:
 	sc.add_point(Vector2(1, 1.6))
 	p.scale_amount_curve = sc
 	var cr := Gradient.new()
-	cr.set_color(0, Color(0.75, 0.05, 0.04, 0.9))
-	cr.set_color(1, Color(0.3, 0.0, 0.0, 0.0))
+	cr.set_color(0, Color(0.24, 0.01, 0.01, 0.75))
+	cr.set_color(1, Color(0.1, 0.0, 0.0, 0.0))
 	p.color_ramp = cr
 	var q := QuadMesh.new()
 	q.size = Vector2(0.45, 0.45) * (1.4 if heavy else 1.0)
@@ -140,7 +141,7 @@ func _mist(at: Vector3, d: Vector3, heavy: bool) -> void:
 
 
 ## A splatter on the floor at `at`, landing after `delay` s and spreading over `grow` s.
-func _splat(at: Vector3, dir: Vector2, size: float, delay: float, grow: float = 0.2) -> void:
+func _splat(at: Vector3, dir: Vector2, size: float, delay: float, grow: float = 0.2, on_top: bool = false) -> void:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
@@ -153,6 +154,9 @@ func _splat(at: Vector3, dir: Vector2, size: float, delay: float, grow: float = 
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at + Vector3(0, 0.004 + 0.0005 * (_splats.size() % 8), 0)   # stacked, never fighting
+	if on_top:   # a body's pool covers the hit splatters under it
+		mi.position.y = at.y + 0.009
+		mat.render_priority = 1
 	# Turned so its thrown side points the way the blow went (the masks throw along +u at angle 0
 	# in a random direction: a random turn reads as natural).
 	mi.rotation.y = randf_range(0.0, TAU)
