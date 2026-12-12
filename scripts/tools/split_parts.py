@@ -1,6 +1,6 @@
 """Splits a Mixamo-rigged character into swappable body parts (D-013).
 
-    blender --background --python scripts/tools/split_parts.py -- <in.fbx|glb> <out_dir> [height_m]
+    blender --background --python scripts/tools/split_parts.py -- <in.fbx|glb> <out_dir> [height_m] [--cloth <spec.json>]
 
 - Scales the character to `height_m` (default 1.7) standing on the ground.
 - Gives every face to one part by its vertices' bone weights: head, torso,
@@ -9,7 +9,12 @@
 - Exports <out_dir>/full.gltf (the whole body) and <out_dir>/<part>.gltf (each
   with the skeleton; images shared in <out_dir>/textures/), plus preview.png
   with the parts coloured.
+- With --cloth, first gives the character's loose cloth its own bone chains
+  (cloth_rig.py, D-044) so the game can swing it with spring bones.
 Nothing in the input file changes.
+
+The kunoichi:
+    ... split_parts.py -- assets/source/characters/kunoichi_rigged.glb assets/models/characters/kunoichi --cloth assets/source/characters/kunoichi_cloth.json
 """
 import bpy, bmesh, sys, os, math
 from mathutils import Vector
@@ -26,7 +31,12 @@ COLOURS = {"head": (1, 0.8, 0.2, 1), "torso": (0.3, 0.6, 1, 1), "arm_l": (1, 0.3
            "leg_l": (0.8, 0.4, 1, 1), "leg_r": (1, 0.55, 0.2, 1)}
 
 
+CLOTH_PARTS = {}   # cloth chain bone -> part (filled by --cloth)
+
+
 def part_of_bone(name):
+    if name in CLOTH_PARTS:
+        return CLOTH_PARTS[name]
     short = name.split(":")[-1]
     for part, bones in PARTS.items():
         for b in bones:
@@ -37,6 +47,11 @@ def part_of_bone(name):
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
+    cloth = None
+    if "--cloth" in args:
+        i = args.index("--cloth")
+        cloth = os.path.abspath(args[i + 1])
+        args = args[:i] + args[i + 2:]
     src, out = os.path.abspath(args[0]), os.path.abspath(args[1])
     height = float(args[2]) if len(args) > 2 else 1.7
     os.makedirs(out, exist_ok=True)
@@ -83,6 +98,15 @@ def main():
         bpy.ops.object.join()
     body = meshes[0]
     body.name = "body"
+
+    if cloth:
+        import json
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import cloth_rig
+        with open(cloth, encoding="utf-8") as fh:
+            spec = json.load(fh)
+        hips = next(b.name for b in arm.data.bones if b.name.endswith("Hips"))
+        CLOTH_PARTS.update(cloth_rig.rig(arm, body, spec, hips[:-4]))
 
     # The full body first.
     _export(arm, [body], os.path.join(out, "full.glb"))

@@ -592,3 +592,24 @@ The strike-entry blends stay short so the strikes keep their timing.
 - A zombie only knocked down, not yet dead, when she leaves comes back fresh.
 
 **The blood.** `Blood` keeps each room's floor blood in its own node. It hides that node while she's elsewhere and shows it again, as it was left, when she returns. Hit splatters still cap at 40 a room, oldest first; body pools are never dropped.
+
+## D-044: The kunoichi's headband and sash tails swing as spring bones (director: "fix the headband and belt cloths"; supersedes D-015's "the tails don't move yet")
+**What was wrong.** The cloth had no bones of its own:
+- The sash tails were weighted to the left thigh, so they were glued to it and stretched with every step and kick.
+- The headband tails were on the head with bits of the shoulders and arms, so they were stiff and stretched when she moved her arms.
+
+**Rigging (`scripts/tools/cloth_rig.py`, run by `split_parts.py --cloth <spec>`).**
+- **Selection:** the model is many loose pieces, so a chain takes whole pieces: those whose centre lies in the spec's box and that are mostly cloth-red in the texture. No piece is ever split between a limb and a chain.
+- **Bones:** each chain's bones follow the cloth's main axis, running away from its knot (`anchor`), through the middle of each slice.
+- **Weights:** they blend between neighbouring bones along the chain, and the first third near the knot also holds to the parent bone, so the cloth stays tied on.
+
+**The kunoichi** (`assets/source/characters/kunoichi_cloth.json`): four chains of 3 bones each.
+- `Band0` and `Band1`, the headband tails, on `Head`, in the head part.
+- `SashFront` and `SashBack`, the sash tails, on `Hips`, in the torso part. They no longer follow the left leg.
+- Rebuild: `blender --background --python scripts/tools/split_parts.py -- assets/source/characters/kunoichi_rigged.glb assets/models/characters/kunoichi --cloth assets/source/characters/kunoichi_cloth.json`
+
+**In game (`body.gd`).** Any body with cloth chains gets a `SpringBoneSimulator3D`. It needs no animation: the clips drive only the Mixamo bones, and the springs follow.
+- Band: stiffness 0.5, drag 0.35, gravity 0.6.
+- Sash: stiffness 0.8, drag 0.45, gravity 1.2.
+- The last bone of each chain swings too.
+- They collide with capsules on the thighs, shins and neck and spheres at the hips and chest, so they don't pass through her.

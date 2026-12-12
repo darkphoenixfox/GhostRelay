@@ -44,6 +44,7 @@ func _initialize() -> void:
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
+	test_cloth()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -618,3 +619,14 @@ func test_dead_stay_dead() -> void:
 	sim2.enter("office", "from_hall")
 	sim2.enter("hall", "from_office")
 	check(sim2.enemies.size() == 1, "a living zombie is still there when she returns")
+
+
+func test_cloth() -> void:
+	# The kunoichi's headband and sash tails are spring-bone chains (D-044).
+	var Body = load("res://game/view/body.gd")
+	var b = Body.new()
+	root.add_child(b)
+	b.build({}, "kunoichi")
+	check(b.cloth != null and b.cloth.get_setting_count() == 4, "the kunoichi has 4 cloth chains")
+	check(b.skeleton.find_bone("Band0_0") >= 0 and b.skeleton.find_bone("SashFront_2") >= 0, "cloth bones are on the skeleton")
+	b.free()

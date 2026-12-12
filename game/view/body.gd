@@ -11,6 +11,21 @@ const BONE_PREFIX := "mixamorig_"
 
 var skeleton: Skeleton3D
 var parts := {}             # part -> MeshInstance3D
+var cloth: SkeletonModifier3D   # spring bones on the cloth chains (D-044), if the body has any
+
+## Cloth chains (cloth_rig.py) swing as spring bones (D-044). By chain name
+## prefix: how stiff, how much air drag, how hard gravity pulls, and how fat
+## each joint is against the colliders.
+const CLOTH := {
+	"Band": {"stiffness": 0.5, "drag": 0.35, "gravity": 0.6, "radius": 0.015},
+	"Sash": {"stiffness": 0.8, "drag": 0.45, "gravity": 1.2, "radius": 0.03},
+}
+# Colliders: bone, radius, from the bone's head to its child's (capsule), or a sphere at the head.
+const COLLIDERS := [
+	["LeftUpLeg", 0.085, "LeftLeg"], ["RightUpLeg", 0.085, "RightLeg"],
+	["LeftLeg", 0.06, "LeftFoot"], ["RightLeg", 0.06, "RightFoot"],
+	["Hips", 0.13, ""], ["Spine1", 0.12, ""], ["Neck", 0.07, "Head"],
+]
 
 
 ## `from`: part -> character folder, e.g. {"torso": "kunoichi", "arm_r": "brute"}.
@@ -23,6 +38,67 @@ func build(from: Dictionary, default: String = "kunoichi") -> void:
 	for p in PARTS:
 		if p != "torso":
 			swap(p, from.get(p, default))
+	_cloth()
+
+
+## A spring-bone chain for every cloth chain on the skeleton (bones named
+## <chain>_0 .. <chain>_n), with the legs, hips and neck to collide with.
+func _cloth() -> void:
+	var chains := {}
+	for i in skeleton.get_bone_count():
+		var n := skeleton.get_bone_name(i)
+		if n.begins_with(BONE_PREFIX) or not n.contains("_"):
+			continue
+		var base := n.substr(0, n.rfind("_"))
+		chains[base] = maxi(chains.get(base, -1), int(n.substr(n.rfind("_") + 1)))
+	if chains.is_empty():
+		return
+	var sim := SpringBoneSimulator3D.new()
+	sim.name = "Cloth"
+	skeleton.add_child(sim)
+	var cols: Array = []
+	for c in COLLIDERS:
+		var b := bone(c[0])
+		if b < 0:
+			continue
+		var col: SpringBoneCollision3D
+		var head := skeleton.get_bone_global_rest(b).origin
+		if c[2] != "" and bone(c[2]) >= 0:
+			var cap := SpringBoneCollisionCapsule3D.new()
+			var tail := skeleton.get_bone_global_rest(bone(c[2])).origin
+			cap.radius = c[1]
+			cap.height = head.distance_to(tail) + c[1] * 2.0
+			cap.position_offset = Vector3(0, head.distance_to(tail) / 2.0, 0)   # along the bone (+Y)
+			col = cap
+		else:
+			var sp := SpringBoneCollisionSphere3D.new()
+			sp.radius = c[1]
+			col = sp
+		col.bone_name = BONE_PREFIX + c[0]
+		sim.add_child(col)
+		cols.append(col)
+	sim.set_setting_count(chains.size())
+	var i := 0
+	for base in chains:
+		var cfg: Dictionary = CLOTH["Band"]
+		for k in CLOTH:
+			if base.begins_with(k):
+				cfg = CLOTH[k]
+		var last: int = chains[base]
+		sim.set_root_bone_name(i, "%s_0" % base)
+		sim.set_end_bone_name(i, "%s_%d" % [base, last])
+		sim.set_extend_end_bone(i, true)   # the last bone swings too, about its own length
+		sim.set_end_bone_direction(i, SpringBoneSimulator3D.BONE_DIRECTION_FROM_PARENT)
+		var lb := skeleton.find_bone("%s_%d" % [base, last])
+		sim.set_end_bone_length(i, skeleton.get_bone_rest(lb).origin.length())
+		sim.set_stiffness(i, cfg.stiffness)
+		sim.set_drag(i, cfg.drag)
+		sim.set_gravity(i, cfg.gravity)
+		sim.set_gravity_direction(i, Vector3.DOWN)
+		sim.set_radius(i, cfg.radius)
+		sim.set_enable_all_child_collisions(i, true)
+		i += 1
+	cloth = sim
 
 
 ## Puts character `who`'s version of `part` on this body.
