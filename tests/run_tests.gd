@@ -34,6 +34,7 @@ func _initialize() -> void:
 	test_room_walls()
 	test_camera_hold()
 	test_door()
+	test_cut_cooldown()
 	test_greybox_gradient()
 	test_door_types()
 	test_room_determinism()
@@ -480,6 +481,30 @@ func test_greybox_gradient() -> void:
 			fars.append(mi.material_override.get_shader_parameter("far"))
 	check(fars.size() > 2 and fars.all(func(f): return f != null and f > 2.0), "every greybox surface gets the camera's far distance (%s)" % [fars])
 	g.free()
+
+
+func test_cut_cooldown() -> void:
+	# D-084: after a cut, no cut straight back for a second; after it, if she
+	# is still in the old camera's zone, it cuts.
+	var sim := RoomSim.new("hall", "start")
+	var home := Vector2(sim.x, sim.z)
+	var c0 := sim.cam
+	for i in 400:
+		sim.step([Buttons.UP])
+		if sim.cam != c0:
+			break
+	check(sim.cam != c0, "walking up the hall cuts")
+	var c1 := sim.cam
+	sim.x = home.x   # straight back into the first camera's zone
+	sim.z = home.y
+	var back_at := -1
+	for i in RoomSim.CUT_COOLDOWN + 10:
+		sim.step([0])
+		if sim.cam == c0:
+			back_at = i
+			break
+	check(back_at >= RoomSim.CUT_COOLDOWN - 2, "it doesn't cut straight back (%d ticks after)" % back_at)
+	check(back_at > 0 and back_at <= RoomSim.CUT_COOLDOWN + 1, "after a second still in the old zone, it cuts back")
 
 
 func test_door() -> void:

@@ -29,6 +29,10 @@ const DT := 1.0 / 60.0
 ## stick turns more than HOLD_DEG within HOLD_TICKS (0.2 s), or is let go (D-074).
 const HOLD_DEG := 10.0
 const HOLD_TICKS := 12
+## After a cut, the camera doesn't cut straight back for CUT_COOLDOWN ticks
+## (1 s, director): stepping back and forth over a zone edge no longer flickers.
+## If she is still in the old camera's zone when it ends, it cuts then.
+const CUT_COOLDOWN := 60
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
 const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
@@ -101,6 +105,8 @@ var moving := false
 var running := false
 var cam := 0                 # the camera in use (its index in room.cameras)
 var hold_cam := -1           # the camera whose directions the held stick follows
+var prev_cam := -1           # the camera the last cut left (D-084)
+var cut_cool := 0            # ticks until a cut back to prev_cam may happen (D-084)
 var hold_angles: Array = []  # the held stick's angle over the last HOLD_TICKS ticks (D-074)
 var hold_mask := 0
 var door_t := 0              # counts down through a door
@@ -180,6 +186,8 @@ func enter(id: String, spawn: String) -> void:
 			sight_walls.append([[pr.pos[0] - hx, pr.pos[2] - hz], [pr.pos[0] + hx, pr.pos[2] - hz],
 				[pr.pos[0] + hx, pr.pos[2] + hz], [pr.pos[0] - hx, pr.pos[2] + hz]])
 	cam = _camera_at(-1)
+	prev_cam = -1
+	cut_cool = 0
 	hold_cam = -1
 	hold_mask = 0
 	hold_angles = []
@@ -245,7 +253,11 @@ func step(inputs: Array) -> void:
 	for e in enemies:
 		e.step(self, DT)
 	var c := _camera_at(cam)
-	if c != cam:
+	if cut_cool > 0:
+		cut_cool -= 1
+	if c != cam and not (c == prev_cam and cut_cool > 0):
+		prev_cam = cam
+		cut_cool = CUT_COOLDOWN
 		cam = c
 		events.append({"type": "cut", "cam": c})
 	for d in room.doors:   # a door takes her through only when she presses the interact button (D-052)
@@ -588,5 +600,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

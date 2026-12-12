@@ -1015,3 +1015,8 @@ All three at the director's request.
   - Errors carry git's own message, shown in red and readable in the sync bar.
 - **Test:** a unit test pushes to a scratch repo with no props folder and an unrelated local change, and checks a bad remote reports git's message.
 - **Game test:** it now accepts either name for the office's door painting, since the director replaced `office_door_1` with `door_to_hall`.
+
+## D-084 — Camera cut cooldown
+- **The rule (director):** after a camera cut, the camera can't cut straight back to the one it left for 1 second (`CUT_COOLDOWN` = 60 ticks). If she is still in the old camera's zone when the second is up, it cuts then. Stepping back and forth over a zone edge no longer flickers.
+- **Cuts to a third camera** still happen at once, so she can never walk off screen into a zone the cooldown is holding back.
+- **Determinism:** `prev_cam` and `cut_cool` are sim state, in the hash, and reset on entering a room.
