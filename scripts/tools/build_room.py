@@ -270,7 +270,9 @@ def import_file(png, folder):
 
 
 def main():
-    folder = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
+    args = sys.argv[sys.argv.index("--") + 1:]
+    folder = os.path.abspath(args[0])
+    json_only = "--json-only" in args   # room.json only: no renders, depth or PSDs (D-033)
     with open(os.path.join(folder, "spec.json"), encoding="utf-8") as fh:
         spec = json.load(fh)
     build(spec)
@@ -286,13 +288,16 @@ def main():
     for c in spec["cameras"]:
         co = camera(c)
         sc.camera = co
+        cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"],
+                     "light": c.get("light")})
+        if json_only:
+            continue
         sc.render.filepath = os.path.join(folder, "cam_%s.png" % c["id"])
         bpy.ops.render.render(write_still=True)
         depth_png(co, bvh, os.path.join(folder, "cam_%s_depth.png" % c["id"]), owner,
                   os.path.join(src, "cam_%s_layers.npz" % c["id"]), walkable)
         for kind in ("", "_depth"):
             import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
-        cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"]})
         print("camera", c["id"], "done")
     room = {
         "id": spec["id"],
@@ -304,11 +309,17 @@ def main():
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
         "depth_far": DEPTH_FAR,
+        # The room as boxes, for the shadow catcher (D-033).
+        "wall_h": spec.get("wall_h", 3.2),
+        "props": [{"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]}
+                  for i, pr in enumerate(spec.get("props", []))],
         "size": [W, H],
     }
     with open(os.path.join(folder, "room.json"), "w", encoding="utf-8") as fh:
         json.dump(room, fh, indent=1)
     print("wrote room", spec["id"], "cameras", [c["id"] for c in cams])
+    if json_only:
+        return
     with open(os.path.join(src, "objects.json"), "w", encoding="utf-8") as fh:
         json.dump(names, fh)
     # The layered PSDs (D-032), made by the system Python (it has psd-tools).

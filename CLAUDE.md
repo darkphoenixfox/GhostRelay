@@ -30,6 +30,8 @@ scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>   # build a room from its spec.json (D-021)
+blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --json-only   # room.json only, no re-render (D-033)
+python scripts/tools/room_psd.py paint   # edited room PSDs -> painted backgrounds (run.ps1 does this, D-032)
 blender --background --python scripts/tools/make_anims.py -- assets/models/characters/kunoichi/full.gltf assets/models/anims/fighter.glb [sheet_dir]   # rebuild the moves (D-015)
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.

@@ -82,7 +82,7 @@ func _shadow() -> MeshInstance3D:
 	g.fill_from = Vector2(0.5, 0.5)
 	g.fill_to = Vector2(0.5, 0.0)
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0.55))
+	grad.set_color(0, Color(0, 0, 0, 0.35))   # a contact shadow under the cast one (D-033)
 	grad.set_color(1, Color(0, 0, 0, 0))
 	g.gradient = grad
 	sm.albedo_texture = g

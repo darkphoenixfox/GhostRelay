@@ -429,3 +429,32 @@ The strike-entry blends stay short so the strikes keep their timing.
 **Into the game.** `room_psd.py paint` flattens each edited PSD's visible layers into `cam_<cam>_paint.png` (D-031). `scripts/run.ps1` and `dev_run.sh` run it before importing.
 
 **Occlusion still comes from the greybox depth.** The occluder layers are for painting. Outlines must stay where they are.
+
+## D-033: Each camera's key light; character shadows on the pre-rendered rooms; first painted background
+**Key lights.** The director asked to decide where the light is in each room. Each camera in `spec.json` names its key light (`"light": [x, y, z]`), carried into `room.json`:
+
+| Room / camera | Key light |
+|---|---|
+| hall A | the pink tube on the north wall, as in the director's painting |
+| hall B | the ceiling light at (3, 2.7, 0) |
+| hall C | the branch corridor's warm light at (4.5, 2.7, -5.5) |
+| office A and B | the ceiling lamp |
+
+**Shadow catcher.**
+- `room.json` now carries the room as boxes: `wall_h` and every prop's position and size.
+- `RoomMain` builds them as invisible meshes (floor polygon, an inward face up each wall, each prop) on layer 8, with `shadow_catcher.gdshader`.
+- The shader multiplies the background by 1 where the key light reaches and 1 − strength (0.7) where a character blocks it. Faces turned away from the light are left alone.
+
+**Key light.**
+- One `DirectionalLight3D` with orthogonal shadows, blur 1, soft-high filter quality.
+- It is re-aimed every frame from the camera's key light to the character's chest, so the shadow falls as from that point light.
+- It lights the catcher and, at 0.01 energy, the fighters: Godot only lets objects a light lights cast its shadow. `shadow_caster_mask` = the fighter layer.
+- The studio rig and the room's coloured lights are culled to the fighter layer, so they don't light the catcher.
+
+**Depth bias.** The backdrop writes its depth 3 cm back (`depth_bias`) so the catcher's surfaces draw on top without flicker.
+
+**Contact shadow.** The blob shadow under her stays as a contact shadow, lightened to 0.35.
+
+**Tools.** `build_room.py … --json-only` rewrites `room.json` without re-rendering, so geometry and light changes don't churn the images in LFS.
+
+**First painted background.** `hall/cam_a_paint.png`, the director's Gemini repaint, lines up with the greybox outlines. Its "NiCOLA" and "Kang Tao" logos are brands from an existing game; they must be painted out before release (noted in CREDITS).
