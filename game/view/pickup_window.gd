@@ -20,7 +20,7 @@ var _dim: ColorRect
 var _text: Label
 var _yes: Label
 var _no: Label
-var _read: Label             # reading (D-085): what the device shows
+var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of the model
 var _close: Label
 var _kind := ""
 var _yaw := 0.0
@@ -83,14 +83,28 @@ func _init() -> void:
 		l.anchor_top = 0.85
 		l.anchor_bottom = 0.92
 		add_child(l)
-	_read = UI.label("", 36)
-	_read.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_read.anchor_left = 0.2
-	_read.anchor_right = 0.8
-	_read.anchor_top = 0.6
-	_read.anchor_bottom = 0.9
+	_read = RichTextLabel.new()
+	_read.bbcode_enabled = true
+	_read.fit_content = false
+	_read.scroll_active = false
+	_read.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_read.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var ps := UI.pixel_size(36)
+	for f in ["normal_font", "italics_font"]:
+		_read.add_theme_font_override(f, UI.FONT)
+	for f in ["normal_font_size", "italics_font_size"]:
+		_read.add_theme_font_size_override(f, ps)
+	_read.add_theme_color_override("default_color", UI.WHITE)
+	_read.add_theme_color_override("font_shadow_color", UI.DARK)
+	_read.add_theme_constant_override("shadow_offset_x", ps / 12)
+	_read.add_theme_constant_override("shadow_offset_y", ps / 12)
+	_read.add_theme_constant_override("line_separation", ps / 3)
+	_read.anchor_left = 0.5
+	_read.anchor_right = 0.93
+	_read.anchor_top = 0.12
+	_read.anchor_bottom = 0.84
 	add_child(_read)
-	_close = UI.label(tr("MESSAGE_NEXT"), 24, UI.GREY)
+	_close = UI.label(tr("READ_EXIT"), 36, UI.GREY)
 	_close.anchor_left = 0.0
 	_close.anchor_right = 1.0
 	_close.anchor_top = 0.92
@@ -133,12 +147,25 @@ func open(kind: String) -> void:
 ## what it shows; INTERACT closes it.
 func open_read(kind: String, text: String) -> void:
 	open(kind)
-	_read.text = text
+	_read.text = markup(text)
 	_mode(true)
 
 
+## The editor's text as shown (D-088): _between underscores_ is what is written
+## on the thing itself, in cyan (the pixel font has no italics).
+static func markup(text: String) -> String:
+	var out := ""
+	var on := false
+	for part in text.replace("[", "[lb]").split("_"):
+		out += part + ("[/color]" if on else "[color=#3ef0ff]")
+		on = not on
+	return out.trim_suffix("[color=#3ef0ff]" if on else "[/color]")
+
+
 func _mode(read: bool) -> void:
-	_view.anchor_bottom = 0.58 if read else 0.72
+	_view.anchor_right = 0.5 if read else 1.0   # reading: the model on the left, its text on the right
+	_view.anchor_top = 0.12 if read else 0.08
+	_view.anchor_bottom = 0.84 if read else 0.72
 	_text.visible = not read
 	_yes.visible = not read
 	_no.visible = not read

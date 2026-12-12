@@ -234,14 +234,14 @@ test("commit & push works without a props folder, and reports git's own error (D
 test("door locks and readable items (D-085)", () => {
   const base = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/start/spec.json"), "utf8"));
   const ok = sanitizeSpec(base);
-  assert.deepEqual(ok.doors[0].lock, { kind: "pin", code: "7193" });
+  assert.deepEqual(ok.doors[0].lock, { kind: "pin", code: "2142" });
   assert.equal(ok.doors[1].lock?.kind, "item");
-  assert.match(ok.items![0].read!, /7193/);
+  assert.match(ok.items![0].read!, /2142/);
   assert.equal(ok.items![0].mode, "interact");
   assert.equal((sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "collect" }] }).items![0] as any).mode, undefined);
   assert.throws(() => sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "eat" }] }), SpecError);
   const room = deriveRoom(ok) as any;
-  assert.deepEqual(room.doors[0].lock, { kind: "pin", code: "7193" });
+  assert.deepEqual(room.doors[0].lock, { kind: "pin", code: "2142" });
   assert.equal(typeof room.items[0].read, "string");
   assert.equal(room.items[0].mode, "interact");
   const bad = (lock: unknown) => assert.throws(() => sanitizeSpec({ ...base, doors: [{ ...base.doors[0], lock }] }), SpecError);

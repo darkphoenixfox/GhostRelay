@@ -530,7 +530,7 @@
    "spawn": "from_start",
    "lock": {
     "kind": "pin",
-    "code": "7193"
+    "code": "2142"
    }
   },
   {
@@ -588,7 +588,7 @@
    ],
    "yaw": 70,
    "mode": "interact",
-   "read": "[Placeholder: the director writes this message.]\n\nLAB DOOR: 7193"
+   "read": "The screen shows a note: _\"This month's door code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here."
   }
  ]
 }

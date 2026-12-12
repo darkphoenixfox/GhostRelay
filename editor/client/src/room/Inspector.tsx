@@ -316,7 +316,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
           }).onChange(v)} options={[{ v: "collect", icon: Gem, label: "Collectible" }, { v: "interact", icon: Hand, label: "Interactable" }]} />
           {it.mode === "interact" && (
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-zinc-400">What it shows (optional)</span>
+              <span className="text-[11px] text-zinc-400">What it shows (optional) · _between underscores_ = written on it, in cyan</span>
               <textarea className="field min-h-24 font-mono text-[11px]" value={it.read} aria-label="What it shows"
                 onChange={(e) => bind<string>((s, v) => (s.items![sel.i].read = v)).onChange(e.target.value)} />
             </label>

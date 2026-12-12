@@ -1051,3 +1051,8 @@ All three at the director's request.
 - **The choice (director):** each item says whether it is collectible (it goes to the inventory, the default) or only interactable (it stays where it is): `items[].mode` = `"collect"` | `"interact"`. The editor has a Collectible / Interactable switch for it.
 - **Interactable items:** X looks at the item and shows its text, if it has any (`read`, D-085). The text is optional.
 - **Supersedes** the "read, not picked up" toggle of D-085: an item's text no longer decides whether it stays.
+
+## D-088 — The reading view, and the lab code
+- **The sequence (director):** walk to the phone and press X. The phone's model turns on the left, the editor's text is on the right, and "Press X to exit" sits below.
+- **Markup:** `_between underscores_` in the text is what is written on the thing itself, shown in cyan, because the pixel font has no italics.
+- **The phone's text** is the director's, corrected for tone and grammar. The lab door code is now **2142**, the code the text gives; it supersedes the 7193 of D-085.

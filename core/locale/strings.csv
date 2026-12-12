@@ -35,3 +35,4 @@ KEYPAD_HINT,Stick: choose   X / A: press
 MESSAGE_NEXT,X / A
 INV_NO_ROOM,There is no room on your belt for the %s.
 INV_SLOT_FULL,You already carry something in that slot. You leave the %s.
+READ_EXIT,Press X to exit
