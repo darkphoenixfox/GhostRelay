@@ -37,6 +37,7 @@ func _initialize() -> void:
 	test_run()
 	test_room_attacks()
 	test_run_kick()
+	test_idle_settle()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -446,3 +447,20 @@ func test_run_kick() -> void:
 		sim2.step([0])
 	var tr: Array = RoomSim.root_motion()["run_kick"]
 	check(absf((sim2.x - x0) - float(tr[-1])) < 0.01, "the running kick travels its clip's %.2f m (%.2f)" % [tr[-1], sim2.x - x0])
+
+
+func test_idle_settle() -> void:
+	# After a move she stands on idle0 for IDLE_RELAX ticks, then relaxes to idle.
+	var sim := RoomSim.new("hall", "start")
+	check(sim.still_t >= RoomSim.IDLE_RELAX, "she starts relaxed (idle)")
+	for i in 20:
+		sim.step([Buttons.RIGHT])
+	check(sim.still_t == 0, "walking resets the idle count")
+	for i in RoomSim.IDLE_RELAX - 1:
+		sim.step([0])
+	check(sim.still_t < RoomSim.IDLE_RELAX, "still idle0 just before 2 s")
+	sim.step([0])
+	sim.step([0])
+	check(sim.still_t >= RoomSim.IDLE_RELAX, "idle after 2 s standing still")
+	sim.step([Buttons.ATTACK])
+	check(sim.still_t == 0, "a punch resets the idle count")

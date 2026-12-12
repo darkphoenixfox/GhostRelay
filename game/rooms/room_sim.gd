@@ -40,6 +40,7 @@ const ATTACKS := {
 	"kick3": {"start": 21, "active": 5, "rec": 28},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
 }
+const IDLE_RELAX := 120       # ticks standing still before idle0 gives way to idle (D-029)
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
@@ -66,6 +67,7 @@ var action_n := 0            # counts attacks begun, so the view restarts a repe
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
 var run_t := 0               # ticks running without a break
+var still_t := IDLE_RELAX    # ticks standing with nothing under way
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -120,6 +122,7 @@ func step(inputs: Array) -> void:
 					break
 	if action == "":
 		_move(m)
+	still_t = still_t + 1 if action == "" and not moving else 0
 	var c := _camera_at(cam)
 	if c != cam:
 		cam = c
@@ -269,4 +272,4 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t])
+		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t])

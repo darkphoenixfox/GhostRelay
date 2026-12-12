@@ -382,3 +382,24 @@ The travel is eased within that window, so take-off and landing feet stay plante
 - **The move:** kick3 is now a crouched wind-up and a jumping left kick in place. The hips move under 0.1 m, so it has no root motion.
 - **Timing:** it plays source frames 24 to 62, starting in the crouch, at `KICK_SPEED` 1.4. Its furthest reach (frame 41) falls in the active ticks: 21 / 5 / 28.
 - **The chain:** none of the three kicks travels now. Only the running kick has root motion (D-027).
+
+## D-029: idle0 after every move, idle after 2 s; crossfades by transition (director supplied kuno_idle0.fbx)
+**Idles.**
+- After any movement or combat move she stands in `idle0`, an upright relaxed stance (500 frames, played at its own pace).
+- After `RoomSim.IDLE_RELAX` = 120 ticks (2 s) of standing with nothing under way, she settles into `idle`, the crouched ninja guard.
+- `RoomSim.still_t` counts those ticks. It is in the rules, not the view, so it is deterministic and in the state hash.
+- A game starts on `idle`.
+
+**Smoother changes.** Measured, the punches and kicks all start and end in a boxing guard that neither idle uses. idle0 and the walk differ by about 13°; the guard differs from both idles by 80–100° (mean bone angle, hips' facing excluded). So each kind of change gets its own crossfade (`ActorView`):
+
+| Change | Crossfade |
+|---|---|
+| loop into loop (idle0, walk, run) | 0.25 s |
+| loop into a strike | 0.1 s |
+| strike into strike | 0.1 s (was 0.06) |
+| strike back into idle0, walk or run | 0.3 s |
+| idle0 into idle | 0.8 s |
+
+The strike-entry blends stay short so the strikes keep their timing.
+
+**Proposed, not done.** A Mixamo fighting-idle in the same boxing guard as the strikes, used as the on-guard stance after combat, would remove the biggest jump outright.

@@ -10,7 +10,7 @@ extends Node3D
 
 const Body = preload("res://game/view/body.gd")
 const ANIMS := "res://assets/models/anims/fighter.glb"
-const LOOPS := ["idle", "walk", "run"]
+const LOOPS := ["idle", "idle0", "walk", "run"]
 const BLEND := 0.07
 const LOOP_BLEND := 0.25      # idle <-> walk eases over this long (D-020)
 const TURN_YAW := 80.0        # facing along the street, 10 degrees toward the camera (D-019)

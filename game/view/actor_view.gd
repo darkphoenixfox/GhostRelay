@@ -4,14 +4,20 @@ extends Node3D
 
 const Body = preload("res://game/view/body.gd")
 const FighterView = preload("res://game/view/fighter_view.gd")
-const LOOP_BLEND := 0.25
-const STRIKE_BLEND := 0.06    # into and between attacks: quick, so the timing holds
+## Crossfade seconds by what is changing (D-029). The strikes start and end
+## in a boxing guard that neither idle uses, so blends out of them are longer.
+const LOOP_BLEND := 0.25      # idle0 / walk / run into each other
+const INTO_STRIKE := 0.1      # from a loop into a punch or kick
+const CHAIN_BLEND := 0.1      # one strike into the next
+const OUT_OF_STRIKE := 0.3    # a strike back into idle0, walk or run
+const RELAX_BLEND := 0.8      # idle0 settling into idle
 const FIGHTER_LAYER := 2
 
 var body: Node3D
 var _player: AnimationPlayer
 var _anim := ""
 var _action_n := 0
+var _strike := false          # the clip playing is a strike
 
 
 func setup(who: String) -> void:
@@ -25,26 +31,38 @@ func setup(who: String) -> void:
 	for m: MeshInstance3D in body.parts.values():
 		m.layers = 1 | FIGHTER_LAYER
 	add_child(_shadow())
-	_play("idle")
+	_play("idle", 0.0)
 
 
 ## Places and poses the body from the room rules: position, facing, and the
-## move under way (an attack, else run, walk or idle).
+## move under way (an attack, else run, walk or an idle: idle0 after any
+## move, idle once she has stood still IDLE_RELAX ticks).
 func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
 	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
 	if sim.action != "":
 		if sim.action_n != _action_n:
 			_action_n = sim.action_n
-			_play(sim.action, STRIKE_BLEND)
+			_play(sim.action, CHAIN_BLEND if _strike else INTO_STRIKE)
 			_player.seek(0.0, true)
+			_strike = true
 		return
-	var want: String = ("run" if sim.running else "walk") if sim.moving else "idle"
+	var want: String
+	if sim.moving:
+		want = "run" if sim.running else "walk"
+	else:
+		want = "idle" if sim.still_t >= sim.IDLE_RELAX else "idle0"
 	if want != _anim:
-		_play(want, STRIKE_BLEND if _anim.begins_with("punch") or _anim.begins_with("kick") else LOOP_BLEND)
+		var blend := LOOP_BLEND
+		if _strike:
+			blend = OUT_OF_STRIKE
+		elif want == "idle" and _anim == "idle0":
+			blend = RELAX_BLEND
+		_play(want, blend)
+		_strike = false
 
 
-func _play(n: String, blend: float = LOOP_BLEND) -> void:
+func _play(n: String, blend: float) -> void:
 	_player.play(n, blend if _anim != "" else 0.0)
 	_anim = n
 
