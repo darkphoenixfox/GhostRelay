@@ -12,7 +12,9 @@ The spec (paths from the project root):
 
 Every rig is Mixamo's (same bones), but each upload binds in its own pose, so
 clips are retargeted in world space: each bone turns from its rest the way the
-clip's bone turns from its own. The hips' travel is scaled from the clip's
+clip's bone turns from its own, after first lining its rest up with the clip's
+(joint to joint: an A-pose rig takes T-pose clips with its arms where the
+clip has them, not 55 degrees off). The hips' travel is scaled from the clip's
 body to this one.
 Prints each clip's length, its travel and, for in-place loops, the speed the
 sim should move at so the feet don't slide.
@@ -143,6 +145,23 @@ def main():
         names = [short(b.name) for b in order if short(b.name) in sb]
         s_rest = {n: (src.matrix_world @ sb[n].bone.matrix_local).to_quaternion() for n in names}
         t_rest = {n: tb[n].bone.matrix_local.to_quaternion() for n in names}
+        # Rest alignment: turn each of our bones so it points (joint to its
+        # main child's joint) the way the clip's bone does at rest.
+        def main_child(bone):
+            kids = [short(c.name) for c in bone.children if short(c.name) in sb]
+            for want in ("Spine", "Neck", "Head", "Middle1"):
+                for k in kids:
+                    if k.startswith(want) or k.endswith(want):
+                        return k
+            return kids[0] if kids else None
+        for n in names:
+            ch = main_child(tb[n].bone)
+            if ch is None:
+                continue
+            d_t = (tb[ch].bone.head_local - tb[n].bone.head_local).normalized()
+            Ws = src.matrix_world
+            d_s = ((Ws @ sb[ch].bone.head_local) - (Ws @ sb[n].bone.head_local)).normalized()
+            t_rest[n] = d_t.rotation_difference(d_s) @ t_rest[n]
         for pb in tb.values():
             pb.rotation_mode = "QUATERNION"
         for f in range(f0, f1 + 1):

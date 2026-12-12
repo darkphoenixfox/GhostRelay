@@ -638,3 +638,8 @@ The strike-entry blends stay short so the strikes keep their timing.
 - **Blood droplets:** roughness 0.4 and specular 0.35, because a dark drop with a hard highlight read as silver.
 
 **Removed:** `models/characters/zombie/` and `zombie_clips.py`.
+
+## D-047: Enemy retarget lines up rest poses first (director spotted the zombie crossing its arms)
+- **The bug:** the cyber zombie's rig is bound in an A-pose, while Mixamo's clips are in a T-pose. D-046's retarget turned each bone from its own rest by the clip's turn from its rest, which kept that rest difference. The arms ended up about 55° off, crossed in front of the body.
+- **The fix:** `build_enemy.py` first turns each bone's rest so it points from its joint to its main child's joint the way the clip's bone does (spine, neck, head and middle finger where a joint branches), then applies the clip's turn.
+- **Checked:** idle joints now match the source clip within 2 cm. The fall-to-get-up hand-off is unchanged (4 mm at the hips).
