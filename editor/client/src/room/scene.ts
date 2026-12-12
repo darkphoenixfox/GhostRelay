@@ -214,9 +214,19 @@ function zone(poly: Poly, y: number, color: number, sel: Sel, active: boolean, p
     poly.forEach(([x, z], v) => {
       const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), flat(color));
       dot.position.set(x, y, z);
-      dot.userData.sel = { ...(sel as object), v } as Sel;
+      dot.userData.sel = { ...(sel as object), v, e: undefined } as Sel;
       out.add(dot);
       picks.push(dot);
+      // A side handle at each edge's middle (D-066): drag it to move the whole side in or out.
+      const [bx, bz] = poly[(v + 1) % poly.length];
+      const len = Math.hypot(bx - x, bz - z);
+      if (len < 0.15) return;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.4, len * 0.4), 0.05, 0.09), flat(color));
+      bar.position.set((x + bx) / 2, y, (z + bz) / 2);
+      bar.rotation.y = -Math.atan2(bz - z, bx - x);
+      bar.userData.sel = { ...(sel as object), e: v, v: undefined } as Sel;
+      out.add(bar);
+      picks.push(bar);
     });
   }
 }
@@ -254,6 +264,13 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
   let handle: THREE.Object3D | null = null;
   const is = (k: string, i?: number) => sel !== null && sel.k === k && (i === undefined || ("i" in sel && sel.i === i));
   const vertexHandle = (poly: Poly, y: number) => {
+    if (sel && "e" in sel && sel.e !== undefined && sel.e < poly.length) {
+      const a = poly[sel.e], b = poly[(sel.e + 1) % poly.length];
+      const o = new THREE.Object3D();
+      o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
+      o.userData.edge = true;
+      return o;
+    }
     if (!sel || !("v" in sel) || sel.v === undefined) {
       const c = centroid(poly);
       const o = new THREE.Object3D();

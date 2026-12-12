@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
@@ -47,6 +47,11 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);
+  const [snapObjects, setSnapObjectsState] = useState(() => localStorage.getItem("gr.snapObjects") !== "0");
+  const setSnapObjects = (on: boolean) => {
+    setSnapObjectsState(on);
+    localStorage.setItem("gr.snapObjects", on ? "1" : "0");
+  };
   const [show, setShowState] = useState<Show>(() => {
     try {
       return { ...SHOW_ALL, ...JSON.parse(localStorage.getItem("gr.show") ?? "{}") };
@@ -298,7 +303,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { title: "Items", icon: Gem, add: addItem, addTip: "Add item", rows: (spec.items ?? []).map((it, i) => ({ label: it.kind, sel: { k: "item", i }, icon: Gem })) },
     { title: "See-through areas", icon: Square, add: addGlass, addTip: "Add see-through area", rows: (spec.glass_areas ?? []).map((_, i) => ({ label: `area ${i + 1}`, sel: { k: "glass", i }, icon: Square })) },
   ];
-  const same = (a: Sel, b: Sel) => JSON.stringify(a && { ...a, v: undefined }) === JSON.stringify(b && { ...b, v: undefined });
+  const same = (a: Sel, b: Sel) => JSON.stringify(a && { ...a, v: undefined, e: undefined }) === JSON.stringify(b && { ...b, v: undefined, e: undefined });
   const fileState = (name: string, need = false) =>
     files[name] ? <CheckCircle2 size={13} className="text-emerald-400" /> : <CircleDashed size={13} className={need ? "text-rose-400" : "text-zinc-600"} />;
 
@@ -325,7 +330,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <Segmented value={gizmo} onChange={setGizmo} options={[
           { v: "translate", icon: Move, tip: "Move (W)" }, { v: "rotate", icon: RotateCw, tip: "Turn (E)" }, { v: "scale", icon: Scaling, tip: "Resize (R)" },
         ]} />
-        <ToolButton icon={Magnet} tip={`Snap ${snap ? "on" : "off"}: 5 cm, 15°`} on={snap} onClick={() => setSnap(!snap)} />
+        <ToolButton icon={Grid3x3} tip={`Snap to grid ${snap ? "on" : "off"}: 5 cm, 15°`} on={snap} onClick={() => setSnap(!snap)} />
+        <ToolButton icon={Magnet} tip={`Snap to objects ${snapObjects ? "on" : "off"}: edges catch on props and walls, and things sit on the floor or on top of props`} on={snapObjects} onClick={() => setSnapObjects(!snapObjects)} />
         <Divider />
         <Segmented value={view} onChange={setView} options={[
           { v: "persp", icon: Rotate3d, label: "3D", tip: "Orbit view" }, { v: "top", icon: MapIcon, label: "Top", tip: "Top view" }, { v: "cam", icon: Video, label: "Camera", tip: "Through a game camera" },
@@ -357,10 +363,17 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 {g.rows.map((it, j) => {
                   const I = it.icon;
                   return (
-                    <button key={j} className={`w-full flex items-center gap-1.5 px-3 h-6 text-left truncate ${same(sel, it.sel) ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`}
-                      onClick={() => setSel(it.sel)}>
-                      <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
-                    </button>
+                    <div key={j} className={`group flex items-center pr-1 ${same(sel, it.sel) ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`}>
+                      <button className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 h-6 text-left" onClick={() => setSel(it.sel)}>
+                        <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
+                      </button>
+                      <button title={`Duplicate ${it.label}`} aria-label={`Duplicate ${it.label}`} className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-cyan-300 p-0.5"
+                        onClick={() => {
+                          const [s2, n] = duplicate(spec, it.sel);
+                          commit(s2);
+                          setSel(n);
+                        }}><CopyPlus size={12} /></button>
+                    </div>
                   );
                 })}
               </div>
@@ -377,7 +390,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         {/* View */}
         <section className="flex-1 min-w-0 relative">
           <Viewport spec={spec} sel={sel} setSel={setSel} commit={commit} view={view} camIndex={camIndex} shading={shading}
-            gizmo={gizmo} snap={snap} show={show} backdrop={backdrop} backdropOpacity={opacity} />
+            gizmo={gizmo} snap={snap} snapObjects={snapObjects} show={show} backdrop={backdrop} backdropOpacity={opacity} />
           <div className="absolute left-2 top-2 text-[11px] text-zinc-300 bg-zinc-950/80 rounded px-2 py-1 pointer-events-none">
             {sel ? label(spec, sel) : "nothing selected"}
           </div>
@@ -415,11 +428,11 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 setSel(n);
               }}><Plus size={12} /> point</button>
             )}
-            {sel && <button className="text-zinc-400 hover:text-cyan-300 p-0.5" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => {
+            {sel && sel.k !== "floor" && <button className="btn !h-5 !py-0" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => {
               const [s, n] = duplicate(spec, sel);
               commit(s);
               setSel(n);
-            }}><Copy size={13} /></button>}
+            }}><CopyPlus size={12} /> Duplicate</button>}
             {sel && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={() => {
               commit(remove(spec, sel));
               setSel(null);

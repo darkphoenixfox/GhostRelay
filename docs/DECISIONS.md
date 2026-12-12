@@ -857,3 +857,15 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **Tests:**
   - The sim tests play frozen copies of the hall and office (`tests/fixtures/rooms`, through `RoomData.fixtures`), so editing the real rooms can't break them.
   - The room check requires images only for painted cameras.
+
+## D-066 — Snap to objects, duplicate anything, resize areas by their sides (editor)
+All three at the director's request.
+- **Snap to objects** (magnet button, on by default and remembered; the grid snap moved to its own grid button):
+  - While a thing is moved, its sides and middle catch on other props' sides and middles and on the walls that run along x or z. The catch distance is 15 cm, and pink guide lines show what it caught on.
+  - Its base settles on the floor or on the top of a prop under it, so boxes stack and items sit on furniture.
+  - Corners of zones catch the same way.
+  - Code: `shared/snapping.ts`.
+- **Duplicate:** works for every kind, now including cameras (the next free camera letter, since it names the image files) and spawns (a free `<name>_2`).
+  - Names and ids stay unique, and the copy lands 0.5 m away.
+  - There is a Duplicate button in the Properties header and one on each outliner row when hovered, besides Ctrl+D.
+- **Sides:** a selected zone (floor, door, enemy area or camera zone) shows a bar at the middle of each side. Dragging a bar moves that whole side in or out along its normal, both its corners together. A door's corners are still kept in the room (D-059).

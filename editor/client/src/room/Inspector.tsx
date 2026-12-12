@@ -66,6 +66,10 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models }:
       <VecField icon={MapPin} label="Position" axes={["x", "z"]} value={poly[sel.v]}
         {...bind<number[]>((s, v) => (polyOf(s, sel)![sel.v!] = [v[0], v[1]]))} />
     </Section>
+  ) : poly && "e" in sel && sel.e !== undefined ? (
+    <Section icon={Pentagon} title={`Side ${sel.e + 1}`}>
+      <Hint>Drag the bar in the view to move this side in or out; its two corners go with it.</Hint>
+    </Section>
   ) : null;
 
   switch (sel.k) {

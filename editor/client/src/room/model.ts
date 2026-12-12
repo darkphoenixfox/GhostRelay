@@ -4,8 +4,8 @@ import type { Poly, RoomSpec, Vec2, Vec3 } from "../../../shared/schema.ts";
 
 export type ListKind = "prop" | "light" | "door" | "enemy" | "area" | "item" | "glass" | "camera";
 export type Sel =
-  | { k: "floor"; v?: number }
-  | { k: ListKind; i: number; v?: number; part?: "pos" | "look" | "zone" }
+  | { k: "floor"; v?: number; e?: number }
+  | { k: ListKind; i: number; v?: number; e?: number; part?: "pos" | "look" | "zone" }
   | { k: "spawn"; key: string }
   | null;
 
@@ -82,31 +82,54 @@ export function insertPoint(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
 }
 
 export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
-  if (!sel || sel.k === "floor" || sel.k === "spawn" || sel.k === "camera") return [spec, sel];
+  if (!sel || sel.k === "floor") return [spec, sel];
   const s = clone(spec);
+  const off = (v: number) => r3(v + 0.5);
+  const unique = (base: string, taken: (n: string) => boolean) => {
+    let n = 2;
+    const stem = base.replace(/_\d+$/, "");
+    while (taken(`${stem}_${n}`)) n++;
+    return `${stem}_${n}`;
+  };
+  if (sel.k === "spawn") {
+    const sp = s.spawns![sel.key];
+    const key = unique(sel.key, (n) => !!s.spawns![n]).slice(0, 32);
+    s.spawns![key] = [off(sp[0]), off(sp[1]), sp[2]];
+    return [s, { k: "spawn", key }];
+  }
   const l = list(s, sel.k);
   const copy = clone(l[sel.i]) as Record<string, unknown>;
-  if (Array.isArray(copy.pos)) {
-    const p = copy.pos as number[];
-    if (p.length === 3) copy.pos = [r3(p[0] + 0.5), p[1], r3(p[2] + 0.5)] as Vec3;
-    else copy.pos = [r3(p[0] + 0.5), r3(p[1] + 0.5)];
+  for (const key of ["pos", "look"]) {
+    if (!Array.isArray(copy[key])) continue;
+    const p = copy[key] as number[];
+    copy[key] = p.length === 3 ? [off(p[0]), p[1], off(p[2])] : [off(p[0]), off(p[1])];
   }
-  if (typeof copy.name === "string") copy.name = `${copy.name}_copy`;
-  if (typeof copy.id === "string") copy.id = `${copy.id}_2`;
   for (const key of ["zone", "poly"]) {
-    if (Array.isArray(copy[key])) copy[key] = (copy[key] as Poly).map(([x, z]) => [r3(x + 0.5), r3(z + 0.5)]);
+    if (Array.isArray(copy[key])) copy[key] = (copy[key] as Poly).map(([x, z]) => [off(x), off(z)]);
+  }
+  if (sel.k === "camera") {
+    // Camera ids name image files (cam_<id>.png): the next free letter.
+    const ids = new Set(s.cameras.map((c) => c.id));
+    copy.id = "abcdefghijklmnopqrstuvwxyz".split("").find((c) => !ids.has(c)) ?? unique("c", (n) => ids.has(n.replace("_", "")));
+  } else if (typeof copy.id === "string") {
+    const ids = new Set((l as { id?: string }[]).map((x) => x.id));
+    copy.id = unique(copy.id as string, (n) => ids.has(n));
+  }
+  if (typeof copy.name === "string") {
+    const names = new Set((l as { name?: string }[]).map((x) => x.name));
+    copy.name = unique(copy.name as string, (n) => names.has(n));
   }
   l.push(copy);
-  return [s, { k: sel.k, i: l.length - 1 }];
+  return [s, { k: sel.k, i: l.length - 1, ...(sel.k === "camera" ? { part: "pos" as const } : {}) }];
 }
 
 /** Whether a selection still points at something (after undo, delete…). */
 export function exists(spec: RoomSpec, sel: Sel): boolean {
   if (!sel) return true;
-  if (sel.k === "floor") return sel.v === undefined || sel.v < spec.floor.length;
+  if (sel.k === "floor") return (sel.v === undefined || sel.v < spec.floor.length) && (sel.e === undefined || sel.e < spec.floor.length);
   if (sel.k === "spawn") return !!spec.spawns?.[sel.key];
   const thing = list(clone(spec), sel.k)[sel.i];
   if (!thing) return false;
   const poly = polyOf(spec, sel);
-  return !poly || sel.v === undefined || sel.v < poly.length;
+  return !poly || ((sel.v === undefined || sel.v < poly.length) && (sel.e === undefined || sel.e < poly.length));
 }

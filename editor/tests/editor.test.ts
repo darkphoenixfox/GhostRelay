@@ -125,3 +125,44 @@ test("new things start as squares wholly inside the room, even an L-shaped one",
     assert.equal(Math.abs(z[1][0] - z[0][0]), Math.abs(z[2][1] - z[1][1]), "square");
   }
 });
+
+test("snap to objects: sides catch on props and walls, things sit on props", async () => {
+  const { snapToObjects } = await import("../shared/snapping.ts");
+  const spec = {
+    id: "t", floor: [[-4, 3], [4, 3], [4, -3], [-4, -3]], cameras: [],
+    props: [{ name: "desk", pos: [0, 0, 0], size: [2, 0.8, 1] }, { name: "box", pos: [2.1, 0.05, 0], size: [1, 1, 1] }],
+  } as unknown as Parameters<typeof snapToObjects>[0];
+  // The desk spans x -1..1. The 1 m box moved to x 1.58 has its left side at 1.08: it catches on 1.0.
+  const a = snapToObjects(spec, { k: "prop", i: 1 }, [1.58, 0.05, 0]);
+  assert.equal(a.pos[0], 1.5, "its left side meets the desk's right side");
+  assert.equal(a.pos[1], 0, "and it sits on the floor");
+  const b = snapToObjects(spec, { k: "prop", i: 1 }, [0.3, 0.85, 0.1]);
+  assert.equal(b.pos[1], 0.8, "over the desk it sits on the desk's top");
+  const c = snapToObjects(spec, { k: "prop", i: 1 }, [3.4, 0, -2.4]);
+  assert.deepEqual([c.pos[0], c.pos[2]], [3.5, -2.5], "it goes flush into the corner");
+  const item = snapToObjects(spec, { k: "point", ground: true }, [0.2, 0.7, 0.2]);
+  assert.equal(item.pos[1], 0.8, "an item lands on the desk");
+  const far = snapToObjects(spec, { k: "prop", i: 1 }, [-2, 0.5, 1.4]);
+  assert.deepEqual(far.pos, [-2, 0.5, 1.4], "nothing near: it stays where it is");
+});
+
+test("duplicate works for every kind, with free names", async () => {
+  const { duplicate } = await import("../client/src/room/model.ts");
+  const spec = read("assets/rooms/office/spec.json");
+  const [s1, n1] = duplicate(spec, { k: "camera", i: 0, part: "pos" });
+  assert.equal(s1.cameras.length, spec.cameras.length + 1);
+  assert.ok(!spec.cameras.some((c: { id: string }) => c.id === s1.cameras.at(-1).id), "a new camera id");
+  assert.deepEqual(n1, { k: "camera", i: s1.cameras.length - 1, part: "pos" });
+  const key = Object.keys(spec.spawns)[0];
+  const [s2, n2] = duplicate(spec, { k: "spawn", key });
+  assert.equal(Object.keys(s2.spawns).length, Object.keys(spec.spawns).length + 1);
+  assert.ok(n2 && n2.k === "spawn" && n2.key !== key);
+  const [s3] = duplicate(spec, { k: "prop", i: 0 });
+  const [s4] = duplicate(s3, { k: "prop", i: 0 });
+  const names = s4.props.map((p: { name: string }) => p.name);
+  assert.equal(new Set(names).size, names.length, "prop names stay unique");
+  for (const k of ["light", "door", "item"] as const) {
+    const [s] = duplicate(spec, { k, i: 0 });
+    assert.ok(JSON.stringify(s) !== JSON.stringify(spec), `${k} duplicates`);
+  }
+});

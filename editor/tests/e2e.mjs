@@ -89,6 +89,33 @@ try {
   check(withProps !== withoutProps, "hiding props changes the view");
   await page.getByRole("button", { name: "props (boxes, cylinders, models)" }).click();
 
+  // Duplicate from the outliner (D-066): a spawn gets a free name; a door shows side handles.
+  await page.getByRole("button", { name: "from_hall", exact: true }).hover();
+  await page.getByRole("button", { name: "Duplicate from_hall" }).click();
+  check(await page.getByRole("button", { name: "from_hall_2", exact: true }).isVisible(), "duplicating a spawn from the outliner");
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, "door_sides.png") });
+  // Drag the door's right side out with the gizmo (Top view, 1600x900 page): its width grows, its depth doesn't.
+  const zoneOf = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).doors[0].zone;
+  const z0 = zoneOf();
+  await page.mouse.click(814, 687);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, "door_side_selected.png") });
+  await page.mouse.move(814 + 60, 687);
+  await page.mouse.down();
+  await page.mouse.move(814 + 100, 687, { steps: 8 });
+  await page.mouse.up();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+  const z1 = zoneOf();
+  const span = (z, k) => Math.max(...z.map((p) => p[k])) - Math.min(...z.map((p) => p[k]));
+  check(span(z1, 0) > span(z0, 0) + 0.1 && Math.abs(span(z1, 1) - span(z0, 1)) < 1e-6, `dragging a door's side widens it (${span(z0, 0).toFixed(2)} → ${span(z1, 0).toFixed(2)} m)`);
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("Saved: spec.json").waitFor();
+
   // Select the shelf, then add a cylinder and save.
   // A slider moves a value live and is one undo step (D-061).
   await page.getByRole("button", { name: "light 1", exact: true }).click();
@@ -115,7 +142,7 @@ try {
 
   // A duplicated door lands 0.5 m further out, through the wall: it must be
   // pulled back to at most halfway through it (D-059).
-  await page.getByRole("button", { name: "to_hall → hall" }).click();
+  await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
   await page.getByTitle("Duplicate (Ctrl+D)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("Saved: spec.json").waitFor();

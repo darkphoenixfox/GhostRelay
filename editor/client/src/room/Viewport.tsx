@@ -5,10 +5,30 @@ import { TransformControls } from "three/examples/jsm/controls/TransformControls
 import { clampDoorPoint, constrainDoorZone, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
 import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading, type Show } from "./scene";
 import { clone, polyOf, r3, type Sel } from "./model";
+import { snapToObjects, type Guide, type Moving } from "../../../shared/snapping.ts";
+
+/** What a selection snaps as (D-066), or null if it doesn't snap to objects. */
+function movingOf(sel: Sel): Moving | null {
+  if (!sel) return null;
+  if (sel.k === "prop" && sel.v === undefined) return { k: "prop", i: sel.i };
+  if (sel.k === "glass") return { k: "glass", i: sel.i };
+  if (sel.k === "item") return { k: "point", ground: true };
+  if (sel.k === "enemy" || sel.k === "spawn" || sel.k === "light") return { k: "point", ground: false };
+  if ((sel.k === "floor" || sel.k === "door" || sel.k === "area" || (sel.k === "camera" && sel.part === "zone")) && sel.v !== undefined)
+    return { k: "point", ground: false };
+  return null;
+}
 
 export type ViewMode = "persp" | "top" | "cam";
 export type Gizmo = "translate" | "rotate" | "scale";
 const DEG = Math.PI / 180;
+
+/** The unit normal of a polygon's side e. */
+function edgeNormal(poly: Vec2[], e: number): [number, number] {
+  const a = poly[e], b = poly[(e + 1) % poly.length];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+}
 
 /** Writes a gizmo's move back into the spec. */
 function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.Vector3): RoomSpec {
@@ -18,7 +38,13 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
   const yaw = r3(((((o.rotation.y / DEG) % 360) + 540) % 360) - 180);
   const poly = polyOf(s, sel);
   if (poly) {
-    if ("v" in sel && sel.v !== undefined) poly[sel.v] = [p[0], p[2]];
+    if ("e" in sel && sel.e !== undefined) {
+      // A side: both its corners move along the side's normal (D-066).
+      const [a, b] = [sel.e, (sel.e + 1) % poly.length];
+      const [nx, nz] = edgeNormal(poly, sel.e);
+      const d = (o.position.x - start.x) * nx + (o.position.z - start.z) * nz;
+      for (const k of [a, b]) poly[k] = [r3(poly[k][0] + nx * d), r3(poly[k][1] + nz * d)];
+    } else if ("v" in sel && sel.v !== undefined) poly[sel.v] = [p[0], p[2]];
     else {
       const dx = o.position.x - start.x;
       const dz = o.position.z - start.z;
@@ -67,6 +93,7 @@ interface Props {
   shading: Shading;
   gizmo: Gizmo;
   snap: boolean;
+  snapObjects: boolean;
   show: Show;
   backdrop: string | null;       // the camera view's picture, overlaid
   backdropOpacity: number;
@@ -80,7 +107,7 @@ export default function Viewport(p: Props) {
   const st = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
     cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
-    clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3;
+    clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3; guides: THREE.Group;
   } | null>(null);
   const props = useRef(p);
   props.current = p;
@@ -114,8 +141,46 @@ export default function Viewport(p: Props) {
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(3, 8, 5);
     clay.add(key);
-    scene.add(content, lights, clay);
-    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const guides = new THREE.Group();   // the lines a snap caught on (D-066)
+    scene.add(content, lights, clay, guides);
+    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const showGuides = (gs: Guide[], at: THREE.Vector3) => {
+      for (const c of [...guides.children]) {
+        guides.remove(c);
+        dispose(c);
+      }
+      const L = 40;
+      for (const g of gs) {
+        const a = new THREE.Vector3(), b = new THREE.Vector3();
+        if (g.axis === "x") { a.set(g.at, at.y + 0.01, at.z - L); b.set(g.at, at.y + 0.01, at.z + L); }
+        else if (g.axis === "z") { a.set(at.x - L, at.y + 0.01, g.at); b.set(at.x + L, at.y + 0.01, g.at); }
+        else { a.set(at.x - 0.6, g.at, at.z); b.set(at.x + 0.6, g.at, at.z); }
+        guides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]),
+          new THREE.LineBasicMaterial({ color: 0xf0abfc, depthTest: false, transparent: true })));
+      }
+    };
+
+    // A side handle only slides across its side (D-066).
+    tc.addEventListener("objectChange", () => {
+      const q = props.current;
+      const obj = tc.object;
+      const poly = polyOf(q.spec, q.sel);
+      if (!obj || !poly || !q.sel || !("e" in q.sel) || q.sel.e === undefined) return;
+      const [nx, nz] = edgeNormal(poly, q.sel.e);
+      const d = (obj.position.x - s.start.x) * nx + (obj.position.z - s.start.z) * nz;
+      obj.position.set(s.start.x + nx * d, s.start.y, s.start.z + nz * d);
+    });
+
+    // Snap to objects (D-066): edges catch on props, walls, the floor and prop tops.
+    tc.addEventListener("objectChange", () => {
+      const q = props.current;
+      const obj = tc.object;
+      const m = movingOf(q.sel);
+      if (!obj || !m || !q.snapObjects || tc.mode !== "translate") return showGuides([], new THREE.Vector3());
+      const r = snapToObjects(q.spec, m, [obj.position.x, obj.position.y, obj.position.z]);
+      obj.position.set(r.pos[0], r.pos[1], r.pos[2]);
+      showGuides(r.guides, obj.position);
+    });
     st.current = s;
 
     // Doors can't be dragged out of the room (D-059): the handle stops at the
@@ -123,7 +188,7 @@ export default function Viewport(p: Props) {
     tc.addEventListener("objectChange", () => {
       const q = props.current;
       const obj = tc.object;
-      if (!obj || !q.sel || q.sel.k !== "door") return;
+      if (!obj || !q.sel || q.sel.k !== "door" || q.sel.e !== undefined) return;   // a side: its corners are kept in on commit
       const door = q.spec.doors?.[q.sel.i];
       if (!door) return;
       if (q.sel.v !== undefined) {
@@ -145,6 +210,7 @@ export default function Viewport(p: Props) {
       s.dragging = on;
       const obj = tc.object;
       if (on && obj) s.start.copy(obj.position);
+      if (!on) for (const c of [...guides.children]) { guides.remove(c); dispose(c); }
       if (!on && obj) {
         const q = props.current;
         q.commit(applyHandle(q.spec, q.sel, obj, s.start));
