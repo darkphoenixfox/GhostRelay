@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { clampDoorPoint, constrainDoorZone, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
-import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading } from "./scene";
+import { buildHelpers, buildLights, buildRoom, dispose, selOf, type Shading, type Show } from "./scene";
 import { clone, polyOf, r3, type Sel } from "./model";
 
 export type ViewMode = "persp" | "top" | "cam";
@@ -67,7 +67,7 @@ interface Props {
   shading: Shading;
   gizmo: Gizmo;
   snap: boolean;
-  show: { zones: boolean; cameras: boolean };
+  show: Show;
   backdrop: string | null;       // the camera view's picture, overlaid
   backdropOpacity: number;
 }
@@ -268,7 +268,12 @@ export default function Viewport(p: Props) {
     }
     const room = buildRoom(p.spec, { shading: p.shading, ceiling: p.view === "cam", onLoad: () => bump((n) => n + 1) });
     s.content.add(room);
-    const roomPicks = room.children.filter((c) => c.userData.sel);
+    // Hidden props (D-064): not drawn and not clickable, unless selected. Lights still light the room.
+    for (const c of room.children) {
+      const sel = c.userData.sel as Sel | undefined;
+      if (sel && !p.show.props && !(p.sel?.k === "prop" && "i" in p.sel && "i" in sel && p.sel.i === sel.i)) c.visible = false;
+    }
+    const roomPicks = room.children.filter((c) => c.userData.sel && c.visible);
     const helpers = buildHelpers(p.spec, p.sel, p.show, () => bump((n) => n + 1), roomPicks);
     if (p.view !== "cam") s.content.add(helpers.group);
     s.picks = helpers.picks;

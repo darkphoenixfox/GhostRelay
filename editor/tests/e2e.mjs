@@ -79,6 +79,16 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, "room_top.png") });
 
+  // Visibility switches (D-064): hiding props takes them out of the view.
+  const shot = async () => (await page.locator("canvas").first().screenshot()).length;
+  const withProps = await shot();
+  await page.getByRole("button", { name: "props (boxes, cylinders, models)" }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, "room_hidden_props.png") });
+  const withoutProps = await shot();
+  check(withProps !== withoutProps, "hiding props changes the view");
+  await page.getByRole("button", { name: "props (boxes, cylinders, models)" }).click();
+
   // Select the shelf, then add a cylinder and save.
   // A slider moves a value live and is one undo step (D-061).
   await page.getByRole("button", { name: "light 1", exact: true }).click();

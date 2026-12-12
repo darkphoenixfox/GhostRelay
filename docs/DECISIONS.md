@@ -837,3 +837,11 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
 - **Now:** at the director's request, everything new is placed at the 5 cm grid spot nearest the floor's middle where a 1 m square fits wholly on the floor. Wholly means its corners and middle are on it, with no inner corner of the room inside it.
 - **Shape:** new doors, enemy areas and camera zones are axis-aligned squares of their usual size, moved to the nearest spot where they fit.
 - **Code:** `fitSquare`, `squareFits`, `squareAt` in `shared/schema.ts`.
+
+## D-064 — Show/hide each kind of thing in the 3D view (editor)
+- **The switches:** at the director's request, a switch bar at the viewport's top right has one icon per kind: props, cameras, camera zones, lights, doors, spawns, enemies, enemy areas, items and see-through areas.
+  - A hidden kind is struck through.
+  - An eye button at the end shows or hides them all.
+- **Hidden things:** not drawn and not clickable, but the selected thing always shows, so it can still be edited from the outliner. Hiding lights hides only their markers; the Lit view still uses them.
+- **Scope:** the choice is kept in the browser, and it never affects the exported backdrops.
+- **Replaced:** the old "zones" and "cameras" toolbar switches.

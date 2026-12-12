@@ -12,7 +12,7 @@ import { clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove,
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
-import type { Shading } from "./scene";
+import { SHOW_ALL, SHOW_KINDS, type Shading, type Show, type ShowKind } from "./scene";
 
 const MAX_UNDO = 200;
 
@@ -47,7 +47,17 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);
-  const [show, setShow] = useState({ zones: true, cameras: true });
+  const [show, setShowState] = useState<Show>(() => {
+    try {
+      return { ...SHOW_ALL, ...JSON.parse(localStorage.getItem("gr.show") ?? "{}") };
+    } catch {
+      return SHOW_ALL;
+    }
+  });
+  const setShow = (s: Show) => {
+    setShowState(s);
+    localStorage.setItem("gr.show", JSON.stringify(s));
+  };
   const [opacity, setOpacity] = useState(0.5);
   const [rooms, setRooms] = useState<string[]>([]);
   const [models, setModels] = useState<string[]>([]);
@@ -262,6 +272,20 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const addItem = () => add("item", { kind: "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
   const addGlass = () => add("glass", { pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 0.1] });
 
+  const visibility: { k: ShowKind; icon: Icon; tip: string }[] = [
+    { k: "props", icon: Box, tip: "props (boxes, cylinders, models)" },
+    { k: "cameras", icon: CamIcon, tip: "cameras" },
+    { k: "camZones", icon: Scan, tip: "camera zones" },
+    { k: "lights", icon: Lightbulb, tip: "lights" },
+    { k: "doors", icon: DoorOpen, tip: "doors" },
+    { k: "spawns", icon: Footprints, tip: "spawn points" },
+    { k: "enemies", icon: Skull, tip: "enemies" },
+    { k: "areas", icon: Grid2x2, tip: "enemy areas" },
+    { k: "items", icon: Gem, tip: "items" },
+    { k: "glass", icon: Square, tip: "see-through areas" },
+  ];
+  const allShown = SHOW_KINDS.every((k) => show[k]);
+
   type Row = { label: string; sel: Sel; icon: Icon };
   const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; rows: Row[] }[] = [
     { title: "Props", icon: Box, add: addBox, addTip: "Add box", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
@@ -315,9 +339,6 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <Segmented value={shading} onChange={setShading} options={[
           { v: "clay", icon: Circle, tip: "Clay: shaded grey light" }, { v: "flat", icon: Square, tip: "Flat: the prompt colours" }, { v: "lit", icon: Sun, tip: "Lit: the room's lights" },
         ]} />
-        <Divider />
-        <ToolButton icon={show.zones ? Scan : EyeOff} tip="Show zones (doors, cameras, areas)" on={show.zones} onClick={() => setShow({ ...show, zones: !show.zones })} />
-        <ToolButton icon={show.cameras ? Eye : EyeOff} tip="Show cameras" on={show.cameras} onClick={() => setShow({ ...show, cameras: !show.cameras })} />
       </div>
       <div className="flex-1 flex min-h-0">
         {/* Outliner */}
@@ -360,8 +381,23 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           <div className="absolute left-2 top-2 text-[11px] text-zinc-300 bg-zinc-950/80 rounded px-2 py-1 pointer-events-none">
             {sel ? label(spec, sel) : "nothing selected"}
           </div>
+          {/* What the view shows (D-064): one switch per kind; the selected thing always shows. */}
+          <div className="absolute right-2 top-2 flex items-center gap-0.5 rounded bg-zinc-950/85 border border-zinc-800 px-1 py-0.5" role="toolbar" aria-label="Show in the view">
+            {visibility.map(({ k, icon: I, tip }) => (
+              <button key={k} title={`${show[k] ? "Hide" : "Show"} ${tip}`} aria-label={tip} aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })}
+                className={`relative w-7 h-7 flex items-center justify-center rounded ${show[k] ? "text-cyan-300 hover:bg-zinc-800" : "text-zinc-600 hover:bg-zinc-800 hover:text-zinc-400"}`}>
+                <I size={15} />
+                {!show[k] && <span className="absolute w-5 h-[1.5px] bg-zinc-500 rotate-45" />}
+              </button>
+            ))}
+            <span className="w-px h-5 bg-zinc-700 mx-0.5" />
+            <button title={allShown ? "Hide everything but the room" : "Show everything"} aria-label="Show all" onClick={() => setShow(Object.fromEntries(SHOW_KINDS.map((k) => [k, !allShown])) as Show)}
+              className="w-7 h-7 flex items-center justify-center rounded text-zinc-300 hover:bg-zinc-800">
+              {allShown ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
           {view === "cam" && (
-            <div className="absolute right-2 top-2 w-56 text-[11px] bg-zinc-950/85 rounded px-2 py-1.5">
+            <div className="absolute right-2 top-12 w-56 text-[11px] bg-zinc-950/85 rounded px-2 py-1.5">
               {backdrop ? <Slider icon={Paintbrush} label="Picture over the view" min={0} max={1} step={0.05} value={opacity} onChange={setOpacity} onPreview={setOpacity} lo="3D" hi="picture" /> : "No picture yet: export the backdrops."}
             </div>
           )}

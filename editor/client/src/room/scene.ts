@@ -241,8 +241,14 @@ export interface Helpers {
   handle: THREE.Object3D | null;   // what the gizmo moves for the selection
 }
 
+/** Which kinds of things the views show (D-064). The selected thing is always shown. */
+export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "enemies", "areas", "items", "glass"] as const;
+export type ShowKind = (typeof SHOW_KINDS)[number];
+export type Show = Record<ShowKind, boolean>;
+export const SHOW_ALL: Show = Object.fromEntries(SHOW_KINDS.map((k) => [k, true])) as Show;
+
 /** Everything that is edited but not painted: zones, markers, cameras… */
-export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; cameras: boolean }, onLoad: () => void, roomPicks: THREE.Object3D[]): Helpers {
+export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () => void, roomPicks: THREE.Object3D[]): Helpers {
   const group = new THREE.Group();
   const picks: Pick[] = [...roomPicks];
   let handle: THREE.Object3D | null = null;
@@ -269,7 +275,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
 
   spec.cameras.forEach((c, i) => {
     const active = is("camera", i);
-    if (show.zones || active) zone(c.zone, 0.012, HELPER.zone, { k: "camera", i, part: "zone" }, !!(active && sel && "part" in sel && sel.part === "zone"), picks, group);
+    if (show.camZones || active) zone(c.zone, 0.012, HELPER.zone, { k: "camera", i, part: "zone" }, !!(active && sel && "part" in sel && sel.part === "zone"), picks, group);
     if (!show.cameras && !active) return;
     const cam = new THREE.PerspectiveCamera(c.fov ?? 50, 16 / 9, 0.3, 1.2);
     cam.position.set(...c.pos);
@@ -300,15 +306,18 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
   });
 
   (spec.doors ?? []).forEach((d, i) => {
+    if (!show.doors && !is("door", i)) return;
     zone(d.zone, 0.018, HELPER.door, { k: "door", i }, is("door", i), picks, group);
     if (is("door", i)) handle = vertexHandle(d.zone, 0.018);
   });
   (spec.enemy_areas ?? []).forEach((a, i) => {
+    if (!show.areas && !is("area", i)) return;
     zone(a.poly, 0.024, HELPER.area, { k: "area", i }, is("area", i), picks, group);
     if (is("area", i)) handle = vertexHandle(a.poly, 0.024);
   });
 
   for (const [key, s] of Object.entries(spec.spawns ?? {})) {
+    if (!show.spawns && !(sel && sel.k === "spawn" && sel.key === key)) continue;
     const a = arrow(is("spawn") && sel && "key" in sel && sel.key === key ? HELPER.sel : HELPER.spawn);
     a.position.set(s[0], 0, s[1]);
     a.rotation.y = s[2] * DEG;
@@ -322,6 +331,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
   }
 
   (spec.enemies ?? []).forEach((e, i) => {
+    if (!show.enemies && !is("enemy", i)) return;
     const g = new THREE.Group();
     g.position.set(e.pos[0], 0, e.pos[1]);
     g.rotation.y = (e.yaw ?? 0) * DEG;
@@ -335,6 +345,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
   });
 
   (spec.items ?? []).forEach((it, i) => {
+    if (!show.items && !is("item", i)) return;
     const g = new THREE.Group();
     g.position.set(...it.pos);
     g.rotation.y = (it.yaw ?? 0) * DEG;
@@ -350,6 +361,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
   });
 
   (spec.lights ?? []).forEach((l, i) => {
+    if (!show.lights && !is("light", i)) return;
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), flat(is("light", i) ? HELPER.sel : HELPER.light));
     bulb.position.set(...l.pos);
     bulb.userData.sel = { k: "light", i };
@@ -366,6 +378,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: { zones: boolean; c
   });
 
   (spec.glass_areas ?? []).forEach((ga, i) => {
+    if (!show.glass && !is("glass", i)) return;
     const g = new THREE.Group();
     g.position.set(...ga.pos);
     g.rotation.y = (ga.rot ?? 0) * DEG;
