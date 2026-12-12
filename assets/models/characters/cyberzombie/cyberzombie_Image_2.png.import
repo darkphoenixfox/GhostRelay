@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgt0dpbebjsb"
-path="res://.godot/imported/zombie_normal.jpg-49ca719db60d1606aa2e7af2c8e09beb.ctex"
+uid="uid://ub2laquy2tl0"
+path="res://.godot/imported/cyberzombie_Image_2.png-38d18e4f7468a5f025db691f3163371d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "139cec5f6084d923f80b1e143fde38fe"
+"md5": "18eb055cd0268d28b6e6d7689e7b3a79"
 }
 
 [deps]
 
-source_file="res://assets/models/characters/zombie/zombie_normal.jpg"
-dest_files=["res://.godot/imported/zombie_normal.jpg-49ca719db60d1606aa2e7af2c8e09beb.ctex"]
+source_file="res://assets/models/characters/cyberzombie/cyberzombie_Image_2.png"
+dest_files=["res://.godot/imported/cyberzombie_Image_2.png-38d18e4f7468a5f025db691f3163371d.ctex"]
 
 [params]
 

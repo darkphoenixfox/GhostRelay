@@ -1,0 +1,54 @@
+{
+ "_note": "The cyber zombie (D-046): scripts/tools/build_enemy.py. hit is the HeroAR zombie's until the pack has one.",
+ "body": "assets/source/characters/cyberzombie/cyberzombie_rigged.glb",
+ "out": "assets/models/characters/cyberzombie/cyberzombie.glb",
+ "tex_max": 2048,
+ "clips": {
+  "idle": {
+   "src": "assets/source/anims/mixamo/cyberzombie/idle.fbx"
+  },
+  "walk": {
+   "src": "assets/source/anims/mixamo/cyberzombie/walk.fbx",
+   "inplace": true
+  },
+  "run": {
+   "src": "assets/source/anims/mixamo/cyberzombie/run.fbx",
+   "inplace": true
+  },
+  "crawl": {
+   "src": "assets/source/anims/mixamo/cyberzombie/crawl.fbx",
+   "inplace": true
+  },
+  "running_crawl": {
+   "src": "assets/source/anims/mixamo/cyberzombie/running_crawl.fbx",
+   "inplace": true
+  },
+  "attack": {
+   "src": "assets/source/anims/mixamo/cyberzombie/attack.fbx"
+  },
+  "bite": {
+   "src": "assets/source/anims/mixamo/cyberzombie/biting.fbx"
+  },
+  "bite_low": {
+   "src": "assets/source/anims/mixamo/cyberzombie/biting_2.fbx"
+  },
+  "neck_bite": {
+   "src": "assets/source/anims/mixamo/cyberzombie/neck_bite.fbx"
+  },
+  "scream": {
+   "src": "assets/source/anims/mixamo/cyberzombie/scream.fbx"
+  },
+  "death": {
+   "src": "assets/source/anims/mixamo/cyberzombie/death.fbx"
+  },
+  "dying": {
+   "src": "assets/source/anims/mixamo/cyberzombie/dying.fbx"
+  },
+  "hit": {
+   "src": "assets/source/characters/heroar_zombie/zombie.glb#hit"
+  },
+  "stand": {
+   "src": "assets/source/anims/mixamo/cyberzombie/stand_up.fbx"
+  }
+ }
+}

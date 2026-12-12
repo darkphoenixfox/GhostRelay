@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu54rld4t25v4"
-path="res://.godot/imported/zombie_metal_rough.jpg-145c8695f5c84f5051011b9d902c2be2.ctex"
+uid="uid://nlwxskv4nkhy"
+path="res://.godot/imported/cyberzombie_Image_1.png-d58020117640b1b0972ac97c777140ca.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9421fe363ab47cc97274dc1523d2b388"
+"md5": "c8c3ec120c3d78f25ce09754bb1e35e0"
 }
 
 [deps]
 
-source_file="res://assets/models/characters/zombie/zombie_metal_rough.jpg"
-dest_files=["res://.godot/imported/zombie_metal_rough.jpg-145c8695f5c84f5051011b9d902c2be2.ctex"]
+source_file="res://assets/models/characters/cyberzombie/cyberzombie_Image_1.png"
+dest_files=["res://.godot/imported/cyberzombie_Image_1.png-d58020117640b1b0972ac97c777140ca.ctex"]
 
 [params]
 

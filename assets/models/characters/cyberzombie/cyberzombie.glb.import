@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b2re1ax6ddrci"
-path="res://.godot/imported/zombie.glb-f7f26fd25741378a0e1893d90209983a.scn"
+uid="uid://b272uvet0o4u5"
+path="res://.godot/imported/cyberzombie.glb-0fc8bd9556fa7de4672628341cffe860.scn"
 
 [deps]
 
-source_file="res://assets/models/characters/zombie/zombie.glb"
-dest_files=["res://.godot/imported/zombie.glb-f7f26fd25741378a0e1893d90209983a.scn"]
+source_file="res://assets/models/characters/cyberzombie/cyberzombie.glb"
+dest_files=["res://.godot/imported/cyberzombie.glb-0fc8bd9556fa7de4672628341cffe860.scn"]
 
 [params]
 

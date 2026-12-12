@@ -523,7 +523,7 @@ func test_zombie() -> void:
 		sim.step([0])
 	var zz := Vector2(sim.enemies[0].x, sim.enemies[0].z)
 	var walked := zz.distance_to(z0)
-	check(walked > 2.0 and walked <= RoomSim.Zombie.WALK * 302.0 / 60.0, "it shambles toward her at its walk speed (%.2f m in 5 s)" % walked)
+	check(walked > RoomSim.Zombie.WALK * 240.0 / 60.0 and walked <= RoomSim.Zombie.WALK * 302.0 / 60.0, "it shambles toward her at its walk speed (%.2f m in 5 s)" % walked)
 	for i in 900:
 		sim.step([0])
 	var gap := Vector2(sim.enemies[0].x, sim.enemies[0].z).distance_to(Vector2(sim.x, sim.z))

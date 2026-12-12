@@ -21,8 +21,8 @@ var _room: Node3D
 func _ready() -> void:
 	_drop_mat = StandardMaterial3D.new()
 	_drop_mat.albedo_color = Color(0.3, 0.01, 0.01)
-	_drop_mat.roughness = 0.15          # wet
-	_drop_mat.metallic_specular = 0.8
+	_drop_mat.roughness = 0.4           # wet, but a dark drop must not read as metal (D-046)
+	_drop_mat.metallic_specular = 0.35
 	_drop_mat.vertex_color_use_as_albedo = true
 	_mist_mat = StandardMaterial3D.new()
 	_mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df3iry5rpqarn"
-path="res://.godot/imported/zombie_Meshy_AI_The_Tattered_Dead_20261113_texture.jpg-53d61a7980dd686252b94c0087844cfa.ctex"
+uid="uid://dimchjmgykob7"
+path="res://.godot/imported/cyberzombie_Image_0.png-85277c5653d7a3d42d78a6c65f8d17ce.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9b8edfe1b9d19193fea62679dd90d1d9"
+"md5": "20009ca201aeaeb4365db4953cdf1e95"
 }
 
 [deps]
 
-source_file="res://assets/models/characters/zombie/zombie_Meshy_AI_The_Tattered_Dead_20261113_texture.jpg"
-dest_files=["res://.godot/imported/zombie_Meshy_AI_The_Tattered_Dead_20261113_texture.jpg-53d61a7980dd686252b94c0087844cfa.ctex"]
+source_file="res://assets/models/characters/cyberzombie/cyberzombie_Image_0.png"
+dest_files=["res://.godot/imported/cyberzombie_Image_0.png-85277c5653d7a3d42d78a6c65f8d17ce.ctex"]
 
 [params]
 

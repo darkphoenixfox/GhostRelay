@@ -618,3 +618,23 @@ The strike-entry blends stay short so the strikes keep their timing.
 - **Why it broke:** the sash's front and back tails are pieces that overlap. As two chains they swung apart in fast spins, so the sash came apart on screen. It is now one 4-bone `Sash` chain on `Hips`, so every piece moves together.
 - **Why it was rigid:** it was too stiff. Stiffness is now 0.3 (was 0.8) so it sways; drag 0.7 (was 0.45) so it can't whip in spins and kicks; gravity 1.6 (was 1.2) so it settles back to hanging.
 - The headband stays as in D-044.
+
+## D-046: The cyber zombie replaces the HeroAR zombie (director)
+**Sources** (copied from `PinGamesAssets/beat/cyberzombie_pack`):
+- `source/characters/cyberzombie/`: the textured model and the white Mixamo-rigged one (the same 10,000-face mesh). `transfer_rig.py` joins them into `cyberzombie_rigged.glb`.
+- `source/anims/mixamo/cyberzombie/`: 13 clips, including the director's `stand_up`.
+
+**`scripts/tools/build_enemy.py`** (new, from a `build.json` spec) writes the game's `models/characters/cyberzombie/cyberzombie.glb`: the body standing on the ground, textures cut from 4096 to 2048 px, and every clip by name.
+- **World-space retarget:** each upload binds in its own pose (up to 98° apart), so each bone turns from its rest the way the clip's bone turns from its own.
+- **Hips travel:** scaled by leg length, measured joint to joint. glTF bone tails are guesses, and these Mixamo rests sit at the origin, so neither bone length nor hips height works.
+- **In place:** the loops the sim moves itself (walk, run, crawl, running crawl) lose their forward travel. The script prints the speed to move at.
+- **Clips (14):** idle, walk, run, crawl, running_crawl, attack, bite, bite_low, neck_bite, scream, death, dying, stand and hit. Hit is the HeroAR zombie's until the pack has one; its old model now sits in `source/characters/heroar_zombie/` for that.
+
+**In game.**
+- **Size and walk:** `Zombie.SCALE` 0.88 (head 1.31 m standing, about her height). `WALK` is the clip's stride, 0.351 × SCALE = 0.31 m/s, a slower shamble than the old 0.6.
+- **Fall and rise:** `DOWN` 200 ticks (the death clip is 2.67 s, landing by 2.0). The stand clip starts at 1.2 s (it lies still until 1.5 s), plays at 1.2× and is on its feet by 6.5 s, so `RISE` is 265 ticks.
+- **Hand-off:** `RISE_SHIFT` and `BODY_AT` are measured from these clips. The fall-to-get-up hand-off lines up within 4 mm at the hips.
+- **Material:** its generated metal map marks skin as metal, which read as chrome under the room lights, so `ZombieView` scales the metal down to 0.35.
+- **Blood droplets:** roughness 0.4 and specular 0.35, because a dark drop with a hard highlight read as silver.
+
+**Removed:** `models/characters/zombie/` and `zombie_clips.py`.

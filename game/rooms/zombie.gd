@@ -15,8 +15,8 @@ extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
 
-const SCALE := 0.93         # the model's size in the game: about the kunoichi's height (director, D-037)
-const WALK := 0.64 * SCALE  # m/s: the walk clip's stride (0.64 m/s at full size), so feet don't slide
+const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
+const WALK := 0.351 * SCALE # m/s: the walk clip's stride (build_enemy.py prints it), so feet don't slide
 const RADIUS := 0.3
 const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
@@ -27,14 +27,14 @@ const STUN := 48            # ticks staggered by a hit (its hit clip at HIT_SPEE
 const HIT_SPEED := 1.6      # the hit clip plays this much faster than its own pace
 const PUSH_TICKS := 8
 const GETUPS := 1           # times it gets back up (director)
-const DOWN := 210           # ticks lying before it starts to rise (death clip 2.97 s, then a beat)
-const STAND_FROM := 0.9     # s into the stand clip it starts (skips most of its lying still)
+const DOWN := 200           # ticks lying before it starts to rise (death clip 2.67 s, landed by 2.0, then a beat)
+const STAND_FROM := 1.2     # s into the stand clip it starts (it lies still until about 1.5 s)
 const STAND_SPEED := 1.2
-const RISE := 250           # ticks to get up: (5.9 s clip - STAND_FROM) / STAND_SPEED
+const RISE := 265           # ticks to get up: it is on its feet 6.5 s into the clip: (6.5 - STAND_FROM) / STAND_SPEED
 # Where the fallen body lies, in its own frame (x its left... as the model's x, z ahead),
-# from the death clip's last frame (zombie_clips.py notes, D-040), scaled:
-const RISE_SHIFT := Vector2(-0.176, -0.19) * SCALE   # the stand clip's hips sit here from the death clip's
-const BODY_AT := Vector2(-0.04, -1.25)               # the middle of the lying body (for its blood pool)
+# measured from the clips (D-046), scaled:
+const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
+const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying body (for its blood pool)
 
 var kind := "zombie"
 var index := 0               # its place in the room's enemy list (the dead stay dead, D-043)
