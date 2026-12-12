@@ -44,7 +44,7 @@ export interface Camera {
   locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
 }
 
-export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook }
+export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; lock?: DoorLock }
 
 /** How a door's sequence (D-053) opens (D-075). New kinds of doorway go here. */
 export const DOOR_TYPES = [
@@ -67,7 +67,16 @@ export interface DoorLook {
 }
 export interface Enemy { kind: string; pos: Vec2; yaw?: number }
 export interface EnemyArea { poly: Poly; kinds: string[]; count: number }
-export interface Item { kind: string; pos: Vec3; yaw?: number }
+export interface Item {
+  kind: string;
+  pos: Vec3;
+  yaw?: number;
+  mode?: "collect" | "interact";   // D-087: collectible (to the inventory, the default) or only interactable (stays where it is)
+  read?: string;   // D-085: what it shows when she interacts with it
+}
+
+/** A door's lock (D-085): a PIN typed on its keypad, or an item she carries. */
+export type DoorLock = { kind: "pin"; code: string } | { kind: "item"; item: string };
 
 export interface RoomSpec {
   id: string;
@@ -92,7 +101,7 @@ export const H = 1080;
 export const DEPTH_FAR = 64.0;
 export const CYL_SIDES = 12;
 export const ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
-export const ITEM_KINDS = ["blodex"];
+export const ITEM_KINDS = ["blodex", "keycard", "glass_phone"];
 export const ENEMY_KINDS = ["zombie"];
 
 // --- sanitising: every write passes through here ------------------------
@@ -222,6 +231,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       to: str(d.to, `${path}.to`, ID_RE),
       spawn: str(d.spawn, `${path}.spawn`, ID_RE),
       ...(d.look !== undefined ? { look: doorLook(d.look, `${path}.look`) } : {}),
+      ...(d.lock !== undefined ? { lock: doorLock(d.lock, `${path}.lock`) } : {}),
     };
   });
   if (s.spawns !== undefined) {
@@ -251,6 +261,15 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       const it = obj(v, `items[${i}]`);
       const o: Item = { kind: str(it.kind, `items[${i}].kind`, ID_RE), pos: vec(it.pos, 3, `items[${i}].pos`) };
       opt(o, it, "yaw", (x) => num(x, `items[${i}].yaw`, -360, 360));
+      opt(o, it, "mode", (x) => {
+        if (x !== "collect" && x !== "interact") fail(`items[${i}].mode`, 'expected "collect" or "interact"');
+        return x;
+      });
+      if (o.mode === "collect") delete o.mode;   // the default
+      opt(o, it, "read", (x) => {
+        if (typeof x !== "string" || x.length > 2000) fail(`items[${i}].read`, "expected text up to 2000 characters");
+        return x;
+      });
       return o;
     });
   }
@@ -573,3 +592,10 @@ function doorLook(v: unknown, path: string): DoorLook {
 
 /** The door's sequence image names (D-075). */
 export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png` });
+
+function doorLock(v: unknown, path: string): DoorLock {
+  const o = obj(v, path);
+  if (o.kind === "pin") return { kind: "pin", code: str(o.code, `${path}.code`, /^\d{3,8}$/) };
+  if (o.kind === "item") return { kind: "item", item: str(o.item, `${path}.item`, ID_RE) };
+  fail(`${path}.kind`, 'expected "pin" or "item"');
+}

@@ -272,10 +272,13 @@ try {
   await fitter.waitFor();
   await page.waitForTimeout(500);
   const door = page.getByLabel("Door painting in the fitter");
+  const off0 = officeSpec().doors[0].look?.offset ?? [0, 0];   // the painted door's own fit, whatever it is
+  await door.scrollIntoViewIfNeeded();
   const db = await door.boundingBox();
-  await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2);
+  const gy = db.y + Math.min(db.height * 0.3, 120);   // a point surely on screen
+  await page.mouse.move(db.x + db.width / 2, gy);
   await page.mouse.down();
-  await page.mouse.move(db.x + db.width / 2 + 30, db.y + db.height / 2 + 10, { steps: 5 });
+  await page.mouse.move(db.x + db.width / 2 + 30, gy + 10, { steps: 5 });
   await page.mouse.up();
   await page.getByRole("combobox", { name: "How it opens" }).selectOption("slide_up");
   await page.getByLabel("Open (preview)").fill("0.5");
@@ -283,7 +286,7 @@ try {
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const dl = officeSpec().doors[0].look;
-  check(dl?.type === "slide_up" && dl.offset && dl.offset[0] > 48 && dl.offset[1] > 0, `dragging the door sets its offset; it slides up (${JSON.stringify(dl)})`);
+  check(dl?.type === "slide_up" && dl.offset && dl.offset[0] > off0[0] + 20 && dl.offset[1] > off0[1], `dragging the door sets its offset; it slides up (${JSON.stringify(dl)})`);
   const roomJson = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
   check(roomJson.doors[0].look?.type === "slide_up", "room.json carries the door's look");
   // D-080: dragging the door's corner sizes it; its hinge stays put.
@@ -305,8 +308,8 @@ try {
   const sl = officeSpec().doors[0].look;
   check(sl.scale > 0.5 && sl.scale < 0.95 && Math.abs(h1 - h0) < 1.5 && Math.abs(((sl.offset?.[0] ?? 0) + (sl.hinge ?? 0) * sl.scale) - (dl.offset[0] + (sl.hinge ?? 0))) < 2,
     `dragging the corner shrinks the door (scale ${sl.scale}) and the hinge stays put (${h0.toFixed(1)} → ${h1.toFixed(1)} px)`);
-  const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1.png"));
-  const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/office/office_door_1_frame.png"));
+  const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall.png"));
+  const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png"));
   await page.getByLabel("Frame painting").setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: oldFrame });
   await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
   await page.getByLabel("Door painting", { exact: true }).setInputFiles({ name: "door.png", mimeType: "image/png", buffer: oldDoor });

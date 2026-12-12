@@ -1020,3 +1020,34 @@ All three at the director's request.
 - **The rule (director):** after a camera cut, the camera can't cut straight back to the one it left for 1 second (`CUT_COOLDOWN` = 60 ticks). If she is still in the old camera's zone when the second is up, it cuts then. Stepping back and forth over a zone edge no longer flickers.
 - **Cuts to a third camera** still happen at once, so she can never walk off screen into a zone the cooldown is holding back.
 - **Determinism:** `prev_cam` and `cut_cool` are sim state, in the hash, and reset on entering a room.
+
+## D-085 — The lab tutorial: locked doors, the keypad, reading, messages
+- **The brief (director):** she wakes in a glass pod in a test lab (the `start` room). The lab has two doors: a PIN door to the hall, and a keycard door. The PIN is on a glass phone on a nearby desk (the tutorial for finding codes in the environment). The keycard is on the office desk at the other end of the hall.
+- **Locks:** `door.lock` in `spec.json` is either `{kind: "pin", code}` (3 to 8 digits) or `{kind: "item", item}`, set in the editor's door Lock section. Once opened, a door stays unlocked for good: `unlocked` (room id → door ids) is sim state, in the hash.
+  - **Keycard door:** without the item, X says what it needs (`LOCK_NEEDS`). With it, X unlocks it and says so (`LOCK_USED`); the next X goes through.
+  - **PIN door:** X brings up a 3 × 4 keypad (1-9, EXIT, 0, DEL). Directions move the highlight, which wraps, and X presses a key. When the code is as long as the door's, it is checked: wrong flashes red and clears; right unlocks and says `LOCK_OPEN`. EXIT, or a strike button, leaves.
+- **The code:** `7193`, an unremarkable code chosen by Claude as the director asked. It is editable in the door's properties.
+- **Windows:** the keypad (`keypad_window.gd`), a message box (`message_window.gd`), and reading in the pickup window. Each pauses the room, like the pickup window (D-057).
+- **Reading:** an item can show text, `items[].read`. The device turns above its text; X closes it. The text is the director's own writing, so it is room data, not a `tr` key. The phone holds a placeholder until the director writes it.
+- **Content:**
+  - **The lab:** her pod (spawn `start` inside it), two broken pods, a desk with two monitors, a computer bank, the phone's desk, the PIN door on the east wall (the existing `door1` → hall), and the keycard door (`to_storage`) on the north wall. Camera b looks at the pods.
+  - **`lab_storage`:** a greybox stub room behind the keycard door, to be shaped later.
+  - **The office:** the keycard sits on the desk.
+  - **Models:** the keycard and glass phone are Forma models; their sources are in `tools/models/`.
+- **Dev:** `--gr-pos=x,z,yaw` now also turns her.
+
+## D-086 — The inventory
+- **The slots (director):** a belt with 5 units of storage, plus a handgun slot, a melee weapon slot and a utility item slot.
+- **Belt rules:** an item takes 1 or 2 units of the belt, and items of the same kind stack.
+- **Per kind** (`item_kinds.gd`): `slot` (belt, handgun, melee or utility), `size` (1 or 2) and `stack` (most per stack).
+  - The BLODEX Injector is 1 unit, up to 3 a stack.
+  - The keycard is 1 unit, 1 a stack.
+- **Picking up:** an item goes onto a stack of its kind that has room. Otherwise it starts a new stack if its units are free, or fills its empty gear slot.
+- **No room:** a message, and the item stays where it lies (`INV_NO_ROOM`, or `INV_SLOT_FULL` for a gear slot).
+- **The sim:** `belt` ({kind, count} stacks) and `gear` are sim state, in the hash. Locks check `carries(kind)`.
+- **Not yet:** an inventory screen (viewing, using, dropping), swapping a full gear slot, and stack sizes for future kinds. These wait for the director's calls.
+
+## D-087 — Items are collectible or interactable
+- **The choice (director):** each item says whether it is collectible (it goes to the inventory, the default) or only interactable (it stays where it is): `items[].mode` = `"collect"` | `"interact"`. The editor has a Collectible / Interactable switch for it.
+- **Interactable items:** X looks at the item and shows its text, if it has any (`read`, D-085). The text is optional.
+- **Supersedes** the "read, not picked up" toggle of D-085: an item's text no longer decides whether it stays.

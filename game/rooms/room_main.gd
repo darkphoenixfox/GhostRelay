@@ -13,6 +13,9 @@ const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
 const ItemView = preload("res://game/view/item_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
+const KeypadWindow = preload("res://game/view/keypad_window.gd")
+const MessageWindow = preload("res://game/view/message_window.gd")
+const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
 const Geom = preload("res://game/rooms/geom.gd")
@@ -51,7 +54,9 @@ var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _item_views: Array = []   # the room's items lying about (D-057)
-var _pickup: CanvasLayer      # the pickup window (D-057)
+var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
+var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
+var _message: CanvasLayer     # short messages: locks (D-085)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
@@ -68,11 +73,14 @@ func _ready() -> void:
 	if not spawns.has(spawn) and not spawns.is_empty():
 		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
 	sim = RoomSim.new(rid, spawn)
-	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z puts her there (D-042)
+	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z[,yaw] puts her there (D-042)
 	if at != "":
 		var xz := at.split(",")
 		sim.x = float(xz[0])
 		sim.z = float(xz[1])
+		if xz.size() > 2:   # dev: a third value turns her (degrees, 0 = toward +z)
+			sim.fx = sin(deg_to_rad(float(xz[2])))
+			sim.fz = cos(deg_to_rad(float(xz[2])))
 
 
 func _build_view() -> void:
@@ -168,6 +176,10 @@ func _build_view() -> void:
 	add_child(_door_scene)
 	_pickup = PickupWindow.new()
 	add_child(_pickup)
+	_keypad = KeypadWindow.new()
+	add_child(_keypad)
+	_message = MessageWindow.new()
+	add_child(_message)
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
@@ -212,8 +224,21 @@ func _on_events() -> void:
 		match ev.type:
 			"pickup_open":
 				_pickup.open(ev.kind)
-			"pickup_take", "pickup_leave":
+			"pickup_take", "pickup_leave", "read_close":
 				_pickup.close()
+			"read_open":
+				_pickup.open_read(ev.kind, ev.text)
+			"keypad_open":
+				_keypad.open(ev.length)
+			"keypad_wrong":
+				_keypad.wrong()
+			"keypad_ok", "keypad_close":
+				_keypad.close()
+			"message":   # the arg is an item kind, said by its name
+				var arg: String = tr(ItemKinds.name_key(ev.arg)) if ev.arg != "" else ""
+				_message.open(tr(ev.key) % arg if "%s" in tr(ev.key) else tr(ev.key))
+			"message_close":
+				_message.close()
 			"door":   # the room she leaves is still sim.room_id here
 				var dr: Dictionary = sim.room.doors[ev.index - 1]
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, dr), RoomData.door_back(sim.room_id, dr))
@@ -244,6 +269,7 @@ func _draw() -> void:
 	for v in _item_views:
 		v.visible = lying.has(v.index)
 	_pickup.show_choice(sim.pick_yes, get_process_delta_time())
+	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
 	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	# Through a door (D-053): the room fades to black, the door sequence plays
 	# over it, and the next room fades in. A door without paintings just fades.

@@ -1,0 +1,10 @@
+# Lab keycard (Ghost Relay, D-085): a thick security card, 9 x 5.6 cm, lying flat.
+_body = box(0.09, 0.056, 0.004, z0=0) | bevel(vertical, 0.004, segs=3)
+card = _body | cut(cyl(0.0035, 0.02), at=(-0.037, 0.02, 0.002))
+  | mat("card_white", color=(0.86, 0.88, 0.9), metallic=0.0, roughness=0.45)
+stripe = box(0.09, 0.012, 0.0006, z0=0.0039) | move(0, -0.018, 0)
+  | mat("stripe_red", color=(0.85, 0.12, 0.16), metallic=0.1, roughness=0.4)
+chip = box(0.013, 0.011, 0.0007, z0=0.0039) | move(-0.025, 0.006, 0) | bevel(vertical, 0.0015)
+  | mat("chip_gold", color=(0.92, 0.72, 0.3), metallic=0.95, roughness=0.25)
+strip = box(0.03, 0.006, 0.0006, z0=0.0039) | move(0.018, 0.012, 0)
+  | mat("id_cyan", color=(0.2, 0.85, 1.0), emissive=(0.2, 0.85, 1.0), emissive_strength=1.5)

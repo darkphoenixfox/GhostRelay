@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
+  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
@@ -223,6 +223,22 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               onChange={D((q, v) => (q.spawn = v)).onChange} />
             <Hint>The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall.</Hint>
           </Section>
+          <Section icon={Lock} title="Lock">
+            <Segmented value={d.lock?.kind ?? "none"} onChange={(v) => D((q) => {
+              if (v === "none") delete q.lock;
+              else if (v === "pin") q.lock = { kind: "pin", code: q.lock?.kind === "pin" ? q.lock.code : "0000" };
+              else q.lock = { kind: "item", item: q.lock?.kind === "item" ? q.lock.item : "keycard" };
+            }).onChange(v)} options={[{ v: "none", icon: LockOpen, label: "Open" }, { v: "pin", icon: Hash, label: "PIN code" }, { v: "item", icon: KeyRound, label: "Needs item" }]} />
+            {d.lock?.kind === "pin" && (
+              <TextField icon={Hash} label="Code" tip="3 to 8 digits, typed on the door's keypad" value={d.lock.code}
+                onChange={(v) => /^\d{0,8}$/.test(v) && v.length >= 3 && D((q) => (q.lock = { kind: "pin", code: v })).onChange(v)} />
+            )}
+            {d.lock?.kind === "item" && (
+              <Select icon={KeyRound} label="Item" value={d.lock.item} options={ITEM_KINDS.map((k) => ({ v: k }))}
+                onChange={D((q, v) => (q.lock = { kind: "item", item: v })).onChange} />
+            )}
+            <Hint>{d.lock?.kind === "pin" ? "X at the door brings up its keypad; once the code is typed it stays open." : d.lock?.kind === "item" ? "It opens once she carries the item, and stays open." : "Opens with X."}</Hint>
+          </Section>
           <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
             setLook={(look, only) => {
               const s = clone(spec);
@@ -294,7 +310,18 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             onChange={bind<string>((s, v) => (s.items![sel.i].kind = v)).onChange} />
           <VecField icon={MapPin} label="Position" value={it.pos} {...bind<number[]>((s, v) => (s.items![sel.i].pos = v as Vec3))} />
           <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(it.yaw ?? 0)} {...yaw((s) => s.items![sel.i], "yaw")} />
-          <Hint>She picks it up with X when she stands close, facing it.</Hint>
+          <Segmented value={it.mode ?? "collect"} onChange={(v) => bind<string>((s, m) => {
+            if (m === "interact") s.items![sel.i].mode = "interact";
+            else delete s.items![sel.i].mode;
+          }).onChange(v)} options={[{ v: "collect", icon: Gem, label: "Collectible" }, { v: "interact", icon: Hand, label: "Interactable" }]} />
+          {it.mode === "interact" && (
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] text-zinc-400">What it shows (optional)</span>
+              <textarea className="field min-h-24 font-mono text-[11px]" value={it.read} aria-label="What it shows"
+                onChange={(e) => bind<string>((s, v) => (s.items![sel.i].read = v)).onChange(e.target.value)} />
+            </label>
+          )}
+          <Hint>{it.mode === "interact" ? "It stays where it is: with X, standing close and facing it, she looks at it and reads what it shows." : "Collectible: with X, standing close and facing it, she picks it up into her inventory."}</Hint>
         </Section>
       );
     }

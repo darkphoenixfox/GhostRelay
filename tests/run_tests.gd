@@ -11,6 +11,7 @@ const Synth = preload("res://core/util/synth.gd")
 const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
+const ItemKindsT = preload("res://game/rooms/item_kinds.gd")
 
 var _checks := 0
 var _failures := 0
@@ -34,6 +35,8 @@ func _initialize() -> void:
 	test_room_walls()
 	test_camera_hold()
 	test_door()
+	test_locks()
+	test_inventory()
 	test_cut_cooldown()
 	test_greybox_gradient()
 	test_door_types()
@@ -507,6 +510,101 @@ func test_cut_cooldown() -> void:
 	check(back_at > 0 and back_at <= RoomSim.CUT_COOLDOWN + 1, "after a second still in the old zone, it cuts back")
 
 
+## A room for the lock tests (D-085): a PIN door, a keycard door, a phone to read.
+func _lock_room() -> Dictionary:
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	return {"floor": sq.call(0.0, 0.0, 4.0), "wall_h": 3.0, "obstacles": [], "props": [], "enemies": [], "items": [
+		{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "yaw": 0, "mode": "interact", "read": "CODE 7193"}],
+		"cameras": [{"id": "a", "pos": [0, 3, 4], "look": [0, 0, 0], "fov": 50, "zone": sq.call(0.0, 0.0, 4.0)}],
+		"doors": [{"id": "pin_door", "zone": sq.call(2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "lock": {"kind": "pin", "code": "7193"}},
+			{"id": "card_door", "zone": sq.call(-2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "lock": {"kind": "item", "item": "keycard"}}],
+		"spawns": {"mid": [0.0, 0.0, 180]}, "lights": [], "depth_far": 64.0, "size": [1920, 1080]}
+
+
+func test_locks() -> void:
+	RoomData.fixtures["lockroom"] = _lock_room()
+	var sim := RoomSim.new("lockroom", "mid")
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	# Reading: facing the phone (-z), X shows its text and the room waits.
+	press.call(RoomSim.INTERACT)
+	check(sim.reading >= 0 and sim.events.any(func(e): return e.type == "read_open" and e.text == "CODE 7193") or sim.reading >= 0, "X at the phone reads it")
+	press.call(RoomSim.INTERACT)
+	check(sim.reading == -1 and sim.items.size() == 1, "X closes it; the phone stays where it is")
+	# The keycard door says what it needs.
+	sim.x = -2.0
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "LOCK_NEEDS" and sim.message_arg == "keycard" and sim.room_id == "lockroom" and sim.door_t == 0, "a keycard door without the card says it needs one")
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "", "X closes the message")
+	# The PIN door: the keypad; a wrong code clears, the right one unlocks.
+	sim.x = 2.0
+	press.call(RoomSim.INTERACT)
+	check(sim.keypad == 0 and sim.pad_at == 4, "X at the PIN door brings up its keypad on 5")
+	var key := func(digit: String) -> void:
+		var want: int = RoomSim.PAD_KEYS.find(digit)
+		while sim.pad_at != want:   # walk the cursor there: down, then right
+			press.call(Buttons.DOWN if sim.pad_at / 3 != want / 3 else Buttons.RIGHT)
+		press.call(RoomSim.INTERACT)
+	for d in "1234":
+		key.call(d)
+	check(sim.keypad == 0 and sim.pin == "" and sim.door_t == 0, "a wrong code clears and the door stays locked")
+	for d in "7193":
+		key.call(d)
+	check(sim.keypad == -1 and sim.message == "LOCK_OPEN" and sim.unlocked.get("lockroom", []).has("pin_door"), "the right code unlocks it")
+	press.call(RoomSim.INTERACT)
+	press.call(RoomSim.INTERACT)
+	check(sim.door_t > 0, "then X opens it")
+	# Leaving the keypad with its EXIT key.
+	var s2 := RoomSim.new("lockroom", "mid")
+	s2.x = 2.0
+	s2.step([RoomSim.INTERACT])
+	s2.step([0])
+	s2.step([Buttons.ATTACK])
+	check(s2.keypad == -1 and s2.door_t == 0, "a strike button leaves the keypad")
+	# The keycard opens its door once she carries it.
+	var s3 := RoomSim.new("lockroom", "mid")
+	s3.belt.append({"kind": "keycard", "count": 1})
+	s3.x = -2.0
+	s3.step([RoomSim.INTERACT])
+	s3.step([0])
+	check(s3.message == "LOCK_USED" and s3.unlocked.get("lockroom", []).has("card_door"), "with the keycard it unlocks, and says so")
+	RoomData.fixtures.erase("lockroom")
+
+
+## The inventory (D-086): a 5-unit belt, 1- or 2-unit items, stacks per kind,
+## and the handgun, melee and utility slots.
+func test_inventory() -> void:
+	ItemKindsT.extra = {"big": {"slot": "belt", "size": 2, "stack": 2}, "pistol": {"slot": "handgun", "size": 1, "stack": 1}}
+	RoomData.fixtures["lockroom"] = _lock_room()
+	var sim := RoomSim.new("lockroom", "mid")
+	sim._store("blodex")
+	sim._store("blodex")
+	sim._store("blodex")
+	check(sim.belt.size() == 1 and sim.count_of("blodex") == 3 and sim.belt_used() == 1, "the same kind stacks in one unit")
+	sim._store("blodex")
+	check(sim.belt.size() == 2 and sim.belt_used() == 2, "a full stack starts another")
+	sim._store("big")
+	check(sim.belt_used() == 4 and sim.room_for("big") and sim.room_for("keycard"), "a 2-unit item; its stack still has room")
+	sim._store("keycard")
+	check(sim.belt_used() == 5 and not sim.room_for("keycard") and sim.room_for("blodex") and sim.room_for("big"), "a full belt takes only onto stacks with room")
+	sim._store("big")
+	check(not sim.room_for("big"), "and not past a stack's size")
+	check(sim.room_for("pistol"), "the handgun slot is apart from the belt")
+	sim._store("pistol")
+	check(sim.gear.handgun == "pistol" and not sim.room_for("pistol") and sim.carries("pistol"), "one item in each gear slot")
+	# Picking up with no room says so and leaves it.
+	var s2 := RoomSim.new("lockroom", "mid")
+	s2.belt = [{"kind": "big", "count": 2}, {"kind": "big", "count": 2}, {"kind": "keycard", "count": 1}]
+	s2.items[0] = {"kind": "keycard", "pos": [0.0, 0.8, -0.5], "index": 0}
+	s2.step([RoomSim.INTERACT])
+	check(s2.pickup == -1 and s2.message == "INV_NO_ROOM" and s2.items.size() == 1, "no room: a message, and the item stays")
+	ItemKindsT.extra = {}
+	RoomData.fixtures.erase("lockroom")
+
+
 func test_door() -> void:
 	var sim := RoomSim.new("hall", "from_office")   # just inside the hall's door
 	sim.fx = 0.0
@@ -857,12 +955,12 @@ func test_pickup() -> void:
 	sim.step([Buttons.RIGHT])
 	sim.step([0])
 	sim.step([RoomSim.INTERACT])
-	check(sim.pickup < 0 and sim.items.size() == 1 and sim.inventory.is_empty(), "NO leaves the item")
+	check(sim.pickup < 0 and sim.items.size() == 1 and sim.belt.is_empty(), "NO leaves the item")
 	sim.step([0])
 	sim.step([RoomSim.INTERACT])
 	sim.step([0])
 	sim.step([RoomSim.INTERACT])
-	check(sim.items.is_empty() and sim.inventory == ["blodex"], "YES takes it")
+	check(sim.items.is_empty() and sim.belt == [{"kind": "blodex", "count": 1}], "YES takes it")
 	sim.enter("hall", "from_office")
 	sim.enter("office", "from_hall")
 	check(sim.items.is_empty(), "taken, it stays gone")

@@ -23,6 +23,7 @@ const Buttons = preload("res://game/sim/buttons.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 const Zombie = preload("res://game/rooms/zombie.gd")
+const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 
 const DT := 1.0 / 60.0
 ## Holding a direction across a cut keeps the old camera's directions until the
@@ -80,6 +81,8 @@ const HIT_STOP_KO := 9
 ## opens the pickup window; the room waits while it is open.
 const PICK_RANGE := 0.85      # m from her centre to the item's spot on the floor
 const PICK_CONE := 0.0        # cos: anywhere in her front half (the cameras look on at angles)
+## The keypad (D-085), 3 wide: 1-9, then leave, 0, delete.
+const PAD_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "x", "0", "<"]
 const INTERACT := Buttons.JUMP   # the bottom face button (X / A, keyboard X or K): rooms have no jump
 const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
 const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
@@ -126,10 +129,23 @@ var relaxed := false          # standing long enough, with room, for the swaying
 var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
 var taken := {}               # room id -> indices of its items picked up (they don't come back)
-var inventory: Array = []     # item kinds she carries, in pickup order
+# What she carries (D-086): the belt holds BELT_UNITS units of stacks
+# {kind, count}, each stack 1 or 2 units by its kind; the gear slots hold one
+# item kind each, "" when empty.
+const BELT_UNITS := 5
+var belt: Array = []
+var gear := {"handgun": "", "melee": "", "utility": ""}
 var pickup := -1              # index into `items` while the pickup window is open, else -1
 var pick_yes := true          # the window's choice: YES (true) or NO
 var visits := {}              # room id -> times entered: seeds its enemy areas (D-058)
+# Locks, the keypad, reading and messages (D-085). Each window pauses the room.
+var unlocked := {}            # room id -> ids of its locked doors opened for good
+var keypad := -1              # index into room.doors while its keypad is up, else -1
+var pin := ""                 # the digits typed so far
+var pad_at := 4               # the keypad's highlighted key (PAD_KEYS index)
+var reading := -1             # index into `items` while one is being read, else -1
+var message := ""             # translation key of the message shown, "" when none
+var message_arg := ""         # its %s
 const AREA_TRIES := 40        # random spots tried for each zombie in an enemy area
 const AREA_GAP := 0.9         # m kept between zombies placed in an area...
 const AREA_CLEAR := 2.5       # ...and from where she comes in
@@ -162,6 +178,11 @@ func enter(id: String, spawn: String) -> void:
 	action = ""
 	queued = ""
 	pickup = -1
+	keypad = -1
+	pin = ""
+	reading = -1
+	message = ""
+	message_arg = ""
 	items.clear()
 	var its: Array = room.get("items", [])
 	for i in its.size():
@@ -211,6 +232,16 @@ func step(inputs: Array) -> void:
 	if pickup >= 0:   # the pickup window: the room waits
 		_pickup_tick(pressed)
 		return
+	if keypad >= 0:   # the keypad (D-085)
+		_keypad_tick(pressed)
+		return
+	if reading >= 0 or message != "":   # reading something, or a message: INTERACT (or a strike button) closes it
+		if pressed & (INTERACT | Buttons.ATTACK | Buttons.SPECIAL):
+			events.append({"type": "read_close" if reading >= 0 else "message_close"})
+			reading = -1
+			message = ""
+			message_arg = ""
+		return
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
 		_queue(pressed)
@@ -220,8 +251,6 @@ func step(inputs: Array) -> void:
 	if action == "" and pressed & INTERACT:
 		var near := _item_in_reach()
 		if near >= 0:
-			pickup = near
-			pick_yes = true
 			var p: Array = items[near].pos   # she turns to it
 			var to := Vector2(p[0] - x, p[2] - z)
 			if to.length() > 0.001:
@@ -230,7 +259,15 @@ func step(inputs: Array) -> void:
 				fz = to.y
 			moving = false
 			running = false
-			events.append({"type": "pickup_open", "kind": items[near].kind})
+			if items[near].get("mode", "collect") == "interact":   # it stays where it is: she looks at it, reads what it shows (D-085, D-087)
+				reading = near
+				events.append({"type": "read_open", "kind": items[near].kind, "text": items[near].get("read", ""), "index": items[near].index})
+			elif not room_for(items[near].kind):   # no room for it (D-086)
+				_say("INV_NO_ROOM" if ItemKinds.slot(items[near].kind) == "belt" else "INV_SLOT_FULL", items[near].kind)
+			else:
+				pickup = near
+				pick_yes = true
+				events.append({"type": "pickup_open", "kind": items[near].kind})
 			return
 		var what := _interactable_in_reach()
 		if what != "":
@@ -262,6 +299,9 @@ func step(inputs: Array) -> void:
 		events.append({"type": "cut", "cam": c})
 	for d in room.doors:   # a door takes her through only when she presses the interact button (D-052)
 		if pressed & INTERACT and Geom.inside(d.zone, x, z):
+			if _locked(d):   # the lock first (D-085)
+				_try_lock(room.doors.find(d))
+				break
 			door = d
 			door_t = DOOR_TICKS
 			events.append({"type": "door", "to": d.to, "index": room.doors.find(d) + 1})
@@ -346,6 +386,138 @@ func _item_in_reach() -> int:
 	return best
 
 
+## The inventory (D-086).
+func carries(kind: String) -> bool:
+	if kind == "":
+		return false
+	if gear.values().has(kind):
+		return true
+	return belt.any(func(s): return s.kind == kind)
+
+
+func count_of(kind: String) -> int:
+	var n := 0
+	for s in belt:
+		if s.kind == kind:
+			n += s.count
+	for k in gear:
+		if gear[k] == kind:
+			n += 1
+	return n
+
+
+func belt_used() -> int:
+	var n := 0
+	for s in belt:
+		n += ItemKinds.size(s.kind)
+	return n
+
+
+## Whether one more of a kind fits: in its gear slot, on a stack of its kind
+## with room, or as a new stack in the belt's free units.
+func room_for(kind: String) -> bool:
+	var where := ItemKinds.slot(kind)
+	if where != "belt":
+		return gear.get(where, "x") == ""
+	for s in belt:
+		if s.kind == kind and s.count < ItemKinds.stack(kind):
+			return true
+	return belt_used() + ItemKinds.size(kind) <= BELT_UNITS
+
+
+func _store(kind: String) -> void:
+	var where := ItemKinds.slot(kind)
+	if where != "belt":
+		gear[where] = kind
+		return
+	for s in belt:
+		if s.kind == kind and s.count < ItemKinds.stack(kind):
+			s.count += 1
+			return
+	belt.append({"kind": kind, "count": 1})
+
+
+## Whether a door's lock still holds (D-085).
+func _locked(d: Dictionary) -> bool:
+	return d.has("lock") and not unlocked.get(room_id, []).has(d.id)
+
+
+func _unlock(d: Dictionary) -> void:
+	if not unlocked.has(room_id):
+		unlocked[room_id] = []
+	unlocked[room_id].append(d.id)
+
+
+func _say(key: String, arg := "") -> void:
+	message = key
+	message_arg = arg
+	moving = false
+	running = false
+	events.append({"type": "message", "key": key, "arg": arg})
+
+
+## Interact at a locked door: a keycard lock opens if she carries the item
+## (and says so), else says what it needs; a PIN lock brings up the keypad.
+func _try_lock(i: int) -> void:
+	var d: Dictionary = room.doors[i]
+	var lock: Dictionary = d.lock
+	moving = false
+	running = false
+	if lock.get("kind", "") == "pin":
+		keypad = i
+		pin = ""
+		pad_at = 4
+		events.append({"type": "keypad_open", "length": str(lock.code).length()})
+	elif carries(lock.get("item", "")):
+		_unlock(d)
+		_say("LOCK_USED", lock.item)
+	else:
+		_say("LOCK_NEEDS", lock.get("item", ""))
+
+
+## The keypad (D-085): directions move between keys, INTERACT presses one.
+## The code is checked when it is as long as the door's; wrong clears it.
+## The X key, or a strike button, leaves.
+func _keypad_tick(pressed: int) -> void:
+	var col := pad_at % 3
+	var row := pad_at / 3
+	if pressed & Buttons.LEFT:
+		col = (col + 2) % 3
+	if pressed & Buttons.RIGHT:
+		col = (col + 1) % 3
+	if pressed & Buttons.UP:
+		row = (row + 3) % 4
+	if pressed & Buttons.DOWN:
+		row = (row + 1) % 4
+	pad_at = row * 3 + col
+	var leave := (pressed & (Buttons.ATTACK | Buttons.SPECIAL)) != 0
+	if pressed & INTERACT:
+		var k: String = PAD_KEYS[pad_at]
+		if k == "x":
+			leave = true
+		elif k == "<":
+			pin = pin.substr(0, maxi(pin.length() - 1, 0))
+		else:
+			var d: Dictionary = room.doors[keypad]
+			var code := str(d.lock.code)
+			pin += k
+			events.append({"type": "keypad_key"})
+			if pin.length() >= code.length():
+				if pin == code:
+					_unlock(d)
+					keypad = -1
+					pin = ""
+					events.append({"type": "keypad_ok"})
+					_say("LOCK_OPEN")
+					return
+				pin = ""
+				events.append({"type": "keypad_wrong"})
+	if leave:
+		keypad = -1
+		pin = ""
+		events.append({"type": "keypad_close"})
+
+
 ## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles it.
 func _pickup_tick(pressed: int) -> void:
 	if pressed & Buttons.LEFT:
@@ -356,7 +528,7 @@ func _pickup_tick(pressed: int) -> void:
 		return
 	var it: Dictionary = items[pickup]
 	if pick_yes:
-		inventory.append(it.kind)
+		_store(it.kind)
 		if not taken.has(room_id):
 			taken[room_id] = []
 		taken[room_id].append(it.index)
@@ -600,5 +772,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

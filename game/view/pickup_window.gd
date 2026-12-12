@@ -20,6 +20,8 @@ var _dim: ColorRect
 var _text: Label
 var _yes: Label
 var _no: Label
+var _read: Label             # reading (D-085): what the device shows
+var _close: Label
 var _kind := ""
 var _yaw := 0.0
 var _pitch := 0.0
@@ -81,6 +83,19 @@ func _init() -> void:
 		l.anchor_top = 0.85
 		l.anchor_bottom = 0.92
 		add_child(l)
+	_read = UI.label("", 36)
+	_read.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_read.anchor_left = 0.2
+	_read.anchor_right = 0.8
+	_read.anchor_top = 0.6
+	_read.anchor_bottom = 0.9
+	add_child(_read)
+	_close = UI.label(tr("MESSAGE_NEXT"), 24, UI.GREY)
+	_close.anchor_left = 0.0
+	_close.anchor_right = 1.0
+	_close.anchor_top = 0.92
+	_close.anchor_bottom = 0.97
+	add_child(_close)
 	visible = false
 
 
@@ -110,7 +125,25 @@ func open(kind: String) -> void:
 	_yaw_v = 0.0
 	_pitch_v = 0.0
 	_text.text = tr("PICKUP_FOUND") % tr(ItemKinds.name_key(kind))
+	_mode(false)
 	visible = true
+
+
+## Opens on something to read where it lies (D-085): the device turns above
+## what it shows; INTERACT closes it.
+func open_read(kind: String, text: String) -> void:
+	open(kind)
+	_read.text = text
+	_mode(true)
+
+
+func _mode(read: bool) -> void:
+	_view.anchor_bottom = 0.58 if read else 0.72
+	_text.visible = not read
+	_yes.visible = not read
+	_no.visible = not read
+	_read.visible = read
+	_close.visible = read
 
 
 func close() -> void:

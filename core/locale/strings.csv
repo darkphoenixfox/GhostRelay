@@ -23,3 +23,15 @@ PICKUP_FOUND,Found a %s. Pick it up?
 PICKUP_YES,YES
 PICKUP_NO,NO
 ITEM_BLODEX,BLODEX Injector
+ITEM_KEYCARD,Lab Keycard
+ITEM_GLASS_PHONE,glass phone
+LOCK_NEEDS,The door is locked. It needs a %s.
+LOCK_USED,You use the %s. The door is unlocked.
+LOCK_OPEN,The lock clicks open.
+KEYPAD_TITLE,ENTER CODE
+KEYPAD_EXIT,EXIT
+KEYPAD_DEL,DEL
+KEYPAD_HINT,Stick: choose   X / A: press
+MESSAGE_NEXT,X / A
+INV_NO_ROOM,There is no room on your belt for the %s.
+INV_SLOT_FULL,You already carry something in that slot. You leave the %s.
