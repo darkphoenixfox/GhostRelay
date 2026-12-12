@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LogOut, Map as MapIcon, Save, TriangleAlert } from "lucide-react";
+import { BrickWall, ChevronDown, LogOut, Map as MapIcon, Save, TriangleAlert } from "lucide-react";
 import { api, type Me } from "./api";
 import Login from "./Login";
 import WorldMapView from "./WorldMap";
@@ -20,6 +20,7 @@ export default function App() {
   const [autoSave, setAutoSave] = useState(loadAutoSave);
   const [ask, setAsk] = useState<{ to: string | null; what: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rooms, setRooms] = useState<string[]>([]);
   const guard = useRef<Guard | null>(null);
   const roomRef = useRef(room);
   roomRef.current = room;
@@ -62,6 +63,11 @@ export default function App() {
 
   const changed = useCallback(() => setSyncTick((t) => t + 1), []);
 
+  // The rooms for the header's room picker: reloaded when something is saved (rooms come and go on the map).
+  useEffect(() => {
+    if (me?.user) api.rooms().then(setRooms).catch(() => {});
+  }, [me?.user, syncTick, room]);
+
   if (!me) return <div className="p-6 text-sm text-zinc-500">Loading…</div>;
   if (!me.user) return <Login clientId={me.clientId} onIn={(user) => setMe({ ...me, user })} />;
 
@@ -73,7 +79,17 @@ export default function App() {
         <button className={`btn ${room ? "" : "btn-on"}`} disabled={busy} onClick={() => go(null)}>
           <MapIcon size={14} /> Map
         </button>
-        {room && <span className="text-xs text-zinc-300">Room: <b>{room}</b></span>}
+        <label className="relative flex items-center gap-1.5 h-7 pl-2 pr-6 rounded border border-zinc-700 bg-zinc-950 hover:border-zinc-500 text-xs text-zinc-300 focus-within:border-cyan-500" title="Open a room">
+          <BrickWall size={13} className="text-cyan-400" />
+          <span className="text-zinc-500">Room</span>
+          <select aria-label="Room" disabled={busy} className="appearance-none bg-transparent font-semibold text-zinc-100 outline-none cursor-pointer pr-1"
+            value={room ?? ""} onChange={(e) => go(e.target.value || null)}>
+            {!room && <option value="">choose…</option>}
+            {room && !rooms.includes(room) && <option value={room}>{room}</option>}
+            {rooms.map((r) => <option key={r} value={r} className="bg-zinc-900">{r}</option>)}
+          </select>
+          <ChevronDown size={12} className="absolute right-1.5 text-zinc-500 pointer-events-none" />
+        </label>
         {busy && <span className="text-xs text-zinc-500">saving…</span>}
         <div className="flex-1" />
         <Toggle icon={Save} label="Auto-save" tip="Save changes when switching between the map and rooms" value={autoSave}

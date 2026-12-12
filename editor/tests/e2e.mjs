@@ -173,6 +173,10 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
   check(props() === n0 + 1, "with auto-save off, Discard leaves the file as it was");
   await page.getByRole("switch", { name: "Auto-save" }).click();   // back on for next time
+  await page.getByRole("combobox", { name: "Room" }).selectOption("hall");
+  await page.getByText("Export greybox").waitFor();
+  check(page.url().endsWith("#room=hall"), "the header's room picker opens a room");
+  await page.screenshot({ path: path.join(OUT, "room_picker.png"), clip: { x: 0, y: 0, width: 700, height: 80 } });
 
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
