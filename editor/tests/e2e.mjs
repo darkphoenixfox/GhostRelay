@@ -152,6 +152,28 @@ try {
       check(fs.existsSync(path.join(data, "assets/rooms", r, f)), `${r} ${f} exported`);
     }
   }
+  // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
+  const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;
+  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.getByText("Export greybox").waitFor();
+  const n0 = props();
+  await page.getByTitle("Add box").first().click();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await page.getByText("Links", { exact: true }).waitFor();
+  check(props() === n0 + 1, "going to the map saves the room");
+  await page.getByRole("switch", { name: "Auto-save" }).click();
+  await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().dblclick();
+  await page.getByText("Export greybox").waitFor();
+  await page.getByRole("button", { name: /^box\d+$/ }).last().click();
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await page.getByRole("dialog", { name: "Unsaved changes" }).waitFor();
+  await page.screenshot({ path: path.join(OUT, "unsaved_prompt.png") });
+  await page.getByRole("button", { name: "Discard" }).click();
+  await page.getByText("Links", { exact: true }).waitFor();
+  check(props() === n0 + 1, "with auto-save off, Discard leaves the file as it was");
+  await page.getByRole("switch", { name: "Auto-save" }).click();   // back on for next time
+
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;

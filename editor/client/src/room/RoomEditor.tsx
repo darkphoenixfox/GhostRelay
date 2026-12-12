@@ -10,6 +10,7 @@ import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
 import { centroid, clone, duplicate, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
+import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
 import type { Shading } from "./scene";
 
@@ -34,7 +35,7 @@ function keepDoorsInRoom(cur: RoomSpec | null, next: RoomSpec): RoomSpec {
 /** One room's editor (D-058): the 3D view in the middle, the room's things on
  *  the left, the selection's fields on the right. Edits are undoable and
  *  saved together (Save, or Ctrl+S). */
-export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; onSaved: () => void; onOpenRoom: (id: string) => void }) {
+export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: string; onSaved: () => void; onOpenRoom: (id: string) => void; guard: GuardRef }) {
   const [spec, setSpec] = useState<RoomSpec | null>(null);
   const [saved, setSaved] = useState<RoomSpec | null>(null);
   const [files, setFiles] = useState<Files>({});
@@ -104,19 +105,30 @@ export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; on
     setRedo((r) => r.slice(1));
   };
 
-  const save = async () => {
-    if (!spec) return;
+  const save = async (): Promise<boolean> => {
+    if (!spec) return false;
     setBusy(true);
+    let ok = false;
     try {
       const r = await api.saveRoom(spec);
       setSaved(r.spec);
       setStatus("Saved: spec.json and room.json");
       onSaved();
+      ok = true;
     } catch (e) {
       setStatus(`Not saved: ${(e as Error).message}`);
     }
     setBusy(false);
+    return ok;
   };
+
+  // App asks before switching to the map or another room (D-062).
+  useEffect(() => {
+    guard.current = { unsaved: () => (dirty ? `room ${id}` : ""), save };
+  });
+  useEffect(() => () => {
+    guard.current = null;
+  }, [guard]);
 
   // Keys: Ctrl+Z / Ctrl+Y / Ctrl+S / Ctrl+D, Delete, W E R for the gizmo.
   useEffect(() => {
@@ -329,7 +341,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom }: { id: string; on
           <Section icon={DoorOpen} title="Doors lead to" open>
             <div className="flex flex-wrap gap-1">
               {(spec.doors ?? []).map((d, i) => (
-                <button key={i} className="btn" onClick={() => (dirty ? setStatus("Save first.") : onOpenRoom(d.to))}>{d.to}</button>
+                <button key={i} className="btn" onClick={() => onOpenRoom(d.to)}>{d.to}</button>
               ))}
             </div>
           </Section>

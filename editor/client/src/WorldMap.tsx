@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, DoorOpen, Link2, Map as MapIcon, Pentagon, Plus, Redo2, RotateCcw, RotateCw, Ruler, Save, SquarePen, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { Hint, Scrub, Section, ToolButton, VecField } from "./ui";
+import type { GuardRef } from "./nav";
 import { api } from "./api";
 import { area, floorOk, ID_RE, offFloor, withFloor, type Poly, type RoomSpec, type Vec2, type WorldMap } from "../../shared/schema.ts";
 
@@ -37,7 +38,7 @@ interface Snapshot { world: WorldMap; specs: Record<string, RoomSpec>; changed: 
 /** The world map (D-058): every room's floor at its place, doors linked. Drag
  *  a room to move it; select it to reshape it (D-060): drag its corners, drag
  *  a wall to move it in or out, double-click a wall to add a corner. */
-export default function WorldMapView({ onOpen, onChanged }: { onOpen: (id: string) => void; onChanged: () => void }) {
+export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { onOpen: (id: string) => void; onChanged: () => void; guard: GuardRef; autoSave: boolean }) {
   const [specs, setSpecs] = useState<Record<string, RoomSpec>>({});
   const [world, setWorld] = useState<WorldMap>({ rooms: {} });
   const [changed, setChanged] = useState<string[]>([]);      // rooms whose spec changed here
@@ -258,7 +259,7 @@ export default function WorldMapView({ onOpen, onChanged }: { onOpen: (id: strin
     setWorld({ rooms: { ...world.rooms, [sel]: { ...cur, rot: (((cur.rot ?? 0) + by) % 360 + 360) % 360 } } });
     setWorldDirty(true);
   };
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     try {
       for (const id of changed) await api.saveRoom(specs[id]);
       await api.saveWorld(world);
@@ -266,15 +267,27 @@ export default function WorldMapView({ onOpen, onChanged }: { onOpen: (id: strin
       setWorldDirty(false);
       setError("");
       onChanged();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     }
   };
+  /** Before adding or deleting a room: unsaved map edits are saved (auto-save) or must be saved first. */
+  const savedFirst = async () => !dirty || (autoSave ? await save() : (setError("Save the map first."), false));
+
+  // App asks before switching to a room (D-062).
+  useEffect(() => {
+    guard.current = { unsaved: () => (dirty ? (changed.length ? `the map and ${changed.join(", ")}` : "the map") : ""), save };
+  });
+  useEffect(() => () => {
+    guard.current = null;
+  }, [guard]);
   const addRoom = async () => {
     const id = newId.trim();
     if (!ID_RE.test(id)) return setError("Room ids: lower case letters, digits and _, starting with a letter.");
     if (specs[id]) return setError(`There is already a room ${id}.`);
-    if (dirty) return setError("Save the map first.");
+    if (!(await savedFirst())) return;
     try {
       await api.saveRoom(newRoomSpec(id));
       const w = { rooms: { ...world.rooms, [id]: { pos: [Math.round(view.x + view.w / 2), Math.round(view.y + 10)] as Vec2 } } };
@@ -289,7 +302,7 @@ export default function WorldMapView({ onOpen, onChanged }: { onOpen: (id: strin
   };
   const deleteRoom = async () => {
     if (!sel) return;
-    if (dirty) return setError("Save the map first.");
+    if (!(await savedFirst())) return;
     const rooms = { ...world.rooms };
     delete rooms[sel];
     await api.deleteRoom(sel);
@@ -436,7 +449,7 @@ export default function WorldMapView({ onOpen, onChanged }: { onOpen: (id: strin
           <>
             <Section icon={Box} title={`Room ${sel}`}>
               <div className="flex gap-1 flex-wrap items-center">
-                <button className="btn btn-on h-7" onClick={() => (dirty ? setError("Save the map first.") : onOpen(sel))}><SquarePen size={13} /> Edit in 3D</button>
+                <button className="btn btn-on h-7" onClick={() => onOpen(sel)}><SquarePen size={13} /> Edit in 3D</button>
                 <ToolButton icon={RotateCcw} tip="Turn on the map, left" onClick={() => rotate(-90)} />
                 <ToolButton icon={RotateCw} tip="Turn on the map, right" onClick={() => rotate(90)} />
                 <span className="flex-1" />

@@ -1,27 +1,59 @@
-import { useCallback, useEffect, useState } from "react";
-import { LogOut, Map as MapIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LogOut, Map as MapIcon, Save, TriangleAlert } from "lucide-react";
 import { api, type Me } from "./api";
 import Login from "./Login";
 import WorldMapView from "./WorldMap";
 import RoomEditor from "./room/RoomEditor";
 import SyncBar from "./SyncBar";
+import { loadAutoSave, storeAutoSave, type Guard } from "./nav";
+import { Toggle } from "./ui";
+
+const roomInHash = () => new URLSearchParams(location.hash.slice(1)).get("room");
 
 /** The page: sign-in gate, then the world map or one room's editor. The room
- *  open is in the URL hash (#room=office) so a reload stays put. */
+ *  open is in the URL hash (#room=office) so a reload stays put. Switching
+ *  between the map and rooms saves first (auto-save, D-062), or asks. */
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
-  const [room, setRoom] = useState<string | null>(() => new URLSearchParams(location.hash.slice(1)).get("room"));
+  const [room, setRoom] = useState<string | null>(roomInHash);
   const [syncTick, setSyncTick] = useState(0);
+  const [autoSave, setAutoSave] = useState(loadAutoSave);
+  const [ask, setAsk] = useState<{ to: string | null; what: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const guard = useRef<Guard | null>(null);
+  const roomRef = useRef(room);
+  roomRef.current = room;
 
   useEffect(() => {
     api.me().then(setMe).catch(() => setMe({ user: null, local: false, clientId: "" }));
   }, []);
 
+  /** Opens a room (or the map, null), saving or asking about unsaved changes first. */
+  const go = useCallback(async (to: string | null) => {
+    const from = roomRef.current;
+    const putBack = () => history.replaceState(null, "", from ? `#room=${from}` : location.pathname);
+    if (to === from) return putBack();
+    const what = guard.current?.unsaved() ?? "";
+    if (what) {
+      if (!loadAutoSave()) {
+        putBack();
+        setAsk({ to, what });
+        return;
+      }
+      setBusy(true);
+      const ok = await guard.current!.save();
+      setBusy(false);
+      if (!ok) return putBack();   // the view shows why it couldn't save
+    }
+    setAsk(null);
+    setRoom(to);
+  }, []);
+
   useEffect(() => {
-    const onHash = () => setRoom(new URLSearchParams(location.hash.slice(1)).get("room"));
+    const onHash = () => go(roomInHash());   // back/forward, or a typed URL
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  }, [go]);
 
   useEffect(() => {
     const h = room ? `#room=${room}` : "";
@@ -38,11 +70,17 @@ export default function App() {
       <header className="flex items-center gap-3 px-3 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0">
         <span className="font-bold tracking-widest text-cyan-400 text-sm">GHOST RELAY</span>
         <span className="text-xs text-zinc-500">design editor</span>
-        <button className={`btn ${room ? "" : "btn-on"}`} onClick={() => setRoom(null)}>
+        <button className={`btn ${room ? "" : "btn-on"}`} disabled={busy} onClick={() => go(null)}>
           <MapIcon size={14} /> Map
         </button>
         {room && <span className="text-xs text-zinc-300">Room: <b>{room}</b></span>}
+        {busy && <span className="text-xs text-zinc-500">saving…</span>}
         <div className="flex-1" />
+        <Toggle icon={Save} label="Auto-save" tip="Save changes when switching between the map and rooms" value={autoSave}
+          onChange={(on) => {
+            storeAutoSave(on);
+            setAutoSave(on);
+          }} />
         <SyncBar tick={syncTick} />
         <span className="text-xs text-zinc-500">{me.user === "local" ? "this PC" : me.user}</span>
         {me.user !== "local" && (
@@ -51,11 +89,37 @@ export default function App() {
           </button>
         )}
       </header>
-      <main className="flex-1 min-h-0">
+      <main className="flex-1 min-h-0 relative">
         {room ? (
-          <RoomEditor key={room} id={room} onSaved={changed} onOpenRoom={setRoom} />
+          <RoomEditor key={room} id={room} onSaved={changed} onOpenRoom={go} guard={guard} />
         ) : (
-          <WorldMapView onOpen={setRoom} onChanged={changed} />
+          <WorldMapView onOpen={go} onChanged={changed} guard={guard} autoSave={autoSave} />
+        )}
+        {ask && (
+          <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-20">
+            <div role="dialog" aria-label="Unsaved changes" className="w-96 rounded-lg border border-zinc-700 bg-zinc-900 shadow-2xl p-4 text-sm">
+              <div className="flex items-center gap-2 font-semibold text-zinc-100">
+                <TriangleAlert size={16} className="text-amber-400" /> Unsaved changes
+              </div>
+              <p className="mt-2 text-zinc-400 text-xs">
+                {ask.what[0].toUpperCase() + ask.what.slice(1)} has changes that aren't saved. Save them before opening {ask.to ? `room ${ask.to}` : "the map"}?
+              </p>
+              <div className="mt-4 flex justify-end gap-2">
+                <button className="btn" onClick={() => setAsk(null)}>Stay</button>
+                <button className="btn btn-warn" onClick={() => {
+                  setAsk(null);
+                  setRoom(ask.to);
+                }}>Discard</button>
+                <button className="btn btn-on" disabled={busy} onClick={async () => {
+                  setBusy(true);
+                  const ok = await guard.current!.save();
+                  setBusy(false);
+                  setAsk(null);
+                  if (ok) setRoom(ask.to);
+                }}>Save</button>
+              </div>
+            </div>
+          </div>
         )}
       </main>
     </div>

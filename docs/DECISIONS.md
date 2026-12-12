@@ -824,3 +824,10 @@ The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The s
   - icon switches, segmented icon buttons and colour swatches
 - **Layout:** an icon toolbar with tooltips and keys, an outliner with an icon and a + per group, a properties panel and a status bar.
 - **Undo:** while a slider or field is dragged, the view follows live without entering the undo history. Letting go makes one undo step.
+
+## D-062 — Auto-save when switching between the map and rooms (editor)
+- **Default:** at the director's request, auto-save is on. Leaving a room or the map saves its changes first. That covers the header Map button, Edit in 3D, double-clicking a room, "Doors lead to" and back/forward in the browser.
+- **If saving fails:** the view stays open and shows why.
+- **The switch:** an "Auto-save" switch in the header, remembered in the browser's localStorage. When it's off, leaving with unsaved changes asks in the page: Save, Discard or Stay.
+- **On the map:** adding or deleting a room also saves pending map edits first when auto-save is on.
+- **Code:** the open view registers what is unsaved and how to save it (`client/src/nav.ts`), and `App.go()` is the only way views switch.
