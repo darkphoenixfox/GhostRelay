@@ -722,3 +722,12 @@ In the style of the classic survival horror games. Going through a door now play
 | 200–226 | The new room fades in. |
 
 The sounds are synth: `gr_door_latch`, `gr_door_creak` and `gr_door_thud`. The scene runs on the sim's door clock, so it stays in step with the room change.
+
+## D-054: Door sequence: smaller, silent, door fitted over the frame (director; supersedes parts of D-053)
+- **Smaller:** the camera pushes from 5.4 m to 4.2 m, not 3.3 to 1.5, so the door stays small with black all round it.
+- **No sound:** the synth latch, creak and thud are gone (`gr_door_*` removed).
+- **The door overlays the frame:**
+  - The frame painting's see-through opening is found by scanning from its centre.
+  - The door's body is the columns its paint mostly fills, so hinge plates and a handle sticking out don't count. Its height is the painting's full height, because chamfered corners would make the body look short.
+  - The body is scaled to cover the opening, 1.5% over each edge, and drawn just in front of the frame. Anything sticking out of the door overlaps the jamb.
+- **Hinge:** the opening's left side, so the door turns where the frame's hinges are.

@@ -38,7 +38,6 @@ var _lights: Node3D
 var _actor: Node3D
 var _fade: ColorRect
 var _door_scene: CanvasLayer   # the door opening between rooms (D-053)
-var _door_last := -1.0
 var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
@@ -198,7 +197,6 @@ func _on_events() -> void:
 		match ev.type:
 			"door":   # the room she leaves is still sim.room_id here
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index))
-				_door_last = -1.0
 			"swing":
 				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
 			"hit":
@@ -234,10 +232,6 @@ func _draw() -> void:
 		a = minf(out, back)
 	_fade.color.a = a
 	_door_scene.show_door(t if t < RoomSim.DOOR_ENTER else -1.0)
-	for c in DoorScene.CUES:   # its sounds, on the sequence's clock
-		if t >= c[0] and _door_last < c[0]:
-			Audio.play(c[1], c[2])
-	_door_last = t
 	if _input_label != null:
 		var held := []
 		var m: int = PlayerInput.mask(0)

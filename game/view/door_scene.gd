@@ -10,8 +10,9 @@
 extends CanvasLayer
 
 const HEIGHT := 2.3          # metres the painting's height stands for
-const CAM_FROM := 3.3        # camera distance at the start of the push...
-const CAM_TO := 1.5          # ...and at the end (the dark doorway fills the view)
+const CAM_FROM := 5.4        # camera distance at the start of the push...
+const CAM_TO := 4.2          # ...and at the end: the door stays small, black all round (director)
+const OVERLAP := 0.015       # share of the opening the door overlaps the frame by on each side
 const FOV := 42.0
 const OPEN_DEG := 100.0
 # Timeline in ticks (RoomSim.DOOR_TICKS long; the room changes at DOOR_ENTER).
@@ -19,7 +20,6 @@ const IN := [18, 38]          # the door scene fades in over black
 const SWING := [52, 140]      # the door swings open
 const PUSH := [62, 196]       # the camera pushes in
 const OUT := [166, 196]       # the scene fades back to black
-const CUES := [[44, "gr_door_latch", -2.0], [52, "gr_door_creak", -4.0], [150, "gr_door_thud", -8.0]]   # [tick, sound, dB]
 
 var _vp: SubViewport
 var _cam: Camera3D
@@ -69,22 +69,37 @@ func prepare(paths: Array) -> bool:
 	_cam.fov = FOV
 	_vp.add_child(_cam)
 	var size := Vector2(frame_tex.get_size()) / frame_tex.get_height() * HEIGHT
-	# The frame, centred on x = 0 with its foot on y = 0, just in front of the
-	# closed door (the door painting reaches under it), so the door shows
-	# through its opening and swings out past it.
-	_vp.add_child(_quad(frame_tex, size, Vector3(0, size.y / 2.0, 0.01), null))
-	# The door, a little in front of the frame, turning about its left edge
-	# (where its painted pixels start).
-	var img := door_tex.get_image()
-	if img.is_compressed():
-		img.decompress()
-	var used := img.get_used_rect()
-	var hinge_x := -size.x / 2.0 + size.x * used.position.x / img.get_width()
+	# The frame, centred on x = 0 with its foot on y = 0.
+	_vp.add_child(_quad(frame_tex, size, Vector3(0, size.y / 2.0, 0), null))
+	# The door laid over the frame's opening (its painted part fitted to the
+	# opening, a little over its edges), in front of the frame, turning about
+	# its left edge: the opening's left side.
+	var fimg := frame_tex.get_image()
+	if fimg.is_compressed():
+		fimg.decompress()
+	var hole := _opening(fimg)                      # pixels, in the frame painting
+	var px := size.y / fimg.get_height()            # metres per pixel
+	var grow := hole.size.x * OVERLAP
+	hole = hole.grow(grow)
+	var dimg := door_tex.get_image()
+	if dimg.is_compressed():
+		dimg.decompress()
+	# Its body (not the hinge plates or handle sticking out of it) fills the
+	# opening; whatever sticks out overlaps the frame.
+	var body := _body(dimg)
+	var k := Vector2(hole.size) / Vector2(body.size)   # door pixels -> frame pixels
+	var whole := Vector2(dimg.get_size()) * k * px
+	var body_at := Vector2(body.position) * k * px      # the body's top-left in the scaled door
+	var left := -size.x / 2.0 + hole.position.x * px    # the hinge: the opening's left side
+	var bottom := size.y - hole.end.y * px
 	_hinge = Node3D.new()
-	_hinge.position = Vector3(hinge_x, 0, 0.0)
+	_hinge.position = Vector3(left, bottom, 0.01)
 	_vp.add_child(_hinge)
 	_door_mat = StandardMaterial3D.new()
-	_hinge.add_child(_quad(door_tex, size, Vector3(size.x / 2.0 - (hinge_x + size.x / 2.0), size.y / 2.0, 0), _door_mat))
+	var body_h: float = body.size.y * k.y * px
+	# The whole door painting, placed so its body's bottom-left sits on the hinge.
+	var centre := Vector3(whole.x / 2.0 - body_at.x, body_h - (whole.y / 2.0 - body_at.y), 0)
+	_hinge.add_child(_quad(door_tex, whole, centre, _door_mat))
 	_view.texture = _vp.get_texture()
 	_cam.position = Vector3(0, size.y * 0.5, CAM_FROM)
 	_size = size
@@ -92,6 +107,44 @@ func prepare(paths: Array) -> bool:
 
 
 var _size := Vector2.ONE
+
+
+## The frame's see-through opening: the clear run left, right, up and down
+## from the painting's centre.
+func _opening(img: Image) -> Rect2i:
+	var cx := img.get_width() / 2
+	var cy := img.get_height() / 2
+	var l := cx
+	while l > 0 and img.get_pixel(l - 1, cy).a < 0.5:
+		l -= 1
+	var r := cx
+	while r < img.get_width() - 1 and img.get_pixel(r + 1, cy).a < 0.5:
+		r += 1
+	var t := cy
+	while t > 0 and img.get_pixel(cx, t - 1).a < 0.5:
+		t -= 1
+	var b := cy
+	while b < img.get_height() - 1 and img.get_pixel(cx, b + 1).a < 0.5:
+		b += 1
+	return Rect2i(l, t, r - l + 1, b - t + 1)
+
+
+## The door's body: the columns its paint mostly fills (leaving out hinge
+## plates and a handle that stick out of it), the painting's full height.
+func _body(img: Image) -> Rect2i:
+	var used := img.get_used_rect()
+	var cols: Array[int] = []
+	for x in range(used.position.x, used.end.x):
+		var n := 0
+		for y in range(used.position.y, used.end.y, 4):
+			if img.get_pixel(x, y).a > 0.5:
+				n += 1
+		if n * 4 >= used.size.y * 0.85:
+			cols.append(x)
+	if cols.is_empty():
+		return used
+	# Height: the whole painting (chamfered corners would make the body look short).
+	return Rect2i(cols[0], used.position.y, cols[-1] - cols[0] + 1, used.size.y)
 
 
 func _quad(tex: Texture2D, size: Vector2, at: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
