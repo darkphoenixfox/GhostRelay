@@ -34,6 +34,7 @@ func _initialize() -> void:
 	test_room_walls()
 	test_camera_hold()
 	test_door()
+	test_greybox_gradient()
 	test_door_types()
 	test_room_determinism()
 	test_run()
@@ -454,6 +455,21 @@ func test_door_types() -> void:
 	sw.free()
 	sl.free()
 	check(is_equal_approx(sizes[1], sizes[0] * 0.5) and turns[3] > 1.0, "a door at half size is half as wide, and still hinged right (%s)" % [sizes])
+
+
+func test_greybox_gradient() -> void:
+	# D-081: the live greybox shades from the camera.
+	var Greybox = load("res://game/view/greybox.gd")
+	var sim := RoomSim.new("office", "from_hall")
+	var g: Node3D = Greybox.build(sim.room, RoomData.spec("office"))
+	var c: Dictionary = sim.room.cameras[0]
+	Greybox.aim(g, sim.room, Vector3(c.pos[0], c.pos[1], c.pos[2]))
+	var fars := []
+	for mi in g.get_children():
+		if mi is MeshInstance3D and mi.material_override is ShaderMaterial:
+			fars.append(mi.material_override.get_shader_parameter("far"))
+	check(fars.size() > 2 and fars.all(func(f): return f != null and f > 2.0), "every greybox surface gets the camera's far distance (%s)" % [fars])
+	g.free()
 
 
 func test_door() -> void:

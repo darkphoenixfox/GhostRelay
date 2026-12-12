@@ -991,3 +991,10 @@ All three at the director's request.
   - **Units:** the offset is in frame pixels; the hinge stays in the door painting's pixels.
   - **Off the frame:** the fitter's handles sit in an unclipped layer, and the corner square stays inside the fitter even when the door's corner is off the frame, so it can always be grabbed.
 - **Fix:** D-075 clipped every door to the frame painting's rectangle. A swinging door's free edge opens out past the frame's edge, so it was cut along a straight line (seen by the director). Only sliding doors are clipped now.
+
+## D-081 — Gradient shading in the game's live greybox
+- **The change:** at the director's request, unpainted cameras (D-065) draw the room with the same depth cues as the editor's gradient exports (D-072), to help with getting around before a room is painted:
+  - surfaces fade toward near-black with distance from the current camera, the farthest corner about 65% darker;
+  - a lamp at the camera lights what faces it, falling off with distance.
+- **How:** `greybox.gd`'s `aim()` gives every surface's shader the distance from the camera to the room's farthest corner on each cut.
+- **Found on the way:** an early version used `return` in the fragment shader, which Godot rejects. The shader then fell back to plain grey without an error in the screenshots. The test run reports it, so watch for "SHADER ERROR" in the test output.

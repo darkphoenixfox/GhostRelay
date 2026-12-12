@@ -53,6 +53,20 @@ static func build(room: Dictionary, spec: Dictionary) -> Node3D:
 	return root
 
 
+## Gradient shading for the camera at `cam_pos` (D-081): every surface's
+## shader gets the distance to the room's farthest corner from there.
+static func aim(root: Node3D, room: Dictionary, cam_pos: Vector3) -> void:
+	var h: float = room.get("wall_h", 3.2)
+	var far := 0.0
+	for p in room.floor:
+		for y in [0.0, h]:
+			far = maxf(far, cam_pos.distance_to(Vector3(p[0], y, p[1])))
+	for mi in root.get_children():
+		var m := (mi as MeshInstance3D).material_override as ShaderMaterial if mi is MeshInstance3D else null
+		if m != null and m.shader == SHADER:
+			m.set_shader_parameter("far", maxf(far, 2.5))
+
+
 static func _mat(c: Array, emit: float, checker: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER

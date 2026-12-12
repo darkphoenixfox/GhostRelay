@@ -284,6 +284,8 @@ func _show_camera() -> void:
 		_greybox.set_meta("room", sim.room_id)
 		_world.add_child(_greybox)
 	_greybox.visible = not painted
+	if not painted:
+		Greybox.aim(_greybox, room, _cam.position)   # gradient shading from this camera (D-081)
 	if painted:
 		_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
 		_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))

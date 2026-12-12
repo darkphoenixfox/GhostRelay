@@ -9,6 +9,11 @@ uniform vec3 color = vec3(0.3);       // linear, as the spec keeps it
 uniform float emit = 0.0;             // glow (the spec's "emit")
 uniform bool checker = false;         // 1 m tiles, as on the editor's floor
 uniform float depth_bias = 0.03;
+// Gradient shading (D-081), as the editor's greybox exports (D-072): surfaces
+// fade towards near-black with distance from the camera, and a lamp at the
+// camera lights what faces it, falling off with distance. far = the camera's
+// distance to the room's farthest corner (set by greybox.gd's aim()).
+uniform float far = 0.0;               // 0: no gradient
 
 varying vec3 world;
 
@@ -26,5 +31,17 @@ void fragment() {
 	if (checker && mod(floor(world.x) + floor(world.z), 2.0) > 0.5) {
 		c *= 0.72;
 	}
-	ALBEDO = emit > 0.0 ? c * (1.0 + emit * 0.25) : c * shade * 1.6;
+	vec3 lit = c * shade * 1.6;
+	if (emit > 0.0) {
+		lit = c * (1.0 + emit * 0.25);   // glows: no shading
+	} else if (far > 0.0) {
+		float d = length(VERTEX);   // view space: the distance from the camera
+		float facing = max(dot(NORMAL, normalize(-VERTEX)), 0.0);
+		float lamp = facing * pow(1.0 - clamp(d / (far * 1.3), 0.0, 1.0), 1.5);
+		lit = c * 1.6 * (shade * 0.5 + lamp * 1.0);
+		// The farthest corner ends about 65% darker; nothing within 0.5 m fades.
+		float fade = clamp((d - 0.5) / max(far - 0.5, 1.0), 0.0, 1.0);
+		lit = mix(lit, vec3(0.006, 0.006, 0.009), fade * 0.65);
+	}
+	ALBEDO = lit;
 }
