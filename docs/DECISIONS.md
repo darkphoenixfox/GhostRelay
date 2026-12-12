@@ -650,3 +650,11 @@ Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/st
 - **When it smears:** while a strike is under way (`sim.action`), any limb whose tip moves faster than 2.6 m/s leaves its segment behind. Whichever limb strikes smears, with no list of moves.
 - **How it draws:** the samples of the last 0.075 s form a ribbon, alpha 0.3 at the newest end, fading to nothing at the oldest and thinner toward the elbow or knee. The colour is her suit's grey (0.42, 0.42, 0.48), unshaded and see-through.
 - **Behind scenery:** it is depth-tested, so the room's furniture hides it as it hides her. It casts no shadow.
+
+## D-049: Zombie: a livelier idle, a faster walk, a scream, and pursuit out of sight (director)
+- **Idle:** the pack's idle barely moves (the head travels 4 cm over its 4.3 s). `game/view/idle_sway.gd`, a `SkeletonModifier3D`, layers a restless motion over it: slow spine sways, a lolling head with an occasional sharp twitch, and loosely swinging arms. These are sine waves at unrelated frequencies, so the motion never visibly loops. The head now moves about 15 cm. The layer fades in only while idle and starts at a random phase for each zombie.
+- **Walk:** the clip plays 1.9× faster (`Zombie.WALK_PLAY`), and the sim moves the zombie at the matching stride, 0.351 × SCALE × 1.9 = 0.59 m/s (the old zombie walked 0.6), so the feet still don't slide.
+- **Scream (my addition, easy to drop):** the first time it sees her it screams for 2 s (the pack's scream clip at 1.4×, `ROAR` 120 ticks), turning to face her, then gives chase. A hit cuts the scream short.
+- **Pursuit:** once it has seen her or been hit, it stays aggroed. While she is out of sight it records her trail (a crumb every 0.35 m, up to 64). Each tick it heads for the newest crumb it can walk to in a straight line, past walls and props of any height, so it follows her round corners rather than into them. When it sees her again it goes straight for her.
+- **Doors:** rooms are joined by closed doors and each zombie belongs to its room, so it never follows her through one.
+- **Determinism:** `aggro`, `roar` and the trail are in the state hash.

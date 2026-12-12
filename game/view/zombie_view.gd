@@ -5,6 +5,7 @@ extends Node3D
 
 const SCENE := "res://assets/models/characters/cyberzombie/cyberzombie.glb"
 const Zombie = preload("res://game/rooms/zombie.gd")
+const IdleSway = preload("res://game/view/idle_sway.gd")
 const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like the player
 const BLEND := 0.35
 const METAL := 0.35           # scales its metal map (see _ready)
@@ -12,6 +13,7 @@ const METAL := 0.35           # scales its metal map (see _ready)
 var _player: AnimationPlayer
 var _anim := ""
 var _hits := 0
+var _sway: SkeletonModifier3D   # life on top of its near-still idle (D-049)
 
 
 func _ready() -> void:
@@ -30,10 +32,15 @@ func _ready() -> void:
 			mat = mat.duplicate()
 			mat.metallic = METAL
 			(m as MeshInstance3D).material_override = mat
+	var sk: Skeleton3D = body.find_child("Skeleton3D", true, false)
+	_sway = IdleSway.new()
+	sk.add_child(_sway)
+	_sway.setup("mixamorig_", randf())
 	_play("idle", 0.0)
 
 
 func show_enemy(e) -> void:
+	_sway.target = 0.0
 	position = Vector3(e.x, 0.0, e.z)
 	rotation.y = atan2(e.fx, e.fz)
 	if e.rising():   # gets up where the body lies (D-040)
@@ -52,9 +59,17 @@ func show_enemy(e) -> void:
 		return
 	if e.stun > 0:
 		return
-	var want := "walk" if e.moving else "idle"
-	if want != _anim:
-		_play(want, BLEND)
+	if e.roar > 0:   # its first scream on spotting her (D-049)
+		if _anim != "scream":
+			_play("scream", 0.25, Zombie.ROAR_SPEED)
+			_player.seek(0.0, true)
+		return
+	if e.moving:
+		if _anim != "walk":
+			_play("walk", BLEND, Zombie.WALK_PLAY)
+	elif _anim != "idle":
+		_play("idle", BLEND)
+	_sway.target = 1.0 if _anim == "idle" else 0.0
 
 
 func _play(n: String, blend: float, speed: float = 1.0) -> void:

@@ -41,6 +41,7 @@ func _initialize() -> void:
 	test_no_cross_cancel()
 	test_punch_into_kicks()
 	test_zombie()
+	test_zombie_chase()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -523,7 +524,8 @@ func test_zombie() -> void:
 		sim.step([0])
 	var zz := Vector2(sim.enemies[0].x, sim.enemies[0].z)
 	var walked := zz.distance_to(z0)
-	check(walked > RoomSim.Zombie.WALK * 240.0 / 60.0 and walked <= RoomSim.Zombie.WALK * 302.0 / 60.0, "it shambles toward her at its walk speed (%.2f m in 5 s)" % walked)
+	var walk_ticks := 301.0 - RoomSim.Zombie.ROAR   # it screams first (D-049)
+	check(walked > RoomSim.Zombie.WALK * (walk_ticks - 60.0) / 60.0 and walked <= RoomSim.Zombie.WALK * (walk_ticks + 1.0) / 60.0, "it screams, then shambles toward her at its walk speed (%.2f m)" % walked)
 	for i in 900:
 		sim.step([0])
 	var gap := Vector2(sim.enemies[0].x, sim.enemies[0].z).distance_to(Vector2(sim.x, sim.z))
@@ -543,6 +545,31 @@ func test_zombie() -> void:
 	for i in 120:
 		sim.step([Buttons.DOWN])   # camera-relative; whichever way, check no overlap
 	check(Vector2(sim.x, sim.z).distance_to(Vector2(sim.enemies[0].x, sim.enemies[0].z)) >= 0.55, "she can't walk through it")
+
+
+func test_zombie_chase() -> void:
+	# Seen from the junction, then she slips round the corner: it follows her
+	# trail out of the branch corridor instead of stopping (D-049).
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.x = 4.5
+	sim.z = 0.5
+	for i in RoomSim.Zombie.ROAR + 90:
+		sim.step([0])
+	check(e.aggro and e.roar == 0 and e.moving, "spotted, it screams and comes")
+	var lost := false
+	for i in 60:   # she walks off west down the main corridor
+		sim.x = lerpf(4.5, -4.5, (i + 1) / 60.0)
+		sim.z = 0.0
+		sim.step([0])
+		lost = lost or not e.sees
+	check(lost, "round the corner it loses sight of her")
+	var out := false
+	for i in 1800:
+		sim.step([0])
+		out = out or e.z > -1.5
+	var gap := Vector2(e.x, e.z).distance_to(Vector2(sim.x, sim.z))
+	check(out and gap < 1.0, "it follows her trail out of the branch to her (%.2f m away)" % gap)
 
 
 func test_zombie_hits() -> void:

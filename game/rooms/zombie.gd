@@ -2,7 +2,13 @@
 ## then shambles toward them at its walk clip's own stride, turning as it
 ## goes, and stops at arm's length. It sees along a straight line on the floor
 ## plan: the room's walls and anything taller than SIGHT_H block it, low props
-## (crates, benches) don't. When it loses sight it stops where it is.
+## (crates, benches) don't.
+##
+## Pursuit (D-049): the first time it sees her it screams (ROAR ticks, turning
+## to her), then it is aggroed for good: when she slips out of sight it follows
+## the trail of where she walked (a crumb every CRUMB metres), cutting to the
+## newest crumb it can walk straight to. Rooms are joined by closed doors and
+## each zombie belongs to its room, so it never follows her through one.
 ##
 ## Hits (D-038): each punch or kick that connects staggers it for STUN ticks
 ## (it turns to face the attacker and is pushed back); the HP-th hit drops it.
@@ -16,7 +22,12 @@ extends RefCounted
 const Geom = preload("res://game/rooms/geom.gd")
 
 const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
-const WALK := 0.351 * SCALE # m/s: the walk clip's stride (build_enemy.py prints it), so feet don't slide
+const WALK_PLAY := 1.9      # the walk clip plays this much faster (director: far too slow at its own pace)
+const WALK := 0.351 * SCALE * WALK_PLAY   # m/s: the clip's stride at that pace (build_enemy.py prints it), so feet don't slide
+const ROAR := 120           # ticks screaming when it first spots her: the scream clip (2.8 s) at ROAR_SPEED
+const ROAR_SPEED := 1.4
+const CRUMB := 0.35         # m between the crumbs of her trail it follows out of sight
+const CRUMBS := 64          # crumbs kept (the oldest drop off)
 const RADIUS := 0.3
 const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
@@ -53,6 +64,9 @@ var getups := GETUPS
 var push := 0.0              # metres still to be pushed back
 var push_x := 0.0
 var push_z := 0.0
+var aggro := false           # has seen her (or been hit): hunts her from now on
+var roar := 0                # ticks of its first scream left
+var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
 
 
 func _init(spec: Dictionary) -> void:
@@ -70,6 +84,8 @@ func _init(spec: Dictionary) -> void:
 func take_hit(from_x: float, from_z: float, push_m: float) -> void:
 	if lying():
 		return
+	aggro = true
+	roar = 0
 	hits += 1
 	hp -= 1
 	var dx := from_x - x
@@ -129,13 +145,50 @@ func step(sim, dt: float) -> void:
 		stun -= 1
 		return
 	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
-	if not sees:
+	var her := Vector2(sim.x, sim.z)
+	if sees:
+		if not aggro:
+			aggro = true
+			roar = ROAR
+		trail = [her]   # where it last saw her
+	elif aggro and (trail.is_empty() or (trail[-1] as Vector2).distance_to(her) > CRUMB):
+		trail.append(her)
+		if trail.size() > CRUMBS:
+			trail.pop_front()
+	if not aggro:
 		return
-	var dx: float = sim.x - x
-	var dz: float = sim.z - z
+	if roar > 0:   # screams, turning to her, before the chase
+		roar -= 1
+		_turn_to(sim.x, sim.z)
+		return
+	if sees:
+		_head(sim, sim.x, sim.z, REACH, dt)
+		return
+	# Out of sight: cut to the newest crumb it can walk straight to.
+	var me := Vector2(x, z)
+	for i in range(trail.size() - 1, 0, -1):
+		if _walkable(sim, me, trail[i]):
+			trail = trail.slice(i)
+			break
+	if trail.size() > 1 and me.distance_to(trail[0]) < 0.25:
+		trail.pop_front()
+	var t: Vector2 = trail[0]
+	_head(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## A straight walk from a to b: no wall and no prop (low ones too) in the way.
+func _walkable(sim, a: Vector2, b: Vector2) -> bool:
+	return Geom.clear_line(sim.sight_walls, a.x, a.y, b.x, b.y) and Geom.clear_line(sim.room.obstacles, a.x, a.y, b.x, b.y)
+
+
+## Turns a little toward (tx, tz); returns how well it now faces that way
+## (1 = straight at it), or -2 if it is on the spot.
+func _turn_to(tx: float, tz: float) -> float:
+	var dx: float = tx - x
+	var dz: float = tz - z
 	var d := sqrt(dx * dx + dz * dz)
 	if d < 0.001:
-		return
+		return -2.0
 	var wx := dx / d
 	var wz := dz / d
 	# Straight behind it turns through the side first (blending into the exact
@@ -149,10 +202,17 @@ func step(sim, dt: float) -> void:
 	var fl := sqrt(fx * fx + fz * fz)
 	fx /= fl
 	fz /= fl
-	if d <= REACH or fx * wx + fz * wz < 0.5:   # turns on the spot until it roughly faces her
+	return fx * wx + fz * wz
+
+
+## Turns toward (tx, tz) and walks there, stopping `stop` metres short.
+func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
+	var facing := _turn_to(tx, tz)
+	var d := Vector2(tx - x, tz - z).length()
+	if d <= stop or facing < 0.5:   # turns on the spot until it roughly faces it
 		return
 	# It walks the way it faces, so it curves round as it turns.
-	var step_len: float = minf(WALK * dt, d - REACH)
+	var step_len: float = minf(WALK * dt, d - stop)
 	moving = _slide(sim, fx * step_len, fz * step_len)
 
 
@@ -177,4 +237,5 @@ func _slide(sim, dx: float, dz: float) -> bool:
 
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
-		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups]
+		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(),
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO]
