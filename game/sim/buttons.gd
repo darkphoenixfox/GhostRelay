@@ -12,6 +12,24 @@ const JUMP := 32
 const SPECIAL := 64
 const START := 128
 const RUN := 256             # held: run (D-022)
+## An analog stick's angle (D-074): ANALOG set, the angle in the 8 bits from
+## ANGLE_SHIFT, in 256ths of a turn, clockwise from up (0 = up, 64 = right).
+## The direction bits above are still set as usual, so all else is unchanged.
+const ANALOG := 512
+const ANGLE_SHIFT := 10
+const ANGLE_STEPS := 256
+
+
+## The mask's stick angle in degrees (0 = up, 90 = right), from the analog
+## bits or else from the direction bits; NAN when no direction is held.
+static func stick_deg(m: int) -> float:
+	if m & ANALOG:
+		return float((m >> ANGLE_SHIFT) & (ANGLE_STEPS - 1)) * 360.0 / ANGLE_STEPS
+	var x := (1.0 if m & RIGHT else 0.0) - (1.0 if m & LEFT else 0.0)
+	var y := (1.0 if m & UP else 0.0) - (1.0 if m & DOWN else 0.0)
+	if x == 0.0 and y == 0.0:
+		return NAN
+	return fposmod(rad_to_deg(atan2(x, y)), 360.0)
 
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
 	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN}

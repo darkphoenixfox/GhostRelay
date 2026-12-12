@@ -378,6 +378,30 @@ func test_camera_hold() -> void:
 	var v2 := Vector2(sim.x - px2, sim.z - pz2).normalized()
 	check(v2.dot(Vector2(bx[2], bx[3])) > 0.99, "a fresh push follows the new camera (%s vs %s at %.2f, %.2f)" % [v2, Vector2(bx[2], bx[3]), sim.x, sim.z])
 
+	# Analog (D-074): after the cut, a small wobble that tips the 8-way direction
+	# over its 22.5° boundary keeps camera A's directions; a quick turn takes B's.
+	var an := func(deg: float) -> int:
+		var r := deg_to_rad(deg)
+		var x := sin(r)
+		var y := cos(r)
+		var m := (Buttons.RIGHT if x > 0.38 else 0) | (Buttons.LEFT if x < -0.38 else 0) | (Buttons.UP if y > 0.38 else 0) | (Buttons.DOWN if y < -0.38 else 0)
+		return m | Buttons.ANALOG | ((int(round(fposmod(deg, 360.0) / 360.0 * 256.0)) % 256) << Buttons.ANGLE_SHIFT)
+	check(is_equal_approx(Buttons.stick_deg(an.call(45.0)), 45.0) and is_equal_approx(Buttons.stick_deg(Buttons.UP | Buttons.RIGHT), 45.0), "the mask carries the stick's angle")
+	var s2 := RoomSim.new("hall", "start")
+	for i in 400:
+		s2.step([an.call(20.0)])
+		if s2.cam != 0:
+			break
+	check(s2.cam != 0 and s2.hold_cam == 0, "pushing the analog stick up the hall cuts to camera B, keeping A's directions")
+	for i in 30:
+		s2.step([an.call(20.0 + 4.0 * sin(i * 0.7))])   # 16°..24°: across the 8-way boundary, under 10°
+	check(s2.hold_cam == 0, "a small wobble keeps the old camera's directions")
+	for i in 60:
+		s2.step([an.call(24.0 + i * 0.25)])   # 15° drift over a second
+	check(s2.hold_cam == 0, "a slow drift keeps them too")
+	s2.step([an.call(80.0)])
+	check(s2.hold_cam == s2.cam and s2.cam != 0, "a quick turn of over 10° takes the new camera's directions")
+
 
 func test_door() -> void:
 	var sim := RoomSim.new("hall", "from_office")   # just inside the hall's door

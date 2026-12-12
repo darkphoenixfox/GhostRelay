@@ -70,12 +70,21 @@ func _action(player: int, button: String) -> String:
 	return "p%d_%s" % [player + 1, button]
 
 
-## This tick's buttons for `player` (0 or 1) as a Buttons bitmask.
+## This tick's buttons for `player` (0 or 1) as a Buttons bitmask, with the
+## left stick's angle when it is pushed past the dead zone (D-074).
 func mask(player: int) -> int:
 	var m: int = forced[player]
 	for b in Buttons.NAMES:
 		if Input.is_action_pressed(_action(player, b)):
 			m |= Buttons.NAMES[b]
+	if player == 0 and m & (Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT):
+		for d in Input.get_connected_joypads():
+			var x := Input.get_joy_axis(d, JOY_AXIS_LEFT_X)
+			var y := -Input.get_joy_axis(d, JOY_AXIS_LEFT_Y)
+			if x * x + y * y > DEADZONE * DEADZONE:
+				var a := int(round(fposmod(rad_to_deg(atan2(x, y)), 360.0) / 360.0 * Buttons.ANGLE_STEPS)) % Buttons.ANGLE_STEPS
+				m |= Buttons.ANALOG | (a << Buttons.ANGLE_SHIFT)
+				break
 	return m
 
 

@@ -25,6 +25,10 @@ const Geom = preload("res://game/rooms/geom.gd")
 const Zombie = preload("res://game/rooms/zombie.gd")
 
 const DT := 1.0 / 60.0
+## Holding a direction across a cut keeps the old camera's directions until the
+## stick turns more than HOLD_DEG within HOLD_TICKS (0.2 s), or is let go (D-074).
+const HOLD_DEG := 10.0
+const HOLD_TICKS := 12
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
 const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
@@ -97,6 +101,7 @@ var moving := false
 var running := false
 var cam := 0                 # the camera in use (its index in room.cameras)
 var hold_cam := -1           # the camera whose directions the held stick follows
+var hold_angles: Array = []  # the held stick's angle over the last HOLD_TICKS ticks (D-074)
 var hold_mask := 0
 var door_t := 0              # counts down through a door
 var door: Dictionary = {}
@@ -177,6 +182,7 @@ func enter(id: String, spawn: String) -> void:
 	cam = _camera_at(-1)
 	hold_cam = -1
 	hold_mask = 0
+	hold_angles = []
 	events.append({"type": "room", "id": id})
 
 
@@ -468,10 +474,22 @@ func _stick(m: int) -> Array:
 	if dirs == 0:
 		hold_mask = 0
 		hold_cam = -1
+		hold_angles = []
 		return []
-	if dirs != hold_mask or hold_cam < 0:
-		hold_mask = dirs
+	# A quick turn of the stick (over HOLD_DEG within HOLD_TICKS) takes the
+	# current camera's directions; a small or slow drift keeps the old ones.
+	var deg := Buttons.stick_deg(m)
+	var turned := hold_cam < 0
+	for a in hold_angles:
+		if absf(angle_difference(deg_to_rad(a), deg_to_rad(deg))) > deg_to_rad(HOLD_DEG):
+			turned = true
+	hold_angles.append(deg)
+	if hold_angles.size() > HOLD_TICKS:
+		hold_angles.pop_front()
+	hold_mask = dirs
+	if turned:
 		hold_cam = cam
+		hold_angles = [deg]
 	var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
 	var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
 	var basis := camera_basis(hold_cam)
@@ -570,5 +588,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, hold_cam, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, inventory, taken, visits, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

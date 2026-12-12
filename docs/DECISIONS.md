@@ -920,3 +920,14 @@ All three at the director's request.
 - **Conversion:** the browser converts anything that isn't a 1920×1080 PNG into one, scaling with high-quality smoothing. Image generators like Gemini often return larger 16:9 images (e.g. 3840×2160), and these scale down cleanly.
 - **The game is unchanged:** it still reads `cam_<id>_paint.png`.
 - **Status message:** says what was converted or scaled, and warns when the image isn't 16:9 (it is stretched to fit, so check it in the Camera view).
+
+## D-074 — Held direction across a cut: a 10° / 0.2 s rule, from the analog stick
+- **The rule (director):** holding a direction through a camera cut still keeps the old camera's directions. Now they are kept until one of two things happens:
+  - the stick turns more than 10° within 0.2 s (`HOLD_DEG`, `HOLD_TICKS` = 12 ticks);
+  - the stick is let go.
+  A small wobble or a slow drift no longer takes the new camera's directions.
+- **The input:** the sim's input was 8-way only, so any change was a 45° step, and a wobble across a diagonal boundary reset the hold. The tick's bitmask now also carries the left stick's angle when it is past the dead zone: an `ANALOG` bit plus 8 bits, 256ths of a turn (about 1.4°).
+- **Unchanged:**
+  - The direction bits are still set, so movement stays 8-way and everything else reads input as before.
+  - Keyboard and D-pad have no analog angle. Their 45° steps always count as a quick turn, as before.
+- **Determinism:** the recent angles are part of the sim state and hash.
