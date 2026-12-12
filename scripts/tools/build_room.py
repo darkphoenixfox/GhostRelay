@@ -288,8 +288,7 @@ def main():
     for c in spec["cameras"]:
         co = camera(c)
         sc.camera = co
-        cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"],
-                     "light": c.get("light")})
+        cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"]})
         if json_only:
             continue
         sc.render.filepath = os.path.join(folder, "cam_%s.png" % c["id"])

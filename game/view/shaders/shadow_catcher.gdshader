@@ -1,18 +1,24 @@
-// Character shadows on the pre-rendered rooms (D-033). Invisible boxes where
-// the room's floor, walls and props are; lit only by the camera's key light,
-// they multiply the background by that light's shadow: 1 where it reaches,
-// 1 - strength where a character blocks it. Faces turned away from the light
-// are left alone (the painting already has them dark).
+// Character shadows on the pre-rendered rooms (D-033, D-034). Invisible boxes
+// where the room's floor, walls and props are, lit only by the room's lights
+// (the scenery has its light painted in). Each light darkens the background
+// where a character blocks it, more for a brighter light (its colour times
+// energy, which falls off with her distance from it); shadows from several
+// lights add up. Faces turned away from a light are left alone.
 shader_type spatial;
 render_mode blend_mul, depth_draw_never, cull_back, ambient_light_disabled, specular_disabled, fog_disabled;
 
-uniform float strength : hint_range(0.0, 1.0) = 0.7;
+uniform float gain = 0.9;           // shadow darkness per unit of light
+uniform float max_shadow = 0.7;     // one light's darkest shadow
 
 void fragment() {
 	ALBEDO = vec3(1.0);
+	EMISSION = vec3(1.0);   // 1 everywhere; each light's shadow takes away from it
 }
 
 void light() {
-	float lit = dot(NORMAL, LIGHT) > 0.0 ? ATTENUATION : 1.0;
-	DIFFUSE_LIGHT += vec3(mix(1.0 - strength, 1.0, lit));
+	if (dot(NORMAL, LIGHT) > 0.0) {
+		float bright = dot(LIGHT_COLOR / PI, vec3(0.3, 0.59, 0.11));
+		float s = min(bright * gain, max_shadow);
+		DIFFUSE_LIGHT -= vec3(s * (1.0 - ATTENUATION));
+	}
 }

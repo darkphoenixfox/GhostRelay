@@ -16,7 +16,9 @@ const CATCHER = preload("res://game/view/shaders/shadow_catcher.gdshader")
 const FIGHTER_LAYER := 2
 const CATCHER_LAYER := 8       # the shadow catcher: lit only by the key light (D-033)
 const PLAYER_BODY := "kunoichi"
-const ROOM_LIGHT := 0.35       # the rooms' coloured lights, toned down under the studio rig (D-023)
+const ROOM_LIGHT := 1.6        # how strongly a room light lights the characters, at full strength (D-034)
+const STUDIO := 0.6            # the neutral studio rig under the room lights (D-023, toned down D-034)
+const MAX_ROOM_LIGHTS := 4     # shadowed directional lights; Godot allows 8 directionals, the rig uses 3
 
 var sim: RefCounted
 var _vp: SubViewport
@@ -30,8 +32,7 @@ var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
-var _key: DirectionalLight3D # the camera's key light, aimed from its place at the character
-var _key_pos := Vector3.ZERO
+var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
 
 func _ready() -> void:
@@ -87,29 +88,14 @@ func _build_view() -> void:
 	_cam.add_child(quad)
 	# A three-light studio rig that turns with each camera: key from above
 	# left, a soft fill from the right, a rim from behind for the silhouette.
-	_studio_light(Vector3(-35, -30, 0), 1.3)
-	_studio_light(Vector3(-15, 40, 0), 0.45)
-	_studio_light(Vector3(-25, 165, 0), 0.9)
+	_studio_light(Vector3(-35, -30, 0), 1.3 * STUDIO)
+	_studio_light(Vector3(-15, 40, 0), 0.45 * STUDIO)
+	_studio_light(Vector3(-25, 165, 0), 0.9 * STUDIO)
 	_lights = Node3D.new()
 	_world.add_child(_lights)
 	_catcher = Node3D.new()
 	_world.add_child(_catcher)
-	# Shadows (D-033): a directional light that only casts the characters'
-	# shadows onto the catcher. Re-aimed every frame from the key light's place
-	# to the character, so it falls like the room's own light.
-	_key = DirectionalLight3D.new()
-	_key.shadow_enabled = true
-	# Casters must be lit by a light to cast its shadow: it lights the fighters
-	# too, at an energy too small to see (the catcher ignores energy).
-	_key.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
-	_key.light_energy = 0.01
-	_key.shadow_caster_mask = FIGHTER_LAYER
-	_key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	_key.directional_shadow_max_distance = 25.0
-	_key.shadow_blur = 1.0              # soft edges (filtered, not the noisy angular size)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-	_key.shadow_bias = 0.03
-	_world.add_child(_key)
 	_actor = ActorView.new()
 	_world.add_child(_actor)
 	_actor.setup(PLAYER_BODY)
@@ -164,9 +150,7 @@ func _draw() -> void:
 		_show_camera()
 		_shown = key
 	_actor.show_sim(sim)
-	var target := Vector3(sim.x, 1.0, sim.z)
-	if _key_pos.distance_to(target) > 0.01:
-		_key.look_at_from_position(_key_pos, target)
+	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	var a := 0.0
 	if sim.door_t > 0:
 		var half := RoomSim.DOOR_TICKS / 2.0
@@ -198,20 +182,46 @@ func _show_camera() -> void:
 	_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
 	_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 	_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
-	var kl = c.get("light")
-	_key_pos = Vector3(kl[0], kl[1], kl[2]) if kl != null else _cam.position + Vector3(0, 1, 0)
 	if not _shown.begins_with(sim.room_id + ":"):
-		for l in _lights.get_children():
-			l.queue_free()
-		for li in room.lights:
-			var o := OmniLight3D.new()
-			o.position = Vector3(li.pos[0], li.pos[1], li.pos[2])
-			o.light_color = Color(li.color[0], li.color[1], li.color[2])
-			o.light_energy = li.energy * ROOM_LIGHT   # a hint of the room's colour
-			o.omni_range = li.range
-			o.light_cull_mask = FIGHTER_LAYER
-			_lights.add_child(o)
+		_make_room_lights(room)
 		_build_catcher(room)
+
+
+## The room's lights, for the characters only (D-034): the scenery has its
+## light painted in. Each is a directional light re-aimed every frame from the
+## light's place to the character, so it lights her in its colour from the
+## right side and casts her shadow away from it onto the shadow catcher. Its
+## strength falls off with her distance from it, like the point light it
+## stands for.
+func _make_room_lights(room: Dictionary) -> void:
+	for l in _lights.get_children():
+		l.queue_free()
+	_room_lights.clear()
+	for li in room.lights.slice(0, MAX_ROOM_LIGHTS):
+		var d := DirectionalLight3D.new()
+		d.light_color = Color(li.color[0], li.color[1], li.color[2])
+		d.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
+		d.shadow_enabled = true
+		d.shadow_caster_mask = FIGHTER_LAYER
+		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		d.directional_shadow_max_distance = 25.0
+		d.shadow_blur = 1.0
+		d.shadow_bias = 0.03
+		_lights.add_child(d)
+		_room_lights.append([d, li])
+
+
+func _aim_room_lights(target: Vector3) -> void:
+	for pair in _room_lights:
+		var d: DirectionalLight3D = pair[0]
+		var li: Dictionary = pair[1]
+		var from := Vector3(li.pos[0], li.pos[1], li.pos[2])
+		var dist := from.distance_to(target)
+		var k := clampf(1.0 - dist / float(li.get("range", 8.0)), 0.0, 1.0)
+		d.light_energy = float(li.get("energy", 1.0)) * k * k * ROOM_LIGHT
+		d.visible = d.light_energy > 0.001
+		if dist > 0.01:
+			d.look_at_from_position(from, target)
 
 
 ## The room as boxes for the shadows (D-033): floor, a face up each wall,

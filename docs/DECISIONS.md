@@ -458,3 +458,28 @@ The strike-entry blends stay short so the strikes keep their timing.
 **Tools.** `build_room.py … --json-only` rewrites `room.json` without re-rendering, so geometry and light changes don't churn the images in LFS.
 
 **First painted background.** `hall/cam_a_paint.png`, the director's Gemini repaint, lines up with the greybox outlines. Its "NiCOLA" and "Kang Tao" logos are brands from an existing game; they must be painted out before release (noted in CREDITS).
+
+## D-034: Every room light lights the characters in its colour and casts their shadows (director: rooms have more than one light; the scenery has its light baked in)
+**Room lights.**
+- All of a room's lights (`spec.json` `lights`, up to `MAX_ROOM_LIGHTS` = 4) replace the one per-camera key light of D-033. The cameras' `"light"` field is gone.
+- Each is a shadowed `DirectionalLight3D`, re-aimed every frame from the light's place to the character's chest.
+- Its energy is the light's energy × (1 − distance/range)² × `ROOM_LIGHT` (1.6), so it acts like a point light with falloff.
+- It lights the fighters in the light's colour, and the shadow catcher.
+
+**Scenery.** The painted backgrounds are never lit; their light is painted in.
+
+**Studio rig.** It drops to 0.6 (`STUDIO`) so the room colours read on her.
+
+**Shadow catcher (rewritten).**
+- `EMISSION` is 1. Each light takes away `min(luminance(LIGHT_COLOR/π) × gain 0.9, 0.7) × (1 − ATTENUATION)` on faces turned toward it.
+- Shadows from several lights add up, and a near, bright light casts a darker shadow than a far one.
+
+**The hall's lights**, set to match the director's painted cameras A and B:
+
+| Light | Position | Colour |
+|---|---|---|
+| pink tube | (-3, 2.4, -1.25) | pink |
+| east ceiling light | (3, 2.9, 0) | cool white |
+| door lamp | (4.5, 2.4, -7.5) | warm, in the branch corridor |
+
+**hall/cam_b_paint.png** is the director's painting for camera B. It lines up with the greybox outlines.
