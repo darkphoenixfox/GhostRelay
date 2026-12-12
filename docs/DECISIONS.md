@@ -893,3 +893,9 @@ All three at the director's request.
   - The look-at point's x and z follow the zone's area centroid on every edit, including moving or reshaping the zone.
   - The server applies it on save too, so the saved `look` always matches.
   - Only the look height is set by hand: a slider, or the look-at dot, which then only moves up and down.
+
+## D-070 — The export shows where the backdrops went (editor)
+- **The panel:** at the director's request, after Export the Backdrops section shows the folder the images were written to, as the full path on the machine the editor's server runs on.
+  - A copy button copies the path.
+  - Each exported file is listed as a link that opens the image, and the `cam_<id>.png` files are marked "paint over this".
+- **Where the path comes from:** the server's checkout root, which `api/me` already gives to signed-in users.

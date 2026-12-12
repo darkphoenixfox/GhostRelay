@@ -200,6 +200,9 @@ try {
     await page.getByText("Export greybox").waitFor();
     await page.getByRole("button", { name: /Export greybox/ }).click();
     await page.getByText(/Exported \d+ images/).waitFor({ timeout: 180000 });
+    const shown = await page.getByLabel("Exported files").textContent();
+    check(shown.includes(path.join(data, "assets", "rooms", r)) && shown.includes("cam_a_depth.png"), `${r}: the export shows its folder and files`);
+    await page.getByLabel("Exported files").screenshot({ path: path.join(OUT, `${r}_exported.png`) });
   }
   await page.getByRole("button", { name: "Camera", exact: true }).click();
   await page.waitForTimeout(1000);

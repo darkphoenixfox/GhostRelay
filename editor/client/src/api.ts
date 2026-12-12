@@ -15,7 +15,7 @@ async function call<T>(method: string, route: string, body?: unknown, raw?: Blob
   return data as T;
 }
 
-export interface Me { user: string | null; local: boolean; clientId: string }
+export interface Me { user: string | null; local: boolean; clientId: string; root?: string }
 export interface GitStatus { branch: string; ahead: number; behind: number; changed: string[] }
 export type Files = Record<string, number>;
 

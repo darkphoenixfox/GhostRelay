@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
-  Move, Package, Grid3x3, CopyPlus, PersonStanding, Lock, LockOpen, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
+  Move, Package, Grid3x3, CopyPlus, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, type Files } from "../api";
@@ -68,6 +68,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [root, setRoot] = useState("");   // the checkout the server writes to (D-070)
+  const [exported, setExported] = useState<{ names: string[]; at: number } | null>(null);
   const paintInput = useRef<HTMLInputElement>(null);
   const modelInput = useRef<HTMLInputElement>(null);
 
@@ -78,6 +80,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       setFiles(r.files);
     }).catch((e: Error) => setStatus(e.message));
     api.rooms().then(setRooms);
+    api.me().then((m) => setRoot(m.root ?? "")).catch(() => {});
     api.models().then(setModels);
   }, [id]);
 
@@ -233,7 +236,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       for (const name of Object.keys(files)) {
         if (/_(glass|behind)\.png$/.test(name) && !made.has(name)) setFiles((await api.deleteFile(id, name)).files);
       }
-      setStatus(`Exported ${out.length} images. Paint over cam_<id>.png and upload it as the camera's painting.`);
+      setExported({ names: out.map((f) => f.name).sort(), at: Date.now() });
+      setStatus(`Exported ${out.length} images to ${folder}`);
       onSaved();
     } catch (e) {
       setStatus(`Export failed: ${(e as Error).message}`);
@@ -241,6 +245,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     setBusy(false);
   };
 
+  // Where the room's files are (D-070): the full path on the machine the editor server runs on.
+  const sep = root.includes("\\") ? "\\" : "/";
+  const folder = root ? [root.replace(/[\\/]+$/, ""), "assets", "rooms", id].join(sep) + sep : `assets/rooms/${id}/`;
   const cam = spec.cameras[camIndex] ?? spec.cameras[0];
   const paint = files[`cam_${cam.id}_paint.png`];
   const grey = files[`cam_${cam.id}.png`];
@@ -492,6 +499,26 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
               <Upload size={13} /> Upload painting for cam {cam.id}
             </button>
             <Hint>Pick the camera in the Camera view. The painting must keep the greybox framing (1920×1080).</Hint>
+            {exported && (
+              <div className="rounded border border-emerald-800/60 bg-emerald-950/30 p-2 flex flex-col gap-1" aria-label="Exported files">
+                <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
+                  <FolderOpen size={13} className="shrink-0" /> Saved {exported.names.length} images to:
+                </div>
+                <div className="flex items-start gap-1">
+                  <code className="flex-1 break-all text-[10px] text-zinc-200 bg-zinc-950 rounded px-1.5 py-1 select-all">{folder}</code>
+                  <button className="text-zinc-400 hover:text-cyan-300 p-1" title="Copy the folder path" aria-label="Copy the folder path"
+                    onClick={() => navigator.clipboard?.writeText(folder).then(() => setStatus("Folder path copied."))}><ClipboardCopy size={13} /></button>
+                </div>
+                <ul className="text-[10px] leading-relaxed">
+                  {exported.names.map((n) => (
+                    <li key={n}>
+                      <a className="text-cyan-300 hover:underline" href={assetUrl(`assets/rooms/${id}/${n}`, exported.at)} target="_blank" rel="noreferrer" title="Open the image">{n}</a>
+                      {/^cam_[a-z0-9]+\.png$/.test(n) && <span className="text-zinc-500"> · paint over this</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </Section>
         </aside>
       </div>
