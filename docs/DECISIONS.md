@@ -533,3 +533,17 @@ The strike-entry blends stay short so the strikes keep their timing.
 **The fifth hit** (`Zombie.HP` 5) kills it: it plays `death` and stays down where it falls, never moves again, and no longer blocks her. The death clip carries the body back about 1 m as it falls; this is left in.
 
 **Sounds and sparks.** `RoomMain` plays the street slice's synth sounds (swing, hit / heavy hit, KO) and its hit sparks.
+
+## D-039: Blood for hits on organic enemies (director: realistic blood splatters)
+**Which enemies bleed.** Enemies say whether they are organic (`Zombie.ORGANIC`). A hit on an organic one draws blood (`game/view/blood.gd`); a machine would keep the street slice's sparks. A hit event carries the blow's direction (attacker → enemy) and the enemy's facing.
+
+**What a hit shows:**
+- **Spray:** 55 droplets (110 for a heavy or killing blow), each a stretched glossy sphere (1.6 × 11 cm) aligned to its flight. They're thrown in a 26° cone along the blow, slightly upward, at 1–6.5 m/s under gravity, and fall into the floor (the backdrop's depth hides them).
+  - They are lit by the room's lights, like the characters.
+  - Shades run from dark to fresh red.
+- **Mist:** a short red mist at the impact point.
+- **Splatters:** one or two (three for heavy) land on the floor 0.35–1.3 m along the blow, a moment after the hit, and spread in.
+  - Each is a flat quad on the floor with `blood_splat.gdshader`, using one of six greyscale masks from `scripts/tools/gen_blood.py`: a noisy-edged pool, streaks and droplets thrown one way, and specks. Thick blood is darker and opaque; thin edges are redder and see-through.
+  - They land only on the walkable floor, at most 40 at a time, and are cleared when the room changes.
+
+**A killing blow** also spreads a pool (1.6 m, over 4 s) where the body falls, about 1 m behind where it stood, as its death clip carries it.

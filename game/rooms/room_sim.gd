@@ -222,7 +222,8 @@ func _strike_enemies() -> void:
 			continue
 		landed = action_n
 		e.take_hit(x, z, s.push)
-		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.dead})
+		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.dead,
+			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz})
 		return
 
 

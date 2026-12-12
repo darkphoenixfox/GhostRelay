@@ -18,6 +18,7 @@ const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
 const SIGHT_H := 1.2        # props at least this tall block its sight
 const HP := 5               # hits to drop it (director)
+const ORGANIC := true       # bleeds when hit (D-039); machines would spark
 const STUN := 48            # ticks staggered by a hit (its hit clip at HIT_SPEED)
 const HIT_SPEED := 1.6      # the hit clip plays this much faster than its own pace
 const PUSH_TICKS := 8

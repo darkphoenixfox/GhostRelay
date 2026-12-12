@@ -11,6 +11,8 @@ const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
 const Fx = preload("res://game/view/fx.gd")
+const Blood = preload("res://game/view/blood.gd")
+const Geom = preload("res://game/rooms/geom.gd")
 const Synth = preload("res://core/util/synth.gd")
 const Sounds = preload("res://game/view/sounds.gd")
 const Dev = preload("res://core/dev.gd")
@@ -36,7 +38,8 @@ var _acc := 0.0
 var _shown := ""             # room:camera on screen now
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
-var _fx: Node3D               # hit sparks (from the street slice)
+var _fx: Node3D               # hit sparks (from the street slice), for machines
+var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
 
@@ -106,6 +109,8 @@ func _build_view() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 	_fx = Fx.new()
 	_world.add_child(_fx)
+	_blood = Blood.new()
+	_world.add_child(_blood)
 	_actor = ActorView.new()
 	_world.add_child(_actor)
 	_actor.setup(PLAYER_BODY)
@@ -155,6 +160,16 @@ func _process(delta: float) -> void:
 	_draw()
 
 
+## Where blood may land: on the room's floor, not in an obstacle.
+func _floor_ok(x: float, z: float) -> bool:
+	if not Geom.inside(sim.room.floor, x, z):
+		return false
+	for o in sim.room.obstacles:
+		if Geom.inside(o, x, z):
+			return false
+	return true
+
+
 ## Sounds and sparks for what happened this tick (D-038).
 func _on_events() -> void:
 	for ev in sim.events:
@@ -162,7 +177,13 @@ func _on_events() -> void:
 			"swing":
 				Audio.play("gr_swing_heavy" if ev.move in ["kick3", "run_kick"] else "gr_swing", -6.0)
 			"hit":
-				_fx.hit(Vector3(ev.x, 1.2, ev.z), ev.heavy, Color(1.0, 0.85, 0.5))
+				var at := Vector3(ev.x - ev.dx * 0.15, 1.15, ev.z - ev.dz * 0.15)   # on the body's near side
+				if ev.organic:
+					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok)
+					if ev.ko:   # it falls back about a metre (its death clip) and bleeds there
+						_blood.pool(Vector3(ev.x - ev.fx * 1.0, 0.0, ev.z - ev.fz * 1.0), Vector2(-ev.fx, -ev.fz))
+				else:
+					_fx.hit(at, ev.heavy, Color(1.0, 0.85, 0.5))
 				Audio.play("gr_hit_heavy" if ev.heavy or ev.ko else "gr_hit", 0.0, randf_range(0.95, 1.05))
 				if ev.ko:
 					Audio.play("gr_ko", -2.0)
@@ -209,6 +230,7 @@ func _show_camera() -> void:
 	_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 	_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	if not _shown.begins_with(sim.room_id + ":"):
+		_blood.clear()
 		for v in _enemy_views:
 			v.queue_free()
 		_enemy_views.clear()
