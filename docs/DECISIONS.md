@@ -565,3 +565,24 @@ The strike-entry blends stay short so the strikes keep their timing.
 - **Smaller droplets:** 0.9 × 6 cm (they were 1.6 × 11 cm).
 - **Fewer, smaller floor splatters from hits:** none or one per hit, one for a heavy hit, each 0.3–0.6 m across.
 - **The death pool on top:** it is drawn above every hit splatter (raised and with a higher render priority), so it always shows.
+
+## D-042: See-through glass in the backgrounds (director: the office's holo screen, from cam_b)
+**What it does.** Background masking gains see-through areas: a character behind glass in the picture shows through it, blurred and slightly cool, with the glass's own painted light kept over them. In front of the glass a character is drawn as normal.
+
+**Spec and builder.**
+- A prop with `"glass": true` is see-through. The office `monitor` (the holo screen) is the first.
+- `build_room.py` writes two images per view that shows glass:
+  - `cam_<cam>_glass.png`, a greyscale mask: white is glass, with four rays a pixel so the edges are soft.
+  - `cam_<cam>_behind.png`, the depth with the glass props left out (packed like `_depth`, only where the glass is).
+- `--glass-only` writes just these two images and touches nothing else.
+
+**PSDs.** Views with glass get a hidden layer named `glass` above the occluders: white (opaque) where the glass is. The director can repaint it to match the painted glass. `room_psd.py paint` exports it as `cam_<cam>_glass.png` along with the painted background whenever the PSD is edited; it reads the layer's alpha times brightness, or brightness if the layer is opaque. Where a painted mask goes beyond the glass prop, the depth there is the room's own, so that part simply isn't see-through.
+
+**Runtime.**
+- The backdrop writes the behind-depth under the mask, so a character behind the glass is drawn.
+- A full-screen glass pass (`glass.gdshader`) then runs after everything else, drawn only on the mask and only where nothing stands in front of the glass. Its 16-tap blur finds the pixels where a character stands between the glass and what lies behind it, and mixes them over the painting:
+  - The character is shown at `show` 0.95, cool `tint`, `lift` 1.25.
+  - The painted glass is screen-blended on top at `glow` 0.18.
+- A dark figure behind a bright screen otherwise disappears, hence the lift and the low glow.
+
+**Dev flag.** `--gr-pos=x,z` places her for screenshots.

@@ -11,6 +11,11 @@ to top:
   occluders    a group, one layer per prop and wall, far to near, cut out of
                the render (anti-aliased edges). Characters can pass behind
                these: keep each one's outline where it is
+  glass        (views with see-through glass, D-042) a hidden layer, white
+               where the picture shows glass that characters behind can be
+               seen through (blurred). Never part of the picture: repaint it
+               to match your painted glass, and `paint` makes it the game's
+               glass mask (cam_<cam>_glass.png)
   reference    a hidden group: "walkable floor" (red) and "depth" (near is
                bright). Never part of the picture
 
@@ -32,6 +37,7 @@ from PIL import Image
 from psd_tools import PSDImage
 
 NONE = 255
+GLASS = "glass"   # the layer whose alpha (or brightness, if opaque) is the see-through mask
 SKIP = ("floor", "ceiling")   # never in front of anyone: they stay in the background
 
 
@@ -96,6 +102,14 @@ def make(room_dir):
             ys, xs = np.nonzero(a)
             t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             occ.create_pixel_layer_from_array(np.dstack([render[t:b, l:r], a[t:b, l:r]]), name=names[k], top=int(t), left=int(l))
+        gpath = os.path.join(room_dir, "cam_%s_glass.png" % cid)
+        if os.path.exists(gpath):
+            gm = np.asarray(Image.open(gpath).convert("L"))
+            cyan = np.zeros((h, w, 4), np.uint8)
+            cyan[..., 0:3] = 255
+            cyan[..., 3] = gm
+            gl = psd.create_pixel_layer_from_array(cyan, name=GLASS)
+            gl.visible = False
         ref = psd.create_group(name="reference")
         red = np.zeros((h, w, 4), np.uint8)
         red[..., 0] = 255
@@ -129,9 +143,29 @@ def paint(room_dir):
             continue
         if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(path):
             continue
-        img = PSDImage.open(path).composite()
+        psd = PSDImage.open(path)
+        img = psd.composite()
         img.convert("RGB").save(out)
         print("painted background:", out)
+        _export_glass(psd, os.path.join(room_dir, f[:-4] + "_glass.png"))
+
+
+def _export_glass(psd, out):
+    """The PSD's glass layer (hidden or not) -> the game's glass mask (D-042)."""
+    layer = next((l for l in psd.descendants() if l.name.lower() == GLASS and not l.is_group()), None)
+    if layer is None:
+        return
+    a = layer.numpy()   # h, w, channels in 0..1, the layer's own bounds
+    if a.shape[2] == 4 and a[..., 3].min() < 1.0:
+        v = a[..., 3] * a[..., :3].mean(axis=2)   # transparent = no glass
+    else:
+        v = a[..., :3].mean(axis=2)                # opaque: black = no glass
+    full = np.zeros((psd.height, psd.width), np.float32)
+    t, l = max(layer.top, 0), max(layer.left, 0)
+    b, r = min(layer.top + v.shape[0], psd.height), min(layer.left + v.shape[1], psd.width)
+    full[t:b, l:r] = v[t - layer.top:b - layer.top, l - layer.left:r - layer.left]
+    Image.fromarray(np.round(full * 255).astype(np.uint8)).convert("RGB").save(out)
+    print("glass mask:", out)
 
 
 def main():

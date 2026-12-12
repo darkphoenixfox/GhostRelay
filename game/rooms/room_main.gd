@@ -18,6 +18,7 @@ const Sounds = preload("res://game/view/sounds.gd")
 const Dev = preload("res://core/dev.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
 const BACKDROP = preload("res://game/view/shaders/backdrop.gdshader")
+const GLASS = preload("res://game/view/shaders/glass.gdshader")
 const CATCHER = preload("res://game/view/shaders/shadow_catcher.gdshader")
 const FIGHTER_LAYER := 2
 const CATCHER_LAYER := 8       # the shadow catcher: lit only by the key light (D-033)
@@ -31,6 +32,7 @@ var _vp: SubViewport
 var _world: Node3D
 var _cam: Camera3D
 var _backdrop: ShaderMaterial
+var _glass: MeshInstance3D     # see-through glass over the scene (D-042), when the view has any
 var _lights: Node3D
 var _actor: Node3D
 var _fade: ColorRect
@@ -52,6 +54,11 @@ func _ready() -> void:
 	dev.world_viewport = _vp
 	add_child(dev)
 	sim = RoomSim.new(Config.value("gr-room", "hall"), Config.value("gr-spawn", "start"))
+	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z puts her there (D-042)
+	if at != "":
+		var xz := at.split(",")
+		sim.x = float(xz[0])
+		sim.z = float(xz[1])
 
 
 func _build_view() -> void:
@@ -97,6 +104,16 @@ func _build_view() -> void:
 	_backdrop.shader = BACKDROP
 	quad.material_override = _backdrop
 	_cam.add_child(quad)
+	_glass = MeshInstance3D.new()
+	_glass.mesh = QuadMesh.new()
+	_glass.custom_aabb = quad.custom_aabb
+	_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gm := ShaderMaterial.new()
+	gm.shader = GLASS
+	gm.render_priority = 100   # over every other see-through thing
+	_glass.material_override = gm
+	_glass.visible = false
+	_cam.add_child(_glass)
 	# A three-light studio rig that turns with each camera: key from above
 	# left, a soft fill from the right, a rim from behind for the silhouette.
 	_studio_light(Vector3(-35, -30, 0), 1.3 * STUDIO)
@@ -229,6 +246,18 @@ func _show_camera() -> void:
 	_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
 	_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 	_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
+	var glass := RoomData.glass(sim.room_id, c.id)
+	_backdrop.set_shader_parameter("has_glass", not glass.is_empty())
+	_glass.visible = not glass.is_empty()
+	if not glass.is_empty():
+		var gm: ShaderMaterial = _glass.material_override
+		_backdrop.set_shader_parameter("glass_mask", load(glass[0]))
+		_backdrop.set_shader_parameter("behind_map", load(glass[1]))
+		gm.set_shader_parameter("glass_mask", load(glass[0]))
+		gm.set_shader_parameter("behind_map", load(glass[1]))
+		gm.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
+		gm.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
+		gm.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	if not _shown.begins_with(sim.room_id + ":"):
 		_blood.clear()
 		for v in _enemy_views:

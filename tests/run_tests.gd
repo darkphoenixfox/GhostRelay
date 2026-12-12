@@ -42,6 +42,7 @@ func _initialize() -> void:
 	test_punch_into_kicks()
 	test_zombie()
 	test_zombie_hits()
+	test_glass()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -590,3 +591,12 @@ func test_zombie_hits() -> void:
 	for i in 40:
 		sim2.step([Buttons.ATTACK if i == 0 else 0])
 	check(e2.hp == RoomSim.Zombie.HP, "a punch thrown the other way misses")
+
+
+func test_glass() -> void:
+	# The office's holo screen is see-through glass (D-042) in both views; the hall has none.
+	var RoomData = load("res://game/rooms/room_data.gd")
+	check(RoomData.glass("office", "b").size() == 2 and RoomData.glass("office", "a").size() == 2, "the office views have glass images")
+	check(RoomData.glass("hall", "a").is_empty(), "a view without glass has none")
+	var sh: Shader = load("res://game/view/shaders/glass.gdshader")
+	check(sh != null and sh.get_code().contains("hint_screen_texture"), "the glass shader loads")

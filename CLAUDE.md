@@ -31,12 +31,14 @@ scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<fra
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>   # build a room from its spec.json (D-021)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --json-only   # room.json only, no re-render (D-033)
-python scripts/tools/room_psd.py paint   # edited room PSDs -> painted backgrounds (run.ps1 does this, D-032)
+blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --glass-only  # glass mask + behind-depth only (D-042)
+python scripts/tools/room_psd.py paint   # edited room PSDs -> painted backgrounds (run.ps1 does this, D-032) and their glass layer -> glass mask (D-042)
 blender --background --python scripts/tools/make_anims.py -- assets/models/characters/kunoichi/full.gltf assets/models/anims/fighter.glb [sheet_dir]   # rebuild the moves (D-015)
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
+- `--gr-pos=x,z`: puts her at that spot in the room (with `--gr-room`, `--gr-spawn`), for screenshots.
 - `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run).
 - `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
 - `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.

@@ -11,6 +11,12 @@ Reads <id>/spec.json and writes, next to it:
                        never repaint this one: it hides characters behind things
   room.json            what the game needs: cameras, walkable floor, obstacles,
                        camera zones, doors, spawns, lights
+  cam_<cam>_glass.png  (rooms with glass props, D-042) where the view shows
+                       glass, greyscale (white = glass); the director may
+                       repaint it to match the painting's glass
+  cam_<cam>_behind.png the depth behind the glass (packed like _depth)
+
+    ... build_room.py -- assets/rooms/<id> --glass-only   # only the two glass images
 
 Spec coordinates are Godot's: x right, y up, z toward the viewer; metres.
 Blender's are x, -z, y. Spec fields:
@@ -19,7 +25,8 @@ Blender's are x, -z, y. Spec fields:
   colors   {"floor", "wall"}: [r, g, b]
   props    [{"name", "pos": [x, y, z] (centre of its base), "size": [w, h, d],
              "color": [r, g, b], "emit": strength (glows), "block": true
-             (characters can't walk through its footprint)}]
+             (characters can't walk through its footprint), "glass": true
+             (see-through: characters behind it show, blurred, D-042)}]
   lights   [{"pos", "color", "power" (Blender W), "energy" (Godot), "range"}]
   cameras  [{"id", "pos", "look", "fov" (vertical, degrees), "zone": [[x, z], ...]
              (the floor area where this camera is the one in use)}]
@@ -147,12 +154,12 @@ def build(spec):
         pass
 
 
-def tree():
+def tree(skip=()):
     """Every mesh, in world space, as one BVH for the depth rays; with which
     object each polygon belongs to (an index into the names list)."""
     verts, polys, owner, names = [], [], [], []
     for ob in bpy.context.scene.objects:
-        if ob.type != "MESH":
+        if ob.type != "MESH" or ob.name in skip:
             continue
         base = len(verts)
         verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
@@ -237,6 +244,83 @@ def depth_png(cam, bvh, path, owner=None, layers=None, walkable=None):
     bpy.data.images.remove(img)
 
 
+def _pack(depth):
+    v = np.round(np.clip(depth / DEPTH_FAR, 0.0, 1.0) * 16777215.0).astype(np.int64)
+    return np.stack([(v >> 16) & 255, (v >> 8) & 255, v & 255], axis=-1).astype(np.float32) / 255.0
+
+
+def _save_rgb(rgb, path):
+    """rgb: (H, W, 3) floats 0..1, bottom row first (Blender's order)."""
+    rgba = np.concatenate([rgb, np.ones((H, W, 1), dtype=np.float32)], axis=-1)
+    img = bpy.data.images.new("out", W, H, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def glass_pngs(cam, spec, folder, cid):
+    """See-through glass (D-042): where this view shows a glass prop (four
+    rays a pixel, so the edge is soft) and the depth of what is behind it.
+    Only the glass props' screen rectangle is cast; False if none shows."""
+    glass = {pr.get("name", "prop%d" % i) for i, pr in enumerate(spec.get("props", [])) if pr.get("glass")}
+    if not glass:
+        return False
+    bpy.context.view_layer.update()
+    full, owner, names = tree()
+    behind, _, _ = tree(skip=glass)
+    gids = {i for i, n in enumerate(names) if n in glass}
+    rot = cam.matrix_world.to_3x3().normalized()
+    origin = cam.matrix_world.translation
+    fwd = rot @ Vector((0, 0, -1))
+    ty = math.tan(cam.data.angle / 2.0)
+    tx = ty * W / H
+    inv = rot.inverted()
+    xs, ys = [], []
+    for ob in bpy.context.scene.objects:
+        if ob.name in glass:
+            for c in ob.bound_box:
+                l = inv @ (ob.matrix_world @ Vector(c) - origin)
+                if l.z < -0.01:
+                    xs.append((l.x / -l.z / tx + 1.0) / 2.0 * W)
+                    ys.append((l.y / -l.z / ty + 1.0) / 2.0 * H)
+    if not xs:
+        return False
+    i0, i1 = max(0, int(min(xs)) - 2), min(W, int(max(xs)) + 3)
+    j0, j1 = max(0, int(min(ys)) - 2), min(H, int(max(ys)) + 3)
+    if i0 >= i1 or j0 >= j1:
+        return False
+    mask = np.zeros((H, W), dtype=np.float32)
+    back = np.zeros((H, W), dtype=np.float64)
+
+    def ray(px, py):
+        x = (px / W * 2.0 - 1.0) * tx
+        y = (py / H * 2.0 - 1.0) * ty
+        return (rot @ Vector((x, y, -1.0))).normalized()
+
+    for j in range(j0, j1):
+        for i in range(i0, i1):
+            n = 0
+            for ox, oy in ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)):
+                hit = full.ray_cast(origin, ray(i + ox, j + oy), 300.0)
+                if hit[0] is not None and owner[hit[2]] in gids:
+                    n += 1
+            mask[j, i] = n / 4.0
+            if n:
+                hit = behind.ray_cast(origin, ray(i + 0.5, j + 0.5), 300.0)
+                back[j, i] = (hit[0] - origin).dot(fwd) if hit[0] is not None else DEPTH_FAR
+    if mask.max() <= 0.0:
+        return False
+    _save_rgb(np.repeat(mask[:, :, None], 3, axis=2), os.path.join(folder, "cam_%s_glass.png" % cid))
+    _save_rgb(_pack(back), os.path.join(folder, "cam_%s_behind.png" % cid))
+    for kind in ("_glass", "_behind"):
+        import_file(os.path.join(folder, "cam_%s%s.png" % (cid, kind)), folder)
+    print("camera", cid, "glass pixels", int((mask > 0).sum()))
+    return True
+
+
 IMPORT = """[remap]
 
 importer="texture"
@@ -276,6 +360,10 @@ def main():
     with open(os.path.join(folder, "spec.json"), encoding="utf-8") as fh:
         spec = json.load(fh)
     build(spec)
+    if "--glass-only" in args:   # just the glass images (D-042): nothing else is touched
+        for c in spec["cameras"]:
+            glass_pngs(camera(c), spec, folder, c["id"])
+        return
     bvh, owner, names = tree()
     src = os.path.join(folder, "..", "..", "source", "rooms", spec["id"])
     os.makedirs(src, exist_ok=True)
@@ -297,6 +385,7 @@ def main():
                   os.path.join(src, "cam_%s_layers.npz" % c["id"]), walkable)
         for kind in ("", "_depth"):
             import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
+        glass_pngs(co, spec, folder, c["id"])
         print("camera", c["id"], "done")
     room = {
         "id": spec["id"],

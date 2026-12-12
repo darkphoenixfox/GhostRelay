@@ -68,7 +68,8 @@
     0.7,
     1.0
    ],
-   "emit": 3.0
+   "emit": 3.0,
+   "glass": true
   },
   {
    "name": "racks",

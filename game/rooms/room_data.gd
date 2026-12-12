@@ -28,3 +28,13 @@ static func image(id: String, cam: String, depth: bool) -> String:
 	if ResourceLoader.exists(painted):
 		return painted
 	return DIR % id + "cam_%s.png" % cam
+
+
+## A camera's see-through glass (D-042): [mask, behind-depth] paths, or [] if
+## the view shows none. The mask may be the director's (from the PSD's glass layer).
+static func glass(id: String, cam: String) -> Array:
+	var m := DIR % id + "cam_%s_glass.png" % cam
+	var b := DIR % id + "cam_%s_behind.png" % cam
+	if ResourceLoader.exists(m) and ResourceLoader.exists(b):
+		return [m, b]
+	return []
