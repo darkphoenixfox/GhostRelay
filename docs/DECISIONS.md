@@ -685,3 +685,15 @@ Godot 4.7 has no motion blur, so it is faked as fighting games do (`game/view/st
   | Finishers | 1.35 | 0.6 |
 
 - **Aim assist:** starting a strike turns her straight at the nearest standing enemy within the strike's reach plus 0.7 m, if it is no more than about 100° either side of where she faces (or of where the stick points). A strike goes where the player means it.
+
+## D-052: Jumping kicks slide forward; doors need the interact button (director)
+**Kicks 2 and 3 slide forward while airborne.** `AIR_SLIDE` gives each a tick window and a distance, with an eased sine profile, slow at take-off and at landing. The windows were measured from the clips, as the ticks where both feet are above their standing height:
+
+| Kick | Airborne ticks | Slide |
+|---|---|---|
+| kick2 | 19–37 | 0.35 m |
+| kick3 | 15–41 | 0.5 m |
+
+The slide moves her through `_try_move`, so walls, props and enemies still stop her. The full kick chain now travels 0.85 m (the old test pinned it in place).
+
+**Doors take her through only on a fresh press of the interact button.** The director said "X". I read that as the bottom face button: Cross on PlayStation, A on Xbox, and the keyboard's X key (also K), all mapped to `JUMP`. Rooms have no jump, so `RoomSim.INTERACT` = `Buttons.JUMP`. Walking into a door zone alone no longer opens it. There is no on-screen prompt yet.

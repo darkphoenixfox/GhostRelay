@@ -58,6 +58,11 @@ const STRIKE := {
 	"kick3": {"reach": 1.35, "width": 0.6, "push": 0.45, "heavy": true},
 	"run_kick": {"reach": 1.35, "width": 0.6, "push": 0.5, "heavy": true},
 }
+## The jumping kicks carry her forward while her feet are off the floor
+## (D-052): [first tick, last tick, metres], eased in and out. The windows are
+## measured from the clips (both feet above their standing height).
+const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
+const INTERACT := Buttons.JUMP   # the bottom face button (X / A, keyboard X or K): rooms have no jump
 const HIT_BACK := 0.2         # the box starts this far behind her centre (a body pressed against her)
 const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach plus this...
 const AIM_CONE := -0.2        # ...and no further round than this (cos: about 100 degrees either side)
@@ -180,8 +185,8 @@ func step(inputs: Array) -> void:
 	if c != cam:
 		cam = c
 		events.append({"type": "cut", "cam": c})
-	for d in room.doors:
-		if Geom.inside(d.zone, x, z):
+	for d in room.doors:   # a door takes her through only when she presses the interact button (D-052)
+		if pressed & INTERACT and Geom.inside(d.zone, x, z):
 			door = d
 			door_t = DOOR_TICKS
 			events.append({"type": "door", "to": d.to})
@@ -245,6 +250,15 @@ func _attack_tick(m: int, pressed: int) -> void:
 	if action_t < tr.size():
 		var d: float = tr[action_t] - tr[action_t - 1]
 		_try_move(fx * d, fz * d)
+	if AIR_SLIDE.has(action):
+		var w: Array = AIR_SLIDE[action]
+		if action_t > w[0] and action_t <= w[1]:
+			var n: float = w[1] - w[0]
+			# The share of the slide this tick: a sine bump (slow at take-off and landing).
+			var u0: float = (action_t - 1 - w[0]) / n
+			var u1: float = (action_t - w[0]) / n
+			var dd: float = w[2] * ((u1 - sin(TAU * u1) / TAU) - (u0 - sin(TAU * u0) / TAU))
+			_try_move(fx * dd, fz * dd)
 	if queued != "" and action_t >= span + CANCEL:
 		_begin(queued, m)
 	elif action_t >= span + a.rec:

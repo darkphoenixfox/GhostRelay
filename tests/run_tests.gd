@@ -44,6 +44,7 @@ func _initialize() -> void:
 	test_zombie_chase()
 	test_body_pills()
 	test_idle_room_and_punch_box()
+	test_air_slide()
 	test_zombie_hits()
 	test_glass()
 	test_dead_stay_dead()
@@ -372,12 +373,15 @@ func test_door() -> void:
 	var b: Array = sim.camera_basis(sim.cam)
 	# Push toward the door (-z on the floor) in this camera's terms.
 	var mask := Buttons.UP if b[3] < 0.0 else Buttons.DOWN
-	var went := false
 	for i in 200:
-		sim.step([mask if sim.room_id == "hall" else 0])
+		sim.step([mask])
+	check(sim.room_id == "hall", "walking into the door alone doesn't open it (D-052)")
+	var went := false
+	for i in 60:
+		sim.step([(mask | (RoomSim.INTERACT if i == 2 else 0)) if sim.room_id == "hall" else 0])
 		if sim.room_id == "office":
 			went = true
-	check(went, "walking into the door takes you to the office")
+	check(went, "at the door, the interact button takes you to the office")
 	check(went and _on_floor(sim), "and you arrive on the office floor")
 
 
@@ -428,7 +432,9 @@ func test_room_attacks() -> void:
 		sim.step([m])
 		seen[sim.action] = true
 	check(seen.has("kick1") and seen.has("kick2") and seen.has("kick3"), "Triangle x3: kick1, kick2, kick3 (%s)" % [seen.keys()])
-	check(Vector2(sim.x, sim.z).distance_to(start) < 0.05, "the kick chain kicks in place (%.2f m)" % Vector2(sim.x, sim.z).distance_to(start))
+	var slid: float = RoomSim.AIR_SLIDE.kick2[2] + RoomSim.AIR_SLIDE.kick3[2]
+	var went: float = Vector2(sim.x, sim.z).distance_to(start)
+	check(absf(went - slid) < 0.05, "the kick chain moves only by its air slides (%.2f m, D-052)" % went)
 	# One press, no follow-up: the chain doesn't carry on.
 	sim = RoomSim.new("office", "from_hall")
 	seen.clear()
@@ -628,6 +634,24 @@ func test_idle_room_and_punch_box() -> void:
 	for i in 20:
 		s2.step([0])
 	check(e.hp < hp, "a punch 60 degrees off her facing turns to the zombie and lands")
+
+
+func test_air_slide() -> void:
+	# The jumping kicks carry her forward in the air (D-052); kick1 stays put.
+	for n in ["kick2", "kick3"]:
+		var sim := RoomSim.new("hall", "start")
+		sim.enemies.clear()
+		sim.x = -1.0
+		sim.z = 0.0
+		sim.fx = 1.0
+		sim.fz = 0.0
+		var x0: float = sim.x
+		sim._begin(n, 0)
+		for i in 70:
+			sim.step([0])
+		var moved: float = sim.x - x0
+		var want: float = RoomSim.AIR_SLIDE[n][2]
+		check(moved >= want - 0.02, "%s slides forward in the air (%.2f m)" % [n, moved])
 
 
 func test_zombie_hits() -> void:
