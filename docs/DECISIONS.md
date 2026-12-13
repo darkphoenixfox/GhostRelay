@@ -1117,3 +1117,9 @@ The director asked to choose which painting a paste replaces by hovering over th
 The director asked for the frosted window style (D-093) on the item pickup screens too.
 - **The window:** the pickup window (D-057), with its reading (D-085) and examine views, is a BIG neon glass panel covering 90% of the screen. Before, it was a dark dim over the room.
 - **Text colours:** the unchosen YES / NO and the "Press X to exit" hint are a light grey-blue, readable on the glass. The hint sits inside the frame.
+
+## D-096 — The keypad in the neon glass style
+The director asked for the keypad (D-091) in the neon glass style (D-093) too.
+- **The panel:** a BIG neon glass panel. Its inner pane stands in for the mockup's inner frame, and the clips replace the bright corner caps. The room is no longer dimmed behind it.
+- **The keys:** see-through cells on the glass, with their corner brackets. The selected key is lit, as before. The readout stays a dark screen above the keys.
+- All the game's windows now share one look: messages, the terminal, pickup, reading and examine, and the keypad.
