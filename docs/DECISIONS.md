@@ -1123,3 +1123,14 @@ The director asked for the keypad (D-091) in the neon glass style (D-093) too.
 - **The panel:** a BIG neon glass panel. Its inner pane stands in for the mockup's inner frame, and the clips replace the bright corner caps. The room is no longer dimmed behind it.
 - **The keys:** see-through cells on the glass, with their corner brackets. The selected key is lit, as before. The readout stays a dark screen above the keys.
 - All the game's windows now share one look: messages, the terminal, pickup, reading and examine, and the keypad.
+
+## D-097 — A camera locks when its painting is uploaded (editor)
+The director moved a painted camera by mistake: they edited its zone, and "aim at the middle of its zone" (D-069) re-aimed it. The game then looked from a different angle than the painting and its depth, and she seemed to walk into a wall.
+- **Uploading a camera's painting locks that camera** (D-077), by file, paste or drop. Unlock it to re-frame. The status line says so.
+- **Lab camera c:** its aim is back to the one it was exported with, (-2.984, 0.6, 0.352). Aiming at its zone is off, and it is locked.
+
+## D-098 — The game window remembers its size and position
+The director asked for the game to remember its window size and position.
+- **Saving:** a `WindowMemory` autoload saves position, size and maximised to `user://window.cfg`, 0.75 s after the window stops moving or resizing, and on close. A maximised window keeps the windowed size to come back to.
+- **Restoring:** it happens at start, unless the saved place is no longer on any monitor (at least 100 px of the title bar must be on a screen) or the size is nonsense. In those cases the window keeps the default.
+- **Dev runs leave it alone (D-009).** Dev and test runs (`--press`, `--screenshot`, `--window-size`, `--dev-screen`, `--dev-offscreen`, or headless) neither read nor write it. `--window-file=<path>` points it at another file, for checking it.

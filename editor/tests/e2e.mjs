@@ -384,6 +384,7 @@ try {
   await paste(1920, 1080);
   await page.getByText("Painting for camera a uploaded.").waitFor();
   check(fs.statSync(paintA).mtimeMs > aBefore, "pasting while pointing at camera a's Paint button replaces camera a's painting, with camera b selected");
+  check(await page.getByRole("button", { name: "Unlock camera a" }).count() > 0 && await page.getByRole("button", { name: "Unlock camera b" }).count() > 0, "cameras lock when their paintings are uploaded (D-097)");
   await page.mouse.move(5, 5);
   await page.getByText("to_hall → hall", { exact: true }).click();
   await page.getByLabel("Door fitter").waitFor();

@@ -328,6 +328,13 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       img.close();
       const cid = paintFor.current || cam.id;
       setFiles((await api.putFile(id, `cam_${cid}_paint.png`, blob)).files);
+      // A painted camera locks (D-097): moving or re-aiming it would leave the
+      // picture, its depth and the game looking from different places.
+      const ci = spec.cameras.findIndex((c) => c.id === cid);
+      if (ci >= 0 && !spec.cameras[ci].locked) {
+        setLocked("camera", [ci], true);
+        note += ` Camera ${cid} is now locked, so its framing stays as painted (unlock it to re-frame).`;
+      }
       setStatus(`Painting for camera ${cid} uploaded.${note}`);
       onSaved();
     } catch (e) {
