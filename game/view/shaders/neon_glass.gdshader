@@ -11,8 +11,8 @@ uniform float radius = 24.0;
 uniform float tube = 6.0;                     // the neon tube's width
 uniform vec4 neon : source_color = vec4(0.35, 0.85, 1.0, 1.0);
 uniform float glow = 1.0;
-uniform float blur = 3.0;                     // mip level of the frost
-uniform vec4 tint : source_color = vec4(0.5, 0.56, 0.6, 0.42);
+uniform float blur = 2.0;                     // mip level of the frost
+uniform vec4 tint : source_color = vec4(0.5, 0.56, 0.6, 0.28);
 uniform float dim = 0.6;                      // the room under the glass, darkened
 uniform float pane = 22.0;                    // inner pane inset, 0 = none
 
@@ -37,7 +37,7 @@ void fragment() {
 	// Frosted glass inside the tube.
 	float inside = 1.0 - smoothstep(-px, px, d);
 	if (inside > 0.0) {
-		vec2 step_uv = SCREEN_PIXEL_SIZE * 5.0;
+		vec2 step_uv = SCREEN_PIXEL_SIZE * 3.0;
 		vec3 s = vec3(0.0);
 		for (int x = -2; x <= 2; x++) {
 			for (int y = -2; y <= 2; y++) {

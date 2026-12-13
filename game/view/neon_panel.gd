@@ -8,8 +8,8 @@ extends Control
 const SHADER = preload("res://game/view/shaders/neon_glass.gdshader")
 
 ## [radius, tube, glow, margin, inner pane inset, clips, how dark the room under it]
-const BIG := [26.0, 7.0, 1.0, 28.0, 22.0, true, 0.6]
-const SMALL := [14.0, 3.0, 0.45, 14.0, 0.0, false, 0.4]
+const BIG := [26.0, 7.0, 1.0, 28.0, 22.0, true, 0.7]
+const SMALL := [14.0, 3.0, 0.45, 14.0, 0.0, false, 0.5]
 
 var _glass: ColorRect
 var _clips: Control
