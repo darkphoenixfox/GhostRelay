@@ -1092,3 +1092,18 @@ The director asked to move things from a camera's point of view, to line them up
 - **What shows.** The game's live items always show in the camera view, and so does the selected thing. Zones and other markers stay hidden, so the view still matches the game.
 - **The painting is drawn in the 3D view,** over the room and under the gizmo, at the "Picture over the view" opacity. Before, it was an image on top of the canvas, which hid the gizmo.
 - **Arrow keys nudge the selection in every view:** 1 cm a press, 10 cm with Shift. Directions are as seen on screen: Up moves away from the camera, Left and Right move across. Page Up and Page Down raise and lower it. Things that stay on the floor ignore Page Up and Page Down.
+
+## D-093 — Neon frosted-glass windows (the director's concept)
+The director sent a concept for game messages: rounded corners, a frosted-glass background and a neon frame. They asked for the same look on the inventory window.
+- **One panel for every window** (`game/view/neon_panel.gd`, shader `neon_glass.gdshader`).
+  - **The glass:** the room behind is blurred from the screen texture, darkened and greyed.
+  - **The frame:** a rounded neon tube with a white-hot core and a soft glow outside it.
+  - **Two looks:**
+    - BIG has an inner pane with a thin light edge and small clips on the tube. It's used for message boxes and the terminal window.
+    - SMALL has a thin tube and a faint glow, with no clips. It's used for the panels inside a window.
+- **Message box:** a BIG panel across the foot of the screen, with the text centred and X / A at the bottom right. The room is no longer dimmed behind it.
+- **Terminal screen (D-089):**
+  - The whole window is a BIG panel. Its panels are SMALL.
+  - Slots and tabs are see-through cells on the glass.
+  - The full-screen dimming is gone.
+- **Not restyled yet:** the keypad and the pickup and reading windows keep their own look.

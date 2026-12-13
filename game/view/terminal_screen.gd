@@ -11,14 +11,14 @@ const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
+const NeonPanel = preload("res://game/view/neon_panel.gd")
 
 const W := 1920.0
 const H := 1080.0
 const LINE := Color(0.36, 0.78, 0.92)
 const LINE_DIM := Color(0.2, 0.45, 0.56)
-const PANEL := Color(0.03, 0.1, 0.15, 0.82)
-const CELL := Color(0.05, 0.14, 0.2, 0.9)
-const CELL_ON := Color(0.1, 0.3, 0.4, 0.95)
+const CELL := Color(0.62, 0.78, 0.88, 0.08)     # see-through, on the frosted glass (D-093)
+const CELL_ON := Color(0.36, 0.82, 1.0, 0.24)
 const TEXT := Color(0.85, 0.95, 1.0)
 const SAY_TIME := 2.5
 
@@ -61,11 +61,6 @@ var _sim
 
 func _init() -> void:
 	layer = 5
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.02, 0.04, 0.78)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
 	_frame = Control.new()
 	_frame.size = Vector2(W, H)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,11 +107,10 @@ func _aim_portrait(dt: float) -> void:
 
 
 func _build_chrome() -> void:
-	var outer := Panel.new()
-	outer.position = Vector2(24, 24)
-	outer.size = Vector2(W - 48, H - 48)
-	outer.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), LINE, 3, 18))
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The window: neon-framed frosted glass over the room (D-093, the director's concept).
+	var outer := NeonPanel.new()
+	outer.position = Vector2(28, 28)
+	outer.size = Vector2(W - 56, H - 56)
 	_frame.add_child(outer)
 	_header = _label("", 24, TEXT, Vector2(76, 88), Vector2(700, 40), HORIZONTAL_ALIGNMENT_LEFT)
 	_frame.add_child(_header)
@@ -229,7 +223,7 @@ func _build_notes(page: Control) -> void:
 func _build_inventory(page: Control) -> void:
 	var eq := _panel(Vector2(843, 182), Vector2(997, 190))
 	page.add_child(eq)
-	eq.add_child(_label(tr("INV_EQUIPPED_WEAPON"), 24, TEXT, Vector2(20, -2), Vector2(400, 40), HORIZONTAL_ALIGNMENT_LEFT))
+	eq.add_child(_label(tr("INV_EQUIPPED_WEAPON"), 24, TEXT, Vector2(20, 10), Vector2(400, 36), HORIZONTAL_ALIGNMENT_LEFT))
 	_equip_icon = _icon(Vector2(30, 40), Vector2(400, 140), eq)
 	_equip_name = _label("", 24, TEXT, Vector2(450, 50), Vector2(530, 40), HORIZONTAL_ALIGNMENT_LEFT)
 	eq.add_child(_equip_name)
@@ -308,8 +302,8 @@ func _process(dt: float) -> void:
 	_header.text = tr("INV_HEADER") % str(_sim.room_id).to_upper()
 	_minimap_title.text = tr("INV_MINIMAP") % str(_sim.room_id).to_upper()
 	for i in _tabs.size():
-		UI.set_color(_tabs[i], UI.WHITE if i == _sim.menu_tab else LINE_DIM)
-		_tabs[i].add_theme_stylebox_override("normal", _box(Color(0.06, 0.2, 0.28, 0.9) if i == _sim.menu_tab else Color(0.03, 0.08, 0.12, 0.8), LINE if i == _sim.menu_tab else LINE_DIM, 2, 6))
+		UI.set_color(_tabs[i], UI.WHITE if i == _sim.menu_tab else Color(0.7, 0.82, 0.88))
+		_tabs[i].add_theme_stylebox_override("normal", _box(CELL_ON if i == _sim.menu_tab else CELL, LINE if i == _sim.menu_tab else LINE_DIM, 2, 10))
 	for i in _pages.size():
 		_pages[i].visible = i == _sim.menu_tab
 	_ecg_t += dt
@@ -331,11 +325,11 @@ func _show_inventory(dt: float) -> void:
 		_lay_out()
 	var n_gear: int = _sim.GEAR_SLOTS.size()
 	for i in n_gear:
-		_gear_cells[i].add_theme_stylebox_override("panel", _box(CELL_ON if _sim.menu_at == i else CELL, LINE if _sim.menu_at == i else LINE_DIM, 3 if _sim.menu_at == i else 2, 4))
+		_gear_cells[i].add_theme_stylebox_override("panel", _box(CELL_ON if _sim.menu_at == i else CELL, LINE if _sim.menu_at == i else LINE_DIM, 3 if _sim.menu_at == i else 2, 8))
 		_spin(_gear_icons[i], _sim.menu_at == i, dt)
 	for j in _belt_cells.size():
 		var on: bool = _sim.menu_at == n_gear + j
-		_belt_cells[j].box.add_theme_stylebox_override("panel", _box(CELL_ON if on else CELL, LINE if on else LINE_DIM, 3 if on else 2, 4))
+		_belt_cells[j].box.add_theme_stylebox_override("panel", _box(CELL_ON if on else CELL, LINE if on else LINE_DIM, 3 if on else 2, 8))
 		_spin(_belt_cells[j].icon, on, dt)
 	_spin(_equip_icon, true, dt * 0.5)
 	if _say_t > 0.0:
@@ -509,18 +503,20 @@ func _label(text: String, size: int, color: Color, at: Vector2, box: Vector2,
 	return l
 
 
-func _panel(at: Vector2, size: Vector2) -> Panel:
-	var p := Panel.new()
+## A panel inside the window: its own frosted glass and a thin neon edge.
+func _panel(at: Vector2, size: Vector2) -> Control:
+	var p := NeonPanel.new(NeonPanel.SMALL)
 	p.position = at
 	p.size = size
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", _box(PANEL, LINE_DIM, 2, 8))
 	return p
 
 
 func _cell(at: Vector2, size: Vector2) -> Panel:
-	var p := _panel(at, size)
-	p.add_theme_stylebox_override("panel", _box(CELL, LINE_DIM, 2, 4))
+	var p := Panel.new()
+	p.position = at
+	p.size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", _box(CELL, LINE_DIM, 2, 8))
 	return p
 
 

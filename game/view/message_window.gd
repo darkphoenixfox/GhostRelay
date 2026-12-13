@@ -1,35 +1,27 @@
 ## A short message over the room (D-085), e.g. "The door is locked. It needs a
-## Lab Keycard.": a box at the foot of the screen, the room dimmed a little.
-## The sim waits until INTERACT closes it (RoomSim.message).
+## Lab Keycard.": a neon-framed frosted-glass box at the foot of the screen
+## (D-093, the director's concept). The sim waits until INTERACT closes it
+## (RoomSim.message).
 extends CanvasLayer
 
 const UI = preload("res://core/ui/ui.gd")
+const NeonPanel = preload("res://game/view/neon_panel.gd")
 
 var _text: Label
 
 
 func _init() -> void:
 	layer = 6
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.35)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var border := ColorRect.new()
-	border.color = UI.CYAN.darkened(0.45)
-	_anchor(border, 0.115, 0.885, 0.735, 0.915)
-	add_child(border)
-	var box := ColorRect.new()
-	box.color = Color(0.02, 0.02, 0.05, 0.95)
-	_anchor(box, 0.12, 0.88, 0.74, 0.91)
+	var box := NeonPanel.new()
+	_anchor(box, 0.06, 0.94, 0.7, 0.92)
 	add_child(box)
-	_text = UI.label("", 36)
+	_text = UI.label("", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_anchor(_text, 0.04, 0.96, 0.05, 0.75)
+	_anchor(_text, 0.06, 0.94, 0.1, 0.8)
 	box.add_child(_text)
-	var hint := UI.label(tr("MESSAGE_NEXT"), 24, UI.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
-	_anchor(hint, 0.5, 0.97, 0.74, 0.96)
+	var hint := UI.label(tr("MESSAGE_NEXT"), 24, Color(0.85, 0.92, 0.96), HORIZONTAL_ALIGNMENT_RIGHT)
+	_anchor(hint, 0.5, 0.955, 0.7, 0.9)
 	box.add_child(hint)
 	visible = false
 
