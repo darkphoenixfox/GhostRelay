@@ -97,6 +97,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     };
   }, [backdrops]);
   const paintFor = useRef("");
+  const hoverPaint = useRef("");   // the camera whose Paint button the pointer is on: Ctrl+V replaces its painting (D-094)
   const [root, setRoot] = useState("");   // the checkout the server writes to (D-070)
   const [exported, setExported] = useState<{ names: string[]; at: number } | null>(null);
   const paintInput = useRef<HTMLInputElement>(null);
@@ -289,11 +290,13 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const grey = files[`cam_${cam.id}.png`];
   const backdrop = paint ? assetUrl(`assets/rooms/${id}/cam_${cam.id}_paint.png`, paint) : grey ? assetUrl(`assets/rooms/${id}/cam_${cam.id}.png`, grey) : null;
 
-  // Ctrl+V with an image (D-078): a selected camera's painting, or in the
-  // Camera view with nothing else selected, that camera's. A door's paste is
-  // handled by its Door sequence section.
+  // Ctrl+V with an image (D-078): the painting of the camera whose Paint button
+  // the pointer is on (D-094); else a selected camera's, or in the Camera view
+  // with nothing else selected, that camera's. A door's paste is handled by its
+  // Door sequence section.
   pasteRef.current = (e) => {
-    const target = sel?.k === "camera" ? spec.cameras[sel.i] : !sel && view === "cam" ? cam : null;
+    const hovered = spec.cameras.find((c) => c.id === hoverPaint.current);
+    const target = hovered ?? (sel?.k === "camera" ? spec.cameras[sel.i] : !sel && view === "cam" ? cam : null);
     if (!target || busy) return;
     const f = pastedImage(e);
     if (!f) return;
@@ -589,7 +592,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_depth.png`, true)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
                     <td className="text-right">
-                      <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id} (or drop an image here)`}
+                      <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id} (or drop an image here, or point at this button and press Ctrl+V)`} data-paint-cam={c.id}
+                        onMouseEnter={() => (hoverPaint.current = c.id)} onMouseLeave={() => { if (hoverPaint.current === c.id) hoverPaint.current = ""; }}
                         onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
                           const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
                           if (!f) return;

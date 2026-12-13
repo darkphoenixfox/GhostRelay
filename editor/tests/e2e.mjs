@@ -376,6 +376,15 @@ try {
   await page.getByText("Painting for camera b uploaded.").waitFor();
   const pb = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_b_paint.png")));
   check(pb.width === 1920 && pb.height === 1080, "pasting an image with camera b selected makes its painting, scaled to 1920x1080");
+  // Pointing at a camera's Paint button picks which painting a paste replaces (D-094), whatever is selected.
+  if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
+  const paintA = path.join(data, "assets/rooms/office/cam_a_paint.png");
+  const aBefore = fs.statSync(paintA).mtimeMs;
+  await page.getByRole("button", { name: "Upload painting for camera a" }).hover();
+  await paste(1920, 1080);
+  await page.getByText("Painting for camera a uploaded.").waitFor();
+  check(fs.statSync(paintA).mtimeMs > aBefore, "pasting while pointing at camera a's Paint button replaces camera a's painting, with camera b selected");
+  await page.mouse.move(5, 5);
   await page.getByText("to_hall → hall", { exact: true }).click();
   await page.getByLabel("Door fitter").waitFor();
   await page.getByRole("button", { name: "Frame", exact: true }).click();

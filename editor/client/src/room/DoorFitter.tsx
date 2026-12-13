@@ -98,6 +98,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   useEffect(() => setPasteTo(names.frame in files && !(names.door in files) ? "door" : "frame"), [doorId]);
   const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
   pasteRef.current = (e) => {
+    if (document.querySelector("[data-paint-cam]:hover")) return;   // pointing at a camera's Paint button: its painting (D-094)
     const f = pastedImage(e);
     if (!f) return;
     e.preventDefault();
