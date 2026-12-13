@@ -15,6 +15,7 @@ run/max_fps=60
 [autoload]
 
 Config="*res://core/config.gd"
+WindowMemory="*res://core/window_memory.gd"
 I18n="*res://core/i18n.gd"
 PlayerInput="*res://core/player_input.gd"
 Audio="*res://core/audio.gd"
