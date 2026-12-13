@@ -20,6 +20,9 @@ function movingOf(sel: Sel): Moving | null {
 }
 
 export type ViewMode = "persp" | "top" | "cam";
+
+/** Selections the same thing (a point or side of it counts as the thing). */
+const sameThing = (a: Sel, b: Sel) => !!a && !!b && JSON.stringify({ ...a, v: undefined, e: undefined, part: undefined }) === JSON.stringify({ ...b, v: undefined, e: undefined, part: undefined });
 export type Gizmo = "translate" | "rotate" | "scale";
 const DEG = Math.PI / 180;
 
@@ -109,6 +112,7 @@ export default function Viewport(p: Props) {
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
     cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
     clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3; guides: THREE.Group;
+    gizmos: THREE.Scene; paint: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; paintCam: THREE.OrthographicCamera;
   } | null>(null);
   const props = useRef(p);
   props.current = p;
@@ -134,7 +138,20 @@ export default function Viewport(p: Props) {
     orbit.enableDamping = false;
     const tc = new TransformControls(persp, renderer.domElement);
     tc.setSize(0.8);
-    scene.add(tc.getHelper());
+    // The gizmo draws last, over the painting too (D-092): it's how things are moved in the camera view.
+    const gizmos = new THREE.Scene();
+    gizmos.add(tc.getHelper());
+    // Through a camera, the pointer is read inside the letterboxed 16:9 frame, as clicks are.
+    (tc as unknown as { _getPointer: (e: PointerEvent) => { x: number; y: number; button: number } })._getPointer = (e) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      const f = props.current.view === "cam" ? frameRef.current : { x: 0, y: 0, w: r.width, h: r.height };
+      return { x: ((e.clientX - r.left - f.x) / f.w) * 2 - 1, y: -((e.clientY - r.top - f.y) / f.h) * 2 + 1, button: e.button };
+    };
+    // The camera's picture, drawn over the 3D and under the gizmo.
+    const paint = new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    const paintCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    paint.position.z = -0.5;
     const content = new THREE.Group();
     const lights = new THREE.Group();
     const clay = new THREE.Group();
@@ -144,7 +161,7 @@ export default function Viewport(p: Props) {
     clay.add(key);
     const guides = new THREE.Group();   // the lines a snap caught on (D-066)
     scene.add(content, lights, clay, guides);
-    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
     const showGuides = (gs: Guide[], at: THREE.Vector3) => {
       for (const c of [...guides.children]) {
         guides.remove(c);
@@ -275,6 +292,14 @@ export default function Viewport(p: Props) {
         renderer.setViewport(f.x, h - f.y - f.h, f.w, f.h);
         renderer.setScissor(f.x, h - f.y - f.h, f.w, f.h);
         renderer.render(scene, cam);
+        renderer.autoClear = false;
+        if (q.backdrop && paint.material.map && q.backdropOpacity > 0) {
+          paint.material.opacity = q.backdropOpacity;
+          renderer.render(paint, paintCam);
+        }
+        renderer.clearDepth();
+        renderer.render(gizmos, cam);
+        renderer.autoClear = true;
         renderer.setScissorTest(false);
       } else {
         renderer.setViewport(0, 0, w, h);
@@ -288,6 +313,10 @@ export default function Viewport(p: Props) {
           top.updateProjectionMatrix();
         }
         renderer.render(scene, q.view === "top" ? top : persp);
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(gizmos, q.view === "top" ? top : persp);
+        renderer.autoClear = true;
       }
     };
     loop();
@@ -296,7 +325,33 @@ export default function Viewport(p: Props) {
       if (props.current.view !== "top") return;
       top.userData.half = Math.min(60, Math.max(1.5, ((top.userData.half as number) ?? 8) * (e.deltaY > 0 ? 1.1 : 1 / 1.1)));
     }, { passive: true });
+    // Arrow keys nudge the selection 1 cm (Shift: 10 cm) across the screen, as
+    // seen from the view; Page Up / Page Down raise and lower it (D-092).
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName) || ["spinbutton", "slider"].includes(t.getAttribute("role") ?? "") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const moves: Record<string, [number, number, number]> = { ArrowUp: [0, 0, 1], ArrowDown: [0, 0, -1], ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], PageUp: [0, 1, 0], PageDown: [0, -1, 0] };
+      const m = moves[e.key];
+      const obj = tc.object;
+      const q = props.current;
+      if (!m || !obj || !q.sel || s.dragging) return;
+      e.preventDefault();
+      if (m[1] !== 0 && !tc.showY) return;   // flat things stay on the floor
+      if (m[1] === 0 && !tc.showX) return;   // a camera aimed at its zone only goes up and down
+      const camera = q.view === "top" ? top : q.view === "cam" ? cam : persp;
+      const fwd = camera.getWorldDirection(new THREE.Vector3()).setY(0);
+      if (fwd.lengthSq() < 0.01) fwd.copy(camera.up).applyQuaternion(camera.quaternion).setY(0);
+      fwd.normalize();
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const step = e.shiftKey ? 0.1 : 0.01;
+      const start = obj.position.clone();
+      obj.position.addScaledVector(right, m[0] * step).addScaledVector(fwd, m[2] * step);
+      obj.position.y += m[1] * step;
+      q.commit(applyHandle(q.spec, q.sel, obj, start));
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("keydown", onKey);
       cancelAnimationFrame(raf);
       ro.disconnect();
       tc.detach();
@@ -308,6 +363,27 @@ export default function Viewport(p: Props) {
     };
   }, []);
   const frameRef = useRef(frame);
+
+  // The camera's picture, as a texture under the gizmo.
+  useEffect(() => {
+    const s = st.current;
+    if (!s) return;
+    const mat = s.paint.material;
+    if (!p.backdrop) {
+      mat.map?.dispose();
+      mat.map = null;
+      return;
+    }
+    let live = true;
+    new THREE.TextureLoader().load(p.backdrop, (t) => {
+      if (!live) return t.dispose();
+      t.colorSpace = THREE.SRGBColorSpace;
+      mat.map?.dispose();
+      mat.map = t;
+      mat.needsUpdate = true;
+    });
+    return () => { live = false; };
+  }, [p.backdrop]);
 
   // Frame the room once, when it first arrives.
   const framed = useRef(false);
@@ -347,8 +423,17 @@ export default function Viewport(p: Props) {
     const roomPicks = room.children.filter((c) => c.userData.sel && c.visible);
     const helpers = buildHelpers(p.spec, p.sel, p.show, () => bump((n) => n + 1), roomPicks);
     if (p.view !== "cam") s.content.add(helpers.group);
+    else {
+      // Through a camera (D-092): the game's live items and the selected thing
+      // show, to line them up with the painting; zones and markers stay hidden.
+      for (const c of [...helpers.group.children]) {
+        const cs = c.userData.sel as Sel | undefined;
+        if (cs && cs.k !== "camera" && (cs.k === "item" || sameThing(cs, p.sel))) s.content.add(c);
+      }
+    }
     s.content.add(helpers.figures);   // her figure frames shots in the camera view too
-    s.picks = helpers.picks;
+    const inScene = (o: THREE.Object3D | null): boolean => !!o && (o === s.scene || inScene(o.parent));
+    s.picks = helpers.picks.filter((o) => p.view !== "cam" || inScene(o));
     if (p.shading === "lit") s.lights.add(buildLights(p.spec, true));
     s.lights.add(new THREE.AmbientLight(0xffffff, p.shading === "lit" ? 0.04 : 0));
     s.clay.visible = p.shading !== "lit";
@@ -356,9 +441,9 @@ export default function Viewport(p: Props) {
     // The gizmo on the selection's handle.
     s.tc.detach();
     const h = helpers.handle;
-    if (h && p.view !== "cam") {
-      if (!h.parent) s.content.add(h);
-      s.tc.camera = p.view === "top" ? s.top : s.persp;
+    if (h && !(p.view === "cam" && p.sel?.k === "camera")) {   // not the camera you look through
+      if (!h.parent || !inScene(h)) s.content.add(h);
+      s.tc.camera = p.view === "top" ? s.top : p.view === "cam" ? s.cam : s.persp;
       const rotatable = p.sel && ["prop", "glass", "enemy", "item", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && p.spec.props?.[p.sel.i]?.shape === "cylinder");
       const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass");
       const mode = p.gizmo === "rotate" && rotatable ? "rotate" : p.gizmo === "scale" && scalable ? "scale" : "translate";
@@ -395,13 +480,6 @@ export default function Viewport(p: Props) {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <div ref={host} className="absolute inset-0" />
-      {p.view === "cam" && p.backdrop && (
-        <img
-          src={p.backdrop}
-          className="absolute pointer-events-none"
-          style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h, opacity: p.backdropOpacity }}
-        />
-      )}
     </div>
   );
 }

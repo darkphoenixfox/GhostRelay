@@ -238,6 +238,21 @@ try {
   const noFigure = (await page.locator("canvas").first().screenshot()).length;
   check(withFigure !== noFigure, "her figure shows on the spawn in the camera view, and hides");
   await figureBtn.click();
+  // Moving things through the camera (D-092): the arrow keys nudge the selected item across the screen.
+  await page.getByRole("button", { name: "keycard", exact: true }).click();
+  await page.waitForTimeout(300);
+  const at = async () => Promise.all(["x", "y", "z"].map(async (a) => Number(await page.locator("aside").last().getByRole("spinbutton", { name: a }).first().getAttribute("aria-valuenow"))));
+  const camBefore = await at();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("PageUp");
+  await page.waitForTimeout(300);
+  const camAfter = await at();
+  const moved = Math.hypot(camAfter[0] - camBefore[0], camAfter[2] - camBefore[2]);
+  check(Math.abs(moved - 0.1) < 0.002 && Math.abs(camAfter[1] - camBefore[1] - 0.01) < 0.002, `the arrow keys nudge an item in the camera view (${camBefore} -> ${camAfter})`);
+  await page.screenshot({ path: path.join(OUT, "room_camera_move.png") });
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.getByTitle("Undo (Ctrl+Z)").click();
+  await page.keyboard.press("Escape");
 
   // Depth parity with Blender's images (planar depth, metres).
   const far = 64;

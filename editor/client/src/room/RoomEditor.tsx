@@ -536,6 +536,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           {view === "cam" && (
             <div className="absolute right-2 top-12 w-56 text-[11px] bg-zinc-950/85 rounded px-2 py-1.5">
               {backdrop ? <Slider icon={Paintbrush} label="Picture over the view" min={0} max={1} step={0.05} value={opacity} onChange={setOpacity} onPreview={setOpacity} lo="3D" hi="picture" /> : "No picture yet: export the backdrops."}
+              <div className="mt-1 text-zinc-500">Click a thing to move it over the picture: drag its arrows, or nudge with the arrow keys (1 cm, Shift 10 cm; Page Up/Down for height).</div>
             </div>
           )}
         </section>

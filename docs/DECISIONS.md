@@ -1085,3 +1085,10 @@ All three at the director's request.
 - **Layout:** a cyan-framed glass panel with 1-9, `*` 0 `#`, then CANCEL, CLEAR, OK. Corner brackets are on every key and the selected key is lit. The hints read A SELECT DIGIT, X CLEAR, B CANCEL, OK CONFIRM CODE.
 - **The code is checked on OK,** no longer when enough digits are typed (supersedes D-085). Up to 8 characters can be typed. X clears and B leaves.
 - **Added to the mockup:** a slim readout above the keys shows what has been typed. The mockup had none, and without it the player can't see their input.
+
+## D-092 — Moving things in the camera view
+The director asked to move things from a camera's point of view, to line them up with the painted backdrops.
+- **The gizmo works through a camera.** Click a thing in the view, or in the outliner, and drag its arrows. The pointer is read inside the letterboxed 16:9 frame. You can't move the camera you're looking through.
+- **What shows.** The game's live items always show in the camera view, and so does the selected thing. Zones and other markers stay hidden, so the view still matches the game.
+- **The painting is drawn in the 3D view,** over the room and under the gizmo, at the "Picture over the view" opacity. Before, it was an image on top of the canvas, which hid the gizmo.
+- **Arrow keys nudge the selection in every view:** 1 cm a press, 10 cm with Shift. Directions are as seen on screen: Up moves away from the camera, Left and Right move across. Page Up and Page Down raise and lower it. Things that stay on the floor ignore Page Up and Page Down.
