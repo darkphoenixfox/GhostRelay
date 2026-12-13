@@ -16,6 +16,13 @@ import { SHOW_ALL, SHOW_KINDS, type Shading, type Show, type ShowKind } from "./
 
 const MAX_UNDO = 200;
 
+/** What a camera's picture upload is: its painting, or a greyscale mask painted over it (glass D-100, reflections D-101). */
+type MaskKind = "paint" | "glassmask" | "reflect";
+const MASKS = [
+  { kind: "glassmask", label: "Glass", name: "glass mask", tip: "black is solid, lighter is more see-through" },
+  { kind: "reflect", label: "Reflect", name: "reflection mask", tip: "black is matt, lighter reflects the characters more (flat floors for now)" },
+] as const;
+
 /** Any door zone an edit changed, pulled back inside the room (D-059). */
 function keepDoorsInRoom(cur: RoomSpec | null, next: RoomSpec): RoomSpec {
   const doors = next.doors ?? [];
@@ -97,6 +104,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     };
   }, [backdrops]);
   const paintFor = useRef("");
+  const paintKind = useRef<MaskKind>("paint");   // what the file picker is choosing: a painting, or a hand-painted glass mask (D-100)
   const hoverPaint = useRef("");   // the camera whose Paint button the pointer is on: Ctrl+V replaces its painting (D-094)
   const [root, setRoot] = useState("");   // the checkout the server writes to (D-070)
   const [exported, setExported] = useState<{ names: string[]; at: number } | null>(null);
@@ -304,7 +312,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     paintFor.current = target.id;
     uploadPaint(f);
   };
-  const uploadPaint = async (f: File) => {
+  const uploadPaint = async (f: File, kind: MaskKind = "paint") => {
     setBusy(true);
     try {
       // The game reads cam_<id>_paint.png at 1920x1080 (D-073): JPG/JPEG and
@@ -327,7 +335,14 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       }
       img.close();
       const cid = paintFor.current || cam.id;
-      setFiles((await api.putFile(id, `cam_${cid}_paint.png`, blob)).files);
+      setFiles((await api.putFile(id, `cam_${cid}_${kind}.png`, blob)).files);
+      if (kind !== "paint") {   // a hand-painted mask (D-100, D-101): nothing else changes
+        const what = MASKS.find((k) => k.kind === kind)!.name;
+        setStatus(`${what[0].toUpperCase()}${what.slice(1)} for camera ${cid} uploaded.${note}`);
+        onSaved();
+        setBusy(false);
+        return;
+      }
       // A painted camera locks (D-097): moving or re-aiming it would leave the
       // picture, its depth and the game looking from different places.
       const ci = spec.cameras.findIndex((c) => c.id === cid);
@@ -590,7 +605,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading}{gradient ? ", gradient" : ""})</button>
             <Hint>Renders every camera's cam_&lt;id&gt;.png (to paint over), its depth and glass images. Saves the room first.</Hint>
             <table className="w-full text-[11px]">
-              <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th><th /></tr></thead>
+              <thead><tr className="text-zinc-500 text-[10px]"><th className="text-left font-normal">camera</th><th className="font-normal">grey</th><th className="font-normal">depth</th><th className="font-normal">painted</th><th className="font-normal">glass</th><th className="font-normal">reflect</th><th /></tr></thead>
               <tbody>
                 {spec.cameras.map((c) => (
                   <tr key={c.id}>
@@ -598,7 +613,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}.png`)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_depth.png`, true)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
-                    <td className="text-right">
+                    <td><span className="flex justify-center">{fileState(`cam_${c.id}_glassmask.png`)}</span></td>
+                    <td><span className="flex justify-center">{fileState(`cam_${c.id}_reflect.png`)}</span></td>
+                    <td className="text-right whitespace-nowrap">
                       <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id} (or drop an image here, or point at this button and press Ctrl+V)`} data-paint-cam={c.id}
                         onMouseEnter={() => (hoverPaint.current = c.id)} onMouseLeave={() => { if (hoverPaint.current === c.id) hoverPaint.current = ""; }}
                         onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
@@ -608,13 +625,33 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                           paintFor.current = c.id;
                           uploadPaint(f);
                         }} aria-label={`Upload painting for camera ${c.id}`}
-                        onClick={() => { paintFor.current = c.id; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
+                        onClick={() => { paintFor.current = c.id; paintKind.current = "paint"; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
+                      {/* The director's own masks: glass (D-100) and reflections (D-101), greyscale pictures over the painting. */}
+                      {MASKS.map((k) => (
+                        <span key={k.kind}>
+                          <button className="btn h-6 px-1.5 ml-1" disabled={busy} title={`Upload a hand-painted ${k.name} for camera ${c.id} (or drop an image here): ${k.tip}`}
+                            onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+                              const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
+                              if (!f) return;
+                              e.preventDefault();
+                              paintFor.current = c.id;
+                              uploadPaint(f, k.kind);
+                            }} aria-label={`Upload ${k.name} for camera ${c.id}`}
+                            onClick={() => { paintFor.current = c.id; paintKind.current = k.kind; paintInput.current?.click(); }}><Upload size={12} /> {k.label}</button>
+                          {files[`cam_${c.id}_${k.kind}.png`] && (
+                            <button className="text-zinc-400 hover:text-rose-300 p-1 align-middle" disabled={busy} title={`Remove camera ${c.id}'s ${k.name}`} aria-label={`Remove ${k.name} for camera ${c.id}`}
+                              onClick={async () => { setFiles((await api.deleteFile(id, `cam_${c.id}_${k.kind}.png`)).files); setStatus(`${k.name[0].toUpperCase()}${k.name.slice(1)} for camera ${c.id} removed.`); onSaved(); }}><X size={12} /></button>
+                          )}
+                        </span>
+                      ))}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <Hint>Paintings: PNG or JPG, keeping the greybox framing (16:9; saved as a 1920×1080 PNG, larger ones scaled down).</Hint>
+            <Hint>Glass: a greyscale picture over the painting. Black is solid; the lighter, the more a character behind that spot shows through. It adds to the glass props and see-through areas.</Hint>
+            <Hint>Reflect: a greyscale picture over the painting. Black is matt; the lighter, the more the floor there mirrors the characters. Flat floors only for now.</Hint>
             {exported && (
               <div className="rounded border border-emerald-800/60 bg-emerald-950/30 p-2 flex flex-col gap-1" aria-label="Exported files">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
@@ -644,7 +681,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <span className="truncate flex-1">{status}</span>
         <span className="text-zinc-600 hidden xl:inline">W move · E turn · R resize · Ctrl+D duplicate · Del delete · drag a number sideways to change it</span>
       </div>
-      <input ref={paintInput} type="file" accept="image/png,image/jpeg,.jpg,.jpeg" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPaint(f); e.target.value = ""; }} />
+      <input ref={paintInput} type="file" accept="image/png,image/jpeg,.jpg,.jpeg" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPaint(f, paintKind.current); e.target.value = ""; }} />
       <input ref={modelInput} type="file" accept=".glb" className="hidden" onChange={(e) => e.target.files?.[0] && uploadModel(e.target.files[0])} />
     </div>
   );

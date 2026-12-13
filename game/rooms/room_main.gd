@@ -30,6 +30,7 @@ const CATCHER = preload("res://game/view/shaders/shadow_catcher.gdshader")
 const Greybox = preload("res://game/view/greybox.gd")
 const FIGHTER_LAYER := 2
 const CATCHER_LAYER := 8       # the shadow catcher: lit only by the key light (D-033)
+const LIGHT_LAYER := 16        # the lights' own layer, so the mirror camera (D-101) sees them: a camera drops lights off its layers
 const PLAYER_BODY := "kunoichi"
 const ROOM_LIGHT := 1.6        # how strongly a room light lights the characters, at full strength (D-034)
 const STUDIO := 0.6            # the neutral studio rig under the room lights (D-023, toned down D-034)
@@ -47,6 +48,8 @@ var _fade: ColorRect
 var _door_scene: CanvasLayer   # the door opening between rooms (D-053)
 var _acc := 0.0
 var _shown := ""             # room:camera on screen now
+var _mirror_vp: SubViewport  # the characters seen from the camera's mirror image in the floor (D-101)
+var _mirror_cam: Camera3D
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
 var _greybox: Node3D         # the room drawn live, for cameras not painted yet (D-065)
@@ -94,6 +97,21 @@ func _build_view() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
+	# Reflections (D-101): a second view of the same world from the camera's
+	# mirror image in the floor, showing only the characters and other live
+	# things, on a clear background. The backdrop shows it where the director's
+	# mask says the picture is reflective. It only runs for such cameras.
+	_mirror_vp = SubViewport.new()
+	_mirror_vp.size = _vp.size
+	_mirror_vp.world_3d = _vp.find_world_3d()
+	_mirror_vp.transparent_bg = true
+	_mirror_vp.msaa_3d = Viewport.MSAA_2X
+	_mirror_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_mirror_vp)
+	move_child(_mirror_vp, _vp.get_index())   # drawn before the room, so it is never a frame behind
+	_mirror_cam = Camera3D.new()
+	_mirror_cam.cull_mask = FIGHTER_LAYER | LIGHT_LAYER
+	_mirror_vp.add_child(_mirror_cam)
 	_world = Node3D.new()
 	_vp.add_child(_world)
 	var we := WorldEnvironment.new()
@@ -199,6 +217,7 @@ func _studio_light(rot_deg: Vector3, energy: float) -> void:
 	l.light_energy = energy
 	l.light_color = Color(1.0, 0.98, 0.95)
 	l.light_cull_mask = FIGHTER_LAYER
+	l.layers = 1 | LIGHT_LAYER
 	_cam.add_child(l)
 
 
@@ -278,6 +297,7 @@ func _draw() -> void:
 	if key != _shown:
 		_show_camera()
 		_shown = key
+	_aim_mirror()
 	_actor.show_sim(sim)
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
@@ -311,7 +331,29 @@ func _draw() -> void:
 				if Input.is_joy_button_pressed(d, b):
 					down.append(b)
 			pads.append("%s buttons %s" % [Input.get_joy_name(d), down])
-		_input_label.text = "held %s  running %s  %s\n%s" % [held, sim.running, "run" if sim.running else ("walk" if sim.moving else "idle"), "\n".join(pads)]
+		# Whose directions the stick follows (D-099): the camera on screen, or the one a cut left.
+		var dirs := "-" if sim.hold_cam < 0 else str(sim.room.cameras[sim.hold_cam].id)
+		_input_label.text = "held %s  running %s  %s\ncamera %s  directions %s%s\n%s" % [held, sim.running, "run" if sim.running else ("walk" if sim.moving else "idle"),
+			sim.room.cameras[sim.cam].id, dirs, "  turning" if sim.ease else "", "\n".join(pads)]
+
+
+## Puts the mirror camera (D-101) at the room camera's mirror image in the
+## floor (y = 0). A mirrored view is left-handed, which a camera can't be, so
+## its right is turned round: its picture comes out flipped left to right, and
+## the backdrop shader reads it flipped back.
+func _aim_mirror() -> void:
+	if _mirror_vp.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+		return
+	var n := Vector3.UP
+	var t := _cam.global_transform
+	var b := t.basis
+	_mirror_cam.global_transform = Transform3D(
+		Basis(-(b.x - 2.0 * n.dot(b.x) * n), b.y - 2.0 * n.dot(b.y) * n, b.z - 2.0 * n.dot(b.z) * n),
+		t.origin - 2.0 * n.dot(t.origin) * n)
+	_mirror_cam.fov = _cam.fov
+	_mirror_cam.keep_aspect = _cam.keep_aspect
+	_mirror_cam.near = _cam.near
+	_mirror_cam.far = _cam.far
 
 
 ## Cuts to the sim's camera: its position, lens, background and depth.
@@ -339,17 +381,32 @@ func _show_camera() -> void:
 		_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 		_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	var glass := RoomData.glass(sim.room_id, c.id) if painted else []
+	var glass_paint := RoomData.glass_paint(sim.room_id, c.id) if painted else ""   # the director's own mask (D-100)
+	var gm: ShaderMaterial = _glass.material_override
 	_backdrop.set_shader_parameter("has_glass", not glass.is_empty())
-	_glass.visible = not glass.is_empty()
+	_backdrop.set_shader_parameter("has_glass_paint", glass_paint != "")
+	gm.set_shader_parameter("has_glass", not glass.is_empty())
+	gm.set_shader_parameter("has_glass_paint", glass_paint != "")
+	_glass.visible = not glass.is_empty() or glass_paint != ""
+	if glass_paint != "":
+		_backdrop.set_shader_parameter("glass_paint", load(glass_paint))
+		gm.set_shader_parameter("glass_paint", load(glass_paint))
 	if not glass.is_empty():
-		var gm: ShaderMaterial = _glass.material_override
 		_backdrop.set_shader_parameter("glass_mask", load(glass[0]))
 		_backdrop.set_shader_parameter("behind_map", load(glass[1]))
 		gm.set_shader_parameter("glass_mask", load(glass[0]))
 		gm.set_shader_parameter("behind_map", load(glass[1]))
+	if _glass.visible:
 		gm.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
 		gm.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 		gm.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
+	var reflect := RoomData.reflect(sim.room_id, c.id) if painted else ""   # the director's reflection mask (D-101)
+	_backdrop.set_shader_parameter("has_reflect", reflect != "")
+	_mirror_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if reflect != "" else SubViewport.UPDATE_DISABLED
+	if reflect != "":
+		_backdrop.set_shader_parameter("reflect_mask", load(reflect))
+		_backdrop.set_shader_parameter("mirror_tex", _mirror_vp.get_texture())
+		_aim_mirror()
 	if not _shown.begins_with(sim.room_id + ":"):
 		_blood.show_room(sim.room_id)
 		for v in _enemy_views:
@@ -385,6 +442,7 @@ func _make_room_lights(room: Dictionary) -> void:
 		var d := DirectionalLight3D.new()
 		d.light_color = Color(li.color[0], li.color[1], li.color[2])
 		d.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
+		d.layers = 1 | LIGHT_LAYER
 		d.shadow_enabled = true
 		d.shadow_caster_mask = FIGHTER_LAYER
 		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

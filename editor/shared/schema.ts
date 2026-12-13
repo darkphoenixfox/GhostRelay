@@ -504,6 +504,61 @@ export function offFloor(spec: RoomSpec): string[] {
   return out;
 }
 
+// --- harsh cuts (D-099) -------------------------------------------------------
+
+/** Cameras whose zones adjoin and that face more than this far apart get a warning. */
+export const HARSH_CUT_DEG = 120;
+/** Zones this close (m) count as adjoining: she can walk from one straight into the other. */
+export const ZONE_GAP = 0.25;
+
+function segDist(a: Vec2, b: Vec2, c: Vec2, d: Vec2): number {
+  const cross = (o: Vec2, p: Vec2, q: Vec2) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return 0;
+  const toSeg = (p: Vec2, s: Vec2, e: Vec2) => {
+    const dx = e[0] - s[0], dz = e[1] - s[1];
+    const l2 = dx * dx + dz * dz;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dz) / l2));
+    return Math.hypot(p[0] - s[0] - t * dx, p[1] - s[1] - t * dz);
+  };
+  return Math.min(toSeg(a, c, d), toSeg(b, c, d), toSeg(c, a, b), toSeg(d, a, b));
+}
+
+/** How far apart two zones are: 0 when they overlap or touch. */
+export function zoneGap(p: Poly, q: Poly): number {
+  if (p.length === 0 || q.length === 0) return Infinity;
+  if (inside(q, p[0][0], p[0][1]) || inside(p, q[0][0], q[0][1])) return 0;
+  let best = Infinity;
+  for (let i = 0; i < p.length; i++)
+    for (let j = 0; j < q.length; j++)
+      best = Math.min(best, segDist(p[i], p[(i + 1) % p.length], q[j], q[(j + 1) % q.length]));
+  return best;
+}
+
+/** The way a camera faces across the floor, in degrees; null when it looks straight down. */
+export function cameraHeading(c: Pick<Camera, "pos" | "look">): number | null {
+  const dx = c.look[0] - c.pos[0], dz = c.look[2] - c.pos[2];
+  return Math.hypot(dx, dz) < 0.001 ? null : (Math.atan2(dx, dz) * 180) / Math.PI;
+}
+
+/**
+ * Harsh cuts (D-099): pairs of cameras whose zones adjoin and that face more
+ * than HARSH_CUT_DEG apart. She keeps her direction through such a cut, but
+ * the screen turns nearly right round, so steering feels mirrored until the
+ * stick is let go. `a` and `b` index spec.cameras.
+ */
+export function harshCuts(spec: Pick<RoomSpec, "cameras">): { a: number; b: number; deg: number }[] {
+  const out: { a: number; b: number; deg: number }[] = [];
+  const cams = spec.cameras ?? [];
+  for (let a = 0; a < cams.length; a++)
+    for (let b = a + 1; b < cams.length; b++) {
+      const ha = cameraHeading(cams[a]), hb = cameraHeading(cams[b]);
+      if (ha === null || hb === null) continue;
+      const deg = Math.abs(((hb - ha + 540) % 360) - 180);
+      if (deg > HARSH_CUT_DEG && zoneGap(cams[a].zone, cams[b].zone) <= ZONE_GAP) out.push({ a, b, deg: Math.round(deg) });
+    }
+  return out;
+}
+
 // --- placing new things (D-063) ----------------------------------------------
 
 /** An axis-aligned square of half-size `half` centred at (x, z). */

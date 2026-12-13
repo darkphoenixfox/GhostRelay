@@ -148,6 +148,7 @@ try {
   await page.getByRole("button", { name: "Lock light 1" }).click({ force: true });
   await page.getByText("camera a", { exact: true }).click();
   check(await page.getByText("Locked: its backdrop is painted").isVisible() && !(await page.getByRole("button", { name: "Delete", exact: true }).isVisible()), "a locked camera says so and can't be deleted");
+  check(await page.getByText("Harsh cut: faces 179° away from camera b").isVisible(), "cameras that adjoin and face opposite ways are flagged (D-099)");
   await page.getByText("light 1", { exact: true }).click();
   check(await page.getByText("Locked: the paintings are lit by it").isVisible(), "a locked light says so");
   await page.getByTitle("Save (Ctrl+S)").click();
@@ -359,6 +360,22 @@ try {
   const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
   check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
 
+  // A hand-painted glass mask (D-100): saved beside the painting as cam_<id>_glassmask.png, with import settings; it can be removed.
+  if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload glass mask for camera a" }).click()]);
+  await chooser.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_glass.png")) });
+  await page.getByText("Glass mask for camera a uploaded.").waitFor();
+  const gmask = path.join(data, "assets/rooms/office/cam_a_glassmask.png");
+  check(fs.existsSync(gmask) && fs.existsSync(gmask + ".import"), "a glass mask is saved as cam_a_glassmask.png with Godot import settings");
+  await page.getByRole("button", { name: "Remove glass mask for camera a" }).click();
+  await page.getByText("Glass mask for camera a removed.").waitFor();
+  check(!fs.existsSync(gmask) && !fs.existsSync(gmask + ".import"), "and removed again");
+  // A reflection mask (D-101) is saved the same way, as cam_<id>_reflect.png.
+  const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload reflection mask for camera a" }).click()]);
+  await chooser2.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_glass.png")) });
+  await page.getByText("Reflection mask for camera a uploaded.").waitFor();
+  const rmask = path.join(data, "assets/rooms/office/cam_a_reflect.png");
+  check(fs.existsSync(rmask) && fs.existsSync(rmask + ".import"), "a reflection mask is saved as cam_a_reflect.png with Godot import settings");
   // Ctrl+V (D-078): an image pasted with a camera selected is its painting;
   // with a door selected, it fills the frame, then the door.
   const paste = (w, h) => page.evaluate(async ([w, h]) => {

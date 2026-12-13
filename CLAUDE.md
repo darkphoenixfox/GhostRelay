@@ -41,7 +41,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
 - `--gr-pos=x,z`: puts her at that spot in the room (with `--gr-room`, `--gr-spawn`), for screenshots.
-- `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run).
+- `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run, and which camera's directions the stick follows, D-099).
 - `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
 - `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.
 - `--gr-sprite`: the sprite look on test (D-016): low-res pixels, toon shading, ink outline, poses held at 15 fps.

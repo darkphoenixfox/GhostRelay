@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Users, Zap,
+  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, TriangleAlert, Users, Zap,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { ENEMY_KINDS, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { ENEMY_KINDS, harshCuts, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, polyOf, type Sel } from "./model";
 import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
 
@@ -183,8 +183,19 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     case "camera": {
       const c = spec.cameras[sel.i];
       const C = (f: (q: RoomSpec["cameras"][number], v: any) => void) => bind<any>((s, v) => f(s.cameras[sel.i], v));
+      // Harsh cuts (D-099): cameras next to this one that face nearly the other way.
+      const harsh = harshCuts(spec).filter((h) => h.a === sel.i || h.b === sel.i);
       return (
         <>
+          {harsh.map((h) => {
+            const o = spec.cameras[h.a === sel.i ? h.b : h.a];
+            return (
+              <div key={o.id} className="mx-2 mt-2 flex gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
+                <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+                <span>Harsh cut: faces {h.deg}° away from camera {o.id}, whose zone adjoins this one. She keeps her direction through the cut, but steering feels mirrored until the stick is let go.</span>
+              </div>
+            );
+          })}
           {c.locked && <LockNote text="Locked: its backdrop is painted, so its framing stays. Its zone can still change." onUnlock={() => C((q) => delete q.locked).onChange(null)} />}
           <Frozen on={c.locked}>
           <Section icon={Camera} title={`Camera ${c.id}`}>

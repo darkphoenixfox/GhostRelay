@@ -1134,3 +1134,36 @@ The director asked for the game to remember its window size and position.
 - **Saving:** a `WindowMemory` autoload saves position, size and maximised to `user://window.cfg`, 0.75 s after the window stops moving or resizing, and on close. A maximised window keeps the windowed size to come back to.
 - **Restoring:** it happens at start, unless the saved place is no longer on any monitor (at least 100 px of the title bar must be on a screen) or the size is nonsense. In those cases the window keeps the default.
 - **Dev runs leave it alone (D-009).** Dev and test runs (`--press`, `--screenshot`, `--window-size`, `--dev-screen`, `--dev-offscreen`, or headless) neither read nor write it. `--window-file=<path>` points it at another file, for checking it.
+
+## D-099 — Camera cuts: steer in the old directions, ease into the new ones (supersedes D-074's 10° rule)
+The director found that after a camera cut she would suddenly walk a different way. Under D-074 any steer of more than 10° within 0.2 s (and any key change on keyboard or D-pad) took the new camera's directions at once, so her walk jumped by the angle between the two cameras.
+- **Small steers stay in the old camera's directions.** `HOLD_DEG` goes from 10° to 60° (still within `HOLD_TICKS`, 0.2 s). A slower or smaller turn steers her current path. Only a flick of more than 60°, or letting go, takes the new camera's directions. On keyboard and D-pad a diagonal (45°) steers; a key 90° or more away hands over.
+- **The handover is a turn, not a jump.** When a flick takes the new camera's directions, her walk turns from the way she was going to the way the stick now points at 12° a tick (`EASE_COS`, `EASE_SIN`, constants: no trig in the sim): half a turn takes 0.25 s. If the stick already points where she is going on the new screen, nothing changes. A fresh push from standing is not eased.
+- **The hold is followed every tick** (`_track_hold`), also during attacks, windows and doors. Before, it was only followed while walking, so letting go and pushing again during an attack could keep the old camera's directions.
+- **The catch, accepted:** while the old directions hold under a camera facing nearly the other way, steering is mirrored on screen until the stick is flicked or let go.
+- **Determinism:** `ease`, the last walk direction and its tick are sim state, in the hash, and reset on entering a room.
+- **`--gr-input`** now also shows the camera on screen, the camera whose directions the stick follows, and when her walk is turning.
+- **Editor warning (harsh cuts):** a camera's panel warns when another camera's zone adjoins its own (within 0.25 m) and the two face more than 120° apart (`harshCuts` in `shared/schema.ts`). Today that flags hall a/d, office a/b and lab a/c. It is advice only: nothing is blocked.
+- **Tests:** a 40° steer after a cut keeps the old directions; a flick hands over with no step over 12°; the keyboard diagonal; letting go during an attack; the editor's check, in its unit and browser tests.
+
+## D-100 — Hand-painted glass masks: `cam_<id>_glassmask.png`
+The director asked for a way to say which areas of a view are glass after the room is built, with a 2D greyscale PNG.
+- **The file:** `assets/rooms/<room>/cam_<id>_glassmask.png`, the size of the painting. Black is solid. The lighter a spot, the more a character behind it shows through (blurred and cool, as in D-042).
+- **It adds to the built glass.** The build's `cam_<id>_glass.png` and `_behind.png` (glass props, see-through areas, the PSD's glass layer) stay as they are; the game uses whichever mask is lighter at each pixel. Exporting backdrops in the editor never touches the hand-painted file.
+- **What is behind hand-painted glass:** the build knows what lies behind a glass prop. A painted mask doesn't, so there the game treats everything behind the picture's surface as open: a character anywhere behind that spot shows through. Painted over a solid cabinet, she shows through the cabinet.
+- **In front of it** a character is drawn as normal, as before.
+- **Editor:** the Backdrops panel has a Glass upload per camera (file or drop; PNG or JPG, scaled to 1920×1080) and a remove button. Uploading it does not lock the camera.
+- **By hand:** the file can also be dropped into the room's folder; `tools/paint_imports.gd` gives it the rooms' import settings.
+- **Not done:** the editor's Camera view does not preview the mask.
+
+## D-101 — Reflections from a greyscale mask: `cam_<id>_reflect.png` (floor first)
+The director asked to define which surfaces are reflective, and how much, with a 2D greyscale PNG. Of two ways offered (a true mirror image per flat surface, or screen-space), the director chose the mirror image.
+- **The file:** `assets/rooms/<room>/cam_<id>_reflect.png`, the size of the painting. Black is matt. The lighter a spot, the more it mirrors the live things; white is a full mirror.
+- **What is reflected:** everything drawn live on the characters' layer: her, enemies, items, live models, blood droplets. Scenery reflections stay painted into the picture.
+- **How:** a second viewport shares the room's world and looks from the camera's mirror image in the floor (y = 0), drawing only that layer on a clear background. A mirrored view is left-handed, so the mirror camera's right is turned round and `backdrop.gdshader` reads its picture flipped back.
+- **Where it shows:** only on pixels the depth image puts on the floor plane (within 4 to 10 cm), times the mask. A mask painted over a desk or wall does nothing yet.
+- **Lights:** a camera drops lights that are off its layers, so the room's lights and the studio rig are also on `LIGHT_LAYER` (16), which the mirror camera sees. Without it the mirror image was unlit.
+- **Cost:** the second viewport only runs on cameras that have a mask.
+- **Look:** a slight blur (`reflect_blur`, 2 px) and `reflect_strength` in the shader, not yet per room.
+- **Editor:** the Backdrops panel has a Reflect upload per camera beside Glass (D-100), with a remove button.
+- **Next (not done):** walls and tabletops, by finding the flat surfaces under the mask from the depth image, one mirror view each, about 3 a camera. Curved surfaces will not reflect.

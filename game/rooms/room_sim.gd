@@ -3,7 +3,8 @@
 ##
 ## Movement is camera-relative (director's choice): the stick pushes toward
 ## where you want to go on screen. When the camera cuts, the old camera's
-## directions hold until the stick changes, so a cut never turns you round.
+## directions hold until the stick is flicked or let go, and the new camera's
+## then ease in, so a cut never turns you round (D-099).
 ## The body turns smoothly toward where it walks. It stays on the room's floor
 ## and out of its obstacles. At a door's zone the interact button takes her
 ## through (D-052): DOOR_TICKS of the door sequence (D-053), the room changing
@@ -27,9 +28,15 @@ const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 
 const DT := 1.0 / 60.0
 ## Holding a direction across a cut keeps the old camera's directions until the
-## stick turns more than HOLD_DEG within HOLD_TICKS (0.2 s), or is let go (D-074).
-const HOLD_DEG := 10.0
+## stick is flicked more than HOLD_DEG within HOLD_TICKS (0.2 s), or is let go
+## (D-074). Anything less steers her path in the old camera's directions (D-099).
+const HOLD_DEG := 60.0
 const HOLD_TICKS := 12
+## When a flick takes the new camera's directions, her walk turns to them at
+## 12 degrees a tick instead of jumping: half a turn in 0.25 s (D-099). The
+## cosine and sine of that step, as constants (no trig in the sim).
+const EASE_COS := 0.9781476
+const EASE_SIN := 0.2079117
 ## After a cut, the camera doesn't cut straight back for CUT_COOLDOWN ticks
 ## (1 s, director): stepping back and forth over a zone edge no longer flickers.
 ## If she is still in the old camera's zone when it ends, it cuts then.
@@ -115,6 +122,10 @@ var prev_cam := -1           # the camera the last cut left (D-084)
 var cut_cool := 0            # ticks until a cut back to prev_cam may happen (D-084)
 var hold_angles: Array = []  # the held stick's angle over the last HOLD_TICKS ticks (D-074)
 var hold_mask := 0
+var ease := false            # her walk is turning to a new camera's directions (D-099)
+var walk_x := 0.0            # the way she walked on tick walk_tick, a unit vector
+var walk_z := 0.0
+var walk_tick := -9
 var door_t := 0              # counts down through a door
 var door: Dictionary = {}
 var events: Array = []
@@ -227,6 +238,8 @@ func enter(id: String, spawn: String) -> void:
 	hold_cam = -1
 	hold_mask = 0
 	hold_angles = []
+	ease = false
+	walk_tick = -9
 	events.append({"type": "room", "id": id})
 
 
@@ -234,6 +247,7 @@ func step(inputs: Array) -> void:
 	events.clear()
 	tick += 1
 	var m: int = inputs[0] if inputs.size() > 0 else 0
+	_track_hold(m)
 	if door_t > 0:
 		door_t -= 1
 		if door_t == DOOR_TICKS - DOOR_ENTER:
@@ -654,6 +668,7 @@ func _begin(name: String, m: int) -> void:
 	run_t = 0
 	moving = false
 	running = false
+	ease = false
 	var w := _stick(m)
 	if w.size() > 0:   # strike where the stick points
 		fx = w[0]
@@ -758,17 +773,18 @@ static func root_motion() -> Dictionary:
 	return _root
 
 
-## The held stick as a unit direction on the floor, camera-relative (held
-## across cuts), or [] when no direction is held.
-func _stick(m: int) -> Array:
+## Follows the held stick, every tick whatever she is doing (D-099): which
+## camera's directions it means. A new push takes the camera in use. Across a
+## cut the old camera's directions hold until the stick is let go or flicked
+## (over HOLD_DEG within HOLD_TICKS); a smaller or slower turn steers in them.
+func _track_hold(m: int) -> void:
 	var dirs := m & DIRS
 	if dirs == 0:
 		hold_mask = 0
 		hold_cam = -1
 		hold_angles = []
-		return []
-	# A quick turn of the stick (over HOLD_DEG within HOLD_TICKS) takes the
-	# current camera's directions; a small or slow drift keeps the old ones.
+		ease = false
+		return
 	var deg := Buttons.stick_deg(m)
 	var turned := hold_cam < 0
 	for a in hold_angles:
@@ -779,8 +795,17 @@ func _stick(m: int) -> Array:
 		hold_angles.pop_front()
 	hold_mask = dirs
 	if turned:
+		if hold_cam >= 0 and hold_cam != cam:
+			ease = true   # the new camera's directions come in as a turn, not a jump
 		hold_cam = cam
 		hold_angles = [deg]
+
+
+## The held stick as a unit direction on the floor, in the directions of the
+## camera it follows (_track_hold), or [] when no direction is held.
+func _stick(m: int) -> Array:
+	if m & DIRS == 0 or hold_cam < 0:
+		return []
 	var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
 	var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
 	var basis := camera_basis(hold_cam)
@@ -798,9 +823,27 @@ func _move(m: int) -> void:
 	if w.is_empty():
 		moving = false
 		run_t = 0
+		ease = false
 		return
 	var wx: float = w[0]
 	var wz: float = w[1]
+	# Taking a new camera's directions (D-099): her walk turns from the way she
+	# was going to the way the stick now points, EASE_COS / EASE_SIN a tick.
+	if ease and walk_tick != tick - 1:
+		ease = false   # she wasn't walking: nothing to turn from
+	if ease:
+		if walk_x * wx + walk_z * wz >= EASE_COS:
+			ease = false
+		else:
+			var sn := EASE_SIN if walk_x * wz - walk_z * wx >= 0.0 else -EASE_SIN
+			wx = walk_x * EASE_COS - walk_z * sn
+			wz = walk_x * sn + walk_z * EASE_COS
+			var wl := sqrt(wx * wx + wz * wz)
+			wx /= wl
+			wz /= wl
+	walk_x = wx
+	walk_z = wz
+	walk_tick = tick
 	moving = true
 	running = (m & Buttons.RUN) != 0
 	run_t = run_t + 1 if running else 0
@@ -879,5 +922,5 @@ func _camera_at(current: int) -> int:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

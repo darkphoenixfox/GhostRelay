@@ -130,3 +130,19 @@ static func glass(id: String, cam: String) -> Array:
 	if ResourceLoader.exists(m) and ResourceLoader.exists(b):
 		return [m, b]
 	return []
+
+
+## A camera's reflection mask (D-101), cam_<cam>_reflect.png: a greyscale
+## picture the size of the painting, black where the picture is matt, lighter
+## the more it reflects the characters. "" when the camera has none.
+static func reflect(id: String, cam: String) -> String:
+	var m := DIR % id + "cam_%s_reflect.png" % cam
+	return m if ResourceLoader.exists(m) else ""
+
+
+## The director's own glass mask for a camera (D-100), cam_<cam>_glassmask.png:
+## a greyscale picture the size of the painting, black where there is no glass,
+## lighter the more see-through. "" when the camera has none.
+static func glass_paint(id: String, cam: String) -> String:
+	var m := DIR % id + "cam_%s_glassmask.png" % cam
+	return m if ResourceLoader.exists(m) else ""

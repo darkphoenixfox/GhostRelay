@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
+import { harshCuts, zoneGap, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { Store } from "../server/src/store.ts";
 
@@ -249,4 +249,18 @@ test("door locks and readable items (D-085)", () => {
   bad({ kind: "pin", code: "12ab" });
   bad({ kind: "item", item: "Not An Id" });
   bad({ kind: "magic" });
+});
+
+test("harsh cuts: adjoining cameras that face more than 120° apart (D-099)", () => {
+  const sq = (x: number, z: number): Poly => [[x, z], [x + 2, z], [x + 2, z + 2], [x, z + 2]];
+  const cam = (id: string, zone: Poly, look: [number, number, number]) => ({ id, pos: [0, 2, 0] as [number, number, number], look, zone });
+  assert.equal(zoneGap(sq(0, 0), sq(2, 0)), 0, "zones sharing an edge adjoin");
+  assert.equal(zoneGap(sq(0, 0), sq(1, 1)), 0, "overlapping zones adjoin");
+  assert.ok(Math.abs(zoneGap(sq(0, 0), sq(3, 0)) - 1) < 1e-9, "a metre apart");
+  // a faces +z, b faces -z (180°), c faces +x (90° from both), d faces -z but is far away
+  const spec = { cameras: [cam("a", sq(0, 0), [0, 0, 5]), cam("b", sq(2, 0), [0, 0, -5]), cam("c", sq(0, 2), [5, 0, 0]), cam("d", sq(9, 9), [0, 0, -5])] };
+  assert.deepEqual(harshCuts(spec as any), [{ a: 0, b: 1, deg: 180 }]);
+  spec.cameras[1].look = [5, 0, -2];   // now 112° from a: under the limit
+  assert.deepEqual(harshCuts(spec as any), []);
+  assert.deepEqual(harshCuts({ cameras: [cam("a", sq(0, 0), [0, 0, 0]), cam("b", sq(2, 0), [0, 0, -5])] } as any), [], "a camera looking straight down has no heading");
 });

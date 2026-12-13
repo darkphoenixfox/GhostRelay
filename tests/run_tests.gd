@@ -407,7 +407,50 @@ func test_camera_hold() -> void:
 		s2.step([an.call(24.0 + i * 0.25)])   # 15° drift over a second
 	check(s2.hold_cam == 0, "a slow drift keeps them too")
 	s2.step([an.call(80.0)])
-	check(s2.hold_cam == s2.cam and s2.cam != 0, "a quick turn of over 10° takes the new camera's directions")
+	check(s2.hold_cam == 0, "a quick steer of 40° keeps them as well (D-099)")
+	# A flick (over 60° within 0.2 s) takes the new camera's directions, and her
+	# walk turns to them at no more than 12° a tick (D-099).
+	var was := Vector2(s2.walk_x, s2.walk_z)
+	var worst := 1.0
+	var turning := 0
+	for i in 30:
+		s2.step([an.call(170.0)])
+		var now := Vector2(s2.walk_x, s2.walk_z)
+		worst = minf(worst, was.dot(now))
+		was = now
+		if s2.ease:
+			turning += 1
+	var bb: Array = s2.camera_basis(s2.cam)
+	check(s2.hold_cam == s2.cam and s2.cam != 0, "a flick of over 60° takes the new camera's directions")
+	check(worst > 0.975, "her walk turns to them without a jump (worst step's cosine %.3f, %d ticks turning)" % [worst, turning])
+	check(not s2.ease and was.dot(Vector2(-bb[2], -bb[3])) > 0.99, "and ends on the new camera's direction for the stick")
+
+	# Keyboard (D-099): after the cut, adding a diagonal steers 45° in the old
+	# camera's directions; a key 90° or more away takes the new camera's.
+	var s3 := RoomSim.new("hall", "start")
+	for i in 400:
+		s3.step([Buttons.UP])
+		if s3.cam != 0:
+			break
+	var up := Vector2(s3.walk_x, s3.walk_z)
+	for i in 5:
+		s3.step([Buttons.UP | Buttons.RIGHT])
+	check(s3.cam != 0 and s3.hold_cam == 0 and absf(up.dot(Vector2(s3.walk_x, s3.walk_z)) - 0.7071) < 0.01,
+		"on the keyboard a diagonal after the cut steers 45° in the old camera's directions")
+	s3.step([Buttons.DOWN])
+	check(s3.hold_cam == s3.cam, "and an opposite key takes the new camera's")
+
+	# The hold is followed during an attack too (D-099): letting go and pushing
+	# again mid-move is a fresh push, in the camera on screen.
+	var s4 := RoomSim.new("hall", "start")
+	for i in 400:
+		s4.step([Buttons.UP])
+		if s4.cam != 0:
+			break
+	s4.step([Buttons.UP | Buttons.ATTACK])
+	s4.step([0])
+	s4.step([Buttons.UP])
+	check(s4.action != "" and s4.cam != 0 and s4.hold_cam == s4.cam, "letting go during an attack ends the hold")
 
 
 func test_door_types() -> void:
@@ -1116,6 +1159,17 @@ func test_glass() -> void:
 	check(RoomData.glass("hall", "a").is_empty(), "a view without glass has none")
 	var sh: Shader = load("res://game/view/shaders/glass.gdshader")
 	check(sh != null and sh.get_code().contains("hint_screen_texture"), "the glass shader loads")
+	# The director's own glass mask (D-100): cam_<cam>_glassmask.png, used by both shaders.
+	check(RoomData.glass_paint("hall", "a") == "" or RoomData.glass_paint("hall", "a").ends_with("cam_a_glassmask.png"), "a hand-painted glass mask is found by its name")
+	var bd: Shader = load("res://game/view/shaders/backdrop.gdshader")
+	check(bd.get_code().contains("glass_paint") and sh.get_code().contains("glass_paint"), "the backdrop and glass shaders take the hand-painted mask")
+	var pi: String = FileAccess.get_file_as_string("res://tools/paint_imports.gd")
+	check(pi.contains("_glassmask.png"), "hand-painted masks get the rooms' import settings")
+	# Reflections (D-101): cam_<cam>_reflect.png, shown by the backdrop from the mirror view.
+	check(RoomData.reflect("hall", "a") == "" or RoomData.reflect("hall", "a").ends_with("cam_a_reflect.png"), "a reflection mask is found by its name")
+	check(bd.get_code().contains("mirror_tex") and bd.get_code().contains("reflect_mask") and pi.contains("_reflect.png"), "the backdrop shader takes the reflection mask and the mirror view")
+	var rm = load("res://game/rooms/room_main.gd")
+	check(rm.LIGHT_LAYER & rm.FIGHTER_LAYER == 0 and rm.LIGHT_LAYER & rm.CATCHER_LAYER == 0, "the lights have a layer of their own for the mirror camera")
 
 
 func test_dead_stay_dead() -> void:
