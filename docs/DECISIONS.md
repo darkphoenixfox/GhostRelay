@@ -1112,3 +1112,8 @@ The director sent a concept for game messages: rounded corners, a frosted-glass 
 The director asked to choose which painting a paste replaces by hovering over the Paint button next to that camera.
 - **Ctrl+V while pointing at a camera's Paint button** in the Backdrops window replaces that camera's painting, whatever is selected. A selected door doesn't take the paste then.
 - **Otherwise, as before (D-078):** a selected camera's painting, or the camera view's painting when nothing is selected, or a selected door's frame or door.
+
+## D-095 — The pickup and reading windows in the neon glass style
+The director asked for the frosted window style (D-093) on the item pickup screens too.
+- **The window:** the pickup window (D-057), with its reading (D-085) and examine views, is a BIG neon glass panel covering 90% of the screen. Before, it was a dark dim over the room.
+- **Text colours:** the unchosen YES / NO and the "Press X to exit" hint are a light grey-blue, readable on the glass. The hint sits inside the frame.

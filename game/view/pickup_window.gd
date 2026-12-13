@@ -1,5 +1,6 @@
-## The pickup window (D-057), as in the classic survival horror games: the room
-## dims, the item turns in the middle of the screen, and "Found a ... Pick it
+## The pickup window (D-057), as in the classic survival horror games: a
+## neon-framed frosted-glass window over the room (D-095, the look of D-093),
+## the item turning in its middle, and "Found a ... Pick it
 ## up?" waits for YES or NO. Left / right choose (the sim's RoomSim.pick_yes);
 ## the right stick turns the model, which is only for looking (view-only, it
 ## never reaches the sim). Untouched it spins slowly.
@@ -7,16 +8,17 @@ extends CanvasLayer
 
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const UI = preload("res://core/ui/ui.gd")
+const NeonPanel = preload("res://game/view/neon_panel.gd")
 const VIEW := 1.0            # the item is scaled to about this long...
 const CAM_DIST := 1.6        # ...and seen from this far
 const TURN_SPEED := 2.4      # radians a second at full stick
 const SPIN := 0.35           # slow idle spin while untouched
-const DIM := 0.72
+const SOFT := Color(0.72, 0.82, 0.88)   # the unchosen answer and the hint, readable on the glass
 
 var _vp: SubViewport
 var _pivot: Node3D
 var _view: TextureRect
-var _dim: ColorRect
+var _panel: Control
 var _text: Label
 var _yes: Label
 var _no: Label
@@ -31,11 +33,12 @@ var _pitch_v := 0.0
 
 func _init() -> void:
 	layer = 6
-	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, DIM)
-	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_dim)
+	_panel = NeonPanel.new()
+	_panel.anchor_left = 0.05
+	_panel.anchor_right = 0.95
+	_panel.anchor_top = 0.05
+	_panel.anchor_bottom = 0.95
+	add_child(_panel)
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(1080, 1080)
 	_vp.own_world_3d = true
@@ -102,13 +105,13 @@ func _init() -> void:
 	_read.anchor_left = 0.5
 	_read.anchor_right = 0.93
 	_read.anchor_top = 0.12
-	_read.anchor_bottom = 0.84
+	_read.anchor_bottom = 0.82
 	add_child(_read)
-	_close = UI.label(tr("READ_EXIT"), 36, UI.GREY)
+	_close = UI.label(tr("READ_EXIT"), 36, SOFT)
 	_close.anchor_left = 0.0
 	_close.anchor_right = 1.0
-	_close.anchor_top = 0.92
-	_close.anchor_bottom = 0.97
+	_close.anchor_top = 0.84
+	_close.anchor_bottom = 0.9
 	add_child(_close)
 	visible = false
 
@@ -165,7 +168,7 @@ static func markup(text: String) -> String:
 func _mode(read: bool) -> void:
 	_view.anchor_right = 0.5 if read else 1.0   # reading: the model on the left, its text on the right
 	_view.anchor_top = 0.12 if read else 0.08
-	_view.anchor_bottom = 0.84 if read else 0.72
+	_view.anchor_bottom = 0.82 if read else 0.72
 	_text.visible = not read
 	_yes.visible = not read
 	_no.visible = not read
@@ -182,8 +185,8 @@ func close() -> void:
 func show_choice(yes: bool, dt: float) -> void:
 	if not visible:
 		return
-	UI.set_color(_yes, UI.YELLOW if yes else UI.GREY)
-	UI.set_color(_no, UI.GREY if yes else UI.YELLOW)
+	UI.set_color(_yes, UI.YELLOW if yes else SOFT)
+	UI.set_color(_no, SOFT if yes else UI.YELLOW)
 	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES")
 	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO")
 	var sx := 0.0
