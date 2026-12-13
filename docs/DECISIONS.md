@@ -1086,14 +1086,14 @@ All three at the director's request.
 - **The code is checked on OK,** no longer when enough digits are typed (supersedes D-085). Up to 8 characters can be typed. X clears and B leaves.
 - **Added to the mockup:** a slim readout above the keys shows what has been typed. The mockup had none, and without it the player can't see their input.
 
-## D-092 — Moving things in the camera view
+## D-092 â€” Moving things in the camera view
 The director asked to move things from a camera's point of view, to line them up with the painted backdrops.
 - **The gizmo works through a camera.** Click a thing in the view, or in the outliner, and drag its arrows. The pointer is read inside the letterboxed 16:9 frame. You can't move the camera you're looking through.
 - **What shows.** The game's live items always show in the camera view, and so does the selected thing. Zones and other markers stay hidden, so the view still matches the game.
 - **The painting is drawn in the 3D view,** over the room and under the gizmo, at the "Picture over the view" opacity. Before, it was an image on top of the canvas, which hid the gizmo.
 - **Arrow keys nudge the selection in every view:** 1 cm a press, 10 cm with Shift. Directions are as seen on screen: Up moves away from the camera, Left and Right move across. Page Up and Page Down raise and lower it. Things that stay on the floor ignore Page Up and Page Down.
 
-## D-093 — Neon frosted-glass windows (the director's concept)
+## D-093 â€” Neon frosted-glass windows (the director's concept)
 The director sent a concept for game messages: rounded corners, a frosted-glass background and a neon frame. They asked for the same look on the inventory window.
 - **One panel for every window** (`game/view/neon_panel.gd`, shader `neon_glass.gdshader`).
   - **The glass:** the room behind is blurred from the screen texture, darkened and greyed.
@@ -1107,3 +1107,8 @@ The director sent a concept for game messages: rounded corners, a frosted-glass 
   - Slots and tabs are see-through cells on the glass.
   - The full-screen dimming is gone.
 - **Not restyled yet:** the keypad and the pickup and reading windows keep their own look.
+
+## D-094 â€” Paste a painting by pointing at its camera's Paint button (editor)
+The director asked to choose which painting a paste replaces by hovering over the Paint button next to that camera.
+- **Ctrl+V while pointing at a camera's Paint button** in the Backdrops window replaces that camera's painting, whatever is selected. A selected door doesn't take the paste then.
+- **Otherwise, as before (D-078):** a selected camera's painting, or the camera view's painting when nothing is selected, or a selected door's frame or door.
