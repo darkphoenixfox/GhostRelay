@@ -1,5 +1,6 @@
 // The editor server's API (server/src/index.ts).
 import type { RoomSpec, WorldMap } from "../../shared/schema.ts";
+import type { Library } from "../../shared/library.ts";
 
 const BASE = import.meta.env.BASE_URL + "api/";
 
@@ -18,6 +19,7 @@ async function call<T>(method: string, route: string, body?: unknown, raw?: Blob
 export interface Me { user: string | null; local: boolean; clientId: string; root?: string }
 export interface GitStatus { branch: string; ahead: number; behind: number; changed: string[] }
 export type Files = Record<string, number>;
+export interface Media { scenes: string[]; sounds: string[]; music: string[] }
 
 export const api = {
   me: () => call<Me>("GET", "me"),
@@ -31,6 +33,10 @@ export const api = {
   deleteFile: (id: string, name: string) => call<{ files: Files }>("DELETE", `rooms/${id}/files/${name}`),
   world: () => call<WorldMap>("GET", "world"),
   saveWorld: (w: WorldMap) => call<WorldMap>("PUT", "world", w),
+  library: () => call<Library>("GET", "library"),
+  saveLibrary: (l: Library) => call<Library>("PUT", "library", l),
+  media: () => call<Media>("GET", "media"),
+  putScene: (name: string, data: Blob) => call<{ file: string }>("PUT", `scenes/${name}`, undefined, data),
   models: () => call<string[]>("GET", "models"),
   putModel: (name: string, data: Blob) => call<{ path: string }>("PUT", `models/${name}`, undefined, data),
   gitStatus: () => call<GitStatus>("GET", "git/status"),

@@ -231,62 +231,206 @@ test("commit & push works without a props folder, and reports git's own error (D
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("door locks and readable items (D-085)", () => {
-  const base = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/start/spec.json"), "utf8"));
-  const ok = sanitizeSpec(base);
-  // The lab's hall door has no lock since D-121: the case holds the PIN lock, and survives sanitising.
-  assert.equal(ok.doors[0].lock, undefined);
-  const box = ok.items!.find((it) => it.holds === "armor")!;
-  assert.deepEqual(box.lock, { kind: "pin", code: "2142" });
-  assert.equal(ok.doors[1].lock?.kind, "item");
-  assert.match(ok.items![0].read!, /2142/);
-  assert.equal(ok.items![0].mode, "interact");
-  assert.equal((sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "collect" }] }).items![0] as any).mode, undefined);
-  assert.throws(() => sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "eat" }] }), SpecError);
-  const room = deriveRoom(ok) as any;
-  assert.deepEqual(room.items.find((it: any) => it.holds === "armor").lock, { kind: "pin", code: "2142" });
-  assert.equal(room.doors[1].lock.kind, "item");
-  assert.equal(typeof room.items[0].read, "string");
-  assert.equal(room.items[0].mode, "interact");
-  const bad = (lock: unknown) => assert.throws(() => sanitizeSpec({ ...base, doors: [{ ...base.doors[0], lock }] }), SpecError);
-  bad({ kind: "pin", code: "12" });
-  bad({ kind: "pin", code: "12ab" });
-  bad({ kind: "item", item: "Not An Id" });
-  bad({ kind: "magic" });
+// A room as it was saved before D-152: mechanics on the things themselves.
+const OLD_ROOM = () => {
+  const base = read("assets/rooms/hall/spec.json");
+  return {
+    ...base,
+    doors: [
+      { ...base.doors[0], id: "pin_door", lock: { kind: "pin", code: "7193" } },
+      { ...base.doors[0], id: "card_door", lock: { kind: "item", item: "keycard" }, needs: [{ kind: "armor", say: "Not like this." }, { kind: "flag", flag: "power" }] },
+    ],
+    items: [
+      { kind: "glass_phone", pos: [0, 0.8, 0], mode: "interact", read: "CODE 7193" },
+      { kind: "armor_case", pos: [1, 0, 0], yaw: 90, mode: "interact", holds: "armor", lock: { kind: "pin", code: "2142" }, look: { emptied: "dark_glass" }, effects: [{ kind: "picture", image: "armor_on" }] },
+      { kind: "keycard", pos: [2, 0, 0], needs: [{ kind: "item", item: "blodex" }], effects: [{ kind: "flag", flag: "got_card" }, { kind: "unlock", door: "pin_door" }, { kind: "say", text: "Hm." }, { kind: "armor", on: false }] },
+      { kind: "blodex", pos: [3, 0, 0] },
+    ],
+    props: [{ ...base.props[0], interact: "terminal" }, ...base.props.slice(1)],
+    enemy_areas: [{ poly: [[0, 0], [1, 0], [1, 1]], kinds: ["zombie"], count: 2 }],
+  };
+};
+
+test("a room saved before D-152 is brought to events, meshes and panels", async () => {
+  const { isOldSpec, migrateSpec } = await import("../shared/migrate.ts");
+  const old = OLD_ROOM();
+  assert.ok(isOldSpec(old));
+  const s = sanitizeSpec(old);
+  assert.ok(!isOldSpec(s), "what comes out is in the new structure");
+  assert.deepEqual(migrateSpec(s), s, "and is left alone the next time");
+  assert.deepEqual(sanitizeSpec(s), s, "saving it again changes nothing");
+  // Doors: locked, with the events that open them; conditions come first and stop her.
+  assert.deepEqual(s.doors!.map((d) => [d.id, d.locked]), [["pin_door", true], ["card_door", true]]);
+  assert.ok(!("lock" in s.doors![0]) && !("needs" in s.doors![1]));
+  assert.deepEqual(s.panels!.pin_door_pad, { type: "keypad", code: "7193" });
+  const on = (what: string, id: string) => s.events!.filter((e) => e.when.on === "interact" && e.when.what === what && e.when.id === id);
+  const card = on("door", "card_door");
+  assert.equal(card.length, 4);
+  assert.deepEqual(card[0], { when: { on: "interact", what: "door", id: "card_door" }, if: [{ is: "has", item: "armor", count: 1, not: true }], do: [{ do: "message", text: "Not like this.", arg: "" }, { do: "stop" }] });
+  assert.deepEqual(card[1].if, [{ is: "var", var: "power", op: ">=", value: 1, not: true }]);
+  assert.equal((card[1].do[0] as any).text, "NEEDS_DEFAULT", "a condition without a line says the stock one");
+  assert.deepEqual(card[2].do.map((a) => a.do), ["unlock", "message", "stop"]);
+  assert.deepEqual(card[3].do[0], { do: "message", text: "LOCK_NEEDS", arg: "keycard" });
+  assert.deepEqual(s.events!.find((e) => e.when.on === "panel_solved" && e.when.panel === "pin_door_pad")!.do.map((a) => a.do), ["unlock", "message"]);
+  // What only stood there is a 3D mesh; what she picks up is still an item.
+  assert.deepEqual(s.meshes, [{ id: "glass_phone", type: "glass_phone", pos: [0, 0.8, 0] }, { id: "armor_case", type: "armor_case", pos: [1, 0, 0], yaw: 90, state: "closed" }]);
+  assert.deepEqual(s.items, [{ id: "keycard", kind: "keycard", pos: [2, 0, 0] }, { kind: "blodex", pos: [3, 0, 0] }]);
+  assert.deepEqual(on("mesh", "glass_phone")[0].do, [{ do: "read", text: "CODE 7193", note: true }]);
+  // The case: its code, then the offer, the empty state and its effects; later visits skip the code.
+  const box = on("mesh", "armor_case");
+  assert.deepEqual(box.map((e) => (e.if![0] as any).state), ["closed", "open", "empty"]);
+  assert.deepEqual(box[0].do, [{ do: "panel", panel: "armor_case_pad" }]);
+  assert.deepEqual(s.events!.find((e) => e.when.panel === "armor_case_pad")!.do.map((a) => a.do), ["state", "offer", "state", "cinematic"]);
+  assert.deepEqual(box[1].do.map((a) => a.do), ["offer", "state", "cinematic"]);
+  assert.deepEqual(box[2].do, [{ do: "read", text: "CONTAINER_EMPTY", note: false }]);
+  // An item's conditions and effects.
+  assert.deepEqual(on("item", "keycard")[0].if, [{ is: "has", item: "blodex", count: 1, not: true }]);
+  assert.deepEqual(s.events!.find((e) => e.when.on === "pickup")!.do, [{ do: "set", var: "got_card", value: 1 }, { do: "unlock", door: "pin_door", room: "" }, { do: "message", text: "Hm.", arg: "" }, { do: "take", item: "armor", count: 1 }]);
+  assert.ok(!("interact" in s.props![0]) && !("enemy_areas" in s));
+  // room.json carries the new lists as they are.
+  const room = deriveRoom(s) as any;
+  assert.deepEqual([room.meshes, room.events, room.panels, room.doors[0].locked], [s.meshes, s.events, s.panels, true]);
+  // The game's rooms are all in the new structure, and saving them changes nothing.
+  for (const id of ["start", "hall", "office", "lab_storage"]) {
+    const spec = read(`assets/rooms/${id}/spec.json`);
+    assert.ok(!isOldSpec(spec), `${id} is in the new structure`);
+    assert.deepEqual(sanitizeSpec(spec), spec, `${id} passes its checks unchanged`);
+  }
+  const lab = read("assets/rooms/start/spec.json");
+  assert.equal(lab.panels.armor_case_pad.code, "2142");
+  for (const d of lab.doors) assert.ok(lab.events.some((e: any) => e.when.id === d.id && e.if?.some((c: any) => c.is === "has" && c.item === "armor" && c.not)), `lab door ${d.id} needs her armor`);
 });
 
-test("room mechanics as data: conditions, effects, looks, game start (D-124)", () => {
-  const base = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/start/spec.json"), "utf8"));
-  const ok = sanitizeSpec(base);
-  // The lab: both doors need her armor, with her line; the case goes dark once emptied.
-  for (const d of ok.doors) assert.deepEqual(d.needs?.map((n) => n.kind), ["armor"]);
-  assert.match(ok.doors[0].needs![0].say!, /armor/);
-  assert.deepEqual(ok.items!.find((it) => it.holds === "armor")!.look, { emptied: "dark_glass" });
-  assert.deepEqual(ok.items!.find((it) => it.holds === "armor")!.effects, [{ kind: "picture", image: "armor_on" }]);
-  assert.throws(() => sanitizeSpec({ ...base, items: [{ kind: "blodex", pos: [0, 0, 0], effects: [{ kind: "picture", image: "../x" }] }] }), SpecError);
-  // Every kind survives sanitising and reaches room.json; empty lists and "same" looks are dropped.
-  const item = {
-    kind: "glass_phone", pos: [0, 0, 0], lock: { kind: "item", item: "keycard" },
-    needs: [{ kind: "flag", flag: "power", say: "No power." }, { kind: "item", item: "keycard", say: "" }, { kind: "armor" }],
-    effects: [{ kind: "armor", on: false }, { kind: "flag", flag: "done" }, { kind: "unlock", door: "door1", room: "" }, { kind: "say", text: "Hm." }],
-    look: { opened: "same", emptied: "hidden" },
-  };
-  const s = sanitizeSpec({ ...base, items: [item, { kind: "blodex", pos: [0, 0, 0], needs: [], effects: [], look: { opened: "same" } }] });
-  assert.deepEqual(s.items![0].needs, [{ kind: "flag", flag: "power", say: "No power." }, { kind: "item", item: "keycard" }, { kind: "armor" }]);
-  assert.deepEqual(s.items![0].effects, [{ kind: "armor", on: false }, { kind: "flag", flag: "done" }, { kind: "unlock", door: "door1" }, { kind: "say", text: "Hm." }]);
-  assert.deepEqual(s.items![0].look, { emptied: "hidden" });
-  assert.deepEqual(s.items![0].lock, { kind: "item", item: "keycard" });
-  assert.deepEqual(Object.keys(s.items![1]), ["kind", "pos"]);
-  assert.deepEqual((deriveRoom(s) as any).items[0].effects, s.items![0].effects);
-  assert.deepEqual((deriveRoom(ok) as any).doors[0].needs, ok.doors[0].needs);
-  assert.throws(() => sanitizeSpec({ ...base, items: [{ ...item, needs: [{ kind: "mood" }] }] }), SpecError);
-  assert.throws(() => sanitizeSpec({ ...base, items: [{ ...item, effects: [{ kind: "flag", flag: "Bad Flag" }] }] }), SpecError);
-  assert.throws(() => sanitizeSpec({ ...base, doors: [{ ...base.doors[0], needs: [{ kind: "armor", say: "x".repeat(301) }] }] }), SpecError);
-  // The world file keeps how the game starts.
+test("events: every kind is checked, filled in and described (D-152)", async () => {
+  const { ACTIONS, CONDITIONS, TRIGGERS, describe, fresh, isAbout, renameInEvents, sanitizeEvent, sanitizeEvents } = await import("../shared/events.ts");
+  // A fresh one of every kind passes the checks once its names are filled in.
+  const fill = (f: any) => (f.t === "id" || f.t === "name" ? "thing" : f.t === "file" ? "beeps/beep_01.wav" : undefined);
+  for (const t of TRIGGERS) {
+    const e = { when: fresh(TRIGGERS, "on", t.v, fill), if: CONDITIONS.map((c) => fresh(CONDITIONS, "is", c.v, fill)), do: ACTIONS.map((a) => fresh(ACTIONS, "do", a.v, fill)) };
+    const out = sanitizeEvent(e, "e");
+    assert.deepEqual(sanitizeEvent(out, "e"), out, `${t.v} is stable`);
+    assert.ok(describe(out).length > 10);
+  }
+  // Missing fields get their defaults; unknown keys are dropped; keys come in a fixed order.
+  const e = sanitizeEvent({ once: true, do: [{ do: "give", item: "blodex", junk: 1 }, { do: "unlock", door: "gate" }], when: { on: "enter_room" }, if: [{ is: "var", var: "power", not: true }], name: "Welcome" }, "e");
+  assert.deepEqual(e, { name: "Welcome", when: { on: "enter_room", room: "" }, if: [{ is: "var", var: "power", op: "==", value: 1, not: true }], do: [{ do: "give", item: "blodex", count: 1 }, { do: "unlock", door: "gate", room: "" }], once: true });
+  assert.deepEqual(Object.keys(e), ["name", "when", "if", "do", "once"]);
+  for (const bad of [
+    { when: { on: "explode" }, do: [] }, { when: { on: "enter_area" }, do: [] }, { when: { on: "enter_area", area: "Bad Id" }, do: [] },
+    { when: { on: "start" }, do: [{ do: "teleport" }] }, { when: { on: "start" }, do: [{ do: "give", item: "blodex", count: 0 }] },
+    { when: { on: "start" }, do: [{ do: "sound", file: "../x.wav" }] }, { when: { on: "start" }, if: [{ is: "var", var: "a", op: "~" }], do: [] },
+    { when: { on: "start" }, do: [{ do: "message", text: "x".repeat(301) }] }, { when: { on: "interact", what: "wall", id: "a" }, do: [] },
+  ]) assert.throws(() => sanitizeEvent(bad, "e"), SpecError, JSON.stringify(bad));
+  assert.throws(() => sanitizeEvents(Array.from({ length: 401 }, () => ({ when: { on: "start" }, do: [] })), "events"), SpecError);
+  // Which events are about a thing, and renaming it everywhere.
+  const list = sanitizeEvents([
+    { when: { on: "interact", what: "door", id: "gate" }, if: [{ is: "state", what: "door", id: "gate", state: "locked" }], do: [{ do: "panel", panel: "pad" }] },
+    { when: { on: "panel_solved", panel: "pad" }, do: [{ do: "unlock", door: "gate" }, { do: "unlock", door: "gate", room: "office" }, { do: "state", mesh: "gate", state: "open" }] },
+    { when: { on: "interact", what: "mesh", id: "gate" }, do: [] },
+  ], "events");
+  assert.deepEqual(list.map((ev) => isAbout(ev, "door", "gate")), [true, true, false]);
+  assert.deepEqual(list.map((ev) => isAbout(ev, "mesh", "gate")), [false, true, true]);
+  assert.deepEqual(list.map((ev) => isAbout(ev, "panel", "pad")), [true, true, false]);
+  const renamed = renameInEvents(list, "door", "gate", "portal");
+  assert.deepEqual([renamed[0].when.id, (renamed[0].if![0] as any).id, renamed[1].do.map((a: any) => a.door ?? a.mesh), renamed[2].when.id], ["portal", "portal", ["portal", "gate", "gate"], "gate"],
+    "the door's events follow its new name; another room's door and a mesh of the same name do not");
+  assert.equal(list[0].when.id, "gate", "the list given is left as it was");
+  // The game knows every kind the editor offers, and the other way round.
+  const sim = fs.readFileSync(path.join(ROOT, "game/rooms/room_sim.gd"), "utf8");
+  const body = (name: string) => sim.slice(sim.indexOf(`\nfunc ${name}(`), sim.indexOf("\nfunc ", sim.indexOf(`\nfunc ${name}(`) + 5));
+  for (const a of ACTIONS) assert.ok(a.v === "stop" || body("_do").includes(`"${a.v}"`), `the game does the action ${a.v}`);
+  for (const c of CONDITIONS) assert.ok(body("_ok").includes(`"${c.v}"`), `the game checks the condition ${c.v}`);
+  for (const t of TRIGGERS) assert.ok(sim.includes(`"on": "${t.v}"`), `the game sets off the trigger ${t.v}`);
+});
+
+test("the new room lists are checked: meshes, areas, enemy spawns, panels (D-152)", () => {
+  const base = read("assets/rooms/hall/spec.json");
+  const s = sanitizeSpec({
+    ...base,
+    doors: [{ ...base.doors[0], locked: true }, { ...base.doors[0], id: "other", locked: false }],
+    enemies: [{ off: true, respawn: 2, patrol: [[0, 0], [1, 0], [1, 1]], yaw: 90, pos: [0, 0], kind: "zombie", id: "guard" }, { kind: "zombie", pos: [1, 1], respawn: 0 }],
+    items: [{ kind: "blodex", pos: [0, 0, 0], id: "first" }, { kind: "blodex", pos: [0, 0, 0], id: "" }],
+    meshes: [{ id: "case", type: "armor_case", pos: [0, 0, 0], state: "closed" }],
+    areas: [{ id: "trap", poly: [[0, 0], [1, 0], [1, 1]] }],
+    panels: { pad: { type: "keypad", code: "12#*" } },
+    events: [{ when: { on: "enter_area", area: "trap" }, do: [{ do: "spawn", enemy: "guard" }] }],
+  });
+  assert.deepEqual(s.doors!.map((d) => d.locked), [true, undefined]);
+  assert.deepEqual(Object.keys(s.enemies![0]), ["id", "kind", "pos", "yaw", "patrol", "respawn", "off"]);
+  assert.deepEqual(s.enemies![1], { kind: "zombie", pos: [1, 1] });
+  assert.deepEqual(s.items, [{ id: "first", kind: "blodex", pos: [0, 0, 0] }, { kind: "blodex", pos: [0, 0, 0] }]);
+  const room = deriveRoom(s) as any;
+  assert.deepEqual([room.enemies, room.areas, room.panels], [s.enemies, s.areas, s.panels]);
+  const keys = Object.keys(s);
+  assert.ok(keys.indexOf("items") < keys.indexOf("meshes") && keys.indexOf("meshes") < keys.indexOf("areas") && keys.indexOf("areas") < keys.indexOf("events") && keys.indexOf("events") < keys.indexOf("panels"));
+  assert.equal(sanitizeSpec({ ...base, meshes: [], areas: [], events: [], panels: {} }).meshes, undefined, "empty lists are not written");
+  for (const bad of [
+    { meshes: [{ id: "a", type: "x", pos: [0, 0, 0] }, { id: "a", type: "x", pos: [0, 0, 0] }] }, { meshes: [{ type: "x", pos: [0, 0, 0] }] },
+    { areas: [{ id: "a", poly: [[0, 0], [1, 1]] }] }, { enemies: [{ kind: "zombie", pos: [0, 0], respawn: 100 }] },
+    { enemies: [{ id: "a", kind: "zombie", pos: [0, 0] }, { id: "a", kind: "zombie", pos: [0, 0] }] },
+    { panels: { pad: { type: "keypad", code: "abc" } } }, { panels: { "Bad Id": { type: "keypad", code: "1" } } }, { panels: { pad: { type: "sliders", code: "1" } } },
+  ]) assert.throws(() => sanitizeSpec({ ...base, ...bad }), SpecError, JSON.stringify(bad));
+  // The world file keeps how the game starts (D-124).
   assert.deepEqual(sanitizeWorld({ rooms: {}, start: { armored: false } }).start, { armored: false });
-  assert.equal(sanitizeWorld({ rooms: {} }).start, undefined);
-  const world = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/world.json"), "utf8"));
-  assert.deepEqual(sanitizeWorld(world).start, { armored: false });
+  assert.deepEqual(sanitizeWorld(read("assets/rooms/world.json")).start, { armored: false });
+});
+
+test("the Library is checked, and the game's own passes unchanged (D-152)", async () => {
+  const { sanitizeLibrary, ITEM_TYPES } = await import("../shared/library.ts");
+  const lib = read("assets/library.json");
+  const ok = sanitizeLibrary(lib);
+  assert.deepEqual(ok, lib);
+  assert.deepEqual(Object.keys(ok), ["items", "meshes", "enemies", "cinematics", "panels", "events"]);
+  assert.deepEqual(sanitizeLibrary({}), { items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, events: [] });
+  // The item types are the game's (library.gd TYPE_SLOT).
+  const gd = fs.readFileSync(path.join(ROOT, "game/rooms/library.gd"), "utf8");
+  for (const t of ITEM_TYPES) assert.ok(new RegExp(`"${t.v}":`).test(gd.slice(gd.indexOf("TYPE_SLOT"))), `the game knows the item type ${t.v}`);
+  // Everything a room places is in the Library.
+  for (const id of ["start", "hall", "office", "lab_storage"]) {
+    const spec = read(`assets/rooms/${id}/spec.json`);
+    for (const it of spec.items ?? []) assert.ok(ok.items[it.kind], `${id}: item type ${it.kind}`);
+    for (const m of spec.meshes ?? []) assert.ok(ok.meshes[m.type], `${id}: mesh type ${m.type}`);
+    for (const e of spec.enemies ?? []) assert.ok(ok.enemies[e.kind], `${id}: enemy type ${e.kind}`);
+  }
+  const bad = (section: string, entry: unknown) => assert.throws(() => sanitizeLibrary({ ...lib, [section]: { x: entry } }), SpecError, JSON.stringify(entry));
+  bad("items", { type: "hat", name: "x" });
+  bad("items", { type: "key", name: "x", model: "../secret.glb" });
+  bad("items", { type: "key", name: "x", size: 3 });
+  bad("meshes", { name: "x" });
+  bad("meshes", { name: "x", model: "assets/models/items/blodex.glb", states: [{ id: "a" }, { id: "a" }] });
+  bad("meshes", { name: "x", model: "assets/models/items/blodex.glb", states: [{ id: "Open" }] });
+  bad("enemies", { base: "dragon", name: "x" });
+  bad("enemies", { base: "zombie", name: "x", speed: 9 });
+  bad("cinematics", { kind: "video", file: "armor_on.png" });
+  bad("cinematics", { kind: "still", file: "clip.ogv" });
+  bad("cinematics", { kind: "still", file: "../x.png" });
+  bad("cinematics", { kind: "still", file: "a.png", w: 2 });
+  bad("panels", { type: "keypad", code: "" });
+  assert.throws(() => sanitizeLibrary({ ...lib, items: { "Bad Id": { type: "key", name: "x" } } }), SpecError);
+  assert.throws(() => sanitizeLibrary({ ...lib, events: [{ when: { on: "nope" }, do: [] }] }), SpecError);
+  const m = sanitizeLibrary({ meshes: { box: { name: "Box", model: "assets/models/items/blodex.glb", lay: false, desc: "", states: [{ id: "shut", look: "same", loop: true }, { id: "open", anim: "Open", loop: true, look: "hidden" }] } } }).meshes.box;
+  assert.deepEqual(m, { name: "Box", model: "assets/models/items/blodex.glb", states: [{ id: "shut" }, { id: "open", look: "hidden", anim: "Open", loop: true }] });
+});
+
+test("the server keeps the Library and a cinematic's files (D-152)", async () => {
+  const os = await import("node:os");
+  const { Store } = await import("../server/src/store.ts");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gr-lib-"));
+  fs.mkdirSync(path.join(tmp, "assets", "sfx", "beeps"), { recursive: true });
+  fs.writeFileSync(path.join(tmp, "assets", "sfx", "beeps", "a.wav"), "x");
+  const store = new Store(tmp, path.join(tmp, "backup"));
+  assert.deepEqual(store.readLibrary().items, {}, "no file yet: an empty Library");
+  const lib = store.writeLibrary(read("assets/library.json"));
+  assert.deepEqual(store.readLibrary(), lib);
+  assert.throws(() => store.writeLibrary({ items: { x: { type: "hat" } } }), SpecError);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(8)]);
+  assert.equal(store.writeScene("intro.png", png), "intro.png");
+  assert.equal(store.writeScene("clip.ogv", Buffer.from("OggS....")), "clip.ogv");
+  assert.throws(() => store.writeScene("clip.ogv", png), /not a PNG/);
+  assert.throws(() => store.writeScene("../x.png", png), /names/);
+  assert.throws(() => store.writeScene("Intro.PNG", png), /names/);
+  assert.deepEqual(store.listMedia(), { scenes: ["clip.ogv", "intro.png"], sounds: ["beeps/a.wav"], music: [] });
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test("harsh cuts: adjoining cameras that face more than 120° apart (D-099)", () => {

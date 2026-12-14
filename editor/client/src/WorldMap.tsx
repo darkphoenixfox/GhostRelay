@@ -439,7 +439,7 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
         </div>
         {changed.length > 0 && <div className="px-2 py-1 text-[11px] text-amber-400 border-b border-zinc-800">● Reshaped, not saved: {changed.join(", ")}</div>}
         <Section icon={Play} title="Game start">
-          <Toggle icon={Shield} label="She starts with her armor" tip="Off: a new game starts her without it; she cannot strike until she gets it back" value={world.start?.armored !== false}
+          <Toggle icon={Shield} label="Player starts with armor" tip="Off: a new game starts the player without it; the player cannot strike until they get it back" value={world.start?.armored !== false}
             onChange={(v) => { remember(); setWorld({ ...world, start: { armored: v } }); setWorldDirty(true); }} />
           <Hint>The game opens in the room that has a spawn called "start".</Hint>
         </Section>

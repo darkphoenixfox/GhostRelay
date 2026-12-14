@@ -12,9 +12,9 @@ function movingOf(sel: Sel): Moving | null {
   if (!sel) return null;
   if (sel.k === "prop" && sel.v === undefined) return { k: "prop", i: sel.i };
   if (sel.k === "glass") return { k: "glass", i: sel.i };
-  if (sel.k === "item") return { k: "point", ground: true };
-  if (sel.k === "enemy" || sel.k === "spawn" || sel.k === "light") return { k: "point", ground: false };
-  if ((sel.k === "floor" || sel.k === "door" || sel.k === "area" || (sel.k === "camera" && sel.part === "zone")) && sel.v !== undefined)
+  if (sel.k === "item" || sel.k === "mesh") return { k: "point", ground: true };
+  if ((sel.k === "enemy" && sel.part !== "zone") || sel.k === "spawn" || sel.k === "light") return { k: "point", ground: false };
+  if ((sel.k === "floor" || sel.k === "door" || sel.k === "area" || ((sel.k === "camera" || sel.k === "enemy") && sel.part === "zone")) && sel.v !== undefined)
     return { k: "point", ground: false };
   return null;
 }
@@ -81,6 +81,7 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
       break;
     case "enemy": s.enemies![sel.i].pos = [p[0], p[2]] as Vec2; s.enemies![sel.i].yaw = Math.round(yaw); break;
     case "item": s.items![sel.i].pos = p; s.items![sel.i].yaw = Math.round(yaw); break;
+    case "mesh": s.meshes![sel.i].pos = p; s.meshes![sel.i].yaw = Math.round(yaw); break;
     case "spawn": s.spawns![sel.key] = [p[0], p[2], Math.round(yaw)]; break;
   }
   return s;
@@ -428,7 +429,7 @@ export default function Viewport(p: Props) {
       // show, to line them up with the painting; zones and markers stay hidden.
       for (const c of [...helpers.group.children]) {
         const cs = c.userData.sel as Sel | undefined;
-        if (cs && cs.k !== "camera" && (cs.k === "item" || sameThing(cs, p.sel))) s.content.add(c);
+        if (cs && cs.k !== "camera" && (cs.k === "item" || cs.k === "mesh" || sameThing(cs, p.sel))) s.content.add(c);
       }
     }
     s.content.add(helpers.figures);   // her figure frames shots in the camera view too
@@ -444,7 +445,7 @@ export default function Viewport(p: Props) {
     if (h && !(p.view === "cam" && p.sel?.k === "camera")) {   // not the camera you look through
       if (!h.parent || !inScene(h)) s.content.add(h);
       s.tc.camera = p.view === "top" ? s.top : p.view === "cam" ? s.cam : s.persp;
-      const rotatable = p.sel && ["prop", "glass", "enemy", "item", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && p.spec.props?.[p.sel.i]?.shape === "cylinder");
+      const rotatable = p.sel && ["prop", "glass", "enemy", "item", "mesh", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && p.spec.props?.[p.sel.i]?.shape === "cylinder");
       const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass");
       const mode = p.gizmo === "rotate" && rotatable ? "rotate" : p.gizmo === "scale" && scalable ? "scale" : "translate";
       s.tc.setMode(mode);

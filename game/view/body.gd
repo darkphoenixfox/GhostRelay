@@ -9,6 +9,15 @@ const PARTS := ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]
 const PATH := "res://assets/models/characters/%s/%s.gltf"
 const BONE_PREFIX := "mixamorig_"
 
+## The room's fake reflection on her black latex (D-160): one material for
+## every body, so the room sets its environment map once (set_env).
+const LATEX_ENV = preload("res://game/view/shaders/latex_env.gdshader")
+const NO_LATEX := ["head"]   # her hair is black too, and is not latex
+static var _latex := {}      # the base material -> the same with the reflection pass
+static var _latex_passes: Array = []
+static var _env: Texture2D
+static var _shine_level := 0.6      # the reflection's strength (the settings menu)
+
 var skeleton: Skeleton3D
 var parts := {}             # part -> MeshInstance3D
 var cloth: SkeletonModifier3D   # spring bones on the cloth chains (D-044), if the body has any
@@ -35,6 +44,7 @@ func build(from: Dictionary, default: String = "kunoichi") -> void:
 	add_child(base)
 	skeleton = _skeleton_in(base)
 	parts["torso"] = _meshes_in(skeleton)[0]
+	_shine("torso")
 	for p in PARTS:
 		if p != "torso":
 			swap(p, from.get(p, default))
@@ -114,6 +124,49 @@ func swap(part: String, who: String) -> void:
 	mesh.skeleton = NodePath("..")
 	parts[part] = mesh
 	scene.free()
+	_shine(part)
+
+
+## Gives a part's material the latex reflection pass.
+func _shine(part: String) -> void:
+	if part in NO_LATEX:
+		return
+	var mesh: MeshInstance3D = parts[part]
+	var base := mesh.get_active_material(0)
+	if not (base is BaseMaterial3D):
+		return
+	if not _latex.has(base):
+		_latex[base] = with_latex(base)
+	mesh.set_surface_override_material(0, _latex[base])
+
+
+## A copy of a body material with the latex reflection pass over it (her other
+## body uses it too, D-164).
+static func with_latex(base: BaseMaterial3D) -> BaseMaterial3D:
+	var top := ShaderMaterial.new()
+	top.shader = LATEX_ENV
+	top.set_shader_parameter("albedo_tex", base.albedo_texture)
+	top.set_shader_parameter("metal_tex", base.metallic_texture)
+	top.set_shader_parameter("env", _env)
+	top.set_shader_parameter("strength", _shine_level)
+	_latex_passes.append(top)
+	var with: BaseMaterial3D = base.duplicate()
+	with.next_pass = top
+	return with
+
+
+## How strongly her clothes reflect the room, 0 (not at all) to 1.
+static func set_shine(level: float) -> void:
+	_shine_level = level
+	for m in _latex_passes:
+		(m as ShaderMaterial).set_shader_parameter("strength", level)
+
+
+## The room's environment map (null for none): what the latex reflects.
+static func set_env(tex: Texture2D) -> void:
+	_env = tex
+	for m in _latex_passes:
+		(m as ShaderMaterial).set_shader_parameter("env", tex)
 
 
 func bone(short_name: String) -> int:

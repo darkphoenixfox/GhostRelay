@@ -577,7 +577,43 @@
     4.5,
     -5.9
    ],
-   "yaw": 0
+   "yaw": 0,
+   "patrol": [
+    [
+     3,
+     0.95
+    ],
+    [
+     6,
+     0.95
+    ],
+    [
+     6,
+     -8
+    ],
+    [
+     3,
+     -8
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "name": "No credits",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "vending_panel"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "I don't have any money.",
+     "arg": ""
+    }
+   ],
+   "once": true
   }
  ]
 }

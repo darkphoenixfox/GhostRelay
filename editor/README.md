@@ -2,9 +2,12 @@
 
 A web editor for the game's rooms (D-058). It does two things:
 - **The world map:** where the rooms are, how their doors link them, and each room's floor shape (drag corners and walls, D-060).
-- **Each room in 3D:** floor, walls, boxes and cylinders, doors, cameras, lights, spawns, enemies, enemy areas, items, 3D models and see-through areas.
+- **Each room in 3D:** floor, walls, boxes and cylinders, doors, cameras, lights, spawns, enemy spawns (with patrol areas and respawn), items, 3D meshes, event areas, 3D models and see-through areas.
 
-It saves the files the game reads (`assets/rooms/<id>/spec.json` and the derived `room.json`). It renders each camera's greybox, depth and glass images in the browser, takes paintings as uploads, and syncs with the GitHub repo.
+- **The Library** (D-152): item types, 3D mesh types and their states, enemy types, cinematics, puzzle panels, and the game's global events (`assets/library.json`).
+- **Events** (D-152): what happens in a room is a list of WHEN a trigger, IF conditions, DO actions. Select a thing to see and add its events; with nothing selected the room's whole list shows. Doors and 3D meshes have buttons that write the usual ones (lock with code, lock with a key item, holds an item, shows a text). The tables of triggers, conditions and actions are in `shared/events.ts`; the game's side is `game/rooms/room_sim.gd`.
+
+It saves the files the game reads (`assets/rooms/<id>/spec.json` and the derived `room.json`). A room saved in an older structure is converted when it is read (`shared/migrate.ts`; `npx tsx tools/migrate_rooms.ts` saves every room again). It renders each camera's greybox, depth and glass images in the browser, takes paintings as uploads, and syncs with the GitHub repo.
 
 ## On this PC
 
@@ -21,6 +24,7 @@ npm run dev          # server :8090 + page :5173; open http://localhost:5173
 
 ```powershell
 npm test             # schema, room.json = build_room.py's, sessions, file store
+npm run build        # the browser check uses the built page
 node tests/e2e.mjs   # headless Chromium on a scratch copy: map, edit, save, export, depth parity with Blender
 ```
 

@@ -26,9 +26,13 @@ static func load_room(id: String) -> Dictionary:
 ## The background a camera shows: the director's painted version
 ## (cam_<cam>_paint.png) when there is one, else the greybox render (D-031).
 ## The depth image always comes from the greybox build.
-static func image(id: String, cam: String, depth: bool) -> String:
+## `set` is a painting set an event switched the room to (D-152): its pictures
+## are cam_<cam>_paint_<set>.png; a camera without one shows its usual painting.
+static func image(id: String, cam: String, depth: bool, set := "") -> String:
 	if depth:
 		return DIR % id + "cam_%s_depth.png" % cam
+	if set != "" and ResourceLoader.exists(DIR % id + "cam_%s_paint_%s.png" % [cam, set]):
+		return DIR % id + "cam_%s_paint_%s.png" % [cam, set]
 	var painted := DIR % id + "cam_%s_paint.png" % cam
 	if ResourceLoader.exists(painted):
 		return painted
@@ -73,6 +77,12 @@ static func start() -> Dictionary:
 
 ## Whether the director has painted this camera's background. Without a
 ## painting the room is drawn live as a greybox (D-065).
+## The room's fake environment map (D-160, scripts/tools/room_env.py), or null.
+static func env(id: String) -> Texture2D:
+	var p := DIR % id + "env.png"
+	return load(p) if ResourceLoader.exists(p) else null
+
+
 static func painted(id: String, cam: String) -> bool:
 	return ResourceLoader.exists(DIR % id + "cam_%s_paint.png" % cam)
 

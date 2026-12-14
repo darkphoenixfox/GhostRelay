@@ -26,6 +26,7 @@ const PAD_AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0]
 
 ## Dev runs (--press) hold logical buttons here, on top of the real devices.
 var forced := [0, 0]
+var forced_back := false   # --press=back: BACK, once
 
 
 func _ready() -> void:
@@ -65,6 +66,9 @@ func _ready() -> void:
 
 
 func back_pressed() -> bool:
+	if forced_back:
+		forced_back = false
+		return true
 	return Input.is_action_just_pressed("back")
 
 

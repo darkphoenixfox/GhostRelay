@@ -1,0 +1,372 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Boxes, Clapperboard, Gem, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
+import { api, assetUrl } from "./api";
+import { CINEMATIC_KINDS, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState } from "../../shared/library.ts";
+import { ID_RE, type RoomSpec } from "../../shared/schema.ts";
+import { isAbout } from "../../shared/events.ts";
+import EventsEditor, { refsFor } from "./events/EventsEditor";
+import { useLibrary } from "./lib";
+import type { GuardRef } from "./nav";
+import { Hint, Section, Select, Slider, TextField, Toggle, type Icon } from "./ui";
+
+type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "events";
+const TABS: { k: Tab; label: string; icon: Icon; one: string; about: string }[] = [
+  { k: "items", label: "Items", icon: Gem, one: "item type", about: "What the player can pick up. An item's type says what it is for: a weapon goes in its slot, a single-use or key item on the player's belt, armor is worn, ammo adds spare rounds, a document goes to NOTES. A key is anything that is a precondition for something: events ask whether the player has it." },
+  { k: "meshes", label: "3D meshes", icon: Boxes, one: "mesh type", about: "Models that stand in a room and are drawn live: containers, machines, screens. A type can have states (closed, open, empty…), each with a look and an animation; events change the state and ask about it." },
+  { k: "enemies", label: "Enemies", icon: Skull, one: "enemy type", about: "A type is a body with its behaviour (its base, which is code) and its own numbers. Rooms place enemy spawns of a type." },
+  { k: "cinematics", label: "Cinematics", icon: Clapperboard, one: "cinematic", about: "A picture or a video an event shows over the room, while the room waits: a tall picture that scrolls, a still, or a video." },
+  { k: "panels", label: "Panels", icon: Hash, one: "panel", about: "Puzzle screens an event opens. A panel ends solved, failed or cancelled, and each of those can set off events. Panels used in one room only can also be made in that room." },
+  { k: "events", label: "Global events", icon: Zap, one: "event", about: "Events for the whole game: they are tried in every room, after the room's own. Use them for rules that hold everywhere (what an item does when used, what happens when the player dies or a new game starts)." },
+];
+
+const canon = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+/** Where the rooms and the Library itself use an entry, as short words ("room start", "an event"). */
+function usedBy(tab: Tab, id: string, lib: Library, specs: RoomSpec[]): string[] {
+  const out: string[] = [];
+  const kind = tab === "items" ? "item" : tab === "cinematics" ? "cinematic" : tab === "panels" ? "panel" : null;
+  for (const s of specs) {
+    const placed = tab === "items" ? (s.items ?? []).some((i) => i.kind === id)
+      : tab === "meshes" ? (s.meshes ?? []).some((m) => m.type === id)
+        : tab === "enemies" ? (s.enemies ?? []).some((e) => e.kind === id) : false;
+    if (placed || (kind && (s.events ?? []).some((e) => isAbout(e, kind, id)))) out.push(`room ${s.id}`);
+  }
+  if (kind && lib.events.some((e) => isAbout(e, kind, id))) out.push("a global event");
+  if (tab === "meshes" && Object.entries(lib.meshes).some(([k, m]) => k !== id && (m.states ?? []).some((q) => q.look === id))) out.push("another mesh type's look");
+  return out;
+}
+
+/** The Library (D-152): everything the rooms place and the events name, defined
+ *  once for the whole game. Saved together with Save (or when leaving, D-062). */
+export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSaved: () => void }) {
+  const [stored, media, setStored, reloadMedia] = useLibrary();
+  const [lib, setLib] = useState<Library | null>(null);
+  const [saved, setSaved] = useState<Library | null>(null);
+  const [tab, setTab] = useState<Tab>("items");
+  const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", events: "" });
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [models, setModels] = useState<string[]>([]);
+  const [rooms, setRooms] = useState<string[]>([]);
+  const [specs, setSpecs] = useState<RoomSpec[]>([]);
+  const [newId, setNewId] = useState("");
+  const upload = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api.library().then((l) => {
+      setLib(l);
+      setSaved(l);
+    }).catch((e: Error) => setStatus(e.message));
+    api.models().then(setModels).catch(() => {});
+    api.rooms().then(async (ids) => {
+      setRooms(ids);
+      setSpecs((await Promise.all(ids.map((id) => api.room(id).then((r) => r.spec).catch(() => null)))).filter((s): s is RoomSpec => !!s));
+    }).catch(() => {});
+  }, []);
+
+  const dirty = useMemo(() => !!lib && !!saved && canon(lib) !== canon(saved), [lib, saved]);
+  const save = async (): Promise<boolean> => {
+    if (!lib) return false;
+    setBusy(true);
+    let ok = false;
+    try {
+      const l = await api.saveLibrary(lib);
+      setLib(l);
+      setSaved(l);
+      setStored(l);
+      setStatus("Saved: assets/library.json. A running game reads it when it next starts.");
+      onSaved();
+      ok = true;
+    } catch (e) {
+      setStatus(`Not saved: ${(e as Error).message}`);
+    }
+    setBusy(false);
+    return ok;
+  };
+  useEffect(() => {
+    guard.current = { unsaved: () => (dirty ? "the Library" : ""), save };
+  });
+  useEffect(() => () => {
+    guard.current = null;
+  }, [guard]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!lib) return <div className="p-6 text-sm text-zinc-500">{status || "Loading…"}</div>;
+  void stored;
+
+  const info = TABS.find((t) => t.k === tab)!;
+  const section = tab === "events" ? {} : (lib[tab] as Record<string, unknown>);
+  const ids = Object.keys(section);
+  const cur = ids.includes(at[tab]) ? at[tab] : ids[0] ?? "";
+  const put = <T,>(f: (d: T) => void) => {
+    const l = structuredClone(lib);
+    f((l[tab as Exclude<Tab, "events">] as Record<string, T>)[cur]);
+    setLib(l);
+  };
+  const add = () => {
+    const id = newId.trim().toLowerCase();
+    if (!ID_RE.test(id)) return setStatus("An id is small letters, digits and _, starting with a letter.");
+    if (ids.includes(id)) return setStatus(`There is already one called ${id}.`);
+    const l = structuredClone(lib);
+    if (tab === "items") l.items[id] = { type: "key", name: id, size: 1, stack: 1 };
+    else if (tab === "meshes") l.meshes[id] = { name: id, model: models.find((m) => m.includes("/items/")) ?? models[0] ?? "assets/models/items/blodex.glb" };
+    else if (tab === "enemies") l.enemies[id] = { base: "zombie", name: id, hp: 7, damage: 20, getups: 1, ground_hp: 3, speed: 1 };
+    else if (tab === "cinematics") {
+      const file = media.scenes.find((f) => !f.endsWith(".ogv"));
+      if (!file) return setStatus("Upload a picture first.");
+      l.cinematics[id] = { kind: "still", file, seconds: 4, x: 0.5, y: 0.5, w: 1, back: 1, skip: true };
+    } else if (tab === "panels") l.panels[id] = { type: "keypad", code: "0000" };
+    setLib(l);
+    setAt({ ...at, [tab]: id });
+    setNewId("");
+    setStatus("");
+  };
+  const uses = cur ? usedBy(tab, cur, lib, specs) : [];
+  const remove = () => {
+    const l = structuredClone(lib);
+    delete (l[tab as Exclude<Tab, "events">] as Record<string, unknown>)[cur];
+    setLib(l);
+  };
+  const uploadScene = async (f: File) => {
+    const name = f.name.toLowerCase().replace(/\.jpeg$/, ".jpg").replace(/[^a-z0-9_.]/g, "_");
+    try {
+      const r = await api.putScene(name, f);
+      reloadMedia();
+      if (tab === "items" && cur && !r.file.endsWith(".ogv")) put<ItemDef>((d) => { d.picture = r.file; });
+      if (tab === "cinematics" && cur) put<CinematicDef>((c) => { c.file = r.file; if (r.file.endsWith(".ogv")) c.kind = "video"; else if (c.kind === "video") c.kind = "still"; });
+      setStatus(`Uploaded ${r.file} to assets/scenes.`);
+    } catch (e) {
+      setStatus((e as Error).message);
+    }
+  };
+  const num = <T,>(label: string, get: number | undefined, def: number, min: number, max: number, step: number, set: (d: T, v: number) => void, tip?: string, unit = "") => (
+    <Slider label={label} tip={tip} min={min} max={max} step={step} unit={unit} value={get ?? def} onChange={(v) => put<T>((d) => set(d, v))} />
+  );
+  const modelOptions = (value: string | undefined, none: boolean) => [
+    ...(none ? [{ v: "", label: "none" }] : []),
+    ...(value && !models.includes(value) ? [{ v: value, label: `${value} (missing)` }] : []),
+    ...models.map((m) => ({ v: m, label: m.replace("assets/models/", "") })),
+  ];
+
+  const form = () => {
+    if (!cur) return <Hint>Nothing here yet: type an id on the left and press +.</Hint>;
+    if (tab === "items") {
+      const it = lib.items[cur];
+      const type = ITEM_TYPES.find((t) => t.v === it.type)!;
+      const P = (f: (d: ItemDef, v: string) => void) => (v: string) => put<ItemDef>((d) => f(d, v));
+      return (
+        <>
+          <Section icon={Gem} title={`Item type ${cur}`}>
+            <Select label="Type" value={it.type} options={ITEM_TYPES.map((t) => ({ v: t.v, label: `${t.label} · ${t.where}` }))} onChange={P((d, v) => (d.type = v as ItemDef["type"]))} />
+            <TextField label="Name" tip="A translation key from core/locale/strings.csv, or the name itself" value={it.name} onChange={P((d, v) => (d.name = v))} />
+            <TextField label="Description" tip="Shown in the terminal when the player examines it: a translation key, or the text itself" value={it.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
+            <TextField label="Line when found" tip="The pickup window's line for it. Empty = “You found a <name>. Take it?”" value={it.found} onChange={P((d, v) => (v ? (d.found = v) : delete d.found))} />
+            <Select label="3D model" value={it.model ?? ""} options={modelOptions(it.model, true)} onChange={P((d, v) => (v ? (d.model = v) : delete d.model))} />
+            <Select label="Picture (assets/scenes)" tip="Shown in its pickup and examine window when it has no 3D model, such as the armor" value={it.picture ?? ""}
+              options={[{ v: "", label: "none" }, ...(it.picture && !media.scenes.includes(it.picture) ? [{ v: it.picture, label: `${it.picture} (missing)` }] : []), ...media.scenes.filter((f) => !f.endsWith(".ogv")).map((f) => ({ v: f }))]}
+              onChange={P((d, v) => (v ? (d.picture = v) : delete d.picture))} />
+            <button className="btn self-start" onClick={() => upload.current?.click()}><Upload size={12} /> Upload a picture</button>
+            {it.picture && media.scenes.includes(it.picture) && <img src={assetUrl(`assets/scenes/${it.picture}`)} alt="" className="max-h-40 self-start rounded border border-zinc-800" />}
+            {it.model && it.picture && <Hint>The window shows the 3D model; the picture is only used without one.</Hint>}
+            <Toggle label="Lies on its side in a room" tip="For a model built standing up, such as a gun" value={it.lay} onChange={(v) => put<ItemDef>((d) => (v ? (d.lay = true) : delete d.lay))} />
+          </Section>
+          <Section icon={Hash} title="Numbers">
+            {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Belt units it takes", it.size, 1, 1, 2, 1, (d, v) => (d.size = v))}
+            {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Most in one stack", it.stack, 1, 1, 20, 1, (d, v) => (d.stack = v))}
+            {it.type === "single_use" && num<ItemDef>("Life it gives back when used", it.heal, 0, 0, 100, 5, (d, v) => (d.heal = v), "0 = it does nothing by itself: give it a “Player uses an item” event")}
+            {it.type === "ranged" && num<ItemDef>("Rounds in its magazine", it.rounds, 10, 1, 100, 1, (d, v) => (d.rounds = v))}
+            {(it.type === "ranged" || it.type === "melee") && num<ItemDef>("Life a hit takes", it.damage, 3, 0, 50, 1, (d, v) => (d.damage = v))}
+            {it.type === "ammo" && num<ItemDef>("Rounds a pickup gives", it.rounds, 10, 1, 200, 1, (d, v) => (d.rounds = v))}
+            {it.type === "document" && (
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-zinc-400">What it says · _between underscores_ = in cyan</span>
+                <textarea className="field min-h-32 font-mono text-[11px]" aria-label="What it says" defaultValue={it.text ?? ""} key={cur}
+                  onBlur={(e) => put<ItemDef>((d) => (e.target.value ? (d.text = e.target.value) : delete d.text))} />
+              </label>
+            )}
+            <Hint>
+              {it.type === "melee" ? "A melee weapon is carried in its slot, but striking with one is not in the game yet: that needs code."
+                : it.type === "ranged" ? "It fires like the handgun: aim, shoot, reload from the player's spare rounds."
+                  : it.type === "armor" ? "Taking it puts it on. Events ask “Player has an item” for it to know whether the player wears it."
+                    : it.type === "key" ? "It does nothing by itself: events ask whether the player has it (a door's lock, a machine)."
+                      : `It goes to ${type.where}.`}
+            </Hint>
+          </Section>
+        </>
+      );
+    }
+    if (tab === "meshes") {
+      const m = lib.meshes[cur];
+      const P = (f: (d: MeshDef, v: string) => void) => (v: string) => put<MeshDef>((d) => f(d, v));
+      const states = m.states ?? [];
+      const setStates = (f: (l: MeshState[]) => MeshState[]) => put<MeshDef>((d) => {
+        const l = f(structuredClone(d.states ?? []));
+        if (l.length) d.states = l;
+        else delete d.states;
+      });
+      const looks = [{ v: "same", label: "as it is" }, { v: "dark_glass", label: "its glass goes dark" }, { v: "hidden", label: "hidden" },
+        ...Object.keys(lib.meshes).filter((k) => k !== cur).map((k) => ({ v: k, label: `the model of ${k}` }))];
+      return (
+        <>
+          <Section icon={Boxes} title={`Mesh type ${cur}`}>
+            <TextField label="Name" tip="Shown when the player looks at it: a translation key, or the name itself" value={m.name} onChange={P((d, v) => (d.name = v))} />
+            <TextField label="Description" value={m.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
+            <Select label="3D model" value={m.model} options={modelOptions(m.model, false)} onChange={P((d, v) => (d.model = v))} />
+            <Toggle label="Blocks the floor it stands on" value={!!m.block} onChange={(v) => put<MeshDef>((d) => (v ? (d.block = [1, 1]) : delete d.block))} />
+            {m.block && num<MeshDef>("Blocks: width", m.block[0], 1, 0.05, 10, 0.01, (d, v) => (d.block = [v, d.block![1]]), undefined, " m")}
+            {m.block && num<MeshDef>("Blocks: depth", m.block[1], 1, 0.05, 10, 0.01, (d, v) => (d.block = [d.block![0], v]), undefined, " m")}
+            <Hint>One that blocks is lit as fixed scenery and casts its own shadow on the floor.</Hint>
+          </Section>
+          <Section icon={Zap} title="States" count={states.length}>
+            {states.map((q, i) => (
+              <div key={i} className="flex flex-col gap-1 rounded border border-zinc-800 p-1.5">
+                <div className="flex items-end gap-1">
+                  <div className="flex-1"><TextField label={i === 0 ? "State (how it starts)" : "State"} value={q.id}
+                    onChange={(v) => (ID_RE.test(v) && !states.some((o, j) => j !== i && o.id === v) ? setStates((l) => { l[i].id = v; return l; }) : setStatus("A state's name is small letters, digits and _, and no two alike."))} /></div>
+                  <button className="text-zinc-500 hover:text-rose-400 p-1" aria-label={`Remove state ${q.id}`} onClick={() => setStates((l) => l.filter((_, j) => j !== i))}><Trash2 size={12} /></button>
+                </div>
+                <Select label="Looks" value={q.look ?? "same"} options={[...(q.look && !looks.some((o) => o.v === q.look) && !LOOKS.includes(q.look) ? [{ v: q.look, label: `${q.look} (missing)` }] : []), ...looks]}
+                  onChange={(v) => setStates((l) => { if (v === "same") delete l[i].look; else l[i].look = v; return l; })} />
+                <TextField label="Animation" tip="The name of a clip in its model. Played once when the state is entered and held on its last frame, or round and round" value={q.anim} placeholder="none"
+                  onChange={(v) => setStates((l) => { if (v) l[i].anim = v; else { delete l[i].anim; delete l[i].loop; } return l; })} />
+                {q.anim && <Toggle label="Plays round and round" value={q.loop} onChange={(v) => setStates((l) => { if (v) l[i].loop = true; else delete l[i].loop; return l; })} />}
+              </div>
+            ))}
+            <button className="btn self-start" onClick={() => setStates((l) => [...l, { id: ["closed", "open", "empty"].find((n) => !l.some((q) => q.id === n)) ?? `state${l.length + 1}` }])}><Plus size={12} /> Add a state</button>
+            <Hint>A mesh with no states always looks the same. To animate one all the time, give it one state with a looping animation. When a state's look differs from the one before, the picture goes briefly to black for the change (a cinematic hides it instead).</Hint>
+          </Section>
+        </>
+      );
+    }
+    if (tab === "enemies") {
+      const e = lib.enemies[cur];
+      return (
+        <Section icon={Skull} title={`Enemy type ${cur}`}>
+          <Select label="Base" tip="Its body and behaviour. A new base is code" value={e.base} options={ENEMY_BASES.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => (d.base = v))} />
+          <TextField label="Name" value={e.name} onChange={(v) => put<EnemyDef>((d) => (d.name = v))} />
+          {num<EnemyDef>("Blows to drop it", e.hp, 7, 1, 60, 1, (d, v) => (d.hp = v), "A handgun shot counts as its damage in blows")}
+          {num<EnemyDef>("Times it gets back up", e.getups, 1, 0, 10, 1, (d, v) => (d.getups = v))}
+          {num<EnemyDef>("Leg sweeps that finish it on the floor", e.ground_hp, 3, 1, 20, 1, (d, v) => (d.ground_hp = v))}
+          {num<EnemyDef>("Life one of its blows takes", e.damage, 20, 0, 100, 1, (d, v) => (d.damage = v), "Of the player's 100")}
+          {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
+          {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player, sets off walking or swipes, it waits a random time up to this. Being hit is never delayed", " s")}
+          {num<EnemyDef>("Chance it swipes at once", e.eager, 0.2, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.2 = one time in five")}
+        </Section>
+      );
+    }
+    if (tab === "cinematics") {
+      const c = lib.cinematics[cur];
+      const video = c.kind === "video";
+      const files = media.scenes.filter((f) => f.endsWith(".ogv") === video);
+      return (
+        <>
+          <Section icon={Clapperboard} title={`Cinematic ${cur}`}>
+            <Select label="Kind" value={c.kind} options={CINEMATIC_KINDS.map((k) => ({ v: k.v, label: k.label }))}
+              onChange={(v) => put<CinematicDef>((d) => {
+                d.kind = v as CinematicDef["kind"];
+                const fits = media.scenes.filter((f) => f.endsWith(".ogv") === (v === "video"));
+                if (!fits.includes(d.file) && fits[0]) d.file = fits[0];
+              })} />
+            <Select label="File (assets/scenes)" value={c.file} options={[...(!files.includes(c.file) ? [{ v: c.file, label: `${c.file} (${media.scenes.includes(c.file) ? "wrong kind" : "missing"})` }] : []), ...files.map((f) => ({ v: f }))]}
+              onChange={(v) => put<CinematicDef>((d) => (d.file = v))} />
+            <button className="btn self-start" onClick={() => upload.current?.click()}><Upload size={12} /> Upload a picture or a video</button>
+            {!video && media.scenes.includes(c.file) && <img src={assetUrl(`assets/scenes/${c.file}`)} alt="" className="max-h-56 self-start rounded border border-zinc-800" />}
+            {video && media.scenes.includes(c.file) && <video src={assetUrl(`assets/scenes/${c.file}`)} controls muted className="max-h-56 self-start rounded border border-zinc-800" />}
+            <Hint>{c.kind === "scroll" ? "A tall picture (the director's are 2160 × 3840) across the whole screen, panned from its foot to its top, then held until X." : video ? "An Ogg Theora video (.ogv): the only kind the engine plays. Not yet tried in the browser build." : "A picture that stays for its seconds."}</Hint>
+          </Section>
+          <Section icon={Hash} title="Settings">
+            {!video && num<CinematicDef>(c.kind === "scroll" ? "Seconds the pan takes" : "Seconds it stays", c.seconds, c.kind === "scroll" ? 7 : 4, 0.5, 60, 0.5, (d, v) => (d.seconds = v), undefined, " s")}
+            {c.kind !== "scroll" && num<CinematicDef>("Width on the screen", c.w, 1, 0.05, 1, 0.05, (d, v) => (d.w = v), "1 = as wide as the screen")}
+            {c.kind !== "scroll" && num<CinematicDef>("Middle: across", c.x, 0.5, 0, 1, 0.05, (d, v) => (d.x = v), "0 = the left edge, 1 = the right edge")}
+            {c.kind !== "scroll" && num<CinematicDef>("Middle: down", c.y, 0.5, 0, 1, 0.05, (d, v) => (d.y = v), "0 = the top, 1 = the foot")}
+            {c.kind !== "scroll" && num<CinematicDef>("Room behind it", c.back, 1, 0, 1, 0.05, (d, v) => (d.back = v), "1 = black, 0 = the room shows around it")}
+            {c.kind !== "scroll" && <Toggle label={video ? "Starts again when it ends" : "Stays until X"} value={c.loop} onChange={(v) => put<CinematicDef>((d) => (v ? (d.loop = true) : delete d.loop))} />}
+            <Toggle label="X closes it" tip={c.kind === "scroll" ? "During the pan X jumps to its top; there X closes it" : "Off: it can't be skipped (a looping one can always be closed)"} value={c.skip ?? true}
+              onChange={(v) => put<CinematicDef>((d) => (d.skip = v))} />
+            <Select label="Sound as it opens (assets/sfx)" value={c.sound ?? ""} options={[{ v: "", label: "none" }, ...media.sounds.map((f) => ({ v: f }))]}
+              onChange={(v) => put<CinematicDef>((d) => (v ? (d.sound = v) : delete d.sound))} />
+            <Hint>Whether it plays once or every time is the event's choice (“Only once in a game”).</Hint>
+          </Section>
+        </>
+      );
+    }
+    if (tab === "panels") {
+      const p = lib.panels[cur];
+      return (
+        <Section icon={Hash} title={`Panel ${cur}`}>
+          <Select label="Type" tip="A new type of puzzle screen is code; its settings are edited here" value={p.type} options={[{ v: "keypad", label: "Keypad (a code)" }]} onChange={() => {}} />
+          <TextField label="Code" tip="1 to 8 keypad characters: digits, * and #" value={p.code}
+            onChange={(v) => (/^[0-9*#]{1,8}$/.test(v) ? put<{ code: string }>((d) => (d.code = v)) : setStatus("A code is 1 to 8 digits, * or #."))} />
+          <Hint>OK with the right code: solved (the panel closes). A wrong code: failed (it clears and stays). CANCEL or B: cancelled.</Hint>
+        </Section>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex items-center gap-1 px-2 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0">
+        <button className={`btn ${dirty ? "btn-on" : ""}`} disabled={!dirty || busy} onClick={save} title="Save (Ctrl+S)"><Save size={14} /> Save</button>
+        <span className="w-2" />
+        {TABS.map((t) => (
+          <button key={t.k} role="tab" aria-selected={tab === t.k} className={`btn ${tab === t.k ? "btn-on" : ""}`} onClick={() => { setTab(t.k); setStatus(""); }}>
+            <t.icon size={14} /> {t.label} <span className="text-[10px] opacity-60">{t.k === "events" ? lib.events.length : Object.keys(lib[t.k]).length}</span>
+          </button>
+        ))}
+        <span className="flex-1" />
+        <span className="text-[11px] text-zinc-400 truncate" role="status">{status}</span>
+      </div>
+      <input ref={upload} type="file" accept=".png,.jpg,.jpeg,.ogv" className="hidden" onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) uploadScene(f);
+      }} />
+      <div className="flex-1 min-h-0 flex text-xs">
+        {tab !== "events" && (
+          <aside className="w-60 border-r border-zinc-800 bg-zinc-900 overflow-auto shrink-0 flex flex-col">
+            {ids.map((id) => (
+              <button key={id} className={`flex items-center gap-1.5 px-3 h-7 text-left shrink-0 ${id === cur ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`} onClick={() => setAt({ ...at, [tab]: id })}>
+                <info.icon size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{id}</span>
+              </button>
+            ))}
+            <div className="flex items-center gap-1 p-2 border-t border-zinc-800 mt-auto">
+              <input className="field !py-[3px]" aria-label={`New ${info.one} id`} placeholder={`new ${info.one} id`} value={newId} onChange={(e) => setNewId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+              <button className="btn" aria-label={`Add ${info.one}`} title={`Add a ${info.one}`} onClick={add}><Plus size={13} /></button>
+            </div>
+          </aside>
+        )}
+        <section className="flex-1 min-w-0 overflow-auto">
+          <div className="max-w-2xl">
+            <p className="px-3 py-2 text-[11px] leading-snug text-zinc-400 border-b border-zinc-800">{info.about}</p>
+            {tab === "events" ? (
+              <div className="p-2">
+                <EventsEditor value={lib.events} refs={refsFor(lib, media, rooms)} onChange={(v) => setLib({ ...lib, events: v })} />
+              </div>
+            ) : (
+              <>
+                {form()}
+                {cur && (
+                  <div className="p-2 flex items-center gap-2">
+                    <button className="btn btn-warn" disabled={uses.length > 0} onClick={remove} aria-label={`Delete ${info.one}`}><Trash2 size={12} /> Delete this {info.one}</button>
+                    <span className="text-[11px] text-zinc-500">{uses.length ? `Used by ${[...new Set(uses)].join(", ")}: remove it there first.` : "Not used anywhere."} Its id can't be changed: rooms and events name it.</span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

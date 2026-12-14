@@ -16,8 +16,8 @@
 ##
 ## Getting up (D-040): the first time it drops it lies DOWN ticks, then gets
 ## up (RISE ticks, its stand clip) with full HP. The next time it stays down,
-## dead, and bleeds a pool under the body. Lying or rising it can't be hit and
-## doesn't block.
+## dead, and bleeds a pool under the body. Lying or rising it doesn't block, and
+## it can't be hit until it is halfway up again (RISE_OPEN, D-165).
 ##
 ## On the floor (D-138): once its body has landed and until it starts to rise,
 ## her leg sweep can hit it. Each sweep keeps it down a little longer, and the
@@ -27,9 +27,18 @@
 ## clip): a slow wind-up, a quick swing (ATTACK_SWING), then on tick ATTACK_HIT
 ## the blow lands if she is still in front and in reach, and a short recovery
 ## (D-127). Hitting it first cancels the swipe.
+##
+## Hesitation (D-157): it is not a machine. Before it reacts to her, before it
+## sets off walking and before each swipe it waits a random 0 to `delay` ticks
+## (a second, unless its type says otherwise). Being hit is never delayed.
+##
+## The counter (D-157): a blow staggers it, and her string of blows keeps it
+## staggered. The moment a stagger runs out with her still in reach (a gap in
+## the string) it swipes at once: no hesitation and no rest since its last.
 extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
+const Library = preload("res://game/rooms/library.gd")
 
 const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
 const WALK_PLAY := 2.28     # the walk clip plays this much faster (director: far too slow at its own pace; +20% D-114)
@@ -40,6 +49,8 @@ const CRUMB := 0.35         # m between the crumbs of her trail it follows out o
 const CRUMBS := 64          # crumbs kept (the oldest drop off)
 const RADIUS := 0.3         # its footprint: a pill this wide (D-050), PILL_FRONT ahead to PILL_BACK behind
 const PILL_FRONT := 0.2
+const ROUND := 0.5          # how hard one that is blocked by another edges round it
+const APART := 0.6          # m: two enemies on their feet keep at least this far apart, centre to centre (D-163)
 const PILL_BACK := 0.1
 const FALL_LEN := 1.45 * SCALE   # its fall carries the body this far back: kept clear of scenery
 const FALL_R := 0.32
@@ -76,11 +87,35 @@ const STAND_SPEED := 1.44    # +20% (D-114)
 const RISE := 221           # ticks to get up: it is on its feet 6.5 s into the clip: (6.5 - STAND_FROM) / STAND_SPEED
 # Where the fallen body lies, in its own frame (x its left... as the model's x, z ahead),
 # measured from the clips (D-046), scaled:
+const RISE_OPEN := 110      # for its last ticks of getting up (half of RISE) it can be hit again (director, D-165)
 const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
 const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying body (for its blood pool)
 
 var kind := "zombie"
+var id := ""                 # its spawn's id in the room, for events ("" if it has none)
 var index := 0               # its place in the room's enemy list (the dead stay dead, D-043)
+# Its type's numbers, from the Library (D-152); the constants above are what a type leaves unsaid.
+var max_hp := HP
+var damage := DAMAGE
+var ground_max := GROUND_HP
+var speed := 1.0             # times its walk's own pace
+var delay := 60              # ticks: the most it hesitates before an action (D-157)
+var eager := 0.2             # the chance a swipe comes with no hesitation, the moment she is in reach (D-158)
+var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
+var hold := 0                # ticks of that hesitation left
+var counter := false         # its stagger just ran out: it swipes at once if she is in reach
+var seen_said := false       # the room's "it sees her" events have happened
+var dead_said := false       # and its "it dies" events
+# Patrol (D-152): a spawn with an area walks it until it sees her: to a spot
+# inside the area it can walk straight to, a pause there, then the next.
+const PATROL_PAUSE := [60, 200]   # ticks standing at each spot, least and most
+const PATROL_TRIES := 12
+const PATROL_NEAR := 0.3
+var patrol: Array = []       # the area's corners, [] for an enemy that waits where it is
+var patrol_to := Vector2.ZERO
+var patrol_wait := 0
+var patrol_on := false       # walking to patrol_to
+var rng := RandomNumberGenerator.new()
 var x := 0.0
 var z := 0.0
 var fx := 0.0
@@ -109,6 +144,18 @@ var cool := 0                # ticks until it may swipe again
 
 func _init(spec: Dictionary) -> void:
 	kind = spec.get("kind", "zombie")
+	id = str(spec.get("id", ""))
+	var def: Dictionary = Library.enemy(kind)
+	max_hp = maxi(int(def.get("hp", HP)), 1)
+	hp = max_hp
+	damage = int(def.get("damage", DAMAGE))
+	getups = int(def.get("getups", GETUPS))
+	ground_max = maxi(int(def.get("ground_hp", GROUND_HP)), 1)
+	ground_hp = ground_max
+	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
+	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
+	eager = clampf(float(def.get("eager", 0.2)), 0.0, 1.0)
+	patrol = spec.get("patrol", [])
 	x = spec.pos[0]
 	z = spec.pos[1]
 	var yaw := int(spec.get("yaw", 0)) % 360
@@ -130,11 +177,18 @@ static func attack_pos(t: float) -> float:
 ## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
 ## and `stun_t` ticks of stagger.
 func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1) -> void:
-	if lying():
+	if not open():
 		return
+	if floor_t > 0:   # caught getting up (D-165): it is on its feet at once, to take the blow
+		floor_t = 0
+		hp = max_hp
+		ground_hp = ground_max
 	aggro = true
 	roar = 0
 	attack_t = 0   # a swipe under way is knocked off
+	intent = ""
+	hold = 0
+	counter = false
 	hits += 1
 	hp -= damage
 	var dx := from_x - x
@@ -162,6 +216,12 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 ## Down, getting up, or dead: not hittable and not in the way.
 func lying() -> bool:
 	return dead or floor_t > 0
+
+
+## Whether a blow or a shot can land on it: on its feet, or far enough up
+## again (the last RISE_OPEN ticks of getting up, D-165).
+func open() -> bool:
+	return not dead and floor_t <= RISE_OPEN
 
 
 func rising() -> bool:
@@ -217,8 +277,8 @@ func step(sim, dt: float) -> void:
 			x = p.x
 			z = p.y
 		if floor_t == 0:
-			hp = HP
-			ground_hp = GROUND_HP
+			hp = max_hp
+			ground_hp = ground_max
 		return
 	if push > 0.0:
 		var part := minf(push, maxf(push / 3.0, 0.01))   # eased out over a few ticks
@@ -226,13 +286,17 @@ func step(sim, dt: float) -> void:
 		push -= part
 	if stun > 0:
 		stun -= 1
+		counter = stun == 0   # a gap in her blows: its chance to hit back
 		return
+	var hit_back := counter
+	counter = false
 	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
 	var her := Vector2(sim.x, sim.z)
 	if sees:
-		if not aggro:
+		if not aggro and _ready_for("see"):
 			aggro = true
 			roar = ROAR
+			intent = ""
 			sim.events.append({"type": "enemy_roar"})
 		trail = [her]   # where it last saw her
 	elif aggro and (trail.is_empty() or (trail[-1] as Vector2).distance_to(her) > CRUMB):
@@ -240,6 +304,9 @@ func step(sim, dt: float) -> void:
 		if trail.size() > CRUMBS:
 			trail.pop_front()
 	if not aggro:
+		if not sees and intent == "see":   # she was gone before it took her in
+			intent = ""
+		_patrol(sim, dt)
 		return
 	if roar > 0:   # screams, turning to her, before the chase
 		roar -= 1
@@ -253,23 +320,27 @@ func step(sim, dt: float) -> void:
 			var to := her - Vector2(x, z)
 			var d := to.length()
 			if d <= ATTACK_REACH and (d < 0.001 or (fx * to.x + fz * to.y) / d >= ATTACK_CONE):
-				sim.take_hit(self, DAMAGE)
+				sim.take_hit(self, damage)
 		elif attack_t < ATTACK_HIT:
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
 		if attack_t >= ATTACK_TICKS:
 			attack_t = 0
 			cool = ATTACK_COOL
+			intent = ""
 		return
 	if sim.hp <= 0:   # she is down: nothing left to chase
 		return
 	if sees:
 		var gap := her.distance_to(Vector2(x, z))
-		if gap <= ATTACK_FROM and cool == 0 and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
-			attack_t = 1
-			attacks += 1
-			sim.events.append({"type": "enemy_swing"})
+		if gap <= ATTACK_FROM and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
+			if hit_back or _ready_for("attack"):
+				attack_t = 1
+				attacks += 1
+				sim.events.append({"type": "enemy_swing"})
+			else:
+				_turn_to(sim.x, sim.z)
 			return
-		_head(sim, sim.x, sim.z, REACH, dt)
+		_walk(sim, sim.x, sim.z, REACH, dt)
 		return
 	# Out of sight: cut to the newest crumb it can walk straight to.
 	var me := Vector2(x, z)
@@ -280,7 +351,35 @@ func step(sim, dt: float) -> void:
 	if trail.size() > 1 and me.distance_to(trail[0]) < 0.25:
 		trail.pop_front()
 	var t: Vector2 = trail[0]
-	_head(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## Whether it may do `what` now. The first time it wants to, it picks how long
+## it hesitates; it then says no until that has passed.
+func _ready_for(what: String) -> bool:
+	if intent != what:
+		intent = what
+		hold = rng.randi_range(0, delay) if delay > 0 else 0
+		if what == "attack" and rng.randf() < eager:   # one time in five it lashes out at once
+			hold = 0
+	if hold > 0:
+		hold -= 1
+		return false
+	return true
+
+
+## Hunting: heads for (tx, tz) as _head does, but hesitates before it sets off
+## from a standstill; while it does, it only turns that way.
+func _walk(sim, tx: float, tz: float, stop: float, dt: float) -> void:
+	if Vector2(tx - x, tz - z).length() <= stop:   # there: the next setting off hesitates again
+		if intent == "walk":
+			intent = ""
+		_turn_to(tx, tz)
+		return
+	if _ready_for("walk"):
+		_head(sim, tx, tz, stop, dt)
+	else:
+		_turn_to(tx, tz)
 
 
 ## A straight walk from a to b: no wall and no prop (low ones too) in the way.
@@ -319,8 +418,54 @@ func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
 	if d <= stop or facing < 0.5:   # turns on the spot until it roughly faces it
 		return
 	# It walks the way it faces, so it curves round as it turns.
-	var step_len: float = minf(WALK * dt, d - stop)
+	var step_len: float = minf(WALK * speed * dt, d - stop)
 	moving = _slide(sim, fx * step_len, fz * step_len)
+
+
+## Its patrol's own random numbers: the same visit walks the same way.
+func seed_patrol(n: int) -> void:
+	rng.seed = n
+	patrol_wait = rng.randi_range(PATROL_PAUSE[0], PATROL_PAUSE[1]) / 2
+
+
+## A tick of patrol (D-152), while it has not seen her.
+func _patrol(sim, dt: float) -> void:
+	if patrol.size() < 3:
+		return
+	if patrol_on:
+		var before := Vector2(x, z)
+		_head(sim, patrol_to.x, patrol_to.y, 0.0, dt)
+		var left := Vector2(x, z).distance_to(patrol_to)
+		# There, or walking and getting nowhere (something is in the way): it pauses and picks again.
+		if left < PATROL_NEAR or (_turned_to(patrol_to) and Vector2(x, z).distance_to(before) < 0.0001):
+			patrol_on = false
+			patrol_wait = rng.randi_range(PATROL_PAUSE[0], PATROL_PAUSE[1])
+		return
+	if patrol_wait > 0:
+		patrol_wait -= 1
+		return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in patrol:
+		lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
+		hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
+	for t in PATROL_TRIES:
+		var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		if not Geom.inside(patrol, q.x, q.y) or q.distance_to(Vector2(x, z)) < 0.8 or not _walkable(sim, Vector2(x, z), q):
+			continue
+		var r: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, q.x, q.y, 0.0, 0.0, 0.0, 0.0, RADIUS + 0.1)
+		if absf(r[0] - q.x) > 0.0001 or absf(r[1] - q.y) > 0.0001:
+			continue   # too close to a wall or a prop to stand there
+		patrol_to = q
+		patrol_on = true
+		return
+	patrol_wait = PATROL_PAUSE[0]   # nowhere to go just now
+
+
+## Whether it faces `p` well enough to be walking there (see _head).
+func _turned_to(p: Vector2) -> bool:
+	var d := p - Vector2(x, z)
+	return d.length() > 0.001 and (fx * d.x + fz * d.y) / d.length() >= 0.5
 
 
 ## Knocked down: where must it be so its whole fall (the body carried back
@@ -338,10 +483,38 @@ func body_at() -> Vector2:
 
 ## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
 func _slide(sim, dx: float, dz: float) -> bool:
-	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x + dx, z + dz,
+	# Not through another enemy on its feet (D-163): where it would overlap one
+	# it is put beside it instead, so two heading the same way go round each other.
+	var tx := x + dx
+	var tz := z + dz
+	for o in sim.enemies:
+		if o == self or o.lying():
+			continue
+		var ox: float = tx - o.x
+		var oz: float = tz - o.z
+		var d := sqrt(ox * ox + oz * oz)
+		if d >= APART:
+			continue
+		if d < 0.001:   # on the very same spot: each steps its own way
+			ox = 1.0 if index % 2 == 0 else -1.0
+			oz = 0.0
+			d = 1.0
+		# Beside it, and a little round it (each enemy keeps to its own side), so
+		# one stuck behind another works its way past instead of queueing.
+		var side := ROUND if index % 2 == 0 else -ROUND
+		var rx: float = ox / d - oz / d * side
+		var rz: float = oz / d + ox / d * side
+		var rl := sqrt(rx * rx + rz * rz)
+		tx = o.x + rx / rl * APART
+		tz = o.z + rz / rl * APART
+	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, tx, tz,
 		-fx * PILL_BACK, -fz * PILL_BACK, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
 	var nx: float = p[0]
 	var nz: float = p[1]
+	for o in sim.enemies:   # (a wall may have pushed it back into one: then it stays where it is)
+		if o != self and not o.lying() and Vector2(nx - o.x, nz - o.z).length() < APART - 0.02 \
+				and Vector2(nx - o.x, nz - o.z).length() < Vector2(x - o.x, z - o.z).length():
+			return false
 	if Geom.inside(sim.room.floor, nx, nz):
 		x = nx
 		z = nz
@@ -352,4 +525,5 @@ func _slide(sim, dx: float, dz: float) -> bool:
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp]
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
+		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state]

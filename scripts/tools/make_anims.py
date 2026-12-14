@@ -105,6 +105,8 @@ MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."
 # furthest reach on the sim's first active tick.
 KICK_SPEED = 1.4
 RUN_KICK_SPEED = 1.1   # so it carries on at about the run's speed
+TURN_RATE = 3.0        # degrees a tick she turns on the spot (RoomSim.TANK_COS / TANK_SIN)
+DODGE_SPEED = 1.25     # her dodges (D-159)
 REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
 
 
@@ -149,6 +151,22 @@ MIXAMO = {
     "gun_back": {"file": "kuno_gun_walk_backward.fbx", "map": [(1, 0), (32, 89)]},
     # Being hit (D-109): a stagger back from a high blow (its steps back go to
     # the game), a low one in place (not used yet), and the fall when her life runs out.
+    # The dodge (D-159): Mixamo's "Standing Dodge" back, left and right, a little
+    # faster than the mocap. All of their travel goes to the game: backward as a
+    # forward move (negative), sideways ("root": "side") as metres to that side.
+    # The back clip's last third only settles: it stops at frame 19.
+    "dodge_back": {"file": "kuno_dodge_back.fbx", "align": True, "map": _even(1, 19, DODGE_SPEED), "root": True},
+    "dodge_left": {"file": "kuno_dodge_left.fbx", "align": True, "map": _even(1, 15, DODGE_SPEED), "root": "side"},
+    "dodge_right": {"file": "kuno_dodge_right.fbx", "align": True, "map": _even(1, 15, DODGE_SPEED), "root": "side"},
+    # Backing away (tank controls, D-154, D-159): in-place loops at their own pace;
+    # RoomSim.WALK_BACK / WALK_BACK_HURT match their strides.
+    "walk_back": {"file": "kuno_walk_back.fbx", "align": True, "map": [(1, 0), (30, 58)]},
+    "walk_back_hurt": {"file": "kuno_injured_walk_back.fbx", "align": True, "map": [(1, 0), (51, 100)]},
+    # Turning on the spot (tank controls, D-162): see "turn" in mocap().
+    "turn_left": {"file": "kuno_turn_left.fbx", "turn": True},
+    "turn_right": {"file": "kuno_turn_right.fbx", "turn": True},
+    "turn_left_hurt": {"file": "kuno_injured_turn_left.fbx", "turn": True},
+    "turn_right_hurt": {"file": "kuno_injured_turn_right.fbx", "turn": True},
     "react_high": {"file": "kuno_react_high.fbx", "map": _even(1, 42, REACT_SPEED), "root": True},
     "react_low": {"file": "kuno_react_low.fbx", "map": _even(1, 56, REACT_SPEED)},
     "fall": {"file": "kuno_fall.fbx", "map": _even(1, 67, 1.0), "root": True},
@@ -300,6 +318,34 @@ def mocap(arm, bones, name, spec):
     ratio = leg(Wt, bones) / leg(Ws, sbones)
     # The body's lowest point, whichever end it is (a flip puts the head lowest).
     ends = ("LeftToeBase", "RightToeBase", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "HeadTop_End", "Hips")
+    # "turn" (D-162): a turn on the spot. The game turns her TURN_RATE degrees
+    # a tick, so the clip is retimed for its hips to turn at exactly that pace,
+    # and that turn is taken out of it: what is left is her feet stepping
+    # round under a body that the game turns. It loops: it ends as it began.
+    spin = 0.0
+    if spec.get("turn", False):
+        def yaw_at(fr):
+            sc.frame_set(int(fr))
+            f = (Ws.to_3x3() @ s_hips.matrix.to_3x3()) @ Vector((0.0, 0.0, 1.0))
+            return math.atan2(f.y, f.x)
+        a_, b_ = [int(v) for v in src.animation_data.action.frame_range]
+        yaws = [yaw_at(a_)]
+        for fr in range(a_ + 1, b_ + 1):
+            y = yaw_at(fr)
+            while y - yaws[-1] > math.pi:
+                y -= 2.0 * math.pi
+            while y - yaws[-1] < -math.pi:
+                y += 2.0 * math.pi
+            yaws.append(y)
+        spin = 1.0 if yaws[-1] > yaws[0] else -1.0
+        gone, mp_ = 0.0, [(a_, 0)]
+        for i in range(1, len(yaws)):
+            gone = max(gone, (yaws[i] - yaws[0]) * spin)   # never back
+            t_ = int(round(math.degrees(gone) / TURN_RATE))
+            if t_ > mp_[-1][1]:
+                mp_.append((a_ + i, t_))
+        spec = dict(spec, map=mp_)
+        print("turn %s: %.0f degrees in %d ticks (the clip took %d)" % (name, math.degrees(gone), mp_[-1][1], (b_ - a_) * 2))
     mp = spec["map"]
     last = mp[-1][1]
     # The clip's drift along the street, start to end, is taken out.
@@ -307,6 +353,22 @@ def mocap(arm, bones, name, spec):
         sc.frame_set(int(fr), subframe=fr - int(fr))
         return Ws @ s_hips.head
     h0, h1 = hips_at(_src_frame(mp, 0)), hips_at(_src_frame(mp, last))
+    pivot = Vector((0.0, 0.0, 0.0))
+    if spin:
+        # Over the whole clip she turns and also ends a little way off: together that
+        # is one turn about a point beside her, the pivot (near the foot she turns on).
+        # The game turns her about that point (TURNS in the json), so the clip loops
+        # with no jump and a planted foot stays where it is (D-164).
+        rest_at = Wt @ t_hips.bone.head_local
+        p0 = Vector((rest_at.x, rest_at.y))
+        p1 = p0 + Vector(((h1.x - h0.x) * ratio, (h1.y - h0.y) * ratio))
+        th = spin * math.radians(TURN_RATE) * last
+        co, si = math.cos(th), math.sin(th)
+        bx = p1.x - (co * p0.x - si * p0.y)
+        by = p1.y - (si * p0.x + co * p0.y)
+        det = (1.0 - co) * (1.0 - co) + si * si
+        pivot = Vector((((1.0 - co) * bx - si * by) / det, (si * bx + (1.0 - co) * by) / det, 0.0))
+        TURNS[name] = [round(pivot.x, 4), round(-pivot.y, 4), last]   # the game's x and z, and the loop's ticks
     root = spec.get("root", False)
     travel = []
     act = bpy.data.actions.new(name)
@@ -316,13 +378,14 @@ def mocap(arm, bones, name, spec):
     for tick in range(last + 1):
         fr = _src_frame(mp, tick)
         sc.frame_set(int(fr), subframe=fr - int(fr))
+        unspin = Quaternion((0.0, 0.0, 1.0), -spin * math.radians(TURN_RATE) * tick)   # (no turn when spin is 0)
         arm_q = {}
         for pb in order:
             rest = _rot(pb.bone.matrix_local)
             sp = sbones.get(_short(pb.name))
             if sp is not None:
                 delta = _rot(Ws @ sp.matrix) @ _rot(Ws @ sp.bone.matrix_local).inverted()
-                arm_q[pb.name] = wt_rot.inverted() @ delta @ align.get(pb.name, Quaternion()) @ wt_rot @ rest
+                arm_q[pb.name] = wt_rot.inverted() @ unspin @ delta @ align.get(pb.name, Quaternion()) @ wt_rot @ rest
             elif pb.parent is not None:
                 rel = _rot(pb.parent.bone.matrix_local).inverted() @ rest
                 arm_q[pb.name] = arm_q[pb.parent.name] @ rel
@@ -378,10 +441,16 @@ def mocap(arm, bones, name, spec):
         drift = h0.lerp(h1, k)
         if root:   # all of the forward move goes to the game, none stays in the clip
             drift = h.copy()
-            travel.append(round((h0.y - h.y) * ratio, 4))
+            travel.append(round(abs(h.x - h0.x) * ratio if root == "side" else (h0.y - h.y) * ratio, 4))
         inv = Wt.to_3x3().normalized().inverted()
         hips_rest = _rot(t_hips.bone.matrix_local).inverted()
         d_world = Vector((0.0, (h.y - drift.y) * ratio, 0.0))
+        if spin:   # a turn keeps all of its hips' small moves, turned back with the rest: then a planted foot stays where it is
+            # (the game turns her about her own origin, and her hips do not sit on it: so the
+            # hips are kept where they were in the room, not where they are in her frame)
+            rest_at = Wt @ t_hips.bone.head_local
+            there = Vector((rest_at.x + (h.x - h0.x) * ratio, rest_at.y + (h.y - h0.y) * ratio, 0.0))
+            d_world = unspin @ (there - pivot) + pivot - Vector((rest_at.x, rest_at.y, 0.0))
         t_hips.location = hips_rest @ (inv @ d_world)
         want = min((Ws @ sbones[b].tail).z for b in ends) * ratio
         have = min((Wt @ _fk_tail(arm, bones[b])).z for b in ends)
@@ -402,6 +471,7 @@ def mocap(arm, bones, name, spec):
     return act
 
 
+TURNS = {}  # turn on the spot -> [pivot x, pivot z, ticks a loop], the pivot in metres from her origin in her own frame
 ROOT = {}   # move -> forward metres from its start, one value a tick
 
 
@@ -419,6 +489,8 @@ def fcurves_of(action):
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     src, out = os.path.abspath(args[0]), os.path.abspath(args[1])
+    only = [a[7:].split(",") for a in args if a.startswith("--only=")]
+    args = [a for a in args if not a.startswith("--only=")]
     sheet = os.path.abspath(args[2]) if len(args) > 2 else None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=src)
@@ -429,12 +501,15 @@ def main():
     sc = bpy.context.scene
     sc.render.fps = FPS
     bones = bone_map(arm)
-    arm.animation_data_create()
+    arm.animation_data_clear()   # (a model that comes with clips of its own: they and their tracks go)
     for a in list(bpy.data.actions):
         bpy.data.actions.remove(a)
+    for pb in arm.pose.bones:
+        pb.location, pb.rotation_quaternion, pb.scale = Vector(), Quaternion(), Vector((1.0, 1.0, 1.0))
+    arm.animation_data_create()
     actions = {}
     for name, spec in ANIMS.items():
-        if name in MIXAMO:
+        if name in MIXAMO or only:
             continue   # the motion-captured clip replaces the keyed one
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
@@ -460,6 +535,8 @@ def main():
         actions[name] = act
         arm.animation_data.action = None
     for name, spec in MIXAMO.items():
+        if only and name not in only[0]:
+            continue   # (--only=a,b: just these clips, for a body that has its own for the rest)
         actions[name] = mocap(arm, bones, name, spec)
     # One NLA track per move: the exporter writes each as its own animation.
     for name, act in actions.items():
@@ -479,7 +556,7 @@ def main():
                               export_materials="NONE", export_animations=True, export_animation_mode="NLA_TRACKS",
                               export_force_sampling=True, export_yup=True)
     with open(os.path.splitext(out)[0] + "_root.json", "w") as f:
-        json.dump(ROOT, f)
+        json.dump(dict(ROOT, turns=TURNS) if ROOT else {"turns": TURNS}, f)
     print("wrote", out, "moves", list(actions), "root", {k: v[-1] for k, v in ROOT.items()})
 
 

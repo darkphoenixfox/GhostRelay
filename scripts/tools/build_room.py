@@ -414,8 +414,9 @@ def main():
         "cameras": cams,
         "doors": spec.get("doors", []),
         "enemies": spec.get("enemies", []),
-        **({"enemy_areas": spec["enemy_areas"]} if "enemy_areas" in spec else {}),   # D-058
         "items": spec.get("items", []),   # pickups (D-057): kind, pos [x, y, z], yaw
+        # D-152: 3D meshes, areas, events and the room's own panels, as the editor wrote them
+        **{k: spec[k] for k in ("meshes", "areas", "events", "panels") if spec.get(k)},
         "spawns": spec.get("spawns", {}),
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
@@ -423,7 +424,7 @@ def main():
         # The room as boxes, for the shadow catcher (D-033).
         "wall_h": spec.get("wall_h", 3.2),
         "props": [dict({"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]},
-                       **{k: pr[k] for k in ("shape", "rot", "model", "interact")
+                       **{k: pr[k] for k in ("shape", "rot", "model")
                           if pr.get(k) and pr.get(k) != "box"})
                   for i, pr in enumerate(spec.get("props", []))],
         "size": [W, H],

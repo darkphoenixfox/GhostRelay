@@ -11,9 +11,16 @@ const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like t
 const BLEND := 0.3
 const METAL := 0.35           # scales its metal map (see _ready)
 const SHAKE := 0.045          # m it jolts to and fro during hit-stop (D-056), dying away (D-127)
+## When a foot comes down in its moving clips, in clip seconds (D-153), measured
+## from the clip: the left foot drags forward and plants at 0.38 s, the right
+## swings and plants at 2.35 s. Another enemy body gives its own times here.
+const STEPS := {"walk": [0.38, 2.35]}
 const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
 
+signal stepped
+
 var _player: AnimationPlayer
+var _step_at := -1.0            # how far into its moving clip it was last frame, -1 when not walking
 var _anim := ""
 var _hits := 0
 var _attacks := 0
@@ -96,6 +103,13 @@ func show_enemy(e) -> void:
 	if e.moving:
 		if _anim != "walk":
 			_play("walk", BLEND, Zombie.WALK_PLAY)
+			_step_at = -1.0
+		var now := _player.current_animation_position
+		if _step_at >= 0.0:
+			for t in STEPS.get(_anim, []):
+				if (_step_at < t and now >= t) if now >= _step_at else (t > _step_at or t <= now):   # the clip may have looped
+					stepped.emit()
+		_step_at = now
 	elif _anim != "idle":
 		_play("idle", BLEND)
 	_sway.target = 1.0 if _anim == "idle" else 0.0

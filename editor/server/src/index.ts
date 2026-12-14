@@ -27,7 +27,7 @@ const store = new Store(ROOT, path.join(EDITOR, "editor-backup"));
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
-  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".jpg": "image/jpeg", ".json": "application/json", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ogv": "video/ogg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".json": "application/json", ".svg": "image/svg+xml", ".ico": "image/x-icon",
 };
 
 function send(res: http.ServerResponse, code: number, body: unknown): void {
@@ -105,6 +105,14 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
     if (m === "GET") return send(res, 200, store.readWorld());
     if (m === "PUT") return send(res, 200, store.writeWorld(await json(req)));
   }
+  if (route === "library") {
+    if (m === "GET") return send(res, 200, store.readLibrary());
+    if (m === "PUT") return send(res, 200, store.writeLibrary(await json(req)));
+  }
+  if (route === "media" && m === "GET") return send(res, 200, store.listMedia());
+  if (parts[0] === "scenes" && parts.length === 2 && m === "PUT") {
+    return send(res, 200, { file: store.writeScene(parts[1], await readBody(req)) });
+  }
   if (route === "models" && m === "GET") return send(res, 200, store.listModels());
   if (parts[0] === "models" && parts.length === 2 && m === "PUT") {
     return send(res, 200, { path: store.writeModel(parts[1], await readBody(req)) });
@@ -153,7 +161,7 @@ const server = http.createServer(async (req, res) => {
     serveFile(res, index);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    send(res, e instanceof SpecError || /bad|allowed|not a|must|no such|names/.test(msg) ? 400 : 500, { error: msg });
+    send(res, e instanceof SpecError || /bad|allowed|not a|must|no such|names|expected/.test(msg) ? 400 : 500, { error: msg });
   }
 });
 

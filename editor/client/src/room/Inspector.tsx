@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, ListChecks, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Users, Waves, Zap,
+  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Users, Waves, Zap,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { ENEMY_KINDS, harshCuts, HOLD_KINDS, ITEM_KINDS, type DoorLock, type Effect, type Need, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { harshCuts, ID_RE, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, polyOf, type Sel } from "./model";
 import { previewState } from "./scene";
 import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
+import EventsEditor, { type Refs } from "../events/EventsEditor";
+import { isAbout, renameInEvents, type GameEvent } from "../../../shared/events.ts";
+import type { Library } from "../../../shared/library.ts";
+import { shown } from "../lib";
 
 interface Props {
   spec: RoomSpec;
@@ -21,6 +25,9 @@ interface Props {
   files: Files;
   setFiles: (f: Files) => void;
   onStatus: (msg: string) => void;
+  lib: Library;
+  refs: Refs;
+  setSel: (s: Sel) => void;
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
@@ -44,7 +51,7 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
-export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus }: Props) {
+export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -67,6 +74,38 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       if (v || key === "yaw") o[key] = normYaw(v);
       else delete o[key];
     });
+
+  const events = spec.events ?? [];
+  const setEvents = (s: RoomSpec, v: GameEvent[]) => {
+    if (v.length) s.events = v;
+    else delete s.events;
+  };
+  /** The events about the selected thing, with a button that adds one for it. */
+  const eventsOf = (kind: "door" | "mesh" | "prop" | "item" | "area" | "enemy", id: string | undefined, make: () => GameEvent, hint: string, also?: (e: GameEvent) => boolean) => (
+    <Section key="thing-events" icon={Zap} title="Events" count={id ? events.filter((e) => isAbout(e, kind, id) || !!also?.(e)).length : 0}>
+      {id ? (
+        <EventsEditor value={events} refs={refs} only={(e) => isAbout(e, kind, id) || !!also?.(e)} make={make} addLabel="Add an event for it"
+          onChange={(v) => bind<void>((s) => setEvents(s, v)).onChange()} />
+      ) : <Hint>Give it an id first: events name it by its id.</Hint>}
+      <Hint>{hint}</Hint>
+    </Section>
+  );
+  /** A new id's edit: unique in its list, and the events that named the old one follow. */
+  const reId = (kind: "door" | "mesh" | "area" | "enemy" | "item" | "prop", taken: string[], from: string | undefined, to: string, put: (s: RoomSpec) => void) => {
+    if (to === (from ?? "")) return;
+    if (!(kind === "prop" ? to.length > 0 && to.length <= 64 : ID_RE.test(to))) return onStatus("An id is small letters, digits and _, starting with a letter.");
+    if (taken.includes(to)) return onStatus(`There is already a ${kind} called ${to}.`);
+    const s = clone(spec);
+    put(s);
+    if (from && s.events) s.events = renameInEvents(s.events, kind, from, to);
+    commit(s);
+  };
+  /** A name not in the list yet: base, base_2, … */
+  const freeId = (base: string, taken: string[]) => {
+    let id = base, n = 2;
+    while (taken.includes(id)) id = `${base}_${n++}`;
+    return id;
+  };
 
   if (!sel) {
     // Reflective surfaces (D-104): the floor, and up to three more, each with its own look.
@@ -93,6 +132,22 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
         <ColorField icon={Palette} label="Wall colour" value={spec.colors?.wall} {...bind<Vec3>((s, v) => ((s.colors ??= {}).wall = v))} />
         <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />
         <Hint>Click something in the view or the outliner to edit it. Select the floor to move its corners; reshape the whole room on the map.</Hint>
+      </Section>
+      <Section key="room-events" icon={Zap} title="Events" count={events.length}>
+        <EventsEditor value={events} refs={refs} onChange={(v) => bind<void>((s) => setEvents(s, v)).onChange()} />
+        <Hint>What happens in this room: WHEN something happens, IF conditions hold, DO actions. They are tried in order; an event that ends with “Stop” keeps the later ones, and the usual thing (going through the door, picking the item up), from happening. Events for the whole game are in the Library.</Hint>
+      </Section>
+      <Section key="room-panels" icon={Hash} title="Panels" count={Object.keys(spec.panels ?? {}).length} open={Object.keys(spec.panels ?? {}).length > 0}>
+        {Object.entries(spec.panels ?? {}).map(([id, pn]) => (
+          <div key={id} className="flex items-end gap-1">
+            <div className="flex-1"><TextField icon={Hash} label={`Keypad ${id}: code`} tip="1 to 8 keypad characters: digits, * and #" value={pn.code}
+              onChange={(v) => /^[0-9*#]{1,8}$/.test(v) ? bind<void>((s) => (s.panels![id] = { type: "keypad", code: v })).onChange() : onStatus("A code is 1 to 8 digits, * or #.")} /></div>
+            <button className="text-zinc-500 hover:text-rose-400 p-1" aria-label={`Remove panel ${id}`} title="Remove this panel (its events stay: remove them too)"
+              onClick={() => bind<void>((s) => { delete s.panels![id]; if (!Object.keys(s.panels!).length) delete s.panels; }).onChange()}><Trash2 size={12} /></button>
+          </div>
+        ))}
+        <button className="btn self-start" onClick={() => bind<void>((s) => ((s.panels ??= {})[freeId("pad", Object.keys(s.panels))] = { type: "keypad", code: "0000" })).onChange()}><Plus size={12} /> Add a keypad</button>
+        <Hint>A puzzle screen an event opens (“Open a panel”); solving it, failing or leaving it sets off other events. This room's own panels are here; panels used in several rooms are in the Library.</Hint>
       </Section>
       {surfaces.map((r, i) => (
         <Section key={i} icon={Waves} title={`Reflections: ${r.id}`} open={i === 0}
@@ -157,7 +212,8 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
           {lockNote}
           <div className={p.locked ? "pointer-events-none opacity-50 select-none" : ""} aria-disabled={!!p.locked}>
           <Section icon={p.model ? Package : cyl ? Cylinder : Box} title={p.model ? "3D model" : cyl ? "Cylinder" : "Box"}>
-            <TextField icon={Tag} label="Name" value={p.name} {...P((q, v) => (q.name = v))} />
+            <TextField icon={Tag} label="Name" tip="Events name it by this" value={p.name}
+              onChange={(v) => reId("prop", spec.props!.map((q) => q.name), p.name, v, (s) => (s.props![sel.i].name = v))} />
             {!p.model && (
               <Segmented value={cyl ? "cylinder" : "box"} onChange={(v) => P((q) => (v === "box" ? delete q.shape : (q.shape = "cylinder"))).onChange(v)}
                 options={[{ v: "box", icon: Box, label: "Box" }, { v: "cylinder", icon: Cylinder, label: "Cylinder" }]} />
@@ -188,10 +244,10 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             <Select icon={Package} label="3D model" tip="Drawn live in the game, not painted into the backdrop" value={p.model ?? ""}
               options={[{ v: "", label: "none: a painted shape" }, ...models.map((m) => ({ v: m, label: m.replace("assets/models/", "") }))]}
               onChange={(v) => P((q) => (v ? (q.model = v) : delete q.model)).onChange(v)} />
-            {p.model && <TextField icon={Hand} label="Interact event" tip="X next to it raises this event id" value={p.interact} placeholder="e.g. terminal"
-              {...P((q, v) => (v ? (q.interact = v) : delete q.interact))} />}
           </Section>
           </div>
+          {eventsOf("prop", p.name, () => ({ when: { on: "interact", what: "prop", id: p.name }, do: [{ do: "message", text: "", arg: "" }] }),
+            "A static mesh with an event for “Player presses X at…” can be used: the player must stand close and face it.")}
         </>
       );
     }
@@ -213,7 +269,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             <Slider icon={Zap} label="Power (greybox)" tip="Blender watts: how bright the exported greybox is" min={0} max={2000} step={25} unit=" W"
               value={l.power ?? 300} {...L((q, v) => (q.power = v))} />
             </Frozen>
-            <Slider icon={Sun} label="Energy (characters)" tip="How strongly it lights her and the zombies in the game" min={0} max={5} step={0.1}
+            <Slider icon={Sun} label="Energy (characters)" tip="How strongly it lights the player and the zombies in the game" min={0} max={5} step={0.1}
               value={l.energy ?? 1} {...L((q, v) => (q.energy = v))} />
             <Slider icon={Radius} label="Range" min={0.5} max={30} step={0.5} unit=" m" value={l.range ?? 8} {...L((q, v) => (q.range = v))} />
             <Hint>Switch shading to Lit to see the lights live.</Hint>
@@ -233,7 +289,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             return (
               <div key={o.id} className="mx-2 mt-2 flex gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
                 <TriangleAlert size={13} className="mt-0.5 shrink-0" />
-                <span>Harsh cut: faces {h.deg}° away from camera {o.id}, whose zone adjoins this one. She keeps her direction through the cut, but steering feels mirrored until the stick is let go.</span>
+                <span>Harsh cut: faces {h.deg}° away from camera {o.id}, whose zone adjoins this one. The player keeps their direction through the cut, but steering feels mirrored until the stick is let go.</span>
               </div>
             );
           })}
@@ -266,35 +322,46 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       return (
         <>
           <Section icon={DoorOpen} title="Door">
-            <TextField icon={Tag} label="Id" value={d.id} {...D((q, v) => (q.id = v))} />
+            <TextField icon={Tag} label="Id" tip="Events name it by this" value={d.id}
+              onChange={(v) => reId("door", spec.doors!.map((q) => q.id), d.id, v, (s) => (s.doors![sel.i].id = v))} />
             <Select icon={Link} label="Leads to room" value={d.to}
               options={[...(!rooms.includes(d.to) ? [{ v: d.to, label: `${d.to} (missing)` }] : []), ...rooms.filter((r) => r !== spec.id).map((r) => ({ v: r }))]}
               onChange={D((q, v) => (q.to = v)).onChange} />
             <Select icon={Footprints} label="Arrives at spawn" value={d.spawn}
               options={[...(!targetSpawns.includes(d.spawn) ? [{ v: d.spawn, label: `${d.spawn} (missing)` }] : []), ...targetSpawns.map((s) => ({ v: s }))]}
               onChange={D((q, v) => (q.spawn = v)).onChange} />
-            <Hint>The green zone is where she stands to open it with X. It stays on the floor or at most halfway through a wall.</Hint>
+            <Hint>The green zone is where the player stands to open it with X. It stays on the floor or at most halfway through a wall.</Hint>
           </Section>
           <Section icon={Lock} title="Lock">
-            <Segmented value={d.lock?.kind ?? "none"} onChange={(v) => D((q) => {
-              if (v === "none") delete q.lock;
-              else if (v === "pin") q.lock = { kind: "pin", code: q.lock?.kind === "pin" ? q.lock.code : "0000" };
-              else q.lock = { kind: "item", item: q.lock?.kind === "item" ? q.lock.item : "keycard" };
-            }).onChange(v)} options={[{ v: "none", icon: LockOpen, label: "Open" }, { v: "pin", icon: Hash, label: "PIN code" }, { v: "item", icon: KeyRound, label: "Needs item" }]} />
-            {d.lock?.kind === "pin" && (
-              <TextField icon={Hash} label="Code" tip="3 to 8 digits, typed on the door's keypad" value={d.lock.code}
-                onChange={(v) => /^\d{0,8}$/.test(v) && v.length >= 3 && D((q) => (q.lock = { kind: "pin", code: v })).onChange(v)} />
-            )}
-            {d.lock?.kind === "item" && (
-              <Select icon={KeyRound} label="Item" value={d.lock.item} options={ITEM_KINDS.map((k) => ({ v: k }))}
-                onChange={D((q, v) => (q.lock = { kind: "item", item: v })).onChange} />
-            )}
-            <Hint>{d.lock?.kind === "pin" ? "X at the door brings up its keypad; once the code is typed it stays open." : d.lock?.kind === "item" ? "It opens once she carries the item, and stays open." : "Opens with X."}</Hint>
+            <Toggle icon={Lock} label="Starts locked" tip="Events unlock it (and can lock it again)" value={d.locked}
+              onChange={(v) => D((q) => (v ? (q.locked = true) : delete q.locked)).onChange(v)} />
+            <div className="flex flex-wrap gap-1">
+              <button className="btn" title="Locks it, adds a keypad and the two events: X at the door opens the keypad, the right code unlocks it" onClick={() => {
+                const s = clone(spec);
+                const pad = freeId(`${d.id}_pad`, [...Object.keys(s.panels ?? {}), ...Object.keys(lib.panels)]);
+                s.doors![sel.i].locked = true;
+                (s.panels ??= {})[pad] = { type: "keypad", code: "0000" };
+                s.events = [...(s.events ?? []),
+                  { when: { on: "interact", what: "door", id: d.id }, if: [{ is: "state", what: "door", id: d.id, state: "locked" }], do: [{ do: "panel", panel: pad }] },
+                  { when: { on: "panel_solved", panel: pad }, do: [{ do: "unlock", door: d.id, room: "" }, { do: "message", text: "LOCK_OPEN", arg: "" }] }];
+                commit(s);
+                onStatus(`Keypad ${pad} added with code 0000: change the code under Panels, shown when nothing is selected.`);
+              }}><Hash size={12} /> Lock with code</button>
+              <button className="btn" title="Locks it and adds the two events: with the item it unlocks, without it the player says what it needs" onClick={() => {
+                const s = clone(spec);
+                const item = Object.entries(lib.items).find(([, it]) => it.type === "key")?.[0] ?? Object.keys(lib.items)[0] ?? "keycard";
+                const locked = { is: "state", what: "door", id: d.id, state: "locked" };
+                s.doors![sel.i].locked = true;
+                s.events = [...(s.events ?? []),
+                  { when: { on: "interact", what: "door", id: d.id }, if: [locked, { is: "has", item, count: 1 }], do: [{ do: "unlock", door: d.id, room: "" }, { do: "message", text: "LOCK_USED", arg: item }, { do: "stop" }] },
+                  { when: { on: "interact", what: "door", id: d.id }, if: [locked], do: [{ do: "message", text: "LOCK_NEEDS", arg: item }, { do: "stop" }] }];
+                commit(s);
+              }}><KeyRound size={12} /> Lock with a key item</button>
+            </div>
+            <Hint>{d.locked ? "Locked until an event unlocks it. With no event for it, the player is told it is locked." : "Opens with X."} The two buttons write the usual events for you; change them below.</Hint>
           </Section>
-          <Section icon={ListChecks} title="Conditions" count={(d.needs ?? []).length}>
-            <NeedsEditor value={d.needs ?? []} onChange={(v) => D((q) => { if (v.length) q.needs = v; else delete q.needs; }).onChange(undefined)} />
-            <Hint>Checked before the lock, in order. The first one not met stops her, and she says its line.</Hint>
-          </Section>
+          {eventsOf("door", d.id, () => ({ when: { on: "interact", what: "door", id: d.id }, do: [{ do: "message", text: "", arg: "" }, { do: "stop" }] }),
+            "Tried in order when the player presses X at the door. One that ends with “Stop” keeps the player from going through.")}
           <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
             setLook={(look, only) => {
               const s = clone(spec);
@@ -325,95 +392,140 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     }
     case "enemy": {
       const e = spec.enemies![sel.i];
+      const E = (f: (q: NonNullable<RoomSpec["enemies"]>[number], v: any) => void) => bind<any>((s, v) => f(s.enemies![sel.i], v));
+      const types = Object.keys(lib.enemies);
       return (
-        <Section icon={Skull} title="Enemy">
-          <Select icon={Skull} label="Kind" value={e.kind} options={ENEMY_KINDS.map((k) => ({ v: k }))}
-            onChange={bind<string>((s, v) => (s.enemies![sel.i].kind = v)).onChange} />
-          <VecField icon={MapPin} label="Position" axes={["x", "z"]} value={e.pos} {...bind<number[]>((s, v) => (s.enemies![sel.i].pos = [v[0], v[1]]))} />
-          <Slider icon={Compass} label="Facing" {...YAW} value={normYaw(e.yaw ?? 0)} {...yaw((s) => s.enemies![sel.i], "yaw")} />
-        </Section>
+        <>
+          <Section icon={Skull} title="Enemy spawn">
+            <TextField icon={Tag} label="Id" tip="Optional: events name it by this (to switch it on or off, or when it dies)" value={e.id ?? ""} placeholder="none"
+              onChange={(v) => (v === "" ? E((q) => delete q.id).onChange(v) : reId("enemy", spec.enemies!.map((q) => q.id ?? ""), e.id, v, (s) => (s.enemies![sel.i].id = v)))} />
+            <Select icon={Skull} label="Type" tip="Enemy types and their numbers are in the Library" value={e.kind}
+              options={[...(!types.includes(e.kind) ? [{ v: e.kind, label: `${e.kind} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.enemies[k].name) }))]}
+              onChange={E((q, v) => (q.kind = v)).onChange} />
+            <VecField icon={MapPin} label="Starts at" axes={["x", "z"]} value={e.pos} {...E((q, v) => (q.pos = [v[0], v[1]]))} />
+            <Slider icon={Compass} label="Facing" {...YAW} value={normYaw(e.yaw ?? 0)} {...yaw((s) => s.enemies![sel.i], "yaw")} />
+          </Section>
+          <Section icon={Footprints} title="Behaviour">
+            <Toggle icon={Grid2x2} label={e.patrol ? "Patrols its area" : "Waits at its spot"} tip="On: it walks about inside its red area until it sees the player" value={!!e.patrol}
+              onChange={(on) => {
+                const s = clone(spec);
+                const q = s.enemies![sel.i];
+                if (on) q.patrol = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => [Math.round((q.pos[0] + x) * 100) / 100, Math.round((q.pos[1] + z) * 100) / 100]) as [number, number][];
+                else delete q.patrol;
+                commit(s);
+                setSel(on ? { k: "enemy", i: sel.i, part: "zone" } : { k: "enemy", i: sel.i });
+              }} />
+            {e.patrol && <Hint>Click the red area to move its corners; “+ point” adds one. It starts at its spot, facing its way, and walks from point to point inside the area, pausing at each.</Hint>}
+            <Slider icon={Users} label="Comes back after the player leaves" tip="Killed, it is back the next time the player comes in, once the player has left the room this many times. 0 = the dead stay dead"
+              min={0} max={10} step={1} lo="never" unit="×" value={e.respawn ?? 0} {...E((q, v) => (v ? (q.respawn = Math.round(v)) : delete q.respawn))} />
+            <Toggle icon={Eye} label="Starts switched off" tip="It is not there until an event switches this spawn on (it needs an id)" value={e.off}
+              onChange={(v) => E((q) => (v ? (q.off = true) : delete q.off)).onChange(v)} />
+          </Section>
+          {eventsOf("enemy", e.id, () => ({ when: { on: "enemy_dead", enemy: e.id! }, do: [{ do: "message", text: "", arg: "" }] }),
+            "When it sees the player, when it dies, and the events that switch it on or off.")}
+          {vertex}
+        </>
       );
     }
     case "area": {
-      const a = spec.enemy_areas![sel.i];
+      const a = spec.areas![sel.i];
       return (
         <>
-          <Section icon={Grid2x2} title="Enemy spawn area">
-            <div className="flex flex-col gap-1">
-              {ENEMY_KINDS.map((k) => (
-                <Toggle key={k} icon={Skull} label={k} value={a.kinds.includes(k)} onChange={(on) => commit((() => {
-                  const s = clone(spec);
-                  const q = s.enemy_areas![sel.i];
-                  q.kinds = on ? [...new Set([...q.kinds, k])] : q.kinds.filter((x) => x !== k);
-                  if (q.kinds.length === 0) q.kinds = [k];
-                  return s;
-                })())} />
-              ))}
-            </div>
-            <Slider icon={Users} label="How many" min={0} max={20} step={1} value={a.count}
-              {...bind<number>((s, v) => (s.enemy_areas![sel.i].count = Math.round(v)))} />
-            <Hint>Each visit, this many appear at random spots inside the red area, clear of scenery and of the door she came in by.</Hint>
+          <Section icon={Grid2x2} title="Area">
+            <TextField icon={Tag} label="Id" tip="Events name it by this" value={a.id}
+              onChange={(v) => reId("area", spec.areas!.map((q) => q.id), a.id, v, (s) => (s.areas![sel.i].id = v))} />
+            <Hint>Nothing is seen of it in the game: walking into it or out of it sets off its events. Click a corner to move it; “+ point” adds one.</Hint>
           </Section>
+          {eventsOf("area", a.id, () => ({ when: { on: "enter_area", area: a.id }, do: [{ do: "message", text: "", arg: "" }], once: true }),
+            "“Player walks into an area” happens once each time the player steps in from outside.")}
           {vertex}
         </>
       );
     }
     case "item": {
       const it = spec.items![sel.i];
+      const types = Object.keys(lib.items);
+      const def = lib.items[it.kind];
       return (
         <>
-        <Section icon={Gem} title="Item">
-          <Select icon={Gem} label="Kind" value={it.kind} options={ITEM_KINDS.map((k) => ({ v: k }))}
-            onChange={bind<string>((s, v) => (s.items![sel.i].kind = v)).onChange} />
-          <VecField icon={MapPin} label="Position" value={it.pos} {...bind<number[]>((s, v) => (s.items![sel.i].pos = v as Vec3))} />
-          <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(it.yaw ?? 0)} {...yaw((s) => s.items![sel.i], "yaw")} />
-          <Segmented value={it.mode ?? "collect"} onChange={(v) => bind<string>((s, m) => {
-            if (m === "interact") s.items![sel.i].mode = "interact";
-            else delete s.items![sel.i].mode;
-          }).onChange(v)} options={[{ v: "collect", icon: Gem, label: "Collectible" }, { v: "interact", icon: Hand, label: "Interactable" }]} />
-          {it.mode === "interact" && (
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-zinc-400">What it shows (optional) · _between underscores_ = written on it, in cyan</span>
-              <textarea className="field min-h-24 font-mono text-[11px]" value={it.read} aria-label="What it shows"
-                onChange={(e) => bind<string>((s, v) => (s.items![sel.i].read = v)).onChange(e.target.value)} />
-            </label>
-          )}
-          <Select icon={Gem} label="Holds" value={it.holds ?? ""} options={[{ v: "", label: "nothing" }, ...HOLD_KINDS.map((k) => ({ v: k }))]}
-            onChange={bind<string>((s, v) => {
-              if (v) s.items![sel.i].holds = v;
-              else delete s.items![sel.i].holds;
-            }).onChange} />
-          <Hint>{it.holds ? "A container: it stays where it is. With X she opens it (past its lock, if it has one) and is offered what it holds." : it.mode === "interact" ? "It stays where it is: with X, standing close and facing it, she looks at it and reads what it shows." : "Collectible: with X, standing close and facing it, she picks it up into her inventory."}</Hint>
-        </Section>
-        <Section icon={Lock} title="Lock">
-          <LockFields lock={it.lock} set={(l) => bind<void>((s) => { if (l) s.items![sel.i].lock = l; else delete s.items![sel.i].lock; }).onChange()} />
-          <Hint>{it.lock?.kind === "pin" ? "X brings up its keypad; once the code is typed it stays open." : it.lock?.kind === "item" ? "It opens once she carries the item, and stays open. She keeps the item." : "Not locked."}</Hint>
-        </Section>
-        <Section icon={ListChecks} title="Conditions" count={(it.needs ?? []).length}>
-          <NeedsEditor value={it.needs ?? []} onChange={(v) => bind<void>((s) => { if (v.length) s.items![sel.i].needs = v; else delete s.items![sel.i].needs; }).onChange()} />
-        </Section>
-        <Section icon={Zap} title="When taken or used" count={(it.effects ?? []).length}>
-          <EffectsEditor value={it.effects ?? []} doors={(spec.doors ?? []).map((d) => d.id)}
-            onChange={(v) => bind<void>((s) => { if (v.length) s.items![sel.i].effects = v; else delete s.items![sel.i].effects; }).onChange()} />
-          <Hint>These happen when she picks it up, takes what it holds, or (if it only stays there) each time she uses it.</Hint>
-        </Section>
-        {(it.holds || it.lock) && (
-          <Section icon={Eye} title="Look by state">
-            {(["opened", "emptied"] as const).filter((k) => k === "opened" ? !!it.lock : !!it.holds).map((k) => (
-              <Select key={k} icon={Eye} label={k === "opened" ? "Once opened" : "Once emptied"} value={it.look?.[k] ?? "same"}
-                options={[{ v: "same", label: "no change" }, { v: "dark_glass", label: "its glass goes dark" }, { v: "hidden", label: "hidden" }, ...ITEM_KINDS.filter((x) => x !== it.kind).map((x) => ({ v: x, label: `model: ${x}` }))]}
-                onChange={bind<string>((s, v) => {
-                  const look = { ...(s.items![sel.i].look ?? {}) };
-                  if (v === "same") delete look[k]; else look[k] = v;
-                  if (Object.keys(look).length) s.items![sel.i].look = look; else delete s.items![sel.i].look;
-                }).onChange} />
-            ))}
-            <span className="text-[11px] text-zinc-400">Show in the view as</span>
-            <Segmented value={previewState.value} onChange={(v) => { previewState.value = v; preview(clone(spec)); }}
-              options={[{ v: "placed", label: "Placed" }, { v: "opened", label: "Opened" }, { v: "emptied", label: "Emptied" }]} />
-            <Hint>In the game the picture goes briefly to black while a look changes. The view switch here is only for looking; it is not saved.</Hint>
+          <Section icon={Gem} title="Item">
+            <Select icon={Gem} label="Type" tip="Item types are in the Library" value={it.kind}
+              options={[...(!types.includes(it.kind) ? [{ v: it.kind, label: `${it.kind} (missing)` }] : []), ...types.map((k) => ({ v: k, label: `${shown(k, lib.items[k].name)} (${lib.items[k].type.replace("_", " ")})` }))]}
+              onChange={bind<string>((s, v) => (s.items![sel.i].kind = v)).onChange} />
+            <TextField icon={Tag} label="Id" tip="Optional: an event names this one item by it, instead of every item of its type" value={it.id ?? ""} placeholder="none"
+              onChange={(v) => (v === "" ? bind<void>((s) => delete s.items![sel.i].id).onChange() : reId("item", spec.items!.map((q) => q.id ?? ""), it.id, v, (s) => (s.items![sel.i].id = v)))} />
+            <VecField icon={MapPin} label="Position" value={it.pos} {...bind<number[]>((s, v) => (s.items![sel.i].pos = v as Vec3))} />
+            <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(it.yaw ?? 0)} {...yaw((s) => s.items![sel.i], "yaw")} />
+            <Hint>{def ? `With X, standing close and facing it, the player picks it up${def.type === "armor" ? " and puts it on" : def.type === "document" ? " and it is kept in NOTES" : def.type === "ammo" ? ": spare rounds" : ""}.` : "This type is not in the Library."} A thing that stays where it is (a container, a phone to read) is a 3D mesh.</Hint>
           </Section>
-        )}
+          {eventsOf("item", it.id ?? it.kind, () => ({ when: { on: "pickup", item: it.id ?? it.kind }, do: [{ do: "message", text: "", arg: "" }] }),
+            it.id ? "Events about this one item." : `Events about every ${it.kind}: give this one an id to make events for it alone.`,
+            (e) => e.when.on === "pickup" && e.when.item === (it.id ?? it.kind))}
+        </>
+      );
+    }
+    case "mesh": {
+      const ms = spec.meshes![sel.i];
+      const M = (f: (q: NonNullable<RoomSpec["meshes"]>[number], v: any) => void) => bind<any>((s, v) => f(s.meshes![sel.i], v));
+      const types = Object.keys(lib.meshes);
+      const def = lib.meshes[ms.type];
+      const states = def?.states ?? [];
+      const me = { on: "interact", what: "mesh", id: ms.id };
+      const is = (state: string) => ({ is: "state", what: "mesh", id: ms.id, state });
+      const to = (state: string) => ({ do: "state", mesh: ms.id, state, room: "" });
+      const addEvents = (more: GameEvent[], f?: (s: RoomSpec) => void) => {
+        const s = clone(spec);
+        f?.(s);
+        s.events = [...(s.events ?? []), ...more];
+        commit(s);
+      };
+      return (
+        <>
+          <Section icon={Package} title="3D mesh">
+            <TextField icon={Tag} label="Id" tip="Events name it by this" value={ms.id}
+              onChange={(v) => reId("mesh", spec.meshes!.map((q) => q.id), ms.id, v, (s) => (s.meshes![sel.i].id = v))} />
+            <Select icon={Package} label="Type" tip="Mesh types, their models and their states are in the Library" value={ms.type}
+              options={[...(!types.includes(ms.type) ? [{ v: ms.type, label: `${ms.type} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.meshes[k].name) }))]}
+              onChange={M((q, v) => { q.type = v; delete q.state; }).onChange} />
+            <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
+            <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(ms.yaw ?? 0)} {...yaw((s) => s.meshes![sel.i], "yaw")} />
+            {def?.block && <Hint>It blocks {def.block[0]} × {def.block[1]} m of floor (the orange outline), turned by quarter turns only.</Hint>}
+          </Section>
+          {states.length > 0 && (
+            <Section icon={Eye} title="States">
+              <Select icon={Eye} label="Starts in state" value={ms.state ?? states[0].id} options={states.map((q) => ({ v: q.id, label: `${q.id}${q.look && q.look !== "same" ? ` · ${q.look}` : ""}${q.anim ? ` · plays ${q.anim}` : ""}` }))}
+                onChange={M((q, v) => (v === states[0].id ? delete q.state : (q.state = v))).onChange} />
+              <span className="text-[11px] text-zinc-400">Show in the view as</span>
+              <Segmented size="sm" value={previewState.value || (ms.state ?? states[0].id)} onChange={(v) => { previewState.value = v; preview(clone(spec)); }}
+                options={states.map((q) => ({ v: q.id, label: q.id }))} />
+              <Hint>Events put it in another state (“Put a mesh in a state”) and can ask which state it is in. The view switch is only for looking; it is not saved.</Hint>
+            </Section>
+          )}
+          <Section key="ready-made" icon={Sparkles} title="Ready-made" open={!events.some((e) => isAbout(e, "mesh", ms.id))}>
+            <div className="flex flex-wrap gap-1">
+              <button className="btn" title="X at it: the player looks at it and reads a text, kept in NOTES" onClick={() => addEvents([{ when: me, do: [{ do: "read", text: "", note: true }] }])}><Hand size={12} /> Shows a text</button>
+              <button className="btn" disabled={states.length < 2} title={states.length < 2 ? "Its type needs at least two states (in the Library)" : `X at it offers an item; taken, it goes to its last state (${states[states.length - 1]?.id})`}
+                onClick={() => {
+                  const item = Object.keys(lib.items)[0] ?? "blodex";
+                  const last = states[states.length - 1].id;
+                  addEvents([
+                    { when: me, if: [{ ...is(last), not: true }], do: [{ do: "offer", item }, to(last)] },
+                    { when: me, if: [is(last)], do: [{ do: "read", text: "CONTAINER_EMPTY", note: false }] }]);
+                }}><Gem size={12} /> Holds an item</button>
+              <button className="btn" disabled={states.length < 2} title={states.length < 2 ? "Its type needs at least two states (in the Library)" : `In its first state (${states[0]?.id}) X opens a keypad; the right code puts it in its next state (${states[1]?.id})`}
+                onClick={() => {
+                  const pad = freeId(`${ms.id}_pad`, [...Object.keys(spec.panels ?? {}), ...Object.keys(lib.panels)]);
+                  addEvents([
+                    { when: me, if: [is(states[0].id)], do: [{ do: "panel", panel: pad }] },
+                    { when: { on: "panel_solved", panel: pad }, do: [to(states[1].id)] }],
+                  (s) => ((s.panels ??= {})[pad] = { type: "keypad", code: "0000" }));
+                  onStatus(`Keypad ${pad} added with code 0000: change the code under Panels, shown when nothing is selected.`);
+                }}><Hash size={12} /> Lock with code</button>
+            </div>
+            <Hint>Each button writes the usual events for it; change them below. Put “Lock with code” before “Holds an item”: events are tried in order.</Hint>
+          </Section>
+          {eventsOf("mesh", ms.id, () => ({ when: me, do: [{ do: "message", text: "", arg: "" }] }),
+            "A 3D mesh with an event for “Player presses X at…” can be used: the player must stand close and face it.")}
         </>
       );
     }
@@ -429,87 +541,4 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       );
     }
   }
-}
-
-
-/** A lock (D-085, D-124): none, a PIN typed on a keypad, or an item she carries. */
-function LockFields({ lock, set }: { lock: DoorLock | undefined; set: (l: DoorLock | undefined) => void }) {
-  return (
-    <>
-      <Segmented value={lock?.kind ?? "none"} onChange={(v) => set(v === "none" ? undefined : v === "pin" ? { kind: "pin", code: lock?.kind === "pin" ? lock.code : "0000" } : { kind: "item", item: lock?.kind === "item" ? lock.item : "keycard" })}
-        options={[{ v: "none", icon: LockOpen, label: "Open" }, { v: "pin", icon: Hash, label: "PIN code" }, { v: "item", icon: KeyRound, label: "Needs item" }]} />
-      {lock?.kind === "pin" && (
-        <TextField icon={Hash} label="Code" tip="3 to 8 digits, typed on its keypad" value={lock.code}
-          onChange={(v) => /^\d{3,8}$/.test(v) && set({ kind: "pin", code: v })} />
-      )}
-      {lock?.kind === "item" && (
-        <Select icon={KeyRound} label="Item" value={lock.item} options={ITEM_KINDS.map((k) => ({ v: k }))} onChange={(v) => set({ kind: "item", item: v })} />
-      )}
-    </>
-  );
-}
-
-const ID_OK = /^[a-z][a-z0-9_]{0,31}$/;
-const rowBox = "flex flex-col gap-1 rounded border border-zinc-800 p-1.5";
-function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button className="flex items-center gap-1 text-[11px] text-cyan-300 hover:text-cyan-200 self-start" onClick={onClick}><Plus size={12} />{label}</button>;
-}
-function RowHead<T extends string>({ value, options, onChange, onRemove }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; onRemove: () => void }) {
-  return (
-    <div className="flex items-center gap-1">
-      <select className="field flex-1 text-[11px]" aria-label="Kind" value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-      </select>
-      <button title="Remove" aria-label="Remove" className="text-zinc-500 hover:text-red-400" onClick={onRemove}><Trash2 size={13} /></button>
-    </div>
-  );
-}
-
-/** The conditions on a door or an item (D-124). */
-function NeedsEditor({ value, onChange }: { value: Need[]; onChange: (v: Need[]) => void }) {
-  const put = (i: number, n: Need) => onChange(value.map((x, j) => (j === i ? n : x)));
-  return (
-    <>
-      {value.map((n, i) => (
-        <div key={i} className={rowBox}>
-          <RowHead value={n.kind} options={[{ v: "armor", label: "She wears her armor" }, { v: "flag", label: "A flag is set" }, { v: "item", label: "She carries an item" }]}
-            onChange={(k) => put(i, { ...(k === "armor" ? { kind: "armor" } : k === "flag" ? { kind: "flag", flag: "flag" } : { kind: "item", item: "keycard" }), ...(n.say ? { say: n.say } : {}) } as Need)}
-            onRemove={() => onChange(value.filter((_, j) => j !== i))} />
-          {n.kind === "flag" && <TextField icon={Tag} label="Flag" tip="A name: small letters, digits and _" value={n.flag} onChange={(v) => ID_OK.test(v) && put(i, { ...n, flag: v })} />}
-          {n.kind === "item" && <Select icon={KeyRound} label="Item" value={n.item} options={ITEM_KINDS.map((k) => ({ v: k }))} onChange={(v) => put(i, { ...n, item: v })} />}
-          <TextField label="She says" tip="Her line when this is not met; empty = a stock line" value={n.say ?? ""} placeholder="I can't do that yet."
-            onChange={(v) => { const { say: _old, ...rest } = n; put(i, (v ? { ...rest, say: v } : rest) as Need); }} />
-        </div>
-      ))}
-      <AddRow label="Add a condition" onClick={() => onChange([...value, { kind: "armor" }])} />
-    </>
-  );
-}
-
-/** What an item does when taken or used (D-124). */
-function EffectsEditor({ value, doors, onChange }: { value: Effect[]; doors: string[]; onChange: (v: Effect[]) => void }) {
-  const put = (i: number, e: Effect) => onChange(value.map((x, j) => (j === i ? e : x)));
-  return (
-    <>
-      {value.map((e, i) => (
-        <div key={i} className={rowBox}>
-          <RowHead value={e.kind} options={[{ v: "flag", label: "Set a flag" }, { v: "unlock", label: "Unlock a door" }, { v: "armor", label: "Her armor" }, { v: "say", label: "She says" }, { v: "picture", label: "Show a picture" }]}
-            onChange={(k) => put(i, k === "flag" ? { kind: "flag", flag: "flag" } : k === "unlock" ? { kind: "unlock", door: doors[0] ?? "door" } : k === "armor" ? { kind: "armor", on: true } : k === "picture" ? { kind: "picture", image: "armor_on" } : { kind: "say", text: "" })}
-            onRemove={() => onChange(value.filter((_, j) => j !== i))} />
-          {e.kind === "flag" && <TextField icon={Tag} label="Flag" tip="A name: small letters, digits and _" value={e.flag} onChange={(v) => ID_OK.test(v) && put(i, { ...e, flag: v })} />}
-          {e.kind === "unlock" && (
-            <>
-              <TextField icon={DoorOpen} label="Door" tip={`The door's id${doors.length ? ` (here: ${doors.join(", ")})` : ""}`} value={e.door} onChange={(v) => ID_OK.test(v) && put(i, { ...e, door: v })} />
-              <TextField label="In room" tip="Another room's id; empty = this room" value={e.room ?? ""} placeholder="this room"
-                onChange={(v) => (v === "" || ID_OK.test(v)) && put(i, v ? { ...e, room: v } : { kind: "unlock", door: e.door })} />
-            </>
-          )}
-          {e.kind === "armor" && <Toggle icon={Shield} label={e.on ? "She puts it on" : "She loses it"} value={e.on} onChange={(v) => put(i, { kind: "armor", on: v })} />}
-          {e.kind === "say" && <TextField label="Line" value={e.text} onChange={(v) => put(i, { kind: "say", text: v })} />}
-          {e.kind === "picture" && <TextField label="Picture" tip="A PNG in assets/scenes, named without .png. It fills the screen, pans from its foot to its top, and waits for X." value={e.image} onChange={(v) => ID_OK.test(v) && put(i, { kind: "picture", image: v })} />}
-        </div>
-      ))}
-      <AddRow label="Add an effect" onClick={() => onChange([...value, { kind: "flag", flag: "flag" }])} />
-    </>
-  );
 }

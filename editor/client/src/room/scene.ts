@@ -3,6 +3,7 @@
 // props: what the backdrop shows, used by the views and the export) and the
 // editing helpers (cameras, zones, spawns, enemies, items, lights, handles).
 import * as THREE from "three";
+import { libraryStore } from "../lib";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { assetFileUrl, assetUrl } from "../api";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -73,8 +74,8 @@ function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
 const loader = new GLTFLoader();
 const models = new Map<string, THREE.Group | "loading" | "failed">();
 
-/** Which state the view shows items in (D-124): only for looking, never saved. */
-export const previewState: { value: "placed" | "opened" | "emptied" } = { value: "placed" };
+/** A state the view shows the selected mesh in ("" = the state it starts in): only for looking, never saved. */
+export const previewState: { value: string } = { value: "" };
 
 /** A .glb under assets/, or null while it loads (`onLoad` fires when ready). */
 export function model(path: string, onLoad: () => void): THREE.Object3D | null {
@@ -215,7 +216,7 @@ export const LIGHT_SCALE = 0.06;   // Blender watts to three.js candela, by eye
 // --- helpers ---------------------------------------------------------------
 
 const HELPER = {
-  zone: 0x38bdf8, door: 0x22c55e, area: 0xef4444, floorEdge: 0xa1a1aa, spawn: 0xfacc15, enemy: 0xdc2626,
+  zone: 0x38bdf8, door: 0x22c55e, area: 0xa855f7, patrol: 0xef4444, mesh: 0xfb923c, floorEdge: 0xa1a1aa, spawn: 0xfacc15, enemy: 0xdc2626,
   item: 0xf472b6, light: 0xfde68a, camera: 0x38bdf8, sel: 0xffffff, glass: 0x67e8f9,
 };
 
@@ -278,7 +279,7 @@ export interface Helpers {
 }
 
 /** Which kinds of things the views show (D-064). The selected thing is always shown. */
-export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "figure", "enemies", "areas", "items", "glass"] as const;
+export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "figure", "enemies", "areas", "items", "meshes", "glass"] as const;
 export type ShowKind = (typeof SHOW_KINDS)[number];
 export type Show = Record<ShowKind, boolean>;
 export const SHOW_ALL: Show = Object.fromEntries(SHOW_KINDS.map((k) => [k, true])) as Show;
@@ -360,7 +361,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     zone(d.zone, 0.018, HELPER.door, { k: "door", i }, is("door", i), picks, group);
     if (is("door", i)) handle = vertexHandle(d.zone, 0.018);
   });
-  (spec.enemy_areas ?? []).forEach((a, i) => {
+  (spec.areas ?? []).forEach((a, i) => {
     if (!show.areas && !is("area", i)) return;
     zone(a.poly, 0.024, HELPER.area, { k: "area", i }, is("area", i), picks, group);
     if (is("area", i)) handle = vertexHandle(a.poly, 0.024);
@@ -401,7 +402,51 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     g.userData.sel = { k: "enemy", i };
     group.add(g);
     picks.push(g);
-    if (is("enemy", i)) handle = g;
+    const onZone = is("enemy", i) && sel !== null && "part" in sel && sel.part === "zone";
+    if (e.patrol) {   // where it walks about until it sees her (D-152)
+      zone(e.patrol, 0.026, HELPER.patrol, { k: "enemy", i, part: "zone" }, onZone, picks, group);
+      if (onZone) handle = vertexHandle(e.patrol, 0.026);
+    }
+    if (is("enemy", i) && !onZone) handle = g;
+  });
+
+  (spec.meshes ?? []).forEach((ms, i) => {
+    if (!show.meshes && !is("mesh", i)) return;
+    const def = libraryStore.value.meshes[ms.type];
+    const g = new THREE.Group();
+    g.position.set(...ms.pos);
+    g.rotation.y = (ms.yaw ?? 0) * DEG;
+    // Its look in the state on show, as the game draws it.
+    const states = def?.states ?? [];
+    const stId = is("mesh", i) && previewState.value ? previewState.value : (ms.state ?? states[0]?.id);
+    const look = states.find((q) => q.id === stId)?.look ?? "same";
+    const other = !["same", "dark_glass", "hidden"].includes(look);
+    const path = other ? libraryStore.value.meshes[look]?.model : def?.model;
+    const m = look === "hidden" || !path ? null : model(path, onLoad);
+    if (m) {
+      if (look === "dark_glass") {
+        m.traverse((o) => {
+          if (o instanceof THREE.Mesh && /^glass/i.test(o.name)) o.material = new THREE.MeshStandardMaterial({ color: 0x030508, transparent: true, opacity: 0.97, roughness: 0.1, metalness: 0.3 });
+        });
+      }
+      if (def?.lay) m.rotation.z = Math.PI / 2;
+      g.add(m);
+    }
+    if (def?.block) {   // the floor it blocks
+      const side = Math.abs(Math.round(ms.yaw ?? 0)) % 180 === 90;
+      const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(def.block[0], 0.02, def.block[1])), new THREE.LineBasicMaterial({ color: HELPER.mesh }));
+      box.position.y = 0.01;
+      // The game's block follows quarter turns only: shown as the game has it.
+      box.rotation.y = (side ? Math.PI / 2 : 0) - (ms.yaw ?? 0) * DEG;
+      g.add(box);
+    }
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), flat(is("mesh", i) ? HELPER.sel : HELPER.mesh, 0.6));
+    marker.position.y = m ? 0.15 : 0.4;
+    g.add(marker);
+    g.userData.sel = { k: "mesh", i };
+    group.add(g);
+    picks.push(g);
+    if (is("mesh", i)) handle = g;
   });
 
   (spec.items ?? []).forEach((it, i) => {
@@ -409,16 +454,12 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     const g = new THREE.Group();
     g.position.set(...it.pos);
     g.rotation.y = (it.yaw ?? 0) * DEG;
-    // Its look in the state on show (D-124), as the game draws it.
-    const st = previewState.value;
-    const look = st === "emptied" ? (it.look?.emptied ?? it.look?.opened ?? "same") : st === "opened" ? (it.look?.opened ?? "same") : "same";
-    const other = !["same", "dark_glass", "hidden"].includes(look);
-    const m = look === "hidden" ? null : model(`assets/models/items/${other ? look : it.kind}.glb`, onLoad);
+    const def = libraryStore.value.items[it.kind];
+    const m = def?.model ? model(def.model, onLoad) : null;
     if (m) {
-      if (look === "dark_glass") {
-        m.traverse((o) => {
-          if (o instanceof THREE.Mesh && /^glass/i.test(o.name)) o.material = new THREE.MeshStandardMaterial({ color: 0x030508, transparent: true, opacity: 0.97, roughness: 0.1, metalness: 0.3 });
-        });
+      if (def?.lay) {   // on its side, as the game lays it (D-141)
+        m.rotation.z = Math.PI / 2;
+        m.position.y = 0.018;
       }
       g.add(m);
     }

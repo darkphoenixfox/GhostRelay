@@ -69,6 +69,10 @@ func _do_step(step: String) -> void:
 	if step == "wait" or step.is_empty():
 		await _frames(STEP_FRAMES)
 		return
+	if step == "back":   # BACK (Esc): the settings menu
+		PlayerInput.forced_back = true
+		await _frames(STEP_FRAMES)
+		return
 	if step.begins_with("keep:"):   # held from here to the end of the run (keep:tab_l,attack = aim, then fire)
 		PlayerInput.forced[0] |= _bits(step.split(":")[1])
 		return

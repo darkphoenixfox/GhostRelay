@@ -29,4 +29,4 @@ scripts\test.ps1     # tests
 scripts\deploy_web.ps1
 ```
 
-Exports the "Web" preset to `builds\web` and mirrors it to the NAS web server: <https://web.phoenixfox.net/ghostrelay/> (LAN and Tailscale only). The server rules for `/ghostrelay/` are in `K:\web\conf\sites\web.conf` on the NAS. Needs Godot 4.7.2 and its web export templates.
+Exports the "Web" preset to `builds\web` and mirrors it to the NAS web server: <https://web.phoenixfox.net/ghostrelay/> (LAN and Tailscale only). The same folder is public at <https://ghost.phoenixfox.net/> through the NAS's Cloudflare Tunnel (D-151). The server rules are in `K:\web\conf\sites\web.conf` and `ghost.conf` on the NAS. Needs Godot 4.7.2 and its web export templates.

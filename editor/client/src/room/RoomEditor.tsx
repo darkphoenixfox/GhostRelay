@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Box, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
+  Box, Boxes, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
   Move, Package, Grid3x3, CopyPlus, Blend, X, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
@@ -12,7 +12,9 @@ import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoin
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
-import { SHOW_ALL, SHOW_KINDS, type Shading, type Show, type ShowKind } from "./scene";
+import { SHOW_ALL, SHOW_KINDS, previewState, type Shading, type Show, type ShowKind } from "./scene";
+import { useLibrary } from "../lib";
+import { refsFor } from "../events/EventsEditor";
 
 const MAX_UNDO = 200;
 
@@ -78,6 +80,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   };
   const [opacity, setOpacity] = useState(0.5);
   const [rooms, setRooms] = useState<string[]>([]);
+  const [lib, media] = useLibrary();
+  useEffect(() => {
+    previewState.value = "";   // another thing selected: meshes show the state they start in again
+  }, [rawSel && "i" in rawSel ? `${rawSel.k}${rawSel.i}` : ""]);
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -192,7 +198,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   // Keys: Ctrl+Z / Ctrl+Y / Ctrl+S / Ctrl+D, Delete, W E R for the gizmo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes((e.target as HTMLElement).tagName)) return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (k === "z") (e.shiftKey ? doRedo : doUndo)();
@@ -386,9 +392,19 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const addLight = () => add("light", { pos: [r3(mid[0]), r3((spec.wall_h ?? 3) - 0.4), r3(mid[1])], color: [1, 0.9, 0.8], power: 300, energy: 1, range: 8 });
   const addCam = () => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5), aim_zone: true });
   const addDoor = () => add("door", { id: `door${(spec.doors?.length ?? 0) + 1}`, zone: square(0.5), to: rooms.find((r) => r !== id) ?? id, spawn: "start" });
-  const addEnemy = () => add("enemy", { kind: "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 });
-  const addArea = () => add("area", { poly: square(1), kinds: ["zombie"], count: 1 });
-  const addItem = () => add("item", { kind: "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
+  const freeId = (base: string, taken: (string | undefined)[]) => {
+    let n = 1;
+    while (taken.includes(`${base}${n}`)) n++;
+    return `${base}${n}`;
+  };
+  const addEnemy = () => add("enemy", { kind: Object.keys(lib.enemies)[0] ?? "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 });
+  const addArea = () => add("area", { id: freeId("area", (spec.areas ?? []).map((a) => a.id)), poly: square(1) });
+  const addItem = () => add("item", { kind: Object.keys(lib.items)[0] ?? "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
+  const addMesh = () => {
+    const type = Object.keys(lib.meshes)[0];
+    if (!type) return setStatus("The Library has no mesh types yet: add one there first.");
+    add("mesh", { id: freeId(type.slice(0, 28), (spec.meshes ?? []).map((m) => m.id)), type, pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
+  };
   const addGlass = () => add("glass", { pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 0.1] });
 
   const visibility: { k: ShowKind; icon: Icon; tip: string }[] = [
@@ -400,8 +416,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { k: "spawns", icon: Footprints, tip: "spawn points" },
     { k: "figure", icon: PersonStanding, tip: "the character on the spawn points (game scale, for framing cameras)" },
     { k: "enemies", icon: Skull, tip: "enemies" },
-    { k: "areas", icon: Grid2x2, tip: "enemy areas" },
+    { k: "areas", icon: Grid2x2, tip: "areas (events) and patrol areas" },
     { k: "items", icon: Gem, tip: "items" },
+    { k: "meshes", icon: Boxes, tip: "3D meshes" },
     { k: "glass", icon: Square, tip: "see-through areas" },
   ];
   const allShown = SHOW_KINDS.every((k) => show[k]);
@@ -430,9 +447,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", lockAll: "light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
     { title: "Doors", icon: DoorOpen, add: addDoor, addTip: "Add door", rows: (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i }, icon: DoorOpen })) },
     { title: "Spawns", icon: Footprints, add: () => add("spawn", null), addTip: "Add spawn point", rows: Object.keys(spec.spawns ?? {}).map((key) => ({ label: key, sel: { k: "spawn", key }, icon: Footprints })) },
-    { title: "Enemies", icon: Skull, add: addEnemy, addTip: "Add enemy", rows: (spec.enemies ?? []).map((e, i) => ({ label: `${e.kind} ${i + 1}`, sel: { k: "enemy", i }, icon: Skull })) },
-    { title: "Enemy areas", icon: Grid2x2, add: addArea, addTip: "Add enemy spawn area", rows: (spec.enemy_areas ?? []).map((a, i) => ({ label: `${a.count} × ${a.kinds.join("/")}`, sel: { k: "area", i }, icon: Grid2x2 })) },
-    { title: "Items", icon: Gem, add: addItem, addTip: "Add item", rows: (spec.items ?? []).map((it, i) => ({ label: it.kind, sel: { k: "item", i }, icon: Gem })) },
+    { title: "Enemy spawns", icon: Skull, add: addEnemy, addTip: "Add enemy spawn", rows: (spec.enemies ?? []).map((e, i) => ({ label: `${e.id ?? `${e.kind} ${i + 1}`}${e.patrol ? " · patrols" : ""}${e.off ? " · off" : ""}`, sel: { k: "enemy", i }, icon: Skull })) },
+    { title: "Items", icon: Gem, add: addItem, addTip: "Add item (to pick up)", rows: (spec.items ?? []).map((it, i) => ({ label: it.id ? `${it.id} (${it.kind})` : it.kind, sel: { k: "item", i }, icon: Gem })) },
+    { title: "3D meshes", icon: Boxes, add: addMesh, addTip: "Add 3D mesh (a model that stays: a container, a machine, a screen)", rows: (spec.meshes ?? []).map((m, i) => ({ label: m.id === m.type ? m.id : `${m.id} (${m.type})`, sel: { k: "mesh", i }, icon: Boxes })) },
+    { title: "Areas", icon: Grid2x2, add: addArea, addTip: "Add area (walking in or out sets off events)", rows: (spec.areas ?? []).map((ar, i) => ({ label: ar.id, sel: { k: "area", i }, icon: Grid2x2 })) },
     { title: "See-through areas", icon: Square, add: addGlass, addTip: "Add see-through area", rows: (spec.glass_areas ?? []).map((_, i) => ({ label: `area ${i + 1}`, sel: { k: "glass", i }, icon: Square })) },
   ];
   const same = (a: Sel, b: Sel) => JSON.stringify(a && { ...a, v: undefined, e: undefined }) === JSON.stringify(b && { ...b, v: undefined, e: undefined });
@@ -454,9 +472,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <ToolButton icon={CamIcon} tip="Add camera" onClick={addCam} />
         <ToolButton icon={DoorOpen} tip="Add door" onClick={addDoor} />
         <ToolButton icon={Footprints} tip="Add spawn point" onClick={() => add("spawn", null)} />
-        <ToolButton icon={Skull} tip="Add enemy" onClick={addEnemy} />
-        <ToolButton icon={Grid2x2} tip="Add enemy spawn area" onClick={addArea} />
-        <ToolButton icon={Gem} tip="Add item" onClick={addItem} />
+        <ToolButton icon={Skull} tip="Add enemy spawn" onClick={addEnemy} />
+        <ToolButton icon={Gem} tip="Add item (to pick up)" onClick={addItem} />
+        <ToolButton icon={Boxes} tip="Add 3D mesh (a model that stays: a container, a machine, a screen)" onClick={addMesh} />
+        <ToolButton icon={Grid2x2} tip="Add area (walking in or out sets off events)" onClick={addArea} />
         <ToolButton icon={Square} tip="Add see-through area" onClick={addGlass} />
         <Divider />
         <Segmented value={gizmo} onChange={setGizmo} options={[
@@ -601,7 +620,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
               setSel(null);
             }}><Trash2 size={13} /></button>}
           </div>
-          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus} />
+          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus}
+            lib={lib} refs={refsFor(lib, media, rooms, spec)} setSel={setSel} />
         </aside>
       </div>
       {/* Backdrops (D-076): a floating window under its toolbar button. */}

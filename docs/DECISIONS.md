@@ -1613,3 +1613,165 @@ The director saw the armor case say "It's empty." while the window showed the mo
 - **`--gr-off=shadows,mirrors,catcher,glass`** switches those parts of the picture off, to find which one misbehaves on a renderer.
 - **`--screenshot-seq=N[,from]`** saves the world's next N frames one by one, for things that show for a single frame.
 - **Why:** the director saw black speckles and stripes over the whole picture for one or two frames, twice, on entering a camera's area, in the browser only (their video frame was in the hall). It did not show on the PC with the same renderer, nor in Chrome in the lab across three camera cuts. The director then reported it no longer happens, on the build with the loading screen and the per-room picture loading (D-148). The cause was not found; these switches are here for when it comes back.
+
+## D-151 — The browser build is public at ghost.phoenixfox.net
+The director asked for the game to be reachable without Tailscale, at `https://ghost.phoenixfox.net/`.
+- **How:** through the NAS's Cloudflare Tunnel `phoenixfox-nas` (Arcane project `cloudflared`), like the other public sites. No router port is open. Three parts: a tunnel rule `ghost.phoenixfox.net` → `http://web.web:8080` (container `web` on network `web`; plain `web` also names HeroAR's server on its own network and gave a 502), a proxied DNS record `ghost` pointing at the tunnel, and the `web` Docker network added to `K:\arcane\projects\cloudflared\compose.yaml`.
+- **What is served:** the same folder as D-146 (`K:\web\www\web\ghostrelay`), by its own server block `K:\web\conf\sites\ghost.conf` with the same rules as `/ghostrelay/`. `scripts\deploy_web.ps1` is unchanged in what it does: one deploy updates both addresses.
+- **What is not public:** the rest of `web.phoenixfox.net` (PinGames and the others). The tunnel only routes the `ghost` hostname, and that name only serves this folder. `https://web.phoenixfox.net/ghostrelay/` stays as it was (LAN and Tailscale).
+- **Dev flags** in the address (D-150) work on the public address too, `?gr-god` included. This supersedes D-150's "The site is reachable from the LAN and Tailscale only".
+
+## D-152 — Everything in a room is data: the Library, 3D meshes, areas, and events
+The director: "everything in the game should be configurable through the editor. There can't be hardcoded things or one-shot solutions", with a list of what a room is made of. This entry is that structure. It supersedes the mechanics of D-085 (locks on doors and items), D-121 (the container), D-124 (conditions, effects, flags) and D-125 (picture scenes), and the enemy areas of D-058. What those entries say about how things look and feel (the keypad, the reading view, the pan) still holds.
+
+**What a room is made of**
+- **Spawn points**, as before.
+- **Enemy spawns:** a type, a start point and a facing. With a **patrol area** it walks about inside it until it sees her; without one it waits. **Respawn:** killed, it is back once she has left the room N times (0: the dead stay dead, D-043). It can have an id, and can start switched off until an event switches it on.
+- **Static meshes:** the greybox props painted into the backdrops. One that an event answers to can be used with X.
+- **3D meshes:** models drawn live that stay where they are (a container, a phone, a machine). A mesh type can have **states** (closed, open, empty…), each with a look and an animation clip, played once or on a loop.
+- **Items:** what she picks up. A type is one of ranged weapon, melee weapon, armor, single use, key, and two more: **ammo** (spare rounds) and **document** (goes to NOTES). A key is anything that is a precondition for something.
+- **Areas:** floor zones nobody sees. Walking in or out sets off events.
+- **Cinematics:** a scrolling picture, a still, or a video, with its place and size on the screen, what shows behind it, loop, skip and a sound.
+- **Panels:** puzzle screens. A panel has a type (the keypad is the first) and settings (its code). It opens, the room waits, and it ends **solved, failed or cancelled**.
+- **Events:** see below.
+
+**The Library** (`assets/library.json`, `game/rooms/library.gd`, the editor's Library screen) holds what is defined once for the whole game: item types, mesh types, enemy types, cinematics, panels and global events. Rooms place things by type. The numbers that were constants in code are there now: an injector's healing, the handgun's magazine and damage, a zombie's blows, getups, damage and pace.
+
+**Events: WHEN a trigger, IF conditions, DO actions.** Each can be "only once in a game". A room has its list; the Library has a list tried in every room after the room's own.
+- **Triggers:** she presses X at a door, a 3D mesh, a static mesh or an item; a blow or a shot lands on a mesh; she takes or uses an item; she enters or leaves a room or an area; an enemy sees her or dies; the room is cleared; a panel is solved, failed or cancelled; a cinematic ends; a timer runs out; a variable changes; her life falls below a number; she dies; a new game starts.
+- **Conditions** (each can be negated): she has an item (a count); a weapon is in her hand; a variable compares with a number; a door or a mesh is in a state; how many enemies are alive; how often she has been in the room; her life.
+- **Actions:** a message; look at it and read (kept in NOTES or not); offer an item; give or take items; lock or unlock a door; put a mesh in a state; switch an enemy spawn on or off; set or add to a variable; play a cinematic; open a panel; play a sound; change the music; hold a camera; switch the room's painting set; heal or hurt her; move her to a room; take or give back the pad; start a timer; wait; stop; end the game.
+- **Order matters.** Events are tried in the list's order and every one whose conditions hold happens. **Stop** ends it there: no later event answers, and the usual thing (going through the door, picking the item up) does not happen. The usual thing is also skipped when an event shows something.
+- **An event's actions happen one after another.** A message, a cinematic, a panel or an offer holds the rest until it closes. **NO to an offer ends that event** (so "open, offer, then empty" leaves the case open). **Wait** parks only its own event; the room and the other events go on.
+- **Variables** replace D-124's flags: named numbers, 0 until set. Every door and mesh also answers "which state are you in".
+- A locked door no event answers to says "It's locked." (`LOCK_SHUT`).
+
+**How the old mechanics read now.** The lab's case is a mesh with states closed, open, empty: X while closed opens panel `armor_case_pad` (code 2142); solved → state open, offer the armor, state empty, cinematic `armor_on`. A door's "needs armor" is an event with a negated condition, her line, and Stop. The editor has buttons that write these usual events (a door: Lock with code, Lock with a key item; a mesh: Shows a text, Holds an item, Lock with code), so the common cases stay one click, and what they write is ordinary events that can be changed.
+
+**Choices made while building it**
+- **One converter, in the editor** (`editor/shared/migrate.ts`): a spec saved in the old structure is brought to the new one when it is read or saved. The four rooms were converted with `npx tsx tools/migrate_rooms.ts`; the game reads only the new structure. Things that only stood there (`glass_phone`, `armor_case`) became mesh types.
+- **Enemy areas (D-058) are gone.** No room used them, and the director's enemy spawn has its own patrol area. "Area" now means the event zones.
+- **A static or 3D mesh can be used only if an event names it.** D-058's `interact` id on a prop is dropped: events name a prop by its name.
+- **A room can have its own panels** besides the Library's, so a code used in one room stays in that room.
+- **Renaming** a door, mesh, area, enemy or prop in the editor renames it in the room's events. A Library id cannot be changed, and an entry in use cannot be deleted.
+- **Patrol:** from its start it walks to seeded random points inside its area, pausing at each (`zombie.gd`, the sim's own rng, in the state hash).
+- **Painting sets:** the action "switch the room's paintings" shows `cam_<camera>_paint_<set>.png` where it exists.
+- **Text:** names and lines are a translation key or the text itself (the editor-written-lines exception of D-124).
+- **Editor and game agree by test:** the editor's tables of triggers, conditions and actions are checked against `room_sim.gd`, the item types against `library.gd`, and every room's types and event targets against the Library and the room.
+
+**What is still code, said plainly**
+- A new *kind* of trigger, condition, action, panel type, enemy base or item type. Everything built from the existing kinds is data.
+- A **melee weapon** is carried in its slot, but striking with one is not built.
+- **Without her armor she does not strike** stays a rule of the game (D-121).
+- **Video:** Godot plays Ogg Theora (`.ogv`) only. It has not been tried with a real file, nor in the browser build.
+- Events on a wrong code happen after the panel closes (a failed keypad stays up and clears).
+- Not built yet: a checkpoint action, markers on the map, and an in-game view of global variables for debugging.
+
+## D-153 — The zombie's scream is quieter, and enemies have step sounds
+- **Scream:** the director found it too loud and asked for 20 % less: from -3 dB to -4.9 dB (0.8 of its level).
+- **Enemy steps** (D-117's "not yet"): an enemy's view (`zombie_view.gd`) says when a foot comes down, from its clip's position, as hers does. The zombie's walk is one stride in its 4 s clip: the left foot drags forward and plants at 0.38 s, the right swings and plants at 2.35 s (measured from the toe bones). At the pace the clip plays, that is a step about every 0.87 s.
+- **The sound:** the same pool of steps as hers, pitched down (0.78 to 0.9) for a heavier tread and 2 dB under hers, with the same fall-off by distance from the camera. There is no recording of its own yet; one can replace the pool later.
+- **Other enemies:** a new enemy body gives its landing times in its view's `STEPS`; the sound follows.
+
+## D-154 — A settings menu, tank controls, and everything inside the 16:9 picture
+The director asked for a settings menu on the back button (sound effects volume, music volume, modern or tank controls, restart level, exit), and for the UI to stay out of the black bars on screens wider than 16:9.
+- **The menu** (`game/view/settings_menu.gd`): BACK (Esc, the pad's Back button) opens it; it used to quit the game. The game is paused under it (the tree's pause; the menu and the Audio autoload keep running). Up / down pick a row, left / right change it, INTERACT chooses, CANCEL or BACK closes.
+- **Settings** (`core/settings.gd`, autoload `Settings`): kept in `user://settings.cfg`. Dev, screenshot and test runs neither read nor write it (as D-098's window memory), so the director's settings never change a check.
+- **Volumes:** two sound buses made in code, `Sfx` and `Music`; each volume is 0 to 10 steps, 10 being the mix as made.
+- **Tank controls:** part of the sim (`RoomSim.tank`, in the state hash), so they are deterministic like the rest (D-005). Left / right turn her on the spot 3 degrees a tick (half a turn a second; the turn is a fixed cos and sin, no trig). Up walks the way she faces, RUN runs. Down backs away at 0.6 of her walking pace, never at a run. Strikes go the way she faces. With the gun up, left / right turn her when there is no target, and up / down walk her forward and back.
+- **Backing away has no clip of its own:** her walk plays backward at the same 0.6. A proper backstep clip can replace it.
+- **Restart level** puts the room back as it was when she last came in (D-137's reload): rooms are the game's levels for now.
+- **16:9:** the window's stretch aspect is `keep` (was `expand`). The whole game, UI included, is now one 1920 x 1080 picture with black bars around it on other shapes. Before, only the room's picture was kept to 16:9 and the UI spread into the bars. On a 16:10 screen (Steam Deck) the UI is now inside the bars at top and bottom too.
+- **Dev:** `--gr-tank` starts with tank controls; `--press=back` presses BACK.
+
+## D-155 — The holographic UI look (supersedes D-093's rounded neon tube)
+The director sent a reference for the ammo counter and equipped weapon, and asked for its style on every dialog and inventory window: straight cut corners, a second brighter line outside the corners, and bright glowing blueprint-style drawings.
+- **One panel for every window** stays (`game/view/neon_panel.gd`, now on `holo_panel.gdshader`): cut corners, a thin bright frame, brighter corner lines outside it, blue glass with scan lines over the blurred room, a glow. Looks: BIG (windows, dialogs), SMALL (panels inside a window), HUD (plates over the game). The boxes inside the terminal and keypad have cut corners too.
+- **Blueprint drawings are made from the models** (`game/view/blueprint.gd`): the model is painted by the way its faces point plus a little of its texture's light and dark, and a second shader draws glowing lines where that picture changes. So every Library item has a drawing with nothing drawn by hand (D-152). The inventory's item pictures use it too. The pickup and examine window still shows the real model, since that is where it is looked at.
+- **The weapon panel** (`game/view/weapon_panel.gd`), bottom right while a gun is in hand: the weapon's drawing, a magazine, one round for each the magazine holds (bright while still in the gun), a bar of how full it is, and "in the gun | spare". The numbers of rounds come from the item's Library entry.
+
+## D-156 — An item's window can show a picture instead of a model
+The director wanted to choose, in the editor, a model or a PNG for the pickup window; the armor has no model, so its "Put it on?" window was empty.
+- **Library:** an item type has an optional `picture`, a .png or .jpg in `assets/scenes` (the cinematics' folder), set and uploaded on the item's page beside its 3D model.
+- **Game:** the pickup, reading and examine window shows the item's model; with no model it shows the picture in the same place. The picture does not turn.
+
+## D-157 — Enemies hesitate at random, and hit back in a gap
+The director asked for some randomness in the enemies' timing (0 to 1 s added to each action: reacting to the player, steps, attacks; never to being hit), and for a staggered enemy to try to counter-attack when her combo leaves a gap.
+- **Hesitation** (`zombie.gd`, `_ready_for`): before it takes her in on first seeing her (then it screams), before it sets off walking from a standstill, and before each swipe, it waits a random 0 to 60 ticks. While it waits it still turns toward her. "Steps" is read as setting off, not each footfall: a wait before every footfall would make its walk stutter. Its patrol keeps its own random pauses (D-152).
+- **Never delayed:** being hit, staggering, falling, getting up.
+- **Seeded:** the numbers come from the enemy's own seeded generator (the one its patrol uses), so the same visit plays the same way (D-005).
+- **Per type:** the most it hesitates is the enemy type's `delay` in the Library (seconds, default 1; 0 = none), set in the editor.
+- **The counter:** the tick its stagger runs out without a new blow, if she is within its reach and in front, it starts a swipe at once: no hesitation, and the rest after its last swipe does not apply. Her next blow still knocks the swipe off, and a string that keeps landing before each stagger ends never lets it.
+
+## D-158 — One swipe in five comes at once
+The director: zombies have a 1 in 5 chance to try to hit her as soon as she is in range.
+- When an enemy first wants to swipe (she is in reach and in front, and it has rested from its last), one time in five it skips D-157's hesitation and starts the swipe that tick. The other four it hesitates as before.
+- The chance is the enemy type's `eager` in the Library (0 to 1, default 0.2), set in the editor. It comes from the enemy's seeded generator (D-005).
+
+## D-159 — The dodge, and real backward walks
+The director asked for a dodge on circle with a direction, and supplied Mixamo's "Standing Dodge Backward / Left / Right", then "Walking Backwards" and "Injured Walk Backwards". None of the clips she already had would do (none moves sideways; the nearest, the gun's backward walk, holds the pistol up).
+- **Input:** CANCEL (circle / B, keyboard Backspace or B) pressed with a direction held, while she stands or walks in her armor, not mid-strike and not staggered. It lowers the gun if it is up. 12 ticks of rest before the next.
+- **Which dodge:** she keeps facing the way she faces. The direction (the stick's on the floor; with tank controls her own left / right / back) picks back, left or right, whichever it is nearest to. A direction within 60 degrees of straight ahead does nothing: there is no forward dodge clip.
+- **The move:** the clips play 1.25 times their pace (22 ticks to a side; back stops at the clip's frame 19, 29 ticks, as the rest only settles). All of their travel goes to the game (`fighter_root.json`; `make_anims.py` now records sideways travel too, `"root": "side"`), and the sim moves her by 0.75 of it: about 1.3 m to a side and 1.5 m back. At full size the mocap carries her 1.7 and 2.0 m, too far for these rooms. Walls and props stop her as they stop a walk.
+- **No invulnerability:** a blow lands or not by where she is when it lands, so a dodge works by getting out of reach. A blow that does land ends the dodge.
+- **Backward walks:** backing away with tank controls (D-154) now plays `walk_back` (and `walk_back_hurt` when injured) at the clips' own pace, 1.11 m/s and about 0.45 m/s, instead of the walk in reverse. Without her armor the walk still plays in reverse: that body has no such clip.
+
+## D-160 — A fake environment map for each room, reflected in her black latex
+The director asked for a fake environment map for each room, made from its cameras' matte paintings, and for the black latex parts of the character to fake-reflect it: like the floor's reflections, not a full mirror.
+- **The map** (`scripts/tools/room_env.py` → `assets/rooms/<id>/env.png`, 512 x 256, longitude by latitude): each camera's picture (its painting, else its render) is laid where that camera looks, as if the walls were far away and 2.2 times wider than the camera saw, so the pictures cover most of the way round. Where cameras overlap they are mixed; what none sees is filled from around it, then the room's average colour. It is blurred: it is only ever seen as a soft reflection. `scripts\run.ps1` rebuilds a room's map when its paintings or `room.json` are newer.
+- **The reflection** (`game/view/shaders/latex_env.gdshader`, a second pass on her body's material, added in `body.gd`): it adds the map along the mirror direction, 0.6 of it at grazing angles and 0.22 of that straight on.
+- **Which parts are latex** is read from her own textures, since her body is one material: black (albedo's light under 0.11), no colour, and not metal. Her head is left out: her hair is black too. Dark non-metal trim on the armor picks some up as well.
+- **Only her armored body** so far: the lighting of the room, the enemies and her body without armor are as before (the grey studio sky still lights everyone, D-023).
+
+## D-161 — The dodge's window with modern controls; feet step when turning on the spot
+The director: with modern controls a direction pressed just before circle turned her, so the dodge found her already facing that way and did nothing (there is no forward dodge). And turning on the spot with tank controls slid her feet round.
+- **The window:** the sim notes the tick the held direction last changed and how she faced then. A dodge within 14 ticks (0.23 s) of that change is judged from that earlier facing, and she is put back to face that way, so the dodge is the one she meant: away from where she was looking is back, across it is to the side. After the window she is taken to be walking that way and the direction is "ahead": no dodge.
+- **Why 14 ticks:** she turns 22 % of the way to a new heading each tick, so by about 10 ticks she has all but faced it; a thumb pressing direction-then-circle lands well inside 0.2 s. A longer window would turn a deliberate walk-then-circle into an unwanted dodge.
+- **No jump:** the view swings her back to that facing over 0.08 s as the dodge starts, instead of snapping.
+- **Tank controls are unchanged** here: their directions are her own, so there is nothing to judge.
+- **Turning on the spot** (tank controls): the sim says which way she is turning (`turning`), and the view plays her walk in place at 0.9 of its pace, so her feet step. Proper turn-in-place clips can replace it.
+
+## D-162 — Turn-in-place clips; the clothes' reflection is a setting
+- **Turning on the spot** (tank controls) now plays the director's Mixamo "Left Turn", "Right Turn" and their injured versions, replacing D-161's walk in place. A Mixamo turn clip turns the body itself (90 to 123 degrees), while here the game turns her 3 degrees a tick. So `make_anims.py` ("turn": True) retimes each clip for its hips to turn at exactly that pace and takes that turn out of every bone: what is left is her feet stepping round under a body the game turns, and it loops (30 to 42 ticks a loop).
+- **Clothes reflection** (D-160) is a slider in the settings menu, 0 to 10, saved with the others; 6 is the strength it had. 0 switches it off.
+
+## D-163 — Planted feet in the turns; enemies keep apart
+- **Turns on the spot (D-162), corrected:** the director saw the foot that should stay put slide. Two faults in the bake: the hips' small moves were dropped, and the turn was taken out about her hips while the game turns her about her origin (her hips sit 11 cm ahead of it). Now the hips are kept where they were in the room. Measured against the Mixamo clips, a planted foot now moves as little as in the mocap itself (5 to 8 cm over a quarter turn, the foot pivoting). The sim also counts the ticks she has turned (`turn_t`) and the view keeps the clip at that place, so the two cannot drift.
+- **Still slides a little:** in the first 0.1 s (blending from her stance into the turn) and when she stops part-way through a step and blends back.
+- **Enemies do not pass through each other:** two on their feet keep 0.6 m apart, centre to centre (`zombie.gd`, `_slide`). One whose step would overlap another is put beside it and a little round it (each keeps to its own side), so one blocked from behind works past instead of queueing; knockback obeys it too. One lying on the floor is not in the way.
+
+## D-164 — Turns about a pivot; turns and reflection on her other body; the handgun magazine
+- **Turns, corrected again (supersedes the bake in D-162/D-163):** the director saw each turn fall short and the body jump as the clip looped. A Mixamo turn ends a little way from where it began (10 to 19 cm), and looping it put her back at the start: the jump. A turn plus that small move is one turn about a point beside her, the pivot. `make_anims.py` now bakes each turn about its pivot and writes it to `fighter_root.json` (`turns`: pivot x, z and the loop's ticks); the sim turns her about that point (`turn_px`, `turn_pz`, in the state hash), through `_try_move`, so walls still stop her. A clip's start and end now meet within 2 cm, and a full turn brings her back to where she stood. Her origin moves up to about 0.2 m while she turns.
+- The clips are not all 90 degrees: Left Turn is 123, Right Turn 96, the injured two 90. Each loop is that long (41, 32, 30 ticks).
+- **Her unarmored body turns too.** It has the Mixamo skeleton, so the same bake runs on it: `make_anims.py <kuno_bare.glb> assets/models/anims/bare.glb --only=turn_left,turn_right` (`bare_root.json` holds its pivots). `ActorView` adds those clips to that body's own. The other armored clips could come over the same way; its walk, run and idle stay the director's own choices (D-121).
+- **Clothes reflection on that body:** it had no reflection pass, so the settings slider did nothing on it. It now gets the same pass (`Body.with_latex`).
+- **Handgun magazine:** Library item `magazine`, type ammo, 10 rounds, the director's model (12 cm, lying flat, `build_magazine.py`). Ammo goes to her spare rounds and takes no inventory space. One lies on the office floor at (1.7, 0.9).
+
+## D-165 — Enemies can be hit halfway up; the magazine stands as modelled
+- **Hit window:** a dropped enemy could not be hit from the blow that dropped it until it was fully on its feet (about 9 s with the fall, the lie and the 3.7 s get-up). The director: at least halfway up it should be hittable. For the last `RISE_OPEN` ticks of getting up (110 of 221) blows and shots land again (`Zombie.open()`); a hit there puts it on its feet at once with its restored HP, then hurts and staggers it as any blow. Aim and target picking use the same rule. Falling and lying are unchanged (lying, the leg sweep hits it, D-138); it still does not block while rising.
+- **Flat items in the pickup window:** a model much thinner top to bottom than its other sides (a card, a phone; `FLAT` 0.5) is shown stood up, its top face to the viewer and its long side across, instead of edge on. Other items are unchanged (level, long side to the viewer).
+- **Magazine (D-164, corrected):** the model stays standing, as the director made it, so the pickup window shows it that way. In a room the Library's `lay` lays it down; `lay` now tips a model that is thinner front to back over backwards, flat on the floor (the gun, thinner side to side, lies as before).
+
+## D-166 — The reload: an arm reach, its sound, and it holds her still; the injector's model and sound
+- **Reload motion:** no clip. `game/view/reload_reach.gd`, a skeleton modifier after the aiming clip: her left hand leaves the gun, goes to her waist by her left hip, waits a beat and comes back, then a short push seats the magazine. The hand's place is moved along that path and her shoulder and elbow are bent to reach it (two-bone reach). Her right hand keeps the gun up. No magazine is shown in her hand.
+- **Rules (director):** a reload takes 60 ticks (was 70: the reload sound is a second long). While it runs she does not walk, turn, fire or dodge, and the gun stays up even with L1 let go. A blow stops it and no rounds go in (`reload_cancel`); the sound is cut too.
+- **Sounds:** the director's `reload` at the start of a reload and `inject` when a healing item is used from the inventory (`heal_used`).
+- **Injector model:** the director's `bloodex.glb` replaces the Forma model at the same path, same length (15.7 cm) and resting height, so placed ones stay where they are.
+- **Tool:** `scripts/tools/build_item.py <source.glb> <out.glb> <metres>` readies a director-made item (it replaces `build_magazine.py` of D-164).
+
+## D-167 — The injector is spelled BLOOD/EX
+The director: the visible name is "BLOOD/EX Injector", as on the model's label (was "BLODEX Injector", D-057). Only the texts change; the item's id (`blodex`) and its keys stay.
+
+## D-168 — Reload: elbow back, the empty magazine drops, the sound when the hand is back
+The director's notes on D-166:
+- **Elbow:** it bends back and down behind her, hardly out to the side (`ELBOW`), and the hand's path bows out much less (`SWING` 0.08).
+- **The empty magazine** drops from the foot of the grip as the reload starts: the director's magazine model, falling, one bounce, then lying flat. It stays with the casings until she leaves the room. View only (`casings.gd`, `drop_magazine`). It has no landing sound: there is none for it yet.
+- **Sound:** the reload sound now plays when her hand is back at the gun (`reload_seat`, tick `RELOAD_SEAT` 49 of 60), not at the start. Its tail runs about 0.45 s past the end of the reload. A reload cut short before that makes no sound.
+
+## D-169 — The fresh magazine in her hand
+The director: a magazine shows in her left hand on the way back to the gun. The director's magazine model, in her palm from the moment her hand is at her waist (0.40 of the reload) until it is seated (0.93), held upright like the gun's grip. View only (`ActorView._show_gun`).
+
+## D-170 — The Windows build and tester releases
+- **Build:** export preset "Windows" (x86_64, release, the game in `GhostRelay.exe` with `GhostRelay.pck` beside it, same file filters as the web preset). `scripts\build_pc.ps1` exports it to `builds\windows\` and zips both files to `builds\GhostRelay-windows.zip` (about 190 MB). Not code-signed: Windows SmartScreen will warn testers the first time.
+- **Tester releases:** a GitHub pre-release on the private repo, tagged `tester-<date>`, with that zip attached. Only people with access to the repo can download it.
+- A release build has no dev keys (F5, debug builds only).

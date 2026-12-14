@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, type WorldMap } from "../../shared/schema.ts";
+import { emptyLibrary, sanitizeLibrary, SCENE_RE, type Library } from "../../shared/library.ts";
 
 export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
 // Door paintings named by the door's place in the list (D-053), from before
@@ -114,6 +115,53 @@ export class Store {
     this.keep(file);
     fs.rmSync(file);
     fs.rmSync(file + ".import", { force: true });
+  }
+
+  /** The Library (D-152): the game's item, mesh and enemy types, cinematics, panels and global events. */
+  readLibrary(): Library {
+    const p = path.join(this.root, "assets", "library.json");
+    return fs.existsSync(p) ? sanitizeLibrary(JSON.parse(fs.readFileSync(p, "utf8"))) : emptyLibrary();
+  }
+
+  writeLibrary(raw: unknown): Library {
+    const lib = sanitizeLibrary(raw);
+    this.atomic(path.join(this.root, "assets", "library.json"), toJson(lib));
+    return lib;
+  }
+
+  /** The files under a folder of assets/ with one of the endings, as paths inside it. */
+  private listUnder(folder: string, endings: string[]): string[] {
+    const base = path.join(this.root, "assets", folder);
+    const out: string[] = [];
+    const walk = (d: string) => {
+      if (!fs.existsSync(d)) return;
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (endings.some((x) => e.name.endsWith(x))) out.push(path.relative(base, p).split(path.sep).join("/"));
+      }
+    };
+    walk(base);
+    return out.sort();
+  }
+
+  /** What events and cinematics can name: pictures and videos, sounds, music. */
+  listMedia(): { scenes: string[]; sounds: string[]; music: string[] } {
+    const audio = [".wav", ".ogg", ".mp3"];
+    return { scenes: this.listUnder("scenes", [".png", ".jpg", ".jpeg", ".ogv"]).filter((f) => SCENE_RE.test(f)), sounds: this.listUnder("sfx", audio), music: this.listUnder("music", audio) };
+  }
+
+  /** A cinematic's picture or video, into assets/scenes. */
+  writeScene(name: string, data: Buffer): string {
+    if (!SCENE_RE.test(name)) throw new Error("names: lower case, digits and _, ending .png, .jpg or .ogv");
+    const ok = name.endsWith(".png") ? data.length > 8 && data.subarray(0, 8).equals(PNG_SIG)
+      : name.endsWith(".ogv") ? data.length > 4 && data.toString("latin1", 0, 4) === "OggS"
+        : data.length > 3 && data[0] === 0xff && data[1] === 0xd8;
+    if (!ok) throw new Error("not a PNG, a JPEG or an Ogg video");
+    const dir = path.join(this.root, "assets", "scenes");
+    fs.mkdirSync(dir, { recursive: true });
+    this.atomic(path.join(dir, name), data);
+    return name;
   }
 
   /** The .glb models the editor can place: props, items, characters. */

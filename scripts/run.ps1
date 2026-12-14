@@ -5,6 +5,7 @@ $root = Split-Path -Parent $PSScriptRoot
 # Edited room PSDs become painted backgrounds (D-032); those need their
 # import settings, then importing (D-031).
 python "$root\scripts\tools\room_psd.py" paint
+python "$root\scripts\tools\room_env.py"   # each room's environment map, when its paintings changed (D-160)
 & $godot --headless --path $root --script res://tools/paint_imports.gd
 & $godot --headless --path $root --import | Out-Null
 & $godot --path $root -- @args

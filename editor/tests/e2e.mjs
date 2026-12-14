@@ -20,7 +20,8 @@ const PORT = 8091;
 fs.mkdirSync(OUT, { recursive: true });
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "gr-data-"));
-for (const d of ["assets/rooms", "assets/models/items", "assets/models/characters/kunoichi", "assets/models/anims"]) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });
+for (const d of ["assets/rooms", "assets/models/items", "assets/models/characters/kunoichi", "assets/models/anims", "assets/scenes", "assets/sfx/beeps"]) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });
+fs.copyFileSync(path.join(ROOT, "assets/library.json"), path.join(data, "assets/library.json"));
 
 const server = spawn(process.execPath, ["--import", "tsx", "server/src/index.ts"], {
   cwd: EDITOR, env: { ...process.env, DATA_ROOT: data, PORT: String(PORT) }, stdio: ["ignore", "pipe", "pipe"],
@@ -237,7 +238,7 @@ try {
   await figureBtn.click();
   await page.waitForTimeout(400);
   const noFigure = (await page.locator("canvas").first().screenshot()).length;
-  check(withFigure !== noFigure, "her figure shows on the spawn in the camera view, and hides");
+  check(withFigure !== noFigure, "the player figure shows on the spawn in the camera view, and hides");
   await figureBtn.click();
   // Moving things through the camera (D-092): the arrow keys nudge the selected item across the screen.
   await page.getByRole("button", { name: "keycard", exact: true }).click();
@@ -491,40 +492,104 @@ try {
   check(await page.getByRole("button", { name: "Upload reflection mask (surface2) for camera a" }).isVisible(), "and has its own mask upload per camera");
   await page.screenshot({ path: path.join(OUT, "room_reflect_masks.png") });
 
-  // Room mechanics as data (D-124): the lab's armor case and doors.
+  // Rooms as data (D-152): the lab's armor case is a 3D mesh with states, and what happens is events.
   await page.goto(`http://localhost:${PORT}/#room=start`);
   await page.getByRole("button", { name: "armor_case", exact: true }).click();
   const panel = page.locator("aside").last();
-  check(await panel.getByText("Look by state").isVisible() && await panel.getByText("When taken or used").isVisible() && await panel.getByText("Conditions").isVisible(), "an item has lock, conditions, effects and looks by state");
+  check(await panel.getByText("3D mesh", { exact: true }).isVisible() && await panel.getByText("States", { exact: true }).isVisible() && await panel.getByText("Ready-made").isVisible(), "a 3D mesh has its type, its states and ready-made events");
+  check(await panel.locator("[data-event]").count() === 4, `the case shows the four events about it (${await panel.locator("[data-event]").count()})`);
   await page.waitForTimeout(2500);   // the case's model loads
   const canvasShot = async () => (await page.locator("canvas").first().screenshot()).length;
   const placed = await canvasShot();
-  await panel.getByRole("button", { name: "Emptied", exact: true }).click();
+  await panel.getByRole("button", { name: "empty", exact: true }).click();
   await page.waitForTimeout(600);
   const emptied = await canvasShot();
   await page.screenshot({ path: path.join(OUT, "room_state_emptied.png") });
-  check(placed !== emptied, "the view shows the case as it looks once emptied");
-  await panel.getByRole("button", { name: "Placed", exact: true }).click();
-  await panel.getByRole("button", { name: "Add an effect" }).click();
-  await panel.getByRole("button", { name: "Add a condition" }).click();
-  await page.screenshot({ path: path.join(OUT, "room_mechanics_item.png") });
+  check(placed !== emptied, "the view shows the case as it looks in its empty state");
+  await panel.getByRole("button", { name: "closed", exact: true }).click();
+  // A new event for it, edited: its trigger is filled in, its action is changed to set a variable.
+  await panel.getByRole("button", { name: "Add an event for it" }).click();
+  const added = panel.locator("[data-event]").last();
+  check(await added.getByLabel("Kind", { exact: true }).first().inputValue() === "interact" && await added.getByLabel("Which", { exact: true }).inputValue() === "armor_case", "a new event for the case starts as “Player presses X at” the case");
+  await added.getByLabel("Kind", { exact: true }).nth(1).selectOption("set");
+  await added.getByLabel("Variable", { exact: true }).fill("case_seen");
+  await added.getByLabel("Variable", { exact: true }).blur();
+  await added.getByRole("button", { name: "Add a condition" }).click();
+  await added.getByLabel("Not", { exact: true }).check();
+  await added.getByLabel("Once", { exact: true }).check();
+  await page.screenshot({ path: path.join(OUT, "room_events_mesh.png") });
+  // A door: locked with a code by one button, then renamed; its events follow the new name.
+  await page.getByRole("button", { name: /^door1/ }).first().click();
+  await page.waitForTimeout(300);
+  check(await panel.locator("[data-event]").count() === 1 && await panel.locator("[data-event]").first().getByText(/I can't go around/).isVisible(), "a door shows the event that keeps the player in without the player's armor");
+  await panel.getByRole("button", { name: "Lock with code" }).click();
+  check(await panel.locator("[data-event]").count() === 3 && (await panel.getByRole("switch", { name: "Starts locked" }).getAttribute("aria-checked")) === "true", "“Lock with code” locks the door and writes its two events");
+  await panel.getByRole("textbox", { name: "Id", exact: true }).fill("exit");
+  await panel.getByRole("textbox", { name: "Id", exact: true }).blur();
+  await page.screenshot({ path: path.join(OUT, "room_events_door.png") });
+  // An area, and an enemy spawn that patrols and comes back.
+  await page.getByRole("button", { name: "Add area (walking in or out sets off events)" }).first().click();
+  check(await panel.getByText("walking into it or out of it sets off its events").isVisible(), "a new area says what it is for");
+  await page.getByRole("button", { name: "Add enemy spawn" }).first().click();
+  await panel.getByRole("switch", { name: "Waits at its spot" }).click();
+  check(await panel.getByRole("switch", { name: "Patrols its area" }).isVisible(), "an enemy spawn can be given a patrol area");
+  await page.screenshot({ path: path.join(OUT, "room_enemy_patrol.png") });
+  // The room's own panel code, changed in the room's panel.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Floor", exact: true }).click().catch(() => {});
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();
   const lab = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/spec.json"), "utf8"));
-  const labCase = lab.items.find((it) => it.kind === "armor_case");
-  check(JSON.stringify(labCase.effects) === JSON.stringify([{ kind: "picture", image: "armor_on" }, { kind: "flag", flag: "flag" }]) && JSON.stringify(labCase.needs) === JSON.stringify([{ kind: "armor" }]) && labCase.look.emptied === "dark_glass" && labCase.lock.code === "2142",
-    `a new effect and condition are saved with the item (${JSON.stringify(labCase.effects)} ${JSON.stringify(labCase.needs)})`);
+  const mine = lab.events.find((e) => e.do.some((a) => a.do === "set" && a.var === "case_seen"));
+  check(mine && mine.once === true && mine.if?.[0]?.not === true && mine.when.id === "armor_case", `the new event is saved with its condition and “once” (${JSON.stringify(mine)})`);
+  check(lab.doors[0].id === "exit" && lab.doors[0].locked === true && lab.panels.exit_pad === undefined && lab.panels.door1_pad?.code === "0000", `the door is renamed and locked, with its keypad (${JSON.stringify(lab.panels)})`);
+  check(lab.events.filter((e) => e.when.id === "exit" || e.do.some((a) => a.door === "exit")).length === 3 && !JSON.stringify(lab.events).includes('"door1"'), "its three events follow its new name");
+  check(lab.areas?.length === 1 && lab.areas[0].id === "area1" && lab.enemies?.at(-1).patrol?.length === 4, `the area and the patrol are saved (${JSON.stringify(lab.areas?.[0]?.id)}, ${JSON.stringify(lab.enemies?.at(-1))})`);
   const labRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/room.json"), "utf8"));
-  check(JSON.stringify(labRoom.items.find((it) => it.kind === "armor_case").effects) === JSON.stringify(labCase.effects) && labRoom.doors[0].needs[0].kind === "armor", "and reach the game's room.json, with the doors' conditions");
-  await page.getByRole("button", { name: /^door1/ }).first().click();
-  await page.waitForTimeout(500);
-  check(await page.locator("aside").last().getByRole("textbox", { name: "She says" }).inputValue() === "I can't go around like this. Need to get my armor back first.", "a door shows its condition and her line");
-  await page.screenshot({ path: path.join(OUT, "room_mechanics_door.png") });
+  check(JSON.stringify(labRoom.events) === JSON.stringify(lab.events) && JSON.stringify(labRoom.meshes) === JSON.stringify(lab.meshes) && labRoom.doors[0].locked === true && JSON.stringify(labRoom.areas) === JSON.stringify(lab.areas), "and all of it reaches the game's room.json");
+
+  // The Library (D-152): types, cinematics, panels and global events, edited and saved.
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("tab", { name: /^Items/ }).waitFor();
+  await page.getByRole("button", { name: "blodex", exact: true }).click();
+  check(await page.getByText("Life it gives back when used").isVisible() && await page.getByRole("combobox", { name: "Type" }).inputValue() === "single_use", "an item type shows its type and that type's numbers");
+  await page.getByRole("textbox", { name: "New item type id" }).fill("fuse");
+  await page.getByRole("button", { name: "Add item type" }).click();
+  check(await page.getByText("It does nothing by itself: events ask whether the player has it").isVisible(), "a new item type starts as a key");
+  await page.getByRole("button", { name: "keycard", exact: true }).click();
+  check(await page.getByText(/Used by room office, room start/).isVisible() && await page.getByRole("button", { name: "Delete item type" }).isDisabled(), "a type the rooms use says where, and can't be deleted");
+  await page.getByRole("tab", { name: /^3D meshes/ }).click();
+  await page.getByRole("button", { name: "armor_case", exact: true }).click();
+  check(await page.getByRole("textbox", { name: /^State/ }).count() === 3 && await page.getByText("Blocks: width").isVisible(), "a mesh type shows its states and the floor it blocks");
+  await page.getByRole("tab", { name: /^Enemies/ }).click();
+  check(await page.getByText("Blows to drop it").isVisible(), "an enemy type shows its numbers");
+  await page.getByRole("tab", { name: /^Cinematics/ }).click();
+  check(await page.getByText("Seconds the pan takes").isVisible() && await page.locator("img").count() === 1, "a cinematic shows its picture and its settings");
+  await page.getByRole("combobox", { name: "Kind" }).selectOption("still");
+  check(await page.getByText("Width on the screen").isVisible() && await page.getByText("Room behind it").isVisible(), "a still has its place and size on the screen");
+  await page.getByRole("combobox", { name: "Kind" }).selectOption("scroll");
+  await page.screenshot({ path: path.join(OUT, "library_cinematic.png") });
+  await page.getByRole("tab", { name: /^Panels/ }).click();
+  await page.getByRole("textbox", { name: "New panel id" }).fill("vault");
+  await page.getByRole("button", { name: "Add panel" }).click();
+  await page.getByRole("tab", { name: /^Global events/ }).click();
+  await page.getByRole("button", { name: "Add an event" }).click();
+  await page.locator("[data-event]").last().getByLabel("Kind", { exact: true }).first().selectOption("death");
+  await page.screenshot({ path: path.join(OUT, "library_events.png") });
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText(/^Saved: assets\/library.json/).waitFor();
+  const libNow = JSON.parse(fs.readFileSync(path.join(data, "assets/library.json"), "utf8"));
+  check(libNow.items.fuse?.type === "key" && libNow.panels.vault?.code === "0000" && libNow.events.length === 1 && libNow.events[0].when.on === "death" && libNow.cinematics.armor_on.kind === "scroll" && libNow.items.blodex.heal === 50,
+    `the Library is saved: a new item type, a panel and a global event (${JSON.stringify(libNow.events)})`);
+  // The room editor offers the new type at once.
+  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.getByRole("button", { name: "blodex", exact: true }).click();
+  check(await page.locator("aside").last().getByRole("combobox", { name: "Type" }).locator("option", { hasText: /^fuse/ }).count() === 1, "a room's item can be of the new type");
   // The game start setting on the map.
   await page.getByRole("button", { name: "Map", exact: true }).click();
-  const armorSwitch = page.getByRole("switch", { name: "She starts with her armor" });
+  const armorSwitch = page.getByRole("switch", { name: "Player starts with armor" });
   await page.waitForTimeout(1500);   // the map loads its rooms and the world file
-  check((await armorSwitch.getAttribute("aria-checked")) === "false", "the map shows she starts without her armor");
+  check((await armorSwitch.getAttribute("aria-checked")) === "false", "the map shows the player starts without the player's armor");
   await armorSwitch.click();
   await page.getByTitle(/^Save the map/).click();
   await page.waitForTimeout(600);

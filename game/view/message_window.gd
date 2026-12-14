@@ -14,7 +14,7 @@ var _text: Label
 func _init() -> void:
 	layer = 6
 	var box := NeonPanel.new()
-	_anchor(box, 0.06, 0.94, 0.7, 0.92)
+	_anchor(box, 0.148, 0.852, 0.7, 0.92)   # 20 % narrower than at first, clear of the weapon panel (director)
 	add_child(box)
 	_text = UI.label("", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

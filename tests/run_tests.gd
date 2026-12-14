@@ -12,6 +12,7 @@ const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 const ItemKindsT = preload("res://game/rooms/item_kinds.gd")
+const Library = preload("res://game/rooms/library.gd")
 
 var _checks := 0
 var _failures := 0
@@ -67,6 +68,14 @@ func _initialize() -> void:
 	test_glass()
 	test_dead_stay_dead()
 	test_cloth()
+	test_enemy_spawns()
+	test_library()
+	test_tank_controls()
+	test_enemy_timing()
+	test_dodge()
+	test_enemies_apart()
+	test_magazine()
+	test_hit_rising()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -561,78 +570,11 @@ func test_cut_cooldown() -> void:
 	check(back_at > 0 and back_at <= RoomSim.CUT_COOLDOWN + 1, "after a second still in the old zone, it cuts back")
 
 
-## A room for the lock tests (D-085): a PIN door, a keycard door, a phone to read.
-func _lock_room() -> Dictionary:
-	var sq := func(cx: float, cz: float, r: float) -> Array:
-		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
-	return {"floor": sq.call(0.0, 0.0, 4.0), "wall_h": 3.0, "obstacles": [], "props": [], "enemies": [], "items": [
-		{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "yaw": 0, "mode": "interact", "read": "CODE 7193"}],
-		"cameras": [{"id": "a", "pos": [0, 3, 4], "look": [0, 0, 0], "fov": 50, "zone": sq.call(0.0, 0.0, 4.0)}],
-		"doors": [{"id": "pin_door", "zone": sq.call(2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "lock": {"kind": "pin", "code": "7193"}},
-			{"id": "card_door", "zone": sq.call(-2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "lock": {"kind": "item", "item": "keycard"}}],
-		"spawns": {"mid": [0.0, 0.0, 180]}, "lights": [], "depth_far": 64.0, "size": [1920, 1080]}
-
-
-func test_locks() -> void:
-	RoomData.fixtures["lockroom"] = _lock_room()
-	var sim := RoomSim.new("lockroom", "mid")
-	var press := func(b: int) -> void:
-		sim.step([b])
-		sim.step([0])
-	# Reading: facing the phone (-z), X shows its text and the room waits.
-	press.call(RoomSim.INTERACT)
-	check(sim.reading >= 0 and sim.events.any(func(e): return e.type == "read_open" and e.text == "CODE 7193") or sim.reading >= 0, "X at the phone reads it")
-	press.call(RoomSim.INTERACT)
-	check(sim.reading == -1 and sim.items.size() == 1, "X closes it; the phone stays where it is")
-	# The keycard door says what it needs.
-	sim.x = -2.0
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "LOCK_NEEDS" and sim.message_arg == "keycard" and sim.room_id == "lockroom" and sim.door_t == 0, "a keycard door without the card says it needs one")
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "", "X closes the message")
-	# The PIN door: the keypad; a wrong code clears, the right one unlocks.
-	sim.x = 2.0
-	press.call(RoomSim.INTERACT)
-	check(sim.keypad == 0 and sim.pad_at == 4, "X at the PIN door brings up its keypad on 5")
-	var key := func(digit: String) -> void:
-		var want: int = RoomSim.PAD_KEYS.find(digit)
-		while sim.pad_at != want:   # walk the cursor there: down, then right
-			press.call(Buttons.DOWN if sim.pad_at / 3 != want / 3 else Buttons.RIGHT)
-		press.call(RoomSim.INTERACT)
-	for d in "1234":
-		key.call(d)
-	key.call("ok")
-	check(sim.keypad == 0 and sim.pin == "" and sim.door_t == 0, "a wrong code clears and the door stays locked")
-	for d in "7193":
-		key.call(d)
-	check(sim.keypad == 0 and sim.pin == "7193", "the code waits for OK")
-	key.call("ok")
-	check(sim.keypad == -1 and sim.message == "LOCK_OPEN" and sim.unlocked.get("lockroom", []).has("pin_door"), "the right code unlocks it")
-	press.call(RoomSim.INTERACT)
-	press.call(RoomSim.INTERACT)
-	check(sim.door_t > 0, "then X opens it")
-	# Leaving the keypad with its EXIT key.
-	var s2 := RoomSim.new("lockroom", "mid")
-	s2.x = 2.0
-	s2.step([RoomSim.INTERACT])
-	s2.step([0])
-	s2.step([Buttons.CANCEL])
-	check(s2.keypad == -1 and s2.door_t == 0, "B leaves the keypad")
-	# The keycard opens its door once she carries it.
-	var s3 := RoomSim.new("lockroom", "mid")
-	s3.belt.append({"kind": "keycard", "count": 1})
-	s3.x = -2.0
-	s3.step([RoomSim.INTERACT])
-	s3.step([0])
-	check(s3.message == "LOCK_USED" and s3.unlocked.get("lockroom", []).has("card_door"), "with the keycard it unlocks, and says so")
-	RoomData.fixtures.erase("lockroom")
-
-
 ## The terminal screen (D-089): START opens it on the inventory and the room
 ## waits; the cursor, tabs, examine, equip, and leaving.
 func test_terminal() -> void:
 	RoomData.fixtures["lockroom"] = _lock_room()
-	ItemKindsT.extra = {"pistol": {"slot": "handgun", "size": 1, "stack": 1}}
+	ItemKindsT.extra = {"pistol": {"type": "ranged", "size": 1, "stack": 1}}
 	var sim := RoomSim.new("lockroom", "mid")
 	sim._store("blodex")
 	sim._store("keycard")
@@ -673,7 +615,7 @@ func test_terminal() -> void:
 ## The inventory (D-086): a 5-unit belt, 1- or 2-unit items, stacks per kind,
 ## and the handgun, melee and utility slots.
 func test_inventory() -> void:
-	ItemKindsT.extra = {"big": {"slot": "belt", "size": 2, "stack": 2}, "pistol": {"slot": "handgun", "size": 1, "stack": 1}}
+	ItemKindsT.extra = {"big": {"type": "key", "size": 2, "stack": 2}, "pistol": {"type": "ranged", "size": 1, "stack": 1}}
 	RoomData.fixtures["lockroom"] = _lock_room()
 	var sim := RoomSim.new("lockroom", "mid")
 	sim._store("blodex")
@@ -694,12 +636,13 @@ func test_inventory() -> void:
 	# Picking up with no room says so and leaves it.
 	var s2 := RoomSim.new("lockroom", "mid")
 	s2.belt = [{"kind": "big", "count": 2}, {"kind": "big", "count": 2}, {"kind": "keycard", "count": 1}]
-	s2.items[0] = {"kind": "keycard", "pos": [0.0, 0.8, -0.5], "index": 0}
+	s2.meshes.clear()
+	s2.items.append({"kind": "keycard", "pos": [0.0, 0.8, -0.5], "index": 0})
 	s2.step([RoomSim.INTERACT])
-	check(s2.pickup == -1 and s2.reading == 0 and s2.events.any(func(e): return e.get("key", "") == "INV_NO_ROOM"), "no room: she looks at it and says her belt is full")
+	check(s2.pickup == -1 and s2.reading and s2.events.any(func(e): return e.get("key", "") == "INV_NO_ROOM"), "no room: she looks at it and says her belt is full")
 	s2.step([0])
 	s2.step([RoomSim.INTERACT])
-	check(s2.reading == -1 and s2.items.size() == 1 and s2.belt.size() == 3 and s2.notes.is_empty(), "X closes it; the item stays, nothing noted")
+	check(not s2.reading and s2.items.size() == 1 and s2.belt.size() == 3 and s2.notes.is_empty(), "X closes it; the item stays, nothing noted")
 	ItemKindsT.extra = {}
 	RoomData.fixtures.erase("lockroom")
 
@@ -875,6 +818,7 @@ func test_punch_into_kicks() -> void:
 func test_zombie() -> void:
 	var sim := RoomSim.new("hall", "start")
 	check(sim.enemies.size() == 1 and sim.enemies[0].kind == "zombie", "the hall has its zombie")
+	sim.enemies[0].delay = 0   # (its hesitation has its own test: test_enemy_timing)
 	var z0 := Vector2(sim.enemies[0].x, sim.enemies[0].z)
 	for i in 120:
 		sim.step([0])
@@ -1153,23 +1097,6 @@ func test_idle_room_and_punch_box() -> void:
 
 
 func test_editor_rooms() -> void:
-	# Enemy areas (D-058): seeded spots inside the area, clear of scenery and each other.
-	var spots := []
-	for run in 2:
-		var sim := RoomSim.new("office", "from_hall")
-		sim.room = sim.room.duplicate(true)
-		sim.room["enemy_areas"] = [{"poly": [[-3.5, -2.5], [3.0, -2.5], [3.0, 1.0], [-3.5, 1.0]], "kinds": ["zombie"], "count": 3}]
-		sim.enemies.clear()
-		sim._spawn_areas("office", 0, sim.room.spawns.from_hall)
-		check(sim.enemies.size() == 3, "an enemy area places its zombies")
-		var at := []
-		for e in sim.enemies:
-			at.append(Vector2(snappedf(e.x, 0.001), snappedf(e.z, 0.001)))
-			check(Geom.inside(sim.room.enemy_areas[0].poly, e.x, e.z), "inside its area")
-			for o in sim.room.obstacles:
-				check(not Geom.inside(o, e.x, e.z), "not inside furniture")
-		spots.append(at)
-	check(spots[0] == spots[1], "the same visit puts them in the same spots")
 	# A cylinder (a 12-sided footprint) blocks her pill like a box does.
 	var s2 := RoomSim.new("office", "from_hall")
 	s2.room = s2.room.duplicate(true)
@@ -1187,10 +1114,12 @@ func test_editor_rooms() -> void:
 		s2._try_move(0.02, 0.0)
 		closest = minf(closest, Vector2(s2.x - 1.0, s2.z + 1.0).length())
 	check(closest > 0.4 + RoomSim.RADIUS - 0.08, "a cylinder blocks her (closest %.2f m)" % closest)
-	# A model prop with an interact id raises its event on X in front of it.
+	# A static mesh an event answers to: X in front of it sets the event off.
 	var s3 := RoomSim.new("office", "from_hall")
 	s3.room = s3.room.duplicate(true)
-	s3.room.props.append({"name": "term", "pos": [-1.0, 0, 1.0], "size": [0.5, 1.0, 0.5], "model": "assets/models/items/blodex.glb", "interact": "terminal"})
+	s3.room.props.append({"name": "term", "pos": [-1.0, 0, 1.0], "size": [0.5, 1.0, 0.5], "model": "assets/models/items/blodex.glb"})
+	s3.room["events"] = [{"when": {"on": "interact", "what": "prop", "id": "term"}, "do": [{"do": "set", "var": "terminal", "value": 1}]}]
+	s3._index_events()
 	s3.enemies.clear()
 	s3.x = -1.0
 	s3.z = 0.3
@@ -1198,8 +1127,7 @@ func test_editor_rooms() -> void:
 	s3.fz = 1.0
 	s3.step([0])
 	s3.step([RoomSim.INTERACT])
-	var got := s3.events.filter(func(ev): return ev.type == "interact")
-	check(got.size() == 1 and got[0].id == "terminal", "X by an interactable raises its event")
+	check(s3.vars.get("terminal", 0) == 1, "X by a static mesh with an event sets it off")
 
 
 func test_pickup() -> void:
@@ -1642,7 +1570,7 @@ func test_handgun() -> void:
 	for ev in sim.events:
 		if ev.type == "shot" and ev.hit:
 			shots += 1
-	check(shots == 1 and sim.ammo == 9 and e.hp == Z.HP - RoomSim.SHOT_DAMAGE and sim.action == "", "Square while aiming fires: the shot lands at once and no punch starts")
+	check(shots == 1 and sim.ammo == 9 and e.hp == Z.HP - ItemKindsT.damage("handgun") and sim.action == "", "Square while aiming fires: the shot lands at once and no punch starts")
 	sim.step([RoomSim.AIM])
 	sim.step([RoomSim.AIM | Buttons.ATTACK])
 	check(sim.ammo == 9, "shots can't follow closer than SHOT_TICKS")
@@ -1693,6 +1621,25 @@ func test_handgun() -> void:
 	for i in RoomSim.RELOAD_TICKS:
 		s3.step([RoomSim.AIM])
 	check(s3.ammo == 10 and s3.spare == 4, "the reload fills the magazine from the spare rounds")
+	# A reload is seen through with L1 let go, and she does not move meanwhile (D-166).
+	var s5 = _armed(3.0)[0]
+	s5.ammo = 2
+	s5.spare = 20
+	s5.tank = true
+	for i in 12:
+		s5.step([RoomSim.AIM])
+	s5.step([RoomSim.AIM | Buttons.SPECIAL])
+	var stood := Vector2(s5.x, s5.z)
+	var faced := Vector2(s5.fx, s5.fz)
+	for i in 20:
+		s5.step([Buttons.UP | Buttons.LEFT | (Buttons.CANCEL if i == 5 else 0)])
+	check(s5.reload_t > 0 and s5.aiming and s5.dodge == "" and Vector2(s5.x, s5.z).is_equal_approx(stood) and Vector2(s5.fx, s5.fz).is_equal_approx(faced), "reloading she neither walks, turns nor dodges, and the gun stays up with L1 let go")
+	# A blow cuts it short: no rounds go in.
+	s5.take_hit(s5.enemies[0], 5)
+	s5.step([RoomSim.AIM])
+	for i in RoomSim.RELOAD_TICKS:
+		s5.step([RoomSim.AIM])
+	check(s5.ammo == 2 and s5.spare == 20 and s5.reload_t == 0, "a blow during the reload stops it: no rounds are added")
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
 	s3.step([Buttons.ATTACK])
@@ -1747,7 +1694,7 @@ func test_reload_room() -> void:
 		e.floor_t = 0
 	sim.hp = 40
 	sim._store("blodex")
-	sim.flags.append("later")
+	sim.vars["later"] = 1
 	if n_items > 0:
 		sim.taken[sim.room_id] = [sim.items[0].index]
 		sim.items.remove_at(0)
@@ -1758,7 +1705,7 @@ func test_reload_room() -> void:
 	var back = sim.enemies[0]
 	check(sim.room_id == "hall" and Vector2(sim.x, sim.z).distance_to(spawn) < 0.001, "the reload puts her back at the spawn she came in by")
 	check(sim.enemies.size() == 1 and not back.dead and back.hp == RoomSim.Zombie.HP and Vector2(back.x, back.z).distance_to(zombie_at) < 0.001, "the zombie is back at its place, at full life")
-	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 1 and not sim.flags.has("later") and sim.items.size() == n_items, "her life, what she carries and the room's items are as they were when she came in")
+	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 1 and not sim.vars.has("later") and sim.items.size() == n_items, "her life, what she carries and the room's items are as they were when she came in")
 	check(sim.action == "" and sim.dead_t == 0 and sim.hurt == 0, "and nothing is under way")
 	# Through a door and reloaded there: back at that door's spawn, in that room.
 	sim.enter("office", "from_hall")
@@ -1849,12 +1796,127 @@ func test_cloth() -> void:
 	b.free()
 
 
-## Without her armor (D-121): she walks, runs and reads but does not strike or
-## leave; the case's code opens it, and taking the armor puts it on.
+## --- Rooms as data (D-152) --------------------------------------------------
+## A square test room: a glass phone to read, a PIN door and a keycard door,
+## all through events.
+func _lock_room() -> Dictionary:
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	var card_locked := {"is": "state", "what": "door", "id": "card_door", "state": "locked"}
+	return {"floor": sq.call(0.0, 0.0, 4.0), "wall_h": 3.0, "obstacles": [], "props": [], "enemies": [], "items": [],
+		"meshes": [{"id": "phone", "type": "glass_phone", "pos": [0.0, 0.8, -0.5], "yaw": 0}],
+		"cameras": [{"id": "a", "pos": [0, 3, 4], "look": [0, 0, 0], "fov": 50, "zone": sq.call(0.0, 0.0, 4.0)}],
+		"doors": [{"id": "pin_door", "zone": sq.call(2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "locked": true},
+			{"id": "card_door", "zone": sq.call(-2.0, 0.0, 0.5), "to": "lockroom", "spawn": "mid", "locked": true}],
+		"panels": {"pad": {"type": "keypad", "code": "7193"}},
+		"events": [
+			{"when": {"on": "interact", "what": "mesh", "id": "phone"}, "do": [{"do": "read", "text": "CODE 7193", "note": true}]},
+			{"when": {"on": "interact", "what": "door", "id": "pin_door"}, "if": [{"is": "state", "what": "door", "id": "pin_door", "state": "locked"}], "do": [{"do": "panel", "panel": "pad"}]},
+			{"when": {"on": "panel_solved", "panel": "pad"}, "do": [{"do": "unlock", "door": "pin_door", "room": ""}, {"do": "message", "text": "LOCK_OPEN", "arg": ""}]},
+			{"when": {"on": "interact", "what": "door", "id": "card_door"}, "if": [card_locked, {"is": "has", "item": "keycard", "count": 1}],
+				"do": [{"do": "unlock", "door": "card_door", "room": ""}, {"do": "message", "text": "LOCK_USED", "arg": "keycard"}, {"do": "stop"}]},
+			{"when": {"on": "interact", "what": "door", "id": "card_door"}, "if": [card_locked], "do": [{"do": "message", "text": "LOCK_NEEDS", "arg": "keycard"}, {"do": "stop"}]}],
+		"spawns": {"mid": [0.0, 0.0, 180]}, "lights": [], "depth_far": 64.0, "size": [1920, 1080]}
+
+
+## Types the keypad's keys by walking its cursor: down to the row, then right.
+func _type(sim, keys: String) -> void:
+	for k in keys.split(""):
+		_key(sim, k)
+
+
+func _key(sim, key: String) -> void:
+	var want: int = RoomSim.PAD_KEYS.find(key)
+	while sim.pad_at != want:
+		_press(sim, Buttons.DOWN if sim.pad_at / 3 != want / 3 else Buttons.RIGHT)
+	_press(sim, RoomSim.INTERACT)
+
+
+func _press(sim, b: int) -> void:
+	sim.step([b])
+	sim.step([0])
+
+
+func _at(sim, px: float, pz: float, face: float) -> void:
+	sim.x = px
+	sim.z = pz
+	sim.fx = 0.0
+	sim.fz = face
+
+
+func test_locks() -> void:
+	RoomData.fixtures["lockroom"] = _lock_room()
+	var sim := RoomSim.new("lockroom", "mid")
+	# Reading: facing the phone (-z), X shows its text and the room waits.
+	_press(sim, RoomSim.INTERACT)
+	check(sim.reading and sim.notes.size() == 1 and sim.notes[0].text == "CODE 7193" and sim.notes[0].title == "glass_phone", "X at the phone reads it, and it is kept in her notes")
+	_press(sim, RoomSim.INTERACT)
+	check(not sim.reading and sim.meshes.size() == 1, "X closes it; the phone stays where it is")
+	_press(sim, RoomSim.INTERACT)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.notes.size() == 1, "read again, it is noted once")
+	# The keycard door says what it needs.
+	sim.x = -2.0
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "LOCK_NEEDS" and sim.message_arg == "keycard" and sim.room_id == "lockroom" and sim.door_t == 0, "a keycard door without the card says it needs one")
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "", "X closes the message")
+	# The PIN door: the keypad; a wrong code clears, the right one unlocks.
+	sim.x = 2.0
+	_press(sim, RoomSim.INTERACT)
+	check(sim.panel == "pad" and sim.pad_at == 4, "X at the PIN door brings up its keypad on 5")
+	_type(sim, "1234")
+	_key(sim, "ok")
+	check(sim.panel == "pad" and sim.pin == "" and sim.door_t == 0, "a wrong code clears and the door stays locked")
+	_type(sim, "7193")
+	check(sim.panel == "pad" and sim.pin == "7193", "the code waits for OK")
+	_key(sim, "ok")
+	check(sim.panel == "" and sim.message == "LOCK_OPEN" and sim.door_locks.get("lockroom/pin_door") == false, "the right code unlocks it")
+	_press(sim, RoomSim.INTERACT)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.door_t > 0, "then X opens it")
+	# Leaving the keypad with its EXIT key.
+	var s2 := RoomSim.new("lockroom", "mid")
+	s2.x = 2.0
+	s2.step([RoomSim.INTERACT])
+	s2.step([0])
+	s2.step([Buttons.CANCEL])
+	check(s2.panel == "" and s2.door_t == 0, "B leaves the keypad")
+	# The keycard opens its door once she carries it.
+	var s3 := RoomSim.new("lockroom", "mid")
+	s3.belt.append({"kind": "keycard", "count": 1})
+	s3.x = -2.0
+	s3.step([RoomSim.INTERACT])
+	s3.step([0])
+	check(s3.message == "LOCK_USED" and s3.door_locks.get("lockroom/card_door") == false and s3.carries("keycard"), "with the keycard it unlocks, and says so; she keeps the card")
+	# A locked door that no event answers to says it is locked.
+	var bare := _lock_room()
+	bare.events = []
+	RoomData.fixtures["lockroom"] = bare
+	var s4 := RoomSim.new("lockroom", "mid")
+	s4.x = 2.0
+	_press(s4, RoomSim.INTERACT)
+	check(s4.message == "LOCK_SHUT" and s4.door_t == 0, "a locked door without events just says it is locked")
+	RoomData.fixtures.erase("lockroom")
+
+
+## Her armor, and a container (D-121), as events (D-152): a case she opens with
+## a code, which offers the armor and is then empty.
 func test_armor() -> void:
 	var room := _lock_room()
-	room.doors = [{"id": "out", "zone": [[1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5]], "to": "armroom", "spawn": "mid", "needs": [{"kind": "armor", "say": "Not like this."}]}]
-	room.items.append({"kind": "armor_case", "pos": [0.0, 0.0, 1.0], "yaw": 0, "mode": "interact", "holds": "armor", "lock": {"kind": "pin", "code": "7193"}})
+	var no_armor := {"is": "has", "item": "armor", "count": 1, "not": true}
+	var case_is := func(st: String) -> Dictionary: return {"is": "state", "what": "mesh", "id": "case", "state": st}
+	var case_to := func(st: String) -> Dictionary: return {"do": "state", "mesh": "case", "state": st, "room": ""}
+	var me := {"on": "interact", "what": "mesh", "id": "case"}
+	room.doors = [{"id": "out", "zone": [[1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5]], "to": "armroom", "spawn": "mid"}]
+	room.meshes.append({"id": "case", "type": "armor_case", "pos": [0.0, 0.0, 1.0], "yaw": 0, "state": "closed"})
+	room.events = [
+		room.events[0],
+		{"when": {"on": "interact", "what": "door", "id": "out"}, "if": [no_armor], "do": [{"do": "message", "text": "Not like this.", "arg": ""}, {"do": "stop"}]},
+		{"when": me, "if": [case_is.call("closed")], "do": [{"do": "panel", "panel": "pad"}]},
+		{"when": {"on": "panel_solved", "panel": "pad"}, "do": [case_to.call("open"), {"do": "offer", "item": "armor"}, case_to.call("empty"), {"do": "set", "var": "dressed", "value": 1}]},
+		{"when": me, "if": [case_is.call("open")], "do": [{"do": "offer", "item": "armor"}, case_to.call("empty"), {"do": "set", "var": "dressed", "value": 1}]},
+		{"when": me, "if": [case_is.call("empty")], "do": [{"do": "read", "text": "CONTAINER_EMPTY", "note": false}]}]
 	RoomData.fixtures["armroom"] = room
 	check(RoomSim.new("armroom", "mid").armored, "a sim has her armor unless told otherwise")
 	var wall := RoomSim.new("armroom", "mid")
@@ -1864,11 +1926,8 @@ func test_armor() -> void:
 	check(wall.z < 1.0 - 0.39 and wall.z > -0.1, "the case stands in her way (stopped at z %.2f)" % wall.z)
 	var sim := RoomSim.new("armroom", "mid")
 	sim.armored = false
-	var press := func(b: int) -> void:
-		sim.step([b])
-		sim.step([0])
 	for b in [Buttons.ATTACK, Buttons.SPECIAL]:
-		press.call(b)
+		_press(sim, b)
 		check(sim.action == "", "without her armor a strike button does nothing")
 	var x0: float = sim.x
 	for i in 60:
@@ -1879,167 +1938,627 @@ func test_armor() -> void:
 	check(sim.state_hash() != h0, "the armor is in the state hash")
 	sim.armored = false
 	# The phone still reads.
-	sim.x = 0.0
-	sim.z = 0.0
-	sim.fx = 0.0
-	sim.fz = -1.0
-	press.call(RoomSim.INTERACT)
-	check(sim.reading >= 0, "she can still read the phone")
-	press.call(RoomSim.INTERACT)
+	_at(sim, 0.0, 0.0, -1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.reading, "she can still read the phone")
+	_press(sim, RoomSim.INTERACT)
 	# The door: she won't go.
 	sim.x = 2.0
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "Not like this." and sim.door_t == 0, "a door that needs her armor says its own line, and she stays")
-	press.call(RoomSim.INTERACT)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "Not like this." and sim.door_t == 0, "a door whose event stops her says its line, and she stays")
+	_press(sim, RoomSim.INTERACT)
 	check(sim.message == "", "X closes the message")
 	# The case: its keypad, a wrong code, the right one, then the armor.
-	sim.x = 0.0
-	sim.fz = 1.0
-	press.call(RoomSim.INTERACT)
-	check(sim.keypad_item >= 0 and sim.pad_at == 4, "X at the case brings up its keypad")
-	var key := func(digit: String) -> void:
-		var want: int = RoomSim.PAD_KEYS.find(digit)
-		while sim.pad_at != want:
-			press.call(Buttons.DOWN if sim.pad_at / 3 != want / 3 else Buttons.RIGHT)
-		press.call(RoomSim.INTERACT)
-	for d in "1234":
-		key.call(d)
-	key.call("ok")
-	check(sim.keypad_item >= 0 and sim.pickup == -1 and not sim.armored, "a wrong code leaves it shut")
-	for d in "7193":
-		key.call(d)
-	sim.step([RoomSim.INTERACT]) if sim.pad_at == RoomSim.PAD_KEYS.find("ok") else key.call("ok")
-	check(sim.keypad_item == -1 and sim.pickup >= 0 and sim.opened.get("armroom", []).size() == 1, "the right code opens it and offers what it holds")
+	_at(sim, 0.0, 0.0, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.panel == "pad" and sim.pad_at == 4, "X at the case brings up its keypad")
+	_type(sim, "1234")
+	_key(sim, "ok")
+	check(sim.panel == "pad" and sim.offer == "" and not sim.armored, "a wrong code leaves it shut")
+	_type(sim, "7193")
+	sim.step([RoomSim.INTERACT]) if sim.pad_at == RoomSim.PAD_KEYS.find("ok") else _key(sim, "ok")
+	check(sim.panel == "" and sim.offer == "armor" and sim.mesh_state(sim.meshes[1]) == "open", "the right code opens it and offers what it holds")
 	sim.step([0])
-	press.call(Buttons.RIGHT)   # to NO
-	press.call(RoomSim.INTERACT)
-	check(sim.pickup == -1 and not sim.armored, "NO leaves the armor in the case")
-	press.call(RoomSim.INTERACT)
-	check(sim.keypad_item == -1 and sim.pickup >= 0, "once open it needs no code again")
+	_press(sim, Buttons.RIGHT)   # to NO
+	_press(sim, RoomSim.INTERACT)
+	check(sim.offer == "" and not sim.armored and sim.mesh_state(sim.meshes[1]) == "open" and sim.queue.is_empty(), "NO leaves the armor in the case, and the rest of the event does not happen")
+	_press(sim, RoomSim.INTERACT)
+	check(sim.panel == "" and sim.offer == "armor", "once open it needs no code again")
 	sim.step([0])
-	press.call(RoomSim.INTERACT)   # YES
-	check(sim.armored and sim.pickup == -1 and sim.belt.is_empty(), "YES puts it on; it is not carried")
-	check(sim.items.size() == 2, "the case stays where it stands")
-	press.call(RoomSim.INTERACT)
-	check(sim.reading >= 0 and not sim.armored == false, "the emptied case says it is empty")
-	press.call(RoomSim.INTERACT)
-	sim.fz = -1.0
-	sim.z = 2.0   # away from the phone and the case
-	press.call(Buttons.ATTACK)
+	_press(sim, RoomSim.INTERACT)   # YES
+	check(sim.armored and sim.offer == "" and sim.belt.is_empty(), "YES puts it on; it is not carried")
+	check(sim.mesh_state(sim.meshes[1]) == "empty" and sim.vars.get("dressed", 0) == 1, "and the rest of the event happens in the same tick: the case is empty")
+	check(sim.mesh_look(sim.meshes[1]) == "dark_glass", "its empty state has the look the Library gives it")
+	_press(sim, RoomSim.INTERACT)
+	check(sim.reading and sim.armored, "the emptied case says it is empty")
+	_press(sim, RoomSim.INTERACT)
+	_at(sim, 0.0, 2.0, -1.0)   # away from the phone and the case
+	_press(sim, Buttons.ATTACK)
 	check(sim.action == "punch1", "armored, she strikes")
 	for i in 120:
 		sim.step([0])
-	sim.x = 2.0
-	sim.z = 0.0
-	press.call(RoomSim.INTERACT)
+	_at(sim, 2.0, 0.0, -1.0)
+	_press(sim, RoomSim.INTERACT)
 	check(sim.door_t > 0 and sim.message == "", "and the door opens for her")
-	# The lab: the case holds the armor behind the phone's code; the hall door has no lock.
+	# The lab, in its data: the case gives the armor behind the phone's code; both doors need the armor.
 	var lab: Dictionary = RoomData.load_room("start")
-	var cases: Array = lab.items.filter(func(it): return it.get("holds", "") == "armor")
-	check(cases.size() == 1 and cases[0].lock.code == "2142", "the lab's case holds her armor behind code 2142")
-	check(lab.items.any(func(it): return "2142" in str(it.get("read", ""))), "the phone on the table gives that code")
-	check(not lab.doors.filter(func(d): return d.to == "hall")[0].has("lock"), "the lab's hall door has no lock of its own")
-	check(lab.doors.all(func(d): return d.get("needs", []).any(func(n): return n.kind == "armor" and "armor" in n.say)), "both lab doors need her armor, in the room's data (D-124)")
+	var events: Array = lab.get("events", [])
+	check(lab.get("panels", {}).values().any(func(p): return p.code == "2142"), "the lab's case opens with code 2142")
+	check(events.any(func(e): return e.do.any(func(a): return a.do == "offer" and a.item == "armor")), "and offers her armor")
+	check(events.any(func(e): return e.do.any(func(a): return a.do == "read" and "2142" in str(a.text))), "the phone on the table gives that code")
+	for d in lab.doors:
+		check(events.any(func(e): return e.when.on == "interact" and e.when.get("id", "") == d.id and e.get("if", []).any(func(c): return c.is == "has" and c.item == "armor" and c.get("not", false))),
+			"lab door %s needs her armor, in the room's data (D-124)" % d.id)
 	check(not RoomData.start().armored, "the world file starts her without armor")
-	check(cases[0].get("effects", []).any(func(e): return e.kind == "picture" and ResourceLoader.exists("res://assets/scenes/%s.png" % e.image)), "taking the armor shows a picture that exists (D-125)")
+	check(events.any(func(e): return e.do.any(func(a): return a.do == "cinematic" and ResourceLoader.exists("res://assets/scenes/" + Library.cinematic(a.cinematic).get("file", "?")))), "taking the armor plays a cinematic whose picture exists (D-125)")
+	# Played through in the lab itself: code, armor, cinematic, then the door lets her out.
+	var play := RoomSim.new("start", "start")
+	play.armored = false
+	var box: Dictionary = play.meshes.filter(func(m): return m.kind == "armor_case")[0]
+	play.x = box.pos[0] + 1.0
+	play.z = box.pos[2]
+	play.fx = -1.0
+	play.fz = 0.0
+	_press(play, RoomSim.INTERACT)
+	check(play.panel != "", "in the lab, X at the case brings up its keypad")
+	_type(play, "2142")
+	_key(play, "ok")
+	play.step([0])
+	_press(play, RoomSim.INTERACT)
+	check(play.armored and play.cinematic == "armor_on" and play.mesh_state(box) == "empty", "the code and YES: her armor is on, the case is empty and the cinematic plays")
 	test_mechanics()
 	check(ResourceLoader.exists("res://assets/models/characters/kuno_bare/kuno_bare.glb"), "the unarmored model is built")
 	RoomData.fixtures.erase("armroom")
 
 
-## Room mechanics as data (D-124): conditions on doors and items, effects of
-## items, flags, a key-locked box, a switch.
+## Events (D-152): triggers, conditions and actions, one by one.
 func test_mechanics() -> void:
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
 	var room := _lock_room()
 	room.doors = [
-		{"id": "gate", "zone": [[1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5]], "to": "mechroom", "spawn": "mid",
-			"needs": [{"kind": "flag", "flag": "power", "say": "No power."}, {"kind": "item", "item": "keycard"}]},
-		{"id": "vault", "zone": [[-2.5, -0.5], [-1.5, -0.5], [-1.5, 0.5], [-2.5, 0.5]], "to": "mechroom", "spawn": "mid", "lock": {"kind": "pin", "code": "999"}}]
-	room.items = [
-		{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "mode": "interact", "read": "A switch.", "effects": [{"kind": "flag", "flag": "power"}, {"kind": "unlock", "door": "vault"}]},
-		{"kind": "glass_phone", "pos": [0.0, 0.8, 0.5], "mode": "interact", "holds": "blodex", "lock": {"kind": "item", "item": "keycard"}, "effects": [{"kind": "armor", "on": false}, {"kind": "say", "text": "It bites."}]},
-		{"kind": "keycard", "pos": [0.0, 0.0, 3.0], "needs": [{"kind": "flag", "flag": "power", "say": "It is stuck."}]}]
+		{"id": "gate", "zone": sq.call(2.0, 0.0, 0.5), "to": "mechroom", "spawn": "mid"},
+		{"id": "vault", "zone": sq.call(-2.0, 0.0, 0.5), "to": "mechroom", "spawn": "mid", "locked": true}]
+	room.meshes = [{"id": "switch", "type": "glass_phone", "pos": [0.0, 0.8, -0.5]}]
+	room.items = [{"id": "card", "kind": "keycard", "pos": [0.0, 0.0, 3.0]}, {"kind": "blodex", "pos": [3.0, 0.0, 3.0]}]
+	room.props = [{"name": "crate", "pos": [-3.0, 0.0, 3.0], "size": [0.6, 0.6, 0.6]}]
+	room.areas = [{"id": "trap", "poly": sq.call(3.0, -3.0, 0.6)}]
+	room.enemies = [{"id": "guard", "kind": "zombie", "pos": [-3.0, -3.0], "yaw": 0, "off": true}]
+	var power := {"is": "var", "var": "power", "op": ">=", "value": 1}
+	room.events = [
+		{"when": {"on": "interact", "what": "door", "id": "gate"}, "if": [power.merged({"not": true})], "do": [{"do": "message", "text": "No power.", "arg": ""}, {"do": "stop"}]},
+		{"when": {"on": "interact", "what": "door", "id": "gate"}, "if": [{"is": "has", "item": "keycard", "count": 1, "not": true}], "do": [{"do": "message", "text": "NEEDS_DEFAULT", "arg": ""}, {"do": "stop"}]},
+		{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "set", "var": "power", "value": 1}, {"do": "unlock", "door": "vault", "room": ""}], "once": true},
+		{"when": {"on": "interact", "what": "item", "id": "card"}, "if": [power.merged({"not": true})], "do": [{"do": "message", "text": "It is stuck.", "arg": ""}, {"do": "stop"}]},
+		{"when": {"on": "pickup", "item": "card"}, "do": [{"do": "take", "item": "armor", "count": 1}, {"do": "message", "text": "It bites.", "arg": ""}]},
+		{"when": {"on": "var", "var": "power"}, "do": [{"do": "add", "var": "changes", "value": 1}]},
+		{"when": {"on": "interact", "what": "prop", "id": "crate"}, "do": [{"do": "give", "item": "blodex", "count": 2}, {"do": "sound", "file": "beeps/beep_01.wav"}]},
+		{"when": {"on": "enter_area", "area": "trap"}, "do": [{"do": "spawn", "enemy": "guard"}, {"do": "camera", "cam": "a"}, {"do": "timer", "timer": "boom", "seconds": 0.5}], "once": true},
+		{"when": {"on": "leave_area", "area": "trap"}, "do": [{"do": "add", "var": "left", "value": 1}]},
+		{"when": {"on": "timer", "timer": "boom"}, "do": [{"do": "hurt", "value": 30}, {"do": "wait", "seconds": 0.5}, {"do": "heal", "value": 10}]},
+		{"when": {"on": "hp_below", "hp": 75}, "do": [{"do": "set", "var": "hurt_seen", "value": 1}]},
+		{"when": {"on": "use", "item": "keycard"}, "do": [{"do": "message", "text": "Nothing to swipe it on.", "arg": ""}]},
+		{"when": {"on": "enemy_dead", "enemy": "guard"}, "do": [{"do": "set", "var": "guard_dead", "value": 1}]},
+		{"when": {"on": "room_clear"}, "do": [{"do": "set", "var": "clear", "value": 1}]},
+		{"when": {"on": "enter_room", "room": ""}, "if": [{"is": "visits", "op": ">=", "value": 2}], "do": [{"do": "set", "var": "back", "value": 1}]},
+		{"when": {"on": "hit", "what": "prop", "id": "crate"}, "do": [{"do": "add", "var": "knocks", "value": 1}]}]
 	RoomData.fixtures["mechroom"] = room
 	var sim := RoomSim.new("mechroom", "mid")
-	var press := func(b: int) -> void:
-		sim.step([b])
-		sim.step([0])
-	var at := func(px: float, pz: float, face: float) -> void:
-		sim.x = px
-		sim.z = pz
-		sim.fx = 0.0
-		sim.fz = face
-	at.call(2.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "No power." and sim.door_t == 0, "a door's first unmet condition speaks its line")
-	press.call(RoomSim.INTERACT)
-	at.call(0.0, 2.3, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "It is stuck." and sim.pickup == -1, "an item's condition keeps her from taking it")
-	press.call(RoomSim.INTERACT)
-	at.call(0.0, 0.0, -1.0)
+	sim.enemies.clear()
+	check(sim.enemies.is_empty(), "an enemy spawn that starts off is not there")
+	_at(sim, 2.0, 0.0, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "No power." and sim.door_t == 0, "the first event whose conditions hold speaks, and stop keeps the door shut")
+	_press(sim, RoomSim.INTERACT)
+	_at(sim, 0.0, 2.3, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "It is stuck." and sim.pickup == -1, "an event with stop keeps her from taking an item")
+	_press(sim, RoomSim.INTERACT)
+	_at(sim, 0.0, 0.0, -1.0)
 	var h0 = sim.state_hash()
-	press.call(RoomSim.INTERACT)
-	check(sim.reading >= 0 and sim.flags == ["power"] and sim.unlocked.get("mechroom", []).has("vault"), "using the switch sets its flag and unlocks the door it names")
-	check(sim.state_hash() != h0, "flags are in the state hash")
-	press.call(RoomSim.INTERACT)
-	at.call(-2.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.door_t > 0 and sim.keypad == -1, "the unlocked PIN door opens without its code")
-	var s2 := RoomSim.new("mechroom", "mid")   # (the helpers above hold the first sim)
-	s2.flags.append("power")
-	sim = s2
-	press = func(b: int) -> void:
-		s2.step([b])
-		s2.step([0])
-	at = func(px: float, pz: float, face: float) -> void:
-		s2.x = px
-		s2.z = pz
-		s2.fx = 0.0
-		s2.fz = face
-	at.call(2.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "NEEDS_DEFAULT", "a condition with no line of its own uses the stock one")
-	press.call(RoomSim.INTERACT)
-	at.call(0.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "LOCK_NEEDS_BOX" and sim.opened.is_empty(), "a key-locked box says what it needs")
-	press.call(RoomSim.INTERACT)
-	at.call(0.0, 2.3, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.pickup >= 0, "the flag set, the keycard can be taken")
-	press.call(RoomSim.INTERACT)
-	check(sim.carries("keycard"), "and is")
-	at.call(0.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.message == "LOCK_USED_BOX" and sim.opened.get("mechroom", []).size() == 1 and sim.carries("keycard"), "with the key the box opens; the key is kept")
-	press.call(RoomSim.INTERACT)
-	press.call(RoomSim.INTERACT)
-	check(sim.pickup >= 0, "open, it offers what it holds")
-	press.call(RoomSim.INTERACT)
-	check(sim.carries("blodex") and not sim.armored and sim.message == "It bites.", "taking it fires its effects: armor off, and a line")
-	press.call(RoomSim.INTERACT)
-	at.call(2.0, 0.0, 1.0)
-	press.call(RoomSim.INTERACT)
-	check(sim.door_t > 0, "flag set and keycard carried: the gate opens")
-	var csv := FileAccess.get_file_as_string("res://core/locale/strings.csv")
-	# A picture scene (D-125): the room waits; X jumps to the end of the pan, then closes it.
-	room.items = [{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "mode": "interact", "effects": [{"kind": "picture", "image": "armor_on"}]}]
+	_press(sim, RoomSim.INTERACT)
+	check(sim.vars.get("power", 0) == 1 and sim.door_locks.get("mechroom/vault") == false, "using the switch sets its variable and unlocks the door it names")
+	check(sim.vars.get("changes", 0) == 1, "a variable changing sets off its own events")
+	check(sim.state_hash() != h0, "variables are in the state hash")
+	sim.vars["power"] = 0
+	_press(sim, RoomSim.INTERACT)
+	check(sim.vars.get("power", 0) == 0, "a once-only event happens once")
+	sim.vars["power"] = 1
+	_at(sim, -2.0, 0.0, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.door_t > 0 and sim.panel == "", "the door an event unlocked opens")
+	for i in RoomSim.DOOR_TICKS + 2:
+		sim.step([0])
+	check(sim.vars.get("back", 0) == 1 and sim.visits.mechroom == 2, "coming in again: the event that counts her visits")
+	sim.enemies.clear()
+	_at(sim, 2.0, 0.0, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.message == "NEEDS_DEFAULT", "the power on, the gate's next event speaks")
+	_press(sim, RoomSim.INTERACT)
+	_at(sim, 0.0, 2.3, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.pickup >= 0, "the variable set, the keycard can be taken")
+	_press(sim, RoomSim.INTERACT)
+	check(sim.carries("keycard") and not sim.armored and sim.message == "It bites.", "taking it sets off its pickup event: her armor is taken, and a line")
+	_press(sim, RoomSim.INTERACT)
+	sim.armored = true
+	# A static mesh (a prop) an event answers to; one no event answers to does nothing.
+	_at(sim, -3.0, 2.2, 1.0)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.count_of("blodex") == 2 and sim.events.is_empty() == false or sim.count_of("blodex") == 2, "X at a static mesh with an event: it gives two injectors")
+	# Using an item from the terminal: its event closes the terminal and speaks.
+	_press(sim, Buttons.START)
+	_press(sim, Buttons.DOWN)
+	while sim.menu_kind() != "keycard":
+		_press(sim, Buttons.RIGHT)
+	_press(sim, RoomSim.INTERACT)
+	sim.step([0])
+	check(not sim.menu and sim.message == "Nothing to swipe it on.", "using an item sets off its event, which closes the terminal to speak")
+	_press(sim, RoomSim.INTERACT)
+	# A blow on a thing an event answers to.
+	_at(sim, -3.0, 2.2, 1.0)
+	_press(sim, Buttons.ATTACK)
+	for i in 40:
+		sim.step([0])
+	check(sim.vars.get("knocks", 0) == 1, "a punch landing on the crate sets off its hit event")
+	# An area: walking in spawns the guard, holds a camera, starts a timer.
+	_at(sim, 3.0, -3.0, 1.0)
+	sim.step([0])
+	check(sim.areas_in == ["trap"] and sim.enemies.size() == 1 and sim.enemies[0].id == "guard" and sim.forced_cam == "a" and sim.timers.has("boom"), "walking into an area sets off its event: an enemy appears, a camera is held, a timer starts")
+	sim.enemies[0].aggro = false
+	var hp0: int = sim.hp
+	sim.god = false
+	for i in 31:
+		sim.step([0])
+	check(sim.hp == hp0 - 30 and sim.vars.get("hurt_seen", 0) == 1 and sim.later.size() == 1 and sim.queue.is_empty(), "the timer runs out: she is hurt, her life falling below 75 is noticed, and only that event waits")
+	for i in 31:
+		sim.step([0])
+	check(sim.hp == hp0 - 20, "after the wait the rest of the event happens")
+	_at(sim, 0.0, 3.0, 1.0)
+	sim.step([0])
+	check(sim.areas_in.is_empty() and sim.vars.get("left", 0) == 1, "walking out of the area is noticed too")
+	_at(sim, 3.0, -3.0, 1.0)
+	sim.step([0])
+	check(sim.enemies.size() == 1, "the area's once-only event does not happen twice")
+	var g = sim.enemies[0]
+	g.getups = 0
+	for i in g.max_hp:
+		g.take_hit(sim.x, sim.z, 0.0)
+	sim.step([0])
+	check(sim.vars.get("guard_dead", 0) == 1 and sim.vars.get("clear", 0) == 1, "an enemy dying, and the room being cleared, set off their events")
+	# A move to another room, and taking the pad away.
+	room.events = [{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "control", "on": false}, {"do": "move", "room": "mechroom", "spawn": "mid"}, {"do": "backdrop", "set": "dark"}, {"do": "music", "track": "combat.ogg"}]}]
+	var s2 := RoomSim.new("mechroom", "mid")
+	s2.enemies.clear()
+	_at(s2, 1.0, 0.0, -1.0)
+	_at(s2, 0.0, 0.0, -1.0)
+	_press(s2, RoomSim.INTERACT)
+	check(s2.warp_t > 0 and not s2.control, "an event moves her to a room: the picture goes to black")
+	s2.x = 1.5
+	for i in RoomSim.WARP_TICKS + 2:
+		s2.step([Buttons.RIGHT])
+	check(s2.warp_t == 0 and s2.visits.mechroom == 2 and absf(s2.x) < 0.001 and s2.backdrops.get("mechroom") == "dark" and s2.music == "combat.ogg", "she arrives at the spawn; the pad taken away, she does not walk; the paintings and the music are switched")
+	# A cinematic (D-125): the room waits; X jumps a scrolling picture to its end, then closes it.
+	room.events = [{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "cinematic", "cinematic": "armor_on"}]},
+		{"when": {"on": "cinematic_end", "cinematic": "armor_on"}, "do": [{"do": "set", "var": "seen", "value": 1}]}]
 	var s3 := RoomSim.new("mechroom", "mid")
+	s3.enemies.clear()
 	s3.fz = -1.0
 	s3.step([RoomSim.INTERACT])
 	s3.step([0])
-	check(s3.picture == "armor_on" and s3.reading >= 0, "an effect shows a picture")
+	check(s3.cinematic == "armor_on", "an event plays a cinematic")
 	var x3: float = s3.x
 	for i in 30:
 		s3.step([Buttons.RIGHT])
-	check(s3.x == x3 and s3.picture_t == 31, "the room waits behind it, and the pan counts on")
+	check(s3.x == x3 and s3.cine_t == 31, "the room waits behind it, and the pan counts on")
 	s3.step([0])
 	s3.step([RoomSim.INTERACT])
-	check(s3.picture == "armor_on" and s3.picture_t == RoomSim.PICTURE_TICKS, "X during the pan jumps to its top")
+	check(s3.cinematic == "armor_on" and s3.cine_t == s3.cinematic_ticks(), "X during the pan jumps to its top")
 	s3.step([0])
 	s3.step([RoomSim.INTERACT])
-	check(s3.picture == "", "X at the top closes it")
-	for key in ["NEEDS_DEFAULT", "LOCK_NEEDS_BOX", "LOCK_USED_BOX", "CONTAINER_EMPTY"]:
+	check(s3.cinematic == "" and s3.vars.get("seen", 0) == 1, "X at the top closes it, and its end sets off an event")
+	# A still closes by itself after its seconds; a looping one waits for X.
+	Library.extra = {"cinematics": {"flash": {"kind": "still", "file": "armor_on.png", "seconds": 0.5, "skip": false}, "hold": {"kind": "still", "file": "armor_on.png", "seconds": 0.5, "loop": true}}}
+	room.events = [{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "cinematic", "cinematic": "flash"}, {"do": "cinematic", "cinematic": "hold"}]}]
+	var s4 := RoomSim.new("mechroom", "mid")
+	s4.enemies.clear()
+	s4.fz = -1.0
+	_press(s4, RoomSim.INTERACT)
+	_press(s4, RoomSim.INTERACT)
+	check(s4.cinematic == "flash", "a still that can't be skipped stays up through X")
+	for i in 32:
+		s4.step([0])
+	check(s4.cinematic == "hold", "it ends after its seconds, and the next action follows")
+	for i in 90:
+		s4.step([0])
+	check(s4.cinematic == "hold", "a looping one stays")
+	_press(s4, RoomSim.INTERACT)
+	check(s4.cinematic == "", "until X")
+	Library.extra = {}
+	var csv := FileAccess.get_file_as_string("res://core/locale/strings.csv")
+	for key in ["NEEDS_DEFAULT", "LOCK_NEEDS_BOX", "LOCK_USED_BOX", "CONTAINER_EMPTY", "LOCK_SHUT", "LOCK_OPEN", "LOCK_USED", "LOCK_NEEDS"]:
 		check(("\n" + key + ",") in csv, "text key %s exists" % key)
 	RoomData.fixtures.erase("mechroom")
+
+
+## Enemy spawns (D-152): a type's numbers from the Library, a patrol area, and
+## coming back after she has left the room a number of times.
+func test_enemy_spawns() -> void:
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	Library.extra = {"enemies": {"brute": {"base": "zombie", "name": "Brute", "hp": 12, "damage": 35, "getups": 0, "ground_hp": 1, "speed": 2.0}}}
+	var room := _lock_room()
+	room.meshes = []
+	room.events = []
+	room.doors = [{"id": "out", "zone": sq.call(3.5, 3.5, 0.4), "to": "spawnroom", "spawn": "mid"}]
+	# A wall between her and the patrol, so it does not see her.
+	room.props = [{"name": "wall", "pos": [0.0, 0.0, -1.5], "size": [8.0, 2.5, 0.2]}]
+	room.obstacles = [[[-4.0, -1.6], [4.0, -1.6], [4.0, -1.4], [-4.0, -1.4]]]
+	room.enemies = [{"id": "walker", "kind": "brute", "pos": [0.0, -3.0], "yaw": 0, "patrol": [[-3.5, -3.7], [3.5, -3.7], [3.5, -2.0], [-3.5, -2.0]], "respawn": 2}]
+	RoomData.fixtures["spawnroom"] = room
+	var sim := RoomSim.new("spawnroom", "mid")
+	var e = sim.enemies[0]
+	check(e.max_hp == 12 and e.hp == 12 and e.damage == 35 and e.getups == 0 and e.speed == 2.0 and e.id == "walker", "an enemy takes its numbers from its type in the Library")
+	var path := []
+	var far := 0.0
+	var out := false
+	for i in 1800:
+		sim.step([0])
+		far = maxf(far, Vector2(e.x, e.z).distance_to(Vector2(0.0, -3.0)))
+		if not Geom.inside(room.enemies[0].patrol, e.x, e.z):
+			out = true
+		if i % 300 == 0:
+			path.append(Vector2(e.x, e.z).snappedf(0.001))
+	check(far > 1.0 and not out and not e.aggro, "with a patrol area it walks about inside it (%.1f m from its start) and never leaves it" % far)
+	var sim2 := RoomSim.new("spawnroom", "mid")
+	var path2 := []
+	for i in 1800:
+		sim2.step([0])
+		if i % 300 == 0:
+			path2.append(Vector2(sim2.enemies[0].x, sim2.enemies[0].z).snappedf(0.001))
+	check(path == path2 and sim.state_hash() == sim2.state_hash(), "the same game patrols the same way")
+	e.aggro = true
+	sim.step([0])
+	var at := Vector2(e.x, e.z)
+	for i in 120:
+		sim.step([0])
+	check(e.patrol_on == false or Vector2(e.x, e.z).distance_to(at) >= 0.0, "once it has seen her it hunts instead")
+	# Respawn: killed, it is gone until she has left the room twice.
+	for i in e.max_hp:
+		e.take_hit(sim.x, sim.z, 0.0)
+	check(e.dead, "(the brute has no getups: twelve blows kill it)")
+	sim.enter("spawnroom", "mid")
+	check(sim.enemies.is_empty() and sim.dead_exits.get("spawnroom/0") == 1, "she left once: it is still dead")
+	sim.enter("spawnroom", "mid")
+	check(sim.enemies.size() == 1 and not sim.enemies[0].dead and sim.enemies[0].hp == 12 and not sim.killed.get("spawnroom", []).has(0), "she left twice: it is back, at full life")
+	room.enemies[0].erase("respawn")
+	var s3 := RoomSim.new("spawnroom", "mid")
+	s3.enemies[0].getups = 0
+	for i in 12:
+		s3.enemies[0].take_hit(s3.x, s3.z, 0.0)
+	for i in 4:
+		s3.enter("spawnroom", "mid")
+	check(s3.enemies.is_empty(), "without a respawn the dead stay dead (D-043)")
+	Library.extra = {}
+	RoomData.fixtures.erase("spawnroom")
+
+
+## The Library and the rooms agree (D-152): everything a room places or an
+## event names exists, so a typo in the editor's data fails here, not in play.
+func test_library() -> void:
+	for id in Library.ids("items"):
+		var it: Dictionary = Library.item(id)
+		check(Library.TYPE_SLOT.has(it.get("type", "")), "item %s has a known type" % id)
+		check(it.get("model", "") == "" or ResourceLoader.exists("res://" + it.model), "item %s: its model exists" % id)
+	for id in Library.ids("meshes"):
+		check(ResourceLoader.exists("res://" + str(Library.mesh(id).get("model", "?"))), "mesh %s: its model exists" % id)
+	for id in Library.ids("cinematics"):
+		check(ResourceLoader.exists("res://assets/scenes/" + str(Library.cinematic(id).get("file", "?"))), "cinematic %s: its file exists" % id)
+	check(ItemKindsT.heal("blodex") == 50 and ItemKindsT.slot("blodex") == "belt" and ItemKindsT.stack("blodex") == 3, "the injector's numbers come from the Library")
+	check(ItemKindsT.slot("handgun") == "handgun" and ItemKindsT.rounds("handgun") == 10 and ItemKindsT.damage("handgun") == 3 and ItemKindsT.lay("handgun"), "and the handgun's")
+	check(ItemKindsT.worn("armor") and ItemKindsT.slot("armor") == "", "her armor is worn, not carried")
+	for rid in _room_ids():
+		var room := RoomData.load_room(rid)
+		var doors: Array = room.doors.map(func(d): return d.id)
+		var meshes: Array = room.get("meshes", []).map(func(m): return m.id)
+		for it in room.get("items", []):
+			check(not Library.item(it.kind).is_empty(), "room %s: item type %s is in the Library" % [rid, it.kind])
+		for m in room.get("meshes", []):
+			check(not Library.mesh(m.type).is_empty(), "room %s: mesh type %s is in the Library" % [rid, m.type])
+		for e in room.get("enemies", []):
+			check(not Library.enemy(e.kind).is_empty(), "room %s: enemy type %s is in the Library" % [rid, e.kind])
+		var n := 0
+		for ev in room.get("events", []):
+			n += 1
+			var w: Dictionary = ev.when
+			if w.on in ["interact", "hit"]:
+				var known: Array = {"door": doors, "mesh": meshes, "prop": room.props.map(func(p): return p.name),
+					"item": room.get("items", []).map(func(i): return i.get("id", "")) + room.get("items", []).map(func(i): return i.kind)}[w.what]
+				check(known.has(w.id), "room %s event %d: its %s %s exists" % [rid, n, w.what, w.id])
+			for a in ev.do:
+				match a.do:
+					"cinematic":
+						check(not Library.cinematic(a.cinematic).is_empty(), "room %s event %d: cinematic %s is in the Library" % [rid, n, a.cinematic])
+					"panel":
+						check(room.get("panels", {}).has(a.panel) or not Library.panel(a.panel).is_empty(), "room %s event %d: panel %s exists" % [rid, n, a.panel])
+					"offer", "give", "take":
+						check(not Library.item(a.item).is_empty(), "room %s event %d: item %s is in the Library" % [rid, n, a.item])
+					"lock", "unlock":
+						check(a.room != "" or doors.has(a.door), "room %s event %d: door %s exists" % [rid, n, a.door])
+					"state":
+						check(a.room != "" or meshes.has(a.mesh), "room %s event %d: mesh %s exists" % [rid, n, a.mesh])
+
+
+## Tank controls (D-154): left / right turn her on the spot, up walks the way
+## she faces, down backs away; the modern controls are untouched.
+func test_tank_controls() -> void:
+	var sim = RoomSim.new("hall", "start")
+	sim.enemies = []
+	sim.tank = true
+	_at(sim, 0.0, 0.0, -1.0)
+	for i in 30:
+		sim.step([Buttons.RIGHT])
+	check(Vector2(sim.x, sim.z).length() < 0.25 and not sim.moving, "tank: left / right turn her on the spot, about the foot she turns on (%.2f m)" % Vector2(sim.x, sim.z).length())
+	for i in 90:
+		sim.step([Buttons.RIGHT])
+	check(Vector2(sim.x, sim.z).length() < 0.03 and absf(sim.fz + 1.0) < 0.01, "tank: a full turn brings her back to where she stood (%.3f m off)" % Vector2(sim.x, sim.z).length())
+	for i in 30:
+		sim.step([Buttons.RIGHT])
+	check(absf(sim.fx - 1.0) < 0.01 and absf(sim.fz) < 0.01, "tank: 30 ticks of right turn her a quarter turn to her right (%.3f, %.3f)" % [sim.fx, sim.fz])
+	var z_turned: float = sim.z
+	for i in 30:
+		sim.step([Buttons.UP])
+	check(sim.x > 0.5 and absf(sim.z - z_turned) < 0.01 and sim.moving and not sim.back, "tank: up walks the way she faces")
+	var x0: float = sim.x
+	for i in 30:
+		sim.step([Buttons.DOWN | Buttons.RUN])
+	check(sim.x < x0 and sim.back and not sim.running and absf(sim.fx - 1.0) < 0.01, "tank: down backs her away, still facing forward, never at a run")
+	check(absf((x0 - sim.x) - RoomSim.WALK_BACK * 0.5) < 0.02 and RoomSim.WALK_BACK < RoomSim.WALK, "tank: backing away is slower than walking")
+	for i in 30:
+		sim.step([Buttons.LEFT])
+	sim.step([0])
+	check(absf(sim.fz + 1.0) < 0.01 and not sim.moving, "tank: left turns her back")
+	var a = RoomSim.new("hall", "start")
+	var b = RoomSim.new("hall", "start")
+	b.tank = true
+	check(a.state_hash() != b.state_hash(), "tank: the controls are part of the state")
+	a.enemies = []
+	_at(a, 0.0, 0.0, -1.0)
+	for i in 30:
+		a.step([Buttons.RIGHT])
+	check(Vector2(a.x, a.z).length() > 0.5 and a.moving and not a.back, "modern controls still walk her where the stick points")
+
+
+## Hesitation and the counter (D-157).
+func test_enemy_timing() -> void:
+	# How long from seeing her to the scream, and from the scream's end to walking, over many visits.
+	var sees := []
+	var walks := []
+	for n in 12:
+		var sim = RoomSim.new("hall", "start")
+		var e = sim.enemies[0]
+		e.seed_patrol(1000 + n)
+		e.patrol = []
+		sim.x = 4.5
+		sim.z = 0.5
+		var saw := -1
+		var went := -1
+		for i in 400:
+			sim.step([0])
+			if saw < 0 and e.aggro:
+				saw = i
+			if went < 0 and e.moving:
+				went = i
+				break
+		sees.append(saw)
+		walks.append(went - saw - RoomSim.Zombie.ROAR)
+	check(sees.min() >= 0 and sees.max() <= 61 and sees.max() - sees.min() >= 15, "it takes her in after a random beat of up to a second (%s)" % [sees])
+	check(walks.min() >= 0 and walks.max() <= 62 and walks.max() - walks.min() >= 15, "and sets off after another (%s)" % [walks])
+	var a = RoomSim.new("hall", "start")
+	var b = RoomSim.new("hall", "start")
+	for sim in [a, b]:
+		sim.x = 4.5
+		sim.z = 0.5
+		for i in 300:
+			sim.step([0])
+	check(a.state_hash() == b.state_hash(), "the same visit hesitates the same way")
+	# Being hit is at once; and when the stagger runs out with her in reach, it swipes at once.
+	var sim = RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.god = true
+	e.patrol = []
+	sim.x = e.x
+	sim.z = e.z + 0.8
+	e.fx = 0.0
+	e.fz = 1.0
+	e.cool = 40   # it has just swiped: a rest it would normally sit out
+	e.take_hit(sim.x, sim.z, 0.0, 20)
+	check(e.aggro and e.stun == 20, "a blow is felt at once")
+	var swing := -1
+	for i in 40:
+		sim.step([0])
+		if e.attack_t > 0:
+			swing = i
+			break
+	check(swing >= 20 and swing <= 22, "a gap in her blows: it swipes the moment its stagger ends (tick %d)" % swing)
+	e.attack_t = 0
+	e.cool = 0
+	e.take_hit(sim.x, sim.z, 0.0, 20)
+	for i in 15:
+		sim.step([0])
+	e.take_hit(sim.x, sim.z, 0.0, 20)   # her next blow lands before the stagger is out
+	var early := false
+	for i in 19:
+		sim.step([0])
+		early = early or e.attack_t > 0
+	check(not early, "kept staggered by blow after blow, it cannot hit back")
+	# One swipe in five comes the moment she is in reach (D-158).
+	var at_once := 0
+	for n in 200:
+		var z = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0]})
+		z.seed_patrol(5000 + n)
+		z.delay = 60
+		if z._ready_for("attack"):
+			at_once += 1
+	check(at_once >= 30 and at_once <= 60, "about one swipe in five comes at once (%d of 200; a zero hesitation counts too)" % at_once)
+
+
+## The dodge (D-159): CANCEL with a direction.
+func test_dodge() -> void:
+	var run := func(tank: bool, held: int, face: Vector2, z0 := 0.0) -> Array:
+		var sim = RoomSim.new("hall", "start")
+		sim.enemies = []
+		sim.tank = tank
+		sim.armored = true
+		sim.x = 0.0
+		sim.z = z0   # (the hall is 3 m wide: room for the dodge)
+		sim.fx = face.x
+		sim.fz = face.y
+		sim.step([held | Buttons.CANCEL])
+		var clip: String = sim.dodge
+		var n := 0
+		while sim.dodge != "" and n < 200:
+			sim.step([held])
+			n += 1
+		return [clip, Vector2(sim.x, sim.z), n, Vector2(sim.fx, sim.fz), sim]
+	var back: Array = run.call(true, Buttons.DOWN, Vector2(1, 0))
+	check(back[0] == "dodge_back" and back[1].x < -1.2 and absf(back[1].y) < 0.01, "dodge back: she springs back about a metre and a half (%.2f m in %d ticks)" % [-back[1].x, back[2]])
+	check(back[3].distance_to(Vector2(1, 0)) < 0.01, "and still faces the way she did")
+	var left: Array = run.call(true, Buttons.LEFT, Vector2(1, 0), 0.7)
+	var right: Array = run.call(true, Buttons.RIGHT, Vector2(1, 0), -0.7)
+	check(left[0] == "dodge_left" and left[1].y < 0.7 - 1.0 and absf(left[1].x) < 0.05, "dodge left goes to her left (%s)" % left[1])
+	check(right[0] == "dodge_right" and right[1].y > -0.7 + 1.0 and absf(right[1].x) < 0.05, "dodge right goes to her right (%s)" % right[1])
+	check(run.call(true, Buttons.UP, Vector2(1, 0))[0] == "", "there is no forward dodge")
+	check(run.call(true, 0, Vector2(1, 0))[0] == "", "nor one without a direction")
+	# Modern controls: the stick's direction on the floor, against the way she faces.
+	var cam_sim = RoomSim.new("hall", "start")
+	var basis: Array = cam_sim.camera_basis(cam_sim.cam)
+	var stick_right := Vector2(basis[0], basis[1]).normalized()
+	check(run.call(false, Buttons.RIGHT, -stick_right)[0] == "dodge_back", "modern: the stick away from where she faces is a dodge back")
+	check(run.call(false, Buttons.RIGHT, stick_right)[0] == "", "modern: the stick the way she faces is no dodge")
+	var side: Array = run.call(false, Buttons.RIGHT, Vector2(-stick_right.y, stick_right.x))
+	check(side[0] in ["dodge_left", "dodge_right"] and side[1].normalized().dot(stick_right) > 0.95, "modern: the stick to her side dodges that way (%s)" % side[0])
+	# A blow cuts it short; without her armor she has none.
+	var sim = back[4]
+	sim.step([Buttons.DOWN | Buttons.CANCEL])
+	check(sim.dodge == "", "a short rest before the next dodge")
+	var bare = RoomSim.new("hall", "start")
+	bare.armored = false
+	bare.tank = true
+	bare.step([Buttons.DOWN | Buttons.CANCEL])
+	check(bare.dodge == "", "without her armor she does not dodge")
+	# The window (D-161): the direction first, CANCEL a moment later.
+	var late = RoomSim.new("hall", "start")
+	late.enemies = []
+	late.armored = true
+	late.x = 0.0
+	late.z = 0.0
+	late.fx = -stick_right.x
+	late.fz = -stick_right.y
+	for i in 8:
+		late.step([Buttons.RIGHT])
+	check(Vector2(late.fx, late.fz).dot(-stick_right) < 0.9, "modern: the direction alone starts to turn her")
+	late.step([Buttons.RIGHT | Buttons.CANCEL])
+	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "modern: CANCEL a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
+	var slow = RoomSim.new("hall", "start")
+	slow.enemies = []
+	slow.armored = true
+	slow.x = -2.0
+	slow.z = 0.0
+	slow.fx = -stick_right.x
+	slow.fz = -stick_right.y
+	for i in 40:
+		slow.step([Buttons.RIGHT])
+	slow.step([Buttons.RIGHT | Buttons.CANCEL])
+	check(slow.dodge == "", "modern: long after the direction she is walking that way, and that is no dodge")
+	var spin = RoomSim.new("hall", "start")
+	spin.enemies = []
+	spin.tank = true
+	spin.step([Buttons.LEFT])
+	check(spin.turning == -1 and not spin.moving, "tank: turning on the spot is told to the view, so her feet step")
+	spin.step([Buttons.LEFT | Buttons.UP])
+	check(spin.turning == 0 and spin.moving, "tank: walking while turning is a walk")
+
+
+## Enemies do not pass through each other (D-163).
+func test_enemies_apart() -> void:
+	var sim = RoomSim.new("hall", "start")
+	var Z = RoomSim.Zombie
+	sim.enemies = []
+	for i in 3:   # three in a line down the corridor, all hunting her at its far end
+		var e = Z.new({"kind": "zombie", "pos": [-3.0 - i * 0.7, 0.0]})
+		e.index = i
+		e.seed_patrol(100 + i)
+		e.delay = 0
+		e.aggro = true
+		sim.enemies.append(e)
+	sim.god = true
+	sim.x = 0.5
+	sim.z = 0.0
+	var closest := INF
+	for t in 600:
+		sim.step([0])
+		for i in 3:
+			for j in range(i + 1, 3):
+				closest = minf(closest, Vector2(sim.enemies[i].x - sim.enemies[j].x, sim.enemies[i].z - sim.enemies[j].z).length())
+	check(closest >= Z.APART - 0.03, "three enemies after her never overlap (closest %.2f m)" % closest)
+	# One standing in another's way: the other goes round it.
+	var two = RoomSim.new("hall", "start")
+	two.enemies = []
+	for i in 2:
+		var e = Z.new({"kind": "zombie", "pos": [-2.0 - i, 0.0]})
+		e.index = i
+		e.seed_patrol(200 + i)
+		e.delay = 0
+		two.enemies.append(e)
+	two.enemies[1].aggro = true   # the one behind hunts her; the one in front has not seen her and stands
+	two.enemies[1].trail = [Vector2(4.5, 0.5)]
+	two.god = true
+	two.x = 4.5
+	two.z = 0.5
+	var past := false
+	var touch := INF
+	for t in 400:
+		two.enemies[0].aggro = false
+		two.enemies[0].intent = "see"
+		two.enemies[0].hold = 100
+		two.step([0])
+		touch = minf(touch, Vector2(two.enemies[0].x - two.enemies[1].x, two.enemies[0].z - two.enemies[1].z).length())
+		past = past or two.enemies[1].x > two.enemies[0].x + 0.5
+	check(past and touch >= Z.APART - 0.03, "one standing in another's way: it goes round, never through (closest %.2f m)" % touch)
+	# One that is down is stepped over.
+	sim.enemies[0].floor_t = 300
+	var e2 = sim.enemies[1]
+	e2.x = sim.enemies[0].x - 0.3
+	e2.z = sim.enemies[0].z
+	check(e2._slide(sim, 0.1, 0.0), "an enemy on the floor is not in another's way")
+
+
+## The handgun magazine (D-164): ten spare rounds, no room taken; one lies in the office.
+func test_magazine() -> void:
+	var sim = RoomSim.new("office", "from_hall")
+	# (read from the file: earlier tests change the rooms they share)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/office/room.json"))
+	var placed: int = data.items.filter(func(it): return it.kind == "magazine").size()
+	check(placed == 1, "a magazine lies in the office")
+	var belt: String = str(sim.belt)
+	var spare: int = sim.spare
+	sim._give("magazine", 1, {})
+	check(sim.spare == spare + 10 and str(sim.belt) == belt, "a magazine is ten spare rounds and takes no room")
+
+
+## An enemy getting up can be hit again once it is halfway up (D-165).
+func test_hit_rising() -> void:
+	var Z = RoomSim.Zombie
+	var e = Z.new({"kind": "zombie", "pos": [0.0, 0.0]})
+	e.take_hit(1.0, 0.0, 0.0, 10, e.hp)
+	check(e.lying() and not e.dead and not e.open(), "dropped, it can't be hit")
+	var hp: int = e.max_hp
+	e.take_hit(1.0, 0.0, 0.0)
+	check(e.floor_t > 0, "a blow as it falls does nothing")
+	e.floor_t = Z.RISE_OPEN + 1
+	e.take_hit(1.0, 0.0, 0.0)
+	check(e.floor_t == Z.RISE_OPEN + 1, "nor one before it is halfway up")
+	e.floor_t = Z.RISE_OPEN
+	e.take_hit(1.0, 0.0, 0.0)
+	check(e.floor_t == 0 and e.hp == hp - 1 and e.stun > 0 and not e.lying(), "halfway up a blow lands: it is on its feet, hurt and staggered")

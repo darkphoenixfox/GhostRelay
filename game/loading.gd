@@ -9,6 +9,7 @@ extends Control
 const UI = preload("res://core/ui/ui.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
+const Library = preload("res://game/rooms/library.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
 const Blood = preload("res://game/view/blood.gd")
@@ -133,9 +134,9 @@ func _warm_scene() -> SubViewport:
 	zombie.position = Vector3(1.2, 0.0, 0.0)
 	vp.add_child(zombie)
 	var x := -1.2
-	for kind in ItemKinds.KINDS:
+	for kind in Library.ids("items") + Library.ids("meshes"):
 		var path: String = ItemKinds.model(kind)
-		if path != "":
+		if path != "" and ResourceLoader.exists(path):
 			var m: Node3D = load(path).instantiate()
 			m.position = Vector3(x, 0.5, 1.0)
 			vp.add_child(m)

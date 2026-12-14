@@ -15,37 +15,54 @@ const SHADE_DARK := 0.55      # how dark that shadow is at its foot
 const GLINT_SIZE := 0.15
 const PULSE := 1.6            # glint pulses a second
 
+const Library = preload("res://game/rooms/library.gd")
+
 var index := -1
+var mesh_id := ""             # a 3D mesh's id in its room ("" for an item)
+var kind := ""
 var _glint: StandardMaterial3D
 var _t := 0.0
 var _model: Node3D            # its own model
-var _swap: Node3D             # another kind's model standing in for it in a state (D-124)
-var _look := {}
-var _state := ""
+var _swap: Node3D             # another type's model standing in for it in a state (D-124)
+var _state := "?"
+var _look := "same"
+var _anim: AnimationPlayer
 var _layers := 1 | FIGHTER_LAYER
 
 
+## An item lying in the room (D-057), or a 3D mesh standing in it (D-152: `it`
+## then has "type" and "id"). A mesh has no glint; one with a footprint is lit
+## as a fixed thing and has its own shadow on the floor (D-123).
 func setup(it: Dictionary) -> void:
 	index = it.index
+	kind = it.kind
+	var is_mesh: bool = it.has("type")
+	mesh_id = str(it.get("id", "")) if is_mesh else ""
 	position = Vector3(it.pos[0], it.pos[1], it.pos[2])
 	rotation.y = deg_to_rad(float(it.get("yaw", 0)))
-	var path := ItemKinds.model(it.kind)
-	if path != "":
+	var path := ItemKinds.model(kind)
+	var block: Array = ItemKinds.block(kind)
+	if path != "" and ResourceLoader.exists(path):
 		var m: Node3D = load(path).instantiate()
 		add_child(m)
 		_model = m
-		if ItemKinds.lay(it.kind):   # on its side (a gun on a desk, D-141)
-			m.rotation.z = PI / 2.0
-			m.position.y = 0.018
-		_look = it.get("look", {})
-		var fixed: bool = not ItemKinds.block(it.kind).is_empty()
+		_anim = m.find_child("AnimationPlayer", true, false)
+		if ItemKinds.lay(kind):   # on its side (a gun on a desk, D-141)
+			var box: AABB = load("res://game/view/pickup_window.gd")._bounds(m)   # (loaded here: that script preloads this one)
+			if box.size.z < box.size.x:   # thinner front to back (a magazine, D-165): tipped over backwards, flat on the floor
+				m.rotation.x = -PI / 2.0
+				m.position.y = box.size.z * 0.5
+			else:
+				m.rotation.z = PI / 2.0
+				m.position.y = 0.018
+		var fixed: bool = not block.is_empty()
 		_layers = 1 | (FIXED_LAYER if fixed else FIGHTER_LAYER)
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).layers = 1 | (FIXED_LAYER if fixed else FIGHTER_LAYER)
+			(mi as MeshInstance3D).layers = _layers
 			if fixed:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if fixed:
-			_ground_shade(ItemKinds.block(it.kind))
+			_ground_shade(block)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE * GLINT_SIZE
@@ -68,8 +85,7 @@ func setup(it: Dictionary) -> void:
 	_glint.albedo_texture = g
 	q.material_override = _glint
 	q.position = Vector3(0, 0.02, 0)
-	if not ItemKinds.block(it.kind).is_empty():   # a big thing needs no glint at its feet (D-121)
-		q.visible = false
+	q.visible = not is_mesh   # only what she can pick up glints
 	add_child(q)
 
 
@@ -100,25 +116,28 @@ func _ground_shade(b: Array) -> void:
 	add_child(q)
 
 
-## How it looks in each state (D-124), from the item's `look` in the editor:
-## {"opened": <look>, "emptied": <look>}. A look is "same", "dark_glass" (the
-## meshes named glass go dark, hiding what the model shows inside), "hidden",
-## or an item kind, whose model then stands in its place. `state` is "",
-## "opened" or "emptied"; emptied falls back on opened's look, then the plain one.
-func show_state(state: String) -> void:
+## A mesh in one of its type's states (D-152). The state's look: "same",
+## "dark_glass" (the meshes named glass go dark, hiding what the model shows
+## inside), "hidden", or another mesh type, whose model then stands in its
+## place. The state's `anim` is a clip of the model: played once as the state
+## is entered and held on its last frame, or round and round with `loop`.
+## `enter` false puts a one-shot clip straight on its last frame (the room is
+## shown as she left it).
+func show_state(state: String, enter := true) -> void:
 	if state == _state:
 		return
 	_state = state
-	var want := look_in(state)
+	var def: Dictionary = Library.state(kind, state)
+	_look = str(def.get("look", "same"))
 	if _swap != null:
 		_swap.queue_free()
 		_swap = null
 	if _model != null:
-		_model.visible = want != "hidden"
+		_model.visible = _look != "hidden"
 		for mi in _model.find_children("glass*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = _dark_glass() if want == "dark_glass" else null
-	if want not in ["same", "dark_glass", "hidden"] and ItemKinds.model(want) != "":
-		_swap = load(ItemKinds.model(want)).instantiate()
+			(mi as MeshInstance3D).material_override = _dark_glass() if _look == "dark_glass" else null
+	if _look not in ["same", "dark_glass", "hidden"] and ItemKinds.model(_look) != "":
+		_swap = load(ItemKinds.model(_look)).instantiate()
 		add_child(_swap)
 		for mi in _swap.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = _layers
@@ -126,15 +145,25 @@ func show_state(state: String) -> void:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _model != null:
 			_model.visible = false
+	var clip := str(def.get("anim", ""))
+	if _anim != null:
+		if clip != "" and _anim.has_animation(clip):
+			var loop: bool = def.get("loop", false)
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+			_anim.play(clip)
+			if not enter and not loop:
+				_anim.seek(_anim.get_animation(clip).length, true)
+		else:
+			_anim.stop()
 
 
-## The look it takes in a state.
-func look_in(state: String) -> String:
-	if state == "emptied":
-		return _look.get("emptied", _look.get("opened", "same"))
-	if state == "opened":
-		return _look.get("opened", "same")
-	return "same"
+## The look it is shown in, and the look a state would give it.
+func look() -> String:
+	return _look
+
+
+func look_of(state: String) -> String:
+	return str(Library.state(kind, state).get("look", "same"))
 
 
 func shown_state() -> String:

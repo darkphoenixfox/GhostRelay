@@ -2,7 +2,7 @@
 // history keeps whole specs: rooms are small).
 import type { Poly, RoomSpec, Vec2, Vec3 } from "../../../shared/schema.ts";
 
-export type ListKind = "prop" | "light" | "door" | "enemy" | "area" | "item" | "glass" | "camera";
+export type ListKind = "prop" | "light" | "door" | "enemy" | "area" | "item" | "mesh" | "glass" | "camera";
 export type Sel =
   | { k: "floor"; v?: number; e?: number }
   | { k: ListKind; i: number; v?: number; e?: number; part?: "pos" | "look" | "zone" }
@@ -20,8 +20,9 @@ export function list(spec: RoomSpec, k: ListKind): unknown[] {
     case "light": return (spec.lights ??= []);
     case "door": return (spec.doors ??= []);
     case "enemy": return (spec.enemies ??= []);
-    case "area": return (spec.enemy_areas ??= []);
+    case "area": return (spec.areas ??= []);
     case "item": return (spec.items ??= []);
+    case "mesh": return (spec.meshes ??= []);
     case "glass": return (spec.glass_areas ??= []);
     case "camera": return spec.cameras;
   }
@@ -32,7 +33,8 @@ export function polyOf(spec: RoomSpec, sel: Sel): Poly | null {
   if (!sel) return null;
   if (sel.k === "floor") return spec.floor;
   if (sel.k === "door") return spec.doors?.[sel.i]?.zone ?? null;
-  if (sel.k === "area") return spec.enemy_areas?.[sel.i]?.poly ?? null;
+  if (sel.k === "area") return spec.areas?.[sel.i]?.poly ?? null;
+  if (sel.k === "enemy" && sel.part === "zone") return spec.enemies?.[sel.i]?.patrol ?? null;   // its patrol area (D-152)
   if (sel.k === "camera" && sel.part === "zone") return spec.cameras[sel.i]?.zone ?? null;
   return null;
 }
@@ -45,7 +47,10 @@ export function label(spec: RoomSpec, sel: Sel): string {
     case "prop": return spec.props?.[sel.i]?.name ?? "prop";
     case "camera": return `camera ${spec.cameras[sel.i]?.id} ${sel.part ?? ""}${sel.v !== undefined ? ` point ${sel.v + 1}` : ""}`;
     case "door": return `door ${spec.doors?.[sel.i]?.id}${sel.v !== undefined ? ` point ${sel.v + 1}` : ""}`;
-    case "area": return `enemy area ${sel.i + 1}${sel.v !== undefined ? ` point ${sel.v + 1}` : ""}`;
+    case "area": return `area ${spec.areas?.[sel.i]?.id}${sel.v !== undefined ? ` point ${sel.v + 1}` : ""}`;
+    case "mesh": return `3D mesh ${spec.meshes?.[sel.i]?.id}`;
+    case "item": return `item ${spec.items?.[sel.i]?.id ?? spec.items?.[sel.i]?.kind}`;
+    case "enemy": return `enemy ${spec.enemies?.[sel.i]?.id ?? `${spec.enemies?.[sel.i]?.kind} ${sel.i + 1}`}${sel.part === "zone" ? " patrol area" : ""}${sel.v !== undefined ? ` point ${sel.v + 1}` : ""}`;
     default: return `${sel.k} ${sel.i + 1}`;
   }
 }
@@ -65,6 +70,10 @@ export function remove(spec: RoomSpec, sel: Sel): RoomSpec {
     return s;
   }
   if (sel.k === "camera" && s.cameras.length <= 1) return spec;   // a room needs a camera
+  if (sel.k === "enemy" && sel.part === "zone") {   // its patrol area goes, the enemy stays: it waits at its spot
+    delete s.enemies![sel.i].patrol;
+    return s;
+  }
   list(s, sel.k).splice(sel.i, 1);
   return s;
 }
@@ -104,7 +113,7 @@ export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
     const p = copy[key] as number[];
     copy[key] = p.length === 3 ? [off(p[0]), p[1], off(p[2])] : [off(p[0]), off(p[1])];
   }
-  for (const key of ["zone", "poly"]) {
+  for (const key of ["zone", "poly", "patrol"]) {
     if (Array.isArray(copy[key])) copy[key] = (copy[key] as Poly).map(([x, z]) => [off(x), off(z)]);
   }
   delete copy.locked;   // a copy of locked scenery is new: free to move (D-068)
@@ -121,6 +130,7 @@ export function duplicate(spec: RoomSpec, sel: Sel): [RoomSpec, Sel] {
     copy.name = unique(copy.name as string, (n) => names.has(n));
   }
   l.push(copy);
+  if (sel.k === "item" && copy.id === undefined) delete copy.id;
   return [s, { k: sel.k, i: l.length - 1, ...(sel.k === "camera" ? { part: "pos" as const } : {}) }];
 }
 

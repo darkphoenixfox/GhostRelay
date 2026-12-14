@@ -26,8 +26,10 @@ var _no: Label
 var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of the model
 var _close: Label
 var _kind := ""
+const FLAT := 0.5             # a model this much thinner top to bottom than its other sides is a flat thing lying down
 var _yaw := 0.0
 var _pitch := 0.0
+var _side := 0.0              # the turn that shows the item's long side
 var _yaw_v := 0.0
 var _pitch_v := 0.0
 
@@ -132,9 +134,12 @@ func open(kind: String, look: String = "same") -> void:
 	for c in _pivot.get_children():
 		c.queue_free()
 	var path := ItemKinds.model(kind)
+	# With no model, its picture from the Library (D-156) is shown in the model's place.
+	var picture := ItemKinds.picture(kind) if path == "" else ""
+	_view.texture = load(picture) if picture != "" and ResourceLoader.exists(picture) else _vp.get_texture()
 	if look not in ["same", "dark_glass", "hidden"] and ItemKinds.model(look) != "":
 		path = ItemKinds.model(look)
-	if path != "" and look != "hidden":
+	if path != "" and look != "hidden" and ResourceLoader.exists(path):
 		var m: Node3D = load(path).instantiate()
 		_pivot.add_child(m)
 		if look == "dark_glass":
@@ -145,11 +150,18 @@ func open(kind: String, look: String = "same") -> void:
 		var k := VIEW / maxf(longest, 0.001)
 		m.scale = Vector3.ONE * k
 		m.position = -box.get_center() * k
-	_yaw = 0.2
-	_pitch = 0.35
+		_side = PI * 0.5 if box.size.z > box.size.x else 0.0
+		if box.size.y < FLAT * minf(box.size.x, box.size.z):
+			# A flat thing lying down (a card, a phone): stood up with its top to
+			# the viewer and its long side across, not seen edge on (director, D-165).
+			var up := Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, _side)
+			m.transform = Transform3D(up.scaled(Vector3.ONE * k), -(up * box.get_center()) * k)
+			_side = 0.0
+	_yaw = _side    # level with the floor, its long side to the viewer (director); it turns from there
+	_pitch = 0.0
 	_yaw_v = 0.0
 	_pitch_v = 0.0
-	_text.text = tr(ItemKinds.found_key(kind)) if ItemKinds.found_key(kind) != "" else tr("PICKUP_FOUND") % tr(ItemKinds.name_key(kind))
+	_text.text = tr(ItemKinds.found_key(kind)) if ItemKinds.found_key(kind) != "" else tr("PICKUP_FOUND").replace("%s", tr(ItemKinds.name_key(kind)))
 	_mode(false)
 	visible = true
 

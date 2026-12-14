@@ -3,6 +3,8 @@
 extends Node
 
 const VOICES := 14
+const SFX_BUS := "Sfx"       # the two volumes of the settings menu (D-154)
+const MUSIC_BUS := "Music"
 const MUSIC_DB := -11.9      # a track at full level, under the sound effects
 const MUSIC_OUT := 1.5       # seconds to fade out
 const MUSIC_IN := 4.0        # seconds to fade in
@@ -17,10 +19,25 @@ var _music_path := ""        # the track wanted
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the settings menu pauses the game, not the sound
+	for b in [SFX_BUS, MUSIC_BUS]:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
 		add_child(p)
 		_players.append(p)
+
+
+## A bus's volume, 0 silent to 1 as mixed.
+func set_volume(bus: String, level: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i < 0:
+		return
+	AudioServer.set_bus_mute(i, level <= 0.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(level, 0.001)))
 
 
 func register_sfx(sfx: String, stream: AudioStream) -> void:
@@ -42,6 +59,13 @@ func play(sfx: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+
+
+## Cuts a sound short if it is playing.
+func stop(sfx: String) -> void:
+	for q in _players:
+		if q.playing and q.stream == _streams.get(sfx):
+			q.stop()
 
 
 ## A pool of takes of one sound (footsteps, D-117): play_pool picks one each time.
@@ -79,6 +103,7 @@ func music(path: String, jump: bool = false, db: float = MUSIC_DB) -> void:
 			stream.loop = true
 		var p := AudioStreamPlayer.new()
 		p.stream = stream
+		p.bus = MUSIC_BUS
 		add_child(p)
 		_tracks[path] = {"player": p, "level": 0.0, "db": db}
 	if jump:

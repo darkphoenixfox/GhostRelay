@@ -342,6 +342,24 @@
    180
   ]
  },
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -1.9,
+    -2.3
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "zombie",
+   "pos": [
+    1.5,
+    -2.5
+   ],
+   "yaw": 0
+  }
+ ],
  "items": [
   {
    "kind": "blodex",
@@ -360,6 +378,15 @@
     -1.03
    ],
    "yaw": 25
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    1.7,
+    0,
+    0.9
+   ],
+   "yaw": 35
   }
  ],
  "reflect": [
@@ -376,24 +403,6 @@
    "bend": 4,
    "tint": 0.3,
    "cover": 0.85
-  }
- ],
- "enemies": [
-  {
-   "kind": "zombie",
-   "pos": [
-    -1.9,
-    -2.3
-   ],
-   "yaw": 0
-  },
-  {
-   "kind": "zombie",
-   "pos": [
-    1.5,
-    -2.5
-   ],
-   "yaw": 0
   }
  ]
 }

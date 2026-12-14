@@ -7,6 +7,7 @@ const FighterView = preload("res://game/view/fighter_view.gd")
 const StrikeTrail = preload("res://game/view/strike_trail.gd")
 const HitFlinch = preload("res://game/view/hit_flinch.gd")
 const GunGrip = preload("res://game/view/gun_grip.gd")
+const ReloadReach = preload("res://game/view/reload_reach.gd")
 const RoomSim = preload("res://game/rooms/room_sim.gd")
 ## Crossfade seconds by what is changing (D-029). The strikes start and end
 ## in a boxing guard that neither idle uses, so blends out of them are longer.
@@ -22,11 +23,13 @@ const COUGHS := [1.2, 3.3]     # s into idle_hurt she heaves furthest over: she 
 ## When a foot lands, in seconds into each moving clip (measured from the
 ## baked clips: the tick each foot comes down), for the step sounds (D-117).
 const STEPS := {"walk": [0.4, 1.067], "run": [0.25, 0.617],
-	"walk_hurt": [0.067, 0.633, 1.017, 1.55], "run_hurt": [0.067, 0.433]}
+	"walk_hurt": [0.067, 0.633, 1.017, 1.55], "run_hurt": [0.067, 0.433],
+	"walk_back": [0.17, 0.63], "walk_back_hurt": [0.87, 1.15]}
 ## Without her armor (D-121): another model of her, with its own idle, walk and
 ## run. It is 1.9 m tall as built; BARE_SCALE brings its joints to her height (D-122).
 const BARE := "res://assets/models/characters/kuno_bare/kuno_bare.glb"
-const BARE_SCALE := 0.889
+const BARE_TURNS := "res://assets/models/anims/bare.glb"   # this body's turns on the spot, from make_anims.py --only (D-164)
+const BARE_SCALE := RoomSim.BARE_SCALE
 const BARE_STEPS := {"walk": [0.083, 0.633], "run": [0.2, 0.5]}
 const FIGHTER_LAYER := 2
 ## The handgun in her hands (D-141): shown while she aims. It sits in her right
@@ -35,6 +38,10 @@ const FIGHTER_LAYER := 2
 ## settles. Her hands close on it (GunGrip, D-144).
 const GUN := "res://assets/models/items/handgun.glb"
 const GUN_BLEND := 0.12       # into and out of the gun clips
+const MAGAZINE := "res://assets/models/items/magazine.glb"
+const MAG_LENGTH := 0.12
+const MAG_FROM := 0.40        # she has the fresh magazine in hand from this part of the reload (at her waist)...
+const MAG_TO := 0.93          # ...until it is in the gun
 const GUN_SHOWN := 5          # ticks into aiming before the gun is in her hands
 const GRIP := 0.55
 const GUN_AT := Vector3(0.0, -0.036, 0.024)   # m from that point: to her left, up, forward (set on close-ups, D-145; 2 cm lower, director)
@@ -55,6 +62,13 @@ var _anim := ""
 var _action_n := 0
 var _hurt_n := 0
 var _cough_at := 0.0          # how far into idle_hurt she was last frame
+const DODGE_BLEND := 0.05
+const TURN_BLEND := 0.1         # into a turn on the spot
+const SWING_TIME := 0.08       # s she takes to swing back to her old facing as a dodge starts
+var _yaw := 0.0
+var _swing := 0.0
+var _dodge_seen := 0
+var _dodge_n := 0
 var _step_at := -1.0          # how far into the moving clip she was last frame, -1 when not moving
 var armor_shown = null        # the room view holds her old body through its fade (D-124); null = the sim's
 var _bare: Node3D             # the unarmored model, built the first time it is needed
@@ -69,6 +83,9 @@ var _gun: Node3D
 var _shot_n := 0
 var _recoil := 0.0
 var _grip: SkeletonModifier3D   # her fingers closed on it
+var _off_hand: BoneAttachment3D   # her left hand
+var _mag: Node3D              # the fresh magazine in it during a reload (D-169)
+var _reload: SkeletonModifier3D   # her left hand to her waist and back (D-166)
 
 
 func setup(who: String) -> void:
@@ -99,9 +116,20 @@ func setup(who: String) -> void:
 	for m in _gun.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_gun.visible = false
+	_off_hand = BoneAttachment3D.new()
+	body.skeleton.add_child(_off_hand)
+	_off_hand.bone_name = Body.BONE_PREFIX + "LeftHand"
+	_mag = load(MAGAZINE).instantiate()
+	_off_hand.add_child(_mag)
+	for m in _mag.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
+	_mag.visible = false
 	_grip = GunGrip.new()
 	body.skeleton.add_child(_grip)
 	_grip.setup(Body.BONE_PREFIX)
+	_reload = ReloadReach.new()
+	body.skeleton.add_child(_reload)
+	_reload.setup(Body.BONE_PREFIX)
 	_play("idle", 0.0)
 
 
@@ -111,7 +139,13 @@ func setup(who: String) -> void:
 ## it sways, and near scenery it would clip, D-051).
 func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
-	rotation.y = atan2(sim.fx, sim.fz)   # the body faces +z at rest
+	var yaw := atan2(sim.fx, sim.fz)   # the body faces +z at rest
+	if sim.dodge != "" and sim.dodge_n != _dodge_seen:   # a dodge may put her back to how she faced (D-161): she swings there, no jump
+		_swing = angle_difference(yaw, _yaw)
+	_dodge_seen = sim.dodge_n
+	_swing = move_toward(_swing, 0.0, maxf(absf(_swing), 0.2) * minf(1.0, get_process_delta_time() / SWING_TIME))
+	_yaw = yaw
+	rotation.y = yaw + _swing
 	var worn: bool = sim.armored if armor_shown == null else armor_shown
 	show_armor(worn)
 	_show_gun(sim)
@@ -134,6 +168,15 @@ func show_sim(sim) -> void:
 			var ht: int = RoomSim.HURT_TICKS - sim.hurt
 			_follow(RoomSim.hurt_pos(ht), RoomSim.hurt_pos(ht + 1) - RoomSim.hurt_pos(ht))
 		return
+	if sim.dodge != "":   # a dodge (D-159): its clip from the top, at the sim's place in it
+		if sim.dodge_n != _dodge_n:
+			_dodge_n = sim.dodge_n
+			_play(sim.dodge, DODGE_BLEND)
+			_player.seek(0.0, true)
+			_strike = true   # blends out like a strike
+		if sim.freeze == 0:
+			_follow(float(sim.dodge_t), 1.0)
+		return
 	if sim.action != "":
 		if sim.action_n != _action_n:
 			_action_n = sim.action_n
@@ -149,6 +192,10 @@ func show_sim(sim) -> void:
 		want = "run" if sim.running else "walk"
 	else:
 		want = "idle" if sim.relaxed else "idle0"
+	if sim.moving and sim.back:   # backing away (tank controls): its own clips (D-159)
+		want = "walk_back"
+	elif not sim.moving and sim.turning != 0:   # turning on the spot: her feet step round under her (D-162)
+		want = "turn_left" if sim.turning < 0 else "turn_right"
 	if sim.injured():   # the injured set, when her status is DANGER (D-112)
 		want += "_hurt"
 	if sim.aiming:   # the gun is up (D-141)
@@ -157,7 +204,7 @@ func show_sim(sim) -> void:
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:
 			for t in STEPS[_anim]:
-				if (_step_at < t and now >= t) if now >= _step_at else (t > _step_at or t <= now):   # the clip may have looped
+				if _passed(_step_at, now, t, _player.speed_scale < 0.0):
 					stepped.emit(sim.running)
 		_step_at = now
 	else:
@@ -180,8 +227,12 @@ func show_sim(sim) -> void:
 			blend = GUN_BLEND
 		elif want.begins_with("idle") and not want.begins_with("idle0") and _anim.begins_with("idle0"):
 			blend = RELAX_BLEND
+		if want.begins_with("turn_"):
+			blend = TURN_BLEND
 		_play(want, blend)
 		_strike = false
+	if _anim.begins_with("turn_") and want == _anim and sim.freeze == 0:   # in step with the game's turning, so a planted foot stays put (D-162)
+		_follow(float((sim.turn_t + 1) % int(sim.turn_data(_anim)[2])), 1.0)
 
 
 ## The gun in her hands while she aims (D-141), level and pointing the way she faces.
@@ -193,12 +244,21 @@ func _show_gun(sim) -> void:
 		_flinch.jolt(0.3, 0.0)
 	_recoil = maxf(_recoil - RECOIL_FALL * get_process_delta_time(), 0.0)
 	_grip.amount = move_toward(_grip.amount, 1.0 if sim.aiming else 0.0, get_process_delta_time() / GUN_BLEND)
+	_reload.at = 1.0 - float(sim.reload_t) / RoomSim.RELOAD_TICKS if sim.reload_t > 0 else 0.0
 	if not _gun.visible:
+		_mag.visible = false
 		return
 	var b := Basis(Vector3.UP, atan2(sim.fx, sim.fz)) * Basis(Vector3.RIGHT, -deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
 	_gun.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
 	var face := Basis(Vector3.UP, atan2(sim.fx, sim.fz))
 	_gun.global_position = _hand.global_transform * (body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "RightHandIndex1")).origin * GRIP) + face * GUN_AT
+	# The fresh magazine in her left hand from her waist up to the gun (D-169):
+	# upright like the gun's grip, its middle in her palm.
+	_mag.visible = _reload.at >= MAG_FROM and _reload.at < MAG_TO
+	if _mag.visible:
+		_mag.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
+		var palm: Vector3 = body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "LeftHandMiddle1")).origin * 0.6
+		_mag.global_position = _off_hand.global_transform * palm - b.y * (MAG_LENGTH * 0.5 * GUN_SCALE)
 
 
 ## Where the gun's muzzle is, in world space.
@@ -209,6 +269,11 @@ func muzzle() -> Vector3:
 ## Where its casings come out.
 func port() -> Vector3:
 	return _gun.global_transform * PORT
+
+
+## The foot of the gun's grip, where its magazine drops out (D-168).
+func mag_well() -> Vector3:
+	return _gun.global_position - Vector3.UP * 0.07
 
 
 ## Which of her two bodies shows (D-121).
@@ -223,6 +288,18 @@ func show_armor(on: bool) -> void:
 			_bare_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		for m in _bare.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
+			for i in (m as MeshInstance3D).get_surface_override_material_count():   # her latex reflects the room on this body too
+				var mat := (m as MeshInstance3D).get_active_material(i)
+				if mat is BaseMaterial3D:
+					(m as MeshInstance3D).set_surface_override_material(i, Body.with_latex(mat))
+		var lib := _bare_player.get_animation_library("")
+		var turns: Node = load(BARE_TURNS).instantiate()
+		var from: AnimationPlayer = turns.find_child("AnimationPlayer", true, false)
+		for n in from.get_animation_list():
+			var a: Animation = from.get_animation(n).duplicate()
+			a.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(n, a)
+		turns.free()
 		_bare_player.play("idle")
 		_bare_anim = "idle"
 	if _bare != null:
@@ -242,15 +319,26 @@ func _show_bare(sim) -> void:
 	var want := "idle"
 	if sim.moving:
 		want = "run" if sim.running else "walk"
+	var turn: String = sim.turn_clip()
+	if turn != "":
+		want = turn
 	if want != _bare_anim:
-		_bare_player.play(want, LOOP_BLEND)
+		_bare_player.play(want, TURN_BLEND if turn != "" else LOOP_BLEND)
 		_bare_anim = want
 		_bare_step = -1.0
+	if turn != "":   # in step with the game's turning (D-164)
+		_bare_player.speed_scale = 1.0
+		var at := float((sim.turn_t + 1) % int(sim.turn_data(turn)[2])) / 60.0
+		if absf(_bare_player.current_animation_position - at) > DRIFT:
+			_bare_player.seek(at, true)
+		return
+	# (this body has no backward walk: its walk plays in reverse, D-154)
+	_bare_player.speed_scale = -RoomSim.TANK_BACK if sim.moving and sim.back else 1.0
 	if BARE_STEPS.has(want):   # her steps sound here too (D-117)
 		var now := _bare_player.current_animation_position
 		if _bare_step >= 0.0:
 			for t in BARE_STEPS[want]:
-				if (_bare_step < t and now >= t) if now >= _bare_step else (t > _bare_step or t <= now):
+				if _passed(_bare_step, now, t, _bare_player.speed_scale < 0.0):
 					stepped.emit(sim.running)
 		_bare_step = now
 
@@ -263,6 +351,14 @@ func _follow(at: float, rate: float) -> void:
 	var want := minf(at / 60.0, _player.current_animation_length)
 	if absf(_player.current_animation_position - want) > DRIFT:
 		_player.seek(want, true)
+
+
+## Whether a looping clip went past time `t` between `was` and `now`, playing
+## forward or (`backward`) in reverse; either way it may have looped.
+static func _passed(was: float, now: float, t: float, backward: bool) -> bool:
+	if backward:
+		return (now <= t and t < was) if now <= was else (t < was or t >= now)
+	return (was < t and now >= t) if now >= was else (t > was or t <= now)
 
 
 func _play(n: String, blend: float) -> void:

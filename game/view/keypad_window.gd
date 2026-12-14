@@ -98,6 +98,7 @@ static func _box(bg: Color, border: Color, w: int, r: int) -> StyleBoxFlat:
 	s.border_color = border
 	s.set_border_width_all(w)
 	s.set_corner_radius_all(r)
+	s.corner_detail = 1   # straight cut corners (D-155)
 	return s
 
 

@@ -25,6 +25,7 @@ const RoomData = preload("res://game/rooms/room_data.gd")
 const Geom = preload("res://game/rooms/geom.gd")
 const Zombie = preload("res://game/rooms/zombie.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
+const Library = preload("res://game/rooms/library.gd")
 
 const DT := 1.0 / 60.0
 ## Holding a direction across a cut keeps the old camera's directions until the
@@ -53,6 +54,27 @@ const PILL_BACK := 0.1       # to this far behind (her kicks and punches lean fo
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
 const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
+## Tank controls (D-154): left / right turn her where she stands, up walks the
+## way she faces, down backs away. The turn is TANK_DEG a tick, as its cos and sin.
+const TANK_COS := 0.9986295   # 3 degrees a tick: half a turn in a second
+const TANK_SIN := 0.0523360
+const TANK_BACK := 0.6        # without her armor, backing away is this much of her walking pace (that body has no clip for it)
+const WALK_BACK := 1.11       # m/s backing away: the backward walk clip's stride (D-159)
+const WALK_BACK_HURT := 0.45  # m/s when injured: about that clip's stride (it drags a leg, so there is no clean figure)
+## The dodge (D-159): CANCEL (circle / B) with a direction. She keeps facing
+## the way she faces and springs back, left or right, whichever the direction
+## is nearest to; there is no forward dodge. Its clip's own travel (the bake's
+## fighter_root.json) moves her, DODGE_SCALE of it.
+const DODGE := Buttons.CANCEL
+const DODGE_SCALE := 0.75     # of the clips' travel (1.7 m to a side, 2.0 m back at her size)
+const DODGE_COOL := 12        # ticks after one before the next
+## With the modern controls a direction turns her at once, so a CANCEL that
+## comes a moment after the direction would find her already facing it (and
+## there is no forward dodge). So for DODGE_WINDOW ticks after the held
+## direction changes, the dodge is judged from the way she faced before it
+## changed, and she is put back to face that way (D-161).
+const DODGE_WINDOW := 14      # ticks (0.23 s)
+const DODGE_AHEAD := 0.5      # cos: a direction this much ahead of her is no dodge
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CANCEL := 2            # ticks after a missed strike before a queued move may start
 const CANCEL_HIT := 2        # ticks after a strike lands (and its hit-stop) before a queued move may start (D-127)
@@ -144,9 +166,11 @@ const HURT_CLIP := [10, 22, 56]
 const HURT_STOP := 8         # hit-stop ticks when a blow lands on her
 const KNOCK := 0.3           # m a blow shoves her back at once, eased out, on top of the stagger's steps (D-127)
 const DEAD_TICKS := 300      # ticks from her fall to the game starting over
-const HEAL := {"blodex": 50} # life points an item gives back when used
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
+const BARE_ROOT_FILE := "res://assets/models/anims/bare_root.json"   # her other body's turns (D-164)
+const BARE_SCALE := 0.889     # that body is drawn at this size (D-122), so its pivots are too
+static var _bare_turns: Dictionary = {}
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2", "punch3"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 ## The one way across chains (D-036): the end of the punches into the kicks.
 const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL: "kick1"}}   # (after the second punch or the third, D-139)
@@ -179,6 +203,21 @@ var action_t := 0
 var action_n := 0            # counts attacks begun, so the view restarts a repeated move
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
+var dodge := ""               # the dodge under way: "dodge_back", "dodge_left", "dodge_right"
+var dodge_t := 0              # ticks into it
+var dodge_n := 0              # dodges begun, so the view restarts the clip
+var dodge_cool := 0
+var dir_tick := -1000         # the tick the held direction last changed
+var dir_fx := 0.0             # the way she faced then
+var dir_fz := 1.0
+var turn_px := 0.0            # the point on the floor she turns about, set as a turn begins (D-164)
+var turn_pz := 0.0
+var turn_t := 0               # ticks she has been turning that way, so the view keeps her feet in step
+var turning := 0              # tank controls: turning on the spot, -1 left, 1 right (her feet step, D-161)
+var dodge_x := 0.0            # the way it carries her
+var dodge_z := 0.0
+var tank := false            # the tank controls are on (the settings menu; D-154)
+var back := false            # walking backward (tank controls)
 var run_t := 0               # ticks running without a break
 var hit_win := -1            # the last of this move's blows that landed (index into its `hits`), so each lands once
 var hit_t := 0               # action_t when it landed
@@ -196,28 +235,51 @@ var hp := MAX_HP              # life points (D-109)
 var hurt := 0                 # ticks of stagger left after a blow
 var hurt_n := 0               # blows taken, so the view restarts the reaction
 var dead_t := 0               # ticks since her life ran out, 0 while she lives
+var dead_said := false        # the events "she dies" have happened
 var god := false              # dev (--gr-god): blows take no life
 # Her armor (D-121): the game starts without it. Without it she can walk, run,
 # read, type codes and use the terminal, but not strike, and not leave the room.
 var armored := true           # (RoomMain starts a new game with it off)
-var opened := {}              # room id -> indices of its locked containers opened for good
-var emptied := {}             # room id -> indices of its containers whose contents she took
-var keypad_item := -1         # index into `items` while a container's keypad is up, else -1
-# Room mechanics as data (D-124). A door or item can carry `needs`, conditions
-# checked in order before anything else: {kind: "armor"} (she wears it),
-# {kind: "flag", flag}, {kind: "item", item} (she carries it; it is kept), each
-# with `say`, what she says when it is not met. An item can carry `effects`,
-# which happen when she takes it, takes what it holds, or uses it:
-# {kind: "armor", on}, {kind: "flag", flag}, {kind: "unlock", door[, room]},
-# {kind: "say", text}, {kind: "picture", image} (D-125).
-var flags: Array = []         # the named flags set so far, in the order they were set
-# A picture scene (D-125), the effect {kind: "picture", image}: a tall picture
-# fills the screen, pans from its foot to its top over PICTURE_TICKS, and waits
-# there for the interact button. The room waits behind it. Pressed during the
-# pan, the button jumps to the top.
-const PICTURE_TICKS := 420
-var picture := ""             # the picture on show (a file in assets/scenes, without .png), or ""
-var picture_t := 0            # ticks it has been up, held at PICTURE_TICKS
+# Rooms as data (D-152). What happens in a room is a list of events, set in the
+# editor: WHEN a trigger, IF conditions, DO actions. A room's own are in its
+# room.json ("events"); those of the Library hold in every room. See _trigger,
+# _ok and _do for every trigger, condition and action.
+var vars := {}                # named variables set by events: name -> whole number (a flag is 1)
+var fired := {}               # the once-only events that have happened: "<room>#<n>", "*#<n>" for the Library's
+var door_locks := {}          # "<room>/<door>" -> locked, where an event locked or unlocked it
+var mesh_states := {}         # "<room>/<mesh>" -> the state an event put it in
+var enemy_on := {}            # "<room>/<n>" -> whether an event switched that enemy spawn on or off
+var dead_exits := {}          # "<room>/<n>" -> times she has left the room since that enemy died (respawn)
+var areas_in: Array = []      # the ids of the areas she stands in
+var queue: Array = []         # actions still to happen, in order: [action, what the event was about, its event's number]
+var later: Array = []         # the rest of events that wait (the action "wait"): [ticks left, their queue entries]
+var ev_n := 0                 # events set off so far: each one's actions carry its number
+var _doing := 0               # the number of the event whose action is being done
+var timers := {}              # timer id -> ticks left
+var panel := ""               # the puzzle panel that is up (a keypad), "" for none
+var offer := ""               # the item kind an event offers her in the pickup window, "" for none
+var forced_cam := ""          # a camera an event holds the picture on, "" for none
+var control := true           # false: an event has taken the pad away
+var backdrops := {}           # room id -> the painting set an event switched it to
+var music := ""               # a music track an event put on, "" for the usual
+var warp_t := 0               # counts down through an event's move to another room
+var warp: Array = []          # [room, spawn] it goes to
+var hp_was := MAX_HP          # her life last tick, for the trigger "life falls below"
+var _pumping := false
+var _stopped := false
+var _matched := 0             # how many events the last trigger set off
+var meshes: Array = []        # this room's 3D meshes: room.json entries plus "index" and "kind" (their type)
+var _usable := {}             # "<what>/<id>" of the things an event answers to: X works on them
+var _hittable := {}           # the same for blows and shots
+var _base_obstacles: Array = []
+# A cinematic (D-125, D-152), the action "cinematic": a picture or a video of the
+# Library over the room, which waits behind it. A scrolling picture pans for its
+# seconds and then waits for the interact button; pressed during the pan, the
+# button jumps to the end. A still or a video closes by itself after its
+# seconds unless it loops, and the button closes it if it may be skipped.
+const WARP_TICKS := 40        # an event's move to another room: to black, the room changes at half, and back
+var cinematic := ""           # the cinematic on show (a Library id), or ""
+var cine_t := 0               # ticks it has been up
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
 var taken := {}               # room id -> indices of its items picked up (they don't come back)
 # What she carries (D-086): the belt holds BELT_UNITS units of stacks
@@ -232,10 +294,10 @@ const AIM := Buttons.TAB_L
 const AIM_READY := 10         # ticks the gun takes to come up before it can fire
 const AIM_TURN := 0.3         # how much of the way to her target she turns each tick
 const SHOT_TICKS := 16        # ticks from one shot to the next
-const SHOT_DAMAGE := 3        # life a shot takes off a zombie: three drop it (Zombie.HP 7), three more kill it (director)
 const SHOT_PUSH := 0.12       # m a shot shoves it back
 const SHOT_STUN := 30         # ticks it staggers
-const RELOAD_TICKS := 70      # ticks a reload takes
+const RELOAD_SEAT := 49       # ticks into it her hand is back at the gun: the magazine goes in, with its sound (D-168)
+const RELOAD_TICKS := 60      # ticks a reload takes: the director's reload sound is a second long (D-166)
 const GUN_WALK := 1.25        # m/s walking forward while aiming: the gun walk clip's stride
 const GUN_BACK := 0.96        # m/s backing away: its clip's stride
 var belt: Array = []
@@ -251,16 +313,14 @@ var menu_at := 0              # the inventory cursor: 0-2 the gear slots, 3+ the
 var note_at := 0              # the notes tab's cursor
 var examine := false          # examining the item under the cursor
 var equipped := ""            # the gear slot of the weapon in hand, "" for none
-var notes: Array = []         # what she has read: {room, item}, in reading order
+var notes: Array = []         # what she has read: {title (an item or mesh kind), room, text}, in reading order
 var pickup := -1              # index into `items` while the pickup window is open, else -1
 var pick_yes := true          # the window's choice: YES (true) or NO
-var visits := {}              # room id -> times entered: seeds its enemy areas (D-058)
+var visits := {}              # room id -> times entered
 # Locks, the keypad, reading and messages (D-085). Each window pauses the room.
-var unlocked := {}            # room id -> ids of its locked doors opened for good
-var keypad := -1              # index into room.doors while its keypad is up, else -1
-var pin := ""                 # the digits typed so far
+var pin := ""                 # the digits typed so far on a keypad panel
 var pad_at := 4               # the keypad's highlighted key (PAD_KEYS index)
-var reading := -1             # index into `items` while one is being read, else -1
+var reading := false          # the reading view is up
 var message := ""             # translation key of the message shown, "" when none
 var message_arg := ""         # its %s
 var aiming := false           # the gun is up (D-141)
@@ -273,9 +333,6 @@ var reload_t := 0             # ticks of a reload left
 var ammo := 0                 # rounds in the gun
 var spare := 0                # spare rounds she carries
 var entry := {}               # how things stood when she last came into this room, for the dev reload (D-137)
-const AREA_TRIES := 40        # random spots tried for each zombie in an enemy area
-const AREA_GAP := 0.9         # m kept between zombies placed in an area...
-const AREA_CLEAR := 2.5       # ...and from where she comes in
 
 
 func _init(start_room: String = "hall", spawn: String = "start") -> void:
@@ -285,13 +342,9 @@ func _init(start_room: String = "hall", spawn: String = "start") -> void:
 ## Puts the player in `id` at spawn point `spawn`.
 func enter(id: String, spawn: String) -> void:
 	_lower_gun()
-	for e in enemies:   # leaving: remember who is dead for good
-		if e.dead:
-			if not killed.has(room_id):
-				killed[room_id] = []
-			if not killed[room_id].has(e.index):
-				killed[room_id].append(e.index)
-	room = RoomData.load_room(id)
+	if room_id != "":
+		_leave()
+	room = RoomData.load_room(id).duplicate()
 	room_id = id
 	var s: Array = room.spawns[spawn]
 	x = s[0]
@@ -306,12 +359,14 @@ func enter(id: String, spawn: String) -> void:
 	action = ""
 	queued = ""
 	pickup = -1
-	keypad = -1
-	keypad_item = -1
+	offer = ""
+	panel = ""
 	pin = ""
-	reading = -1
+	reading = false
 	message = ""
 	message_arg = ""
+	forced_cam = ""
+	areas_in = []
 	items.clear()
 	var its: Array = room.get("items", [])
 	for i in its.size():
@@ -319,25 +374,22 @@ func enter(id: String, spawn: String) -> void:
 			var it: Dictionary = its[i].duplicate()
 			it["index"] = i
 			items.append(it)
-	# Items that stand in the way (D-121): their footprints join the room's obstacles.
-	var blocks: Array = []
-	for it in items:
-		var half := _half_block(it)
-		if half.x > 0.0:
-			var p: Array = it.pos
-			blocks.append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
-	if not blocks.is_empty():
-		room = room.duplicate()
-		room.obstacles = room.obstacles + blocks
+	meshes.clear()
+	var ms: Array = room.get("meshes", [])
+	for i in ms.size():
+		var m: Dictionary = ms[i].duplicate()
+		m["index"] = i
+		m["kind"] = str(m.get("type", ""))
+		meshes.append(m)
+	_base_obstacles = room.obstacles
+	_refresh_blocks()
+	_index_events()
 	enemies.clear()
 	var specs: Array = room.get("enemies", [])
 	for i in specs.size():
-		if not killed.get(id, []).has(i):
-			var z = Zombie.new(specs[i])
-			z.index = i
-			enemies.append(z)
+		if _enemy_due(id, i, specs[i]):
+			_add_enemy(i, specs[i])
 	visits[id] = int(visits.get(id, 0)) + 1
-	_spawn_areas(id, specs.size(), s)
 	sight_walls = [room.floor]
 	for pr in room.get("props", []):
 		if float(pr.pos[1]) < 0.01 and float(pr.size[1]) >= Zombie.SIGHT_H:
@@ -355,40 +407,133 @@ func enter(id: String, spawn: String) -> void:
 	walk_tick = -9
 	events.append({"type": "room", "id": id})
 	mark_entry(spawn)
+	_trigger({"on": "enter_room", "room": id}, {})
+
+
+## Leaving a room: who is dead for good is remembered (D-043), each of its
+## dead counts one more time she has left (for those that come back, D-152),
+## and the room's "she leaves" events happen.
+func _leave() -> void:
+	for e in enemies:
+		if e.dead:
+			if not killed.has(room_id):
+				killed[room_id] = []
+			if not killed[room_id].has(e.index):
+				killed[room_id].append(e.index)
+	for i in killed.get(room_id, []):
+		var k := "%s/%d" % [room_id, i]
+		dead_exits[k] = int(dead_exits.get(k, 0)) + 1
+	_trigger({"on": "leave_room", "room": room_id}, {})
+
+
+## Whether a room's enemy spawn has its enemy now. One killed for good stays
+## away (D-043) unless its spawn says it comes back after she has left the room
+## `respawn` times; a spawn that starts off waits for an event to switch it on.
+func _enemy_due(id: String, i: int, spec: Dictionary) -> bool:
+	var k := "%s/%d" % [id, i]
+	if killed.get(id, []).has(i):
+		var n := int(spec.get("respawn", 0))
+		if n <= 0 or int(dead_exits.get(k, 0)) < n:
+			return false
+		killed[id].erase(i)
+		dead_exits.erase(k)
+	return bool(enemy_on.get(k, not bool(spec.get("off", false))))
+
+
+func _add_enemy(i: int, spec: Dictionary) -> void:
+	var e = Zombie.new(spec)
+	e.index = i
+	e.seed_patrol(hash([room_id, i, visits.get(room_id, 0)]))
+	enemies.append(e)
+
+
+## What stands in her way besides the room's props: the 3D meshes with a
+## footprint (D-121), unless their state hides them.
+func _refresh_blocks() -> void:
+	var blocks: Array = []
+	for m in meshes:
+		if not _mesh_there(m):
+			continue
+		var half := _half_block(m)
+		if half.x > 0.0:
+			var p: Array = m.pos
+			blocks.append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
+	room.obstacles = _base_obstacles + blocks
+
+
+## The state a mesh of this room is in: where an event put it, else the one it
+## was placed in, else its type's first.
+func mesh_state(m: Dictionary) -> String:
+	return str(mesh_states.get("%s/%s" % [room_id, m.get("id", "")], m.get("state", Library.states(m.kind)[0].get("id", ""))))
+
+
+## How a mesh looks just now (its state's look): "same", "dark_glass", "hidden" or another mesh type.
+func mesh_look(m: Dictionary) -> String:
+	return str(Library.state(m.kind, mesh_state(m)).get("look", "same"))
+
+
+func _mesh_there(m: Dictionary) -> bool:
+	return mesh_look(m) != "hidden"
+
+
+## Every event that holds here: [[key, event], ...], the room's own first, then the Library's.
+func _all_events() -> Array:
+	var out: Array = []
+	var own: Array = room.get("events", [])
+	for i in own.size():
+		out.append(["%s#%d" % [room_id, i], own[i]])
+	var lib: Array = Library.events()
+	for i in lib.size():
+		out.append(["*#%d" % i, lib[i]])
+	return out
+
+
+## Which things an event answers to: the interact button only works on those
+## (items aside, which she can always pick up), and blows only count on those.
+func _index_events() -> void:
+	_usable = {}
+	_hittable = {}
+	for pair in _all_events():
+		var w: Dictionary = pair[1].get("when", {})
+		if w.get("on", "") == "interact":
+			_usable["%s/%s" % [w.get("what", ""), w.get("id", "")]] = true
+		elif w.get("on", "") == "hit":
+			_hittable["%s/%s" % [w.get("what", ""), w.get("id", "")]] = true
+
+
+## What a new entry into a room is measured against (D-137).
+const KEPT := ["taken", "vars", "fired", "door_locks", "mesh_states", "enemy_on", "dead_exits", "belt", "gear", "equipped",
+	"notes", "hp", "armored", "ammo", "spare", "backdrops", "music", "timers", "control"]
 
 
 ## Notes how things stand as she comes into a room (D-137): where she came in,
-## what she carries, her life, and what has been taken, opened and unlocked.
+## what she carries, her life, and everything events have changed.
 func mark_entry(spawn: String = "") -> void:
-	entry = {"spawn": spawn if spawn != "" else entry.get("spawn", "start"),
-		"taken": taken.duplicate(true), "opened": opened.duplicate(true), "emptied": emptied.duplicate(true),
-		"unlocked": unlocked.duplicate(true), "flags": flags.duplicate(), "belt": belt.duplicate(true),
-		"gear": gear.duplicate(), "equipped": equipped, "notes": notes.duplicate(true), "hp": hp, "armored": armored, "ammo": ammo, "spare": spare}
+	var was: String = entry.get("spawn", "start")
+	entry = {"spawn": spawn if spawn != "" else was}
+	for k in KEPT:
+		var v = get(k)
+		entry[k] = v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v
 
 
 ## Dev (F5, D-137): the room again as it was when she last came in. She is back
 ## at that spawn with what she carried and the life she had, the room's items,
-## containers and locks are as they were, and every enemy of the room is back
+## meshes and locks are as they were, and every enemy of the room is back
 ## at full life, those killed on earlier visits too.
 func reload_room() -> void:
 	enemies.clear()   # so that leaving records no deaths
 	killed.erase(room_id)
-	taken = entry.taken.duplicate(true)
-	opened = entry.opened.duplicate(true)
-	emptied = entry.emptied.duplicate(true)
-	unlocked = entry.unlocked.duplicate(true)
-	flags = entry.flags.duplicate()
-	belt = entry.belt.duplicate(true)
-	gear = entry.gear.duplicate()
-	equipped = entry.equipped
-	notes = entry.notes.duplicate(true)
-	hp = entry.hp
-	armored = entry.armored
-	ammo = entry.ammo
-	spare = entry.spare
+	for k in KEPT:
+		var v = entry[k]
+		set(k, v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v)
+	for k in dead_exits.keys():
+		if str(k).begins_with(room_id + "/"):
+			dead_exits.erase(k)
 	_lower_gun()
 	shot_cool = 0
 	dead_t = 0
+	dead_said = false
+	hp_was = hp
 	hurt = 0
 	freeze = 0
 	knock = 0.0
@@ -398,13 +543,23 @@ func reload_room() -> void:
 	run_t = 0
 	door_t = 0
 	door = {}
+	warp_t = 0
+	later.clear()
+	queue.clear()
 	menu = false
 	examine = false
-	picture = ""
-	picture_t = 0
+	cinematic = ""
+	cine_t = 0
 	still_t = IDLE_RELAX
-	visits[room_id] = int(visits.get(room_id, 1)) - 1   # the same visit again: enemy areas place the same
-	enter(room_id, entry.spawn)
+	var id := room_id
+	visits[id] = int(visits.get(id, 1)) - 1   # the same visit again
+	room_id = ""   # (she does not leave it: no "she leaves" events, no deaths counted)
+	enter(id, entry.spawn)
+
+
+## A new game begins (RoomMain calls it once everything is set): the events "when the game starts".
+func start_game() -> void:
+	_trigger({"on": "start"}, {})
 
 
 func step(inputs: Array) -> void:
@@ -422,44 +577,71 @@ func step(inputs: Array) -> void:
 		return
 	var pressed := m & ~prev_mask
 	prev_mask = m
-	if picture != "":   # a picture scene (D-125): the room waits
-		if pressed & INTERACT:
-			if picture_t < PICTURE_TICKS:
-				picture_t = PICTURE_TICKS
-			else:
-				picture = ""
-				events.append({"type": "picture_close"})
-				return
-		picture_t = mini(picture_t + 1, PICTURE_TICKS)
+	if warp_t > 0:   # an event moves her to another room: the picture is black as the room changes
+		warp_t -= 1
+		if warp_t == WARP_TICKS / 2:
+			enter(warp[0], warp[1])
+		moving = false
+		running = false
 		return
-	if pickup >= 0:   # the pickup window: the room waits
+	if cinematic != "":   # a cinematic (D-125): the room waits
+		_cinematic_tick(pressed)
+		return
+	if pickup >= 0 or offer != "":   # the pickup window: the room waits
 		_pickup_tick(pressed)
 		return
 	if menu:   # the terminal screen (D-089)
 		_menu_tick(pressed)
 		return
-	if keypad >= 0 or keypad_item >= 0:   # the keypad (D-085), a door's or a container's (D-121)
+	if panel != "":   # a puzzle panel: the keypad (D-085)
 		_keypad_tick(pressed)
 		return
-	if reading >= 0 or message != "":   # reading something, or a message: INTERACT (or a strike button) closes it
+	if reading or message != "":   # reading something, or a message: INTERACT (or a strike button) closes it
 		if pressed & (INTERACT | Buttons.ATTACK | Buttons.SPECIAL):
-			events.append({"type": "read_close" if reading >= 0 else "message_close"})
-			reading = -1
+			events.append({"type": "read_close" if reading else "message_close"})
+			reading = false
 			message = ""
 			message_arg = ""
 		return
+	_pump()   # what events still have to do, now that nothing is in the way
+	if _modal() or warp_t > 0:
+		return
+	var due: Array = []   # events whose wait is over go on, in the order they began to wait
+	for w in later:
+		w[0] = int(w[0]) - 1
+		if int(w[0]) <= 0:
+			due.append(w)
+	for w in due:
+		later.erase(w)
+		queue.append_array(w[1])
+	if not due.is_empty():
+		_pump()
+		if _modal() or warp_t > 0:
+			return
+	for id in timers.keys():
+		timers[id] = int(timers[id]) - 1
+		if int(timers[id]) <= 0:
+			timers.erase(id)
+			_trigger({"on": "timer", "timer": id}, {})
+	if _modal() or warp_t > 0:
+		return
+	if not control:   # an event has taken the pad away
+		m = 0
+		pressed = 0
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
 		_queue(pressed)
 		_buffer(pressed)
 		for e in enemies:
 			e.step(self, DT)
+		_after_tick()
 		return
 	if dead_t > 0:   # her life ran out (D-109): she falls, then the game starts over
 		_reel("fall", dead_t - 1, dead_t)
 		dead_t += 1
 		for e in enemies:
 			e.step(self, DT)
+		_after_tick()
 		if dead_t == DEAD_TICKS:
 			events.append({"type": "game_over"})
 		return
@@ -487,43 +669,26 @@ func step(inputs: Array) -> void:
 		events.append({"type": "menu_open"})
 		return
 	if action == "" and pressed & INTERACT:
-		var near := _item_in_reach()
-		if near >= 0:
-			var p: Array = items[near].pos   # she turns to it
-			var to := Vector2(p[0] - x, p[2] - z)
+		var t := _target_in_reach()
+		if not t.is_empty():
+			var to := Vector2(t.x - x, t.z - z)   # she turns to it
 			if to.length() > 0.001:
 				to = to.normalized()
 				fx = to.x
 				fz = to.y
 			moving = false
 			running = false
-			var no := _unmet(items[near].get("needs", []))
-			if no != "":
-				_say(no)
-				return
-			if items[near].has("holds") or items[near].has("lock"):   # a container (D-121)
-				_open_container(near)
-				return
-			if items[near].get("mode", "collect") == "interact":   # it stays where it is: she looks at it, reads what it shows (D-085, D-087)
-				reading = near
-				var note := {"room": room_id, "item": items[near].index}
-				if items[near].get("read", "") != "" and not notes.has(note):
-					notes.append(note)
-				events.append({"type": "read_open", "kind": items[near].kind, "text": items[near].get("read", ""), "index": items[near].index})
-				_fire(items[near])
-			elif not room_for(items[near].kind):   # no room for it (D-086): she looks at it, says so, and leaves it (D-090)
-				reading = near
-				events.append({"type": "read_open", "kind": items[near].kind, "text": "", "index": items[near].index,
-					"key": "INV_NO_ROOM" if ItemKinds.slot(items[near].kind) == "belt" else "INV_SLOT_FULL"})
-			else:
-				pickup = near
-				pick_yes = true
-				events.append({"type": "pickup_open", "kind": items[near].kind})
+			_use(t)
 			return
-		var what := _interactable_in_reach()
-		if what != "":
-			events.append({"type": "interact", "id": what})
-	aiming = action == "" and hurt == 0 and armored and equipped == "handgun" and gear.handgun != "" and m & AIM != 0
+	if dodge_cool > 0:
+		dodge_cool -= 1
+	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and pressed & DODGE:
+		_begin_dodge(m)
+	if dodge != "":
+		_dodge_tick()
+		m &= ~DIRS
+		pressed = 0
+	aiming = dodge == "" and action == "" and hurt == 0 and armored and equipped == "handgun" and gear.handgun != "" and (m & AIM != 0 or reload_t > 0)   # (a reload is seen through, D-166)
 	if not aiming:
 		_lower_gun()
 	if shot_cool > 0:
@@ -542,9 +707,9 @@ func step(inputs: Array) -> void:
 					var first: String = CHAINS[b][0]
 					_begin("sweep" if _sweep_ok(first, m) else first, m)
 					break
-	if action == "" and not aiming:
+	if action == "" and not aiming and dodge == "":
 		_move(m)
-	still_t = still_t + 1 if action == "" and not moving and not aiming else 0
+	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = still_t >= IDLE_RELAX and _room_all_round()
 	for e in enemies:
@@ -552,19 +717,29 @@ func step(inputs: Array) -> void:
 	var c := _camera_at(cam)
 	if cut_cool > 0:
 		cut_cool -= 1
-	if c != cam and not (c == prev_cam and cut_cool > 0):
+	var held := _camera_called(forced_cam)   # an event holds the picture on one camera
+	if held >= 0:
+		if held != cam:
+			prev_cam = cam
+			cam = held
+			events.append({"type": "cut", "cam": held})
+	elif c != cam and not (c == prev_cam and cut_cool > 0):
 		prev_cam = cam
 		cut_cool = CUT_COOLDOWN
 		cam = c
 		events.append({"type": "cut", "cam": c})
+	_after_tick()
+	if _modal() or warp_t > 0:
+		return
 	for d in room.doors:   # a door takes her through only when she presses the interact button (D-052)
 		if pressed & INTERACT and Geom.inside(d.zone, x, z):
-			var refused := _unmet(d.get("needs", []))   # the door's conditions first (D-124)
-			if refused != "":
-				_say(refused)
+			moving = false
+			running = false
+			# The room's events for this door first; then a lock holds her; else she goes through.
+			if _trigger({"on": "interact", "what": "door", "id": d.id}, {"what": "door", "id": d.id, "kind": ""}):
 				break
-			if _locked(d):   # the lock first (D-085)
-				_try_lock(room.doors.find(d))
+			if _locked(d):
+				_say("LOCK_SHUT")
 				break
 			door = d
 			door_t = DOOR_TICKS
@@ -572,70 +747,51 @@ func step(inputs: Array) -> void:
 			break
 
 
-## Enemy areas (D-058): each puts `count` zombies of its kinds at random
-## spots inside its polygon, clear of scenery, of each other and of where she
-## comes in. Seeded by the room and how many times she has entered it, so the
-## same play gives the same spots. They number on from the fixed enemies, so
-## the dead stay dead (D-043).
-func _spawn_areas(id: String, first_index: int, spawn: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([id, visits.get(id, 1)])
-	var index := first_index
-	var placed: Array = []
-	for e in enemies:
-		placed.append(Vector2(e.x, e.z))
-	for area in room.get("enemy_areas", []):
-		var poly: Array = area.poly
-		var lo := Vector2(INF, INF)
-		var hi := Vector2(-INF, -INF)
-		for p in poly:
-			lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
-			hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
-		for n in int(area.count):
-			var at = null
-			for t in AREA_TRIES:
-				var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
-				if _area_spot_ok(poly, q, placed, spawn):
-					at = q
-					break
-			var kinds: Array = area.kinds
-			var kind: String = kinds[rng.randi() % kinds.size()]
-			var yaw := rng.randi_range(0, 3) * 90
-			if at != null and not killed.get(id, []).has(index):
-				var z = Zombie.new({"kind": kind, "pos": [at.x, at.y], "yaw": yaw})
-				z.index = index
-				enemies.append(z)
-				placed.append(at)
-			index += 1
+## What happens by itself as the room goes on: she walks into and out of
+## areas, enemies see her and die, her life falls.
+func _after_tick() -> void:
+	var here: Array = []
+	for a in room.get("areas", []):
+		if Geom.inside(a.poly, x, z):
+			here.append(str(a.get("id", "")))
+	var was := areas_in
+	areas_in = here
+	for id in was:
+		if not here.has(id):
+			_trigger({"on": "leave_area", "area": id}, {})
+	for id in here:
+		if not was.has(id):
+			_trigger({"on": "enter_area", "area": id}, {})
+	var any := false
+	for e in enemies.duplicate():
+		if e.aggro and not e.seen_said:
+			e.seen_said = true
+			_trigger({"on": "enemy_sees", "enemy": e.id}, {})
+		if e.dead and not e.dead_said:
+			e.dead_said = true
+			any = true
+			_trigger({"on": "enemy_dead", "enemy": e.id}, {})
+	if any and enemies.all(func(e): return e.dead):
+		_trigger({"on": "room_clear"}, {})
+	if hp < hp_was:
+		_trigger({"on": "hp_below", "from": hp_was, "to": hp}, {})
+	hp_was = hp
+	if dead_t > 0 and not dead_said:
+		dead_said = true
+		_trigger({"on": "death"}, {})
 
 
-func _area_spot_ok(poly: Array, q: Vector2, placed: Array, spawn: Array) -> bool:
-	if not Geom.inside(poly, q.x, q.y) or q.distance_to(Vector2(spawn[0], spawn[1])) < AREA_CLEAR:
-		return false
-	for p in placed:
-		if q.distance_to(p) < AREA_GAP:
-			return false
-	var r: Array = Geom.push_pill(room.floor, room.obstacles, q.x, q.y, 0.0, 0.0, 0.0, 0.0, Zombie.RADIUS + 0.05)
-	return absf(r[0] - q.x) < 0.0001 and absf(r[1] - q.y) < 0.0001 and Geom.inside(room.floor, q.x, q.y)
+func _camera_called(id: String) -> int:
+	if id == "":
+		return -1
+	for i in room.cameras.size():
+		if str(room.cameras[i].id) == id:
+			return i
+	return -1
 
 
-## A model prop with an "interact" id (D-058) within reach, in her front half:
-## its id, or "".
-func _interactable_in_reach() -> String:
-	for pr in room.get("props", []):
-		if not pr.has("interact"):
-			continue
-		var dx: float = pr.pos[0] - x
-		var dz: float = pr.pos[2] - z
-		var d := sqrt(dx * dx + dz * dz)
-		var reach: float = maxf(pr.size[0], pr.size[2]) / 2.0 + PICK_RANGE
-		if d < reach and (d < 0.001 or (fx * dx + fz * dz) / d >= PICK_CONE):
-			return pr.interact
-	return ""
 
-
-## The nearest item within PICK_RANGE that she roughly faces, or -1.
-## Half the floor an item blocks, along x and z (D-121), or zero. No trig:
+## Half the floor a thing blocks, along x and z (D-121), or zero. No trig:
 ## quarter turns swap its sides.
 func _half_block(it: Dictionary) -> Vector2:
 	var b: Array = ItemKinds.block(it.kind)
@@ -645,22 +801,84 @@ func _half_block(it: Dictionary) -> Vector2:
 	return Vector2(b[1] if side else b[0], b[0] if side else b[1]) / 2.0
 
 
-func _item_in_reach() -> int:
-	var best := -1
+## How far she is from a thing at (px, pz) that reaches `half` each way: to its
+## faces, not its middle. INF when it is not in her front half.
+func _reach_to(px: float, pz: float, half: Vector2) -> float:
+	var dx: float = px - x
+	var dz: float = pz - z
+	var d := sqrt(dx * dx + dz * dz)
+	if d > 0.001 and (fx * dx + fz * dz) / d < PICK_CONE:
+		return INF
+	var gx := dx - clampf(dx, -half.x, half.x)
+	var gz := dz - clampf(dz, -half.y, half.y)
+	return sqrt(gx * gx + gz * gz)
+
+
+## What the interact button would act on: the nearest thing within PICK_RANGE
+## that she roughly faces, {} for none. An item always counts; a 3D mesh or a
+## static mesh (a prop) only when an event answers to it.
+## {what: "item" | "mesh" | "prop", id, kind, i, x, z}
+func _target_in_reach() -> Dictionary:
+	var best := {}
 	var bd := PICK_RANGE
 	for i in items.size():
 		var p: Array = items[i].pos
-		var dx: float = p[0] - x
-		var dz: float = p[2] - z
-		var half := _half_block(items[i])   # a thing that blocks is reached from its faces, not its middle
-		var gx := dx - clampf(dx, -half.x, half.x)
-		var gz := dz - clampf(dz, -half.y, half.y)
-		var d := sqrt(gx * gx + gz * gz)
-		if d >= bd or (sqrt(dx * dx + dz * dz) > 0.001 and (fx * dx + fz * dz) / sqrt(dx * dx + dz * dz) < PICK_CONE):
+		var d := _reach_to(p[0], p[2], _half_block(items[i]))
+		if d < bd:
+			bd = d
+			best = {"what": "item", "id": str(items[i].get("id", "")), "kind": items[i].kind, "i": i, "x": p[0], "z": p[2]}
+	for m in meshes:
+		if not _usable.has("mesh/" + str(m.get("id", ""))) or not _mesh_there(m):
 			continue
-		best = i
-		bd = d
+		var p: Array = m.pos
+		var d := _reach_to(p[0], p[2], _half_block(m))
+		if d < bd:
+			bd = d
+			best = {"what": "mesh", "id": str(m.id), "kind": m.kind, "i": m.index, "x": p[0], "z": p[2]}
+	for pr in room.get("props", []):
+		if not _usable.has("prop/" + str(pr.get("name", ""))):
+			continue
+		var d := _reach_to(pr.pos[0], pr.pos[2], Vector2(pr.size[0], pr.size[2]) / 2.0)
+		if d < bd:
+			bd = d
+			best = {"what": "prop", "id": str(pr.name), "kind": "", "i": -1, "x": pr.pos[0], "z": pr.pos[2]}
 	return best
+
+
+## The interact button on a thing: its events first. If they show nothing and
+## don't say stop, the usual happens: an item is offered in the pickup window
+## (or she says she has no room for it, D-090).
+func _use(t: Dictionary) -> void:
+	if _trigger({"on": "interact", "what": t.what, "id": t.id, "kind": t.kind}, t) or t.what != "item":
+		return
+	if not room_for(t.kind):
+		_read(t.kind, "", "INV_NO_ROOM" if ItemKinds.slot(t.kind) == "belt" else "INV_SLOT_FULL")
+	else:
+		pickup = t.i
+		pick_yes = true
+		events.append({"type": "pickup_open", "kind": t.kind})
+
+
+## The reading view (D-085): the thing turns beside `text` (or the text of a
+## translation `key`). `look` is how it looks just now.
+func _read(kind: String, text: String, key := "", look := "same") -> void:
+	reading = true
+	moving = false
+	running = false
+	var ev := {"type": "read_open", "kind": kind, "text": text, "look": look}
+	if key != "":
+		ev["key"] = key
+	events.append(ev)
+
+
+## Keeps something she has read for the NOTES tab (D-089), once.
+func _note(title: String, text: String) -> void:
+	if text == "":
+		return
+	for n in notes:
+		if n.title == title and n.text == text:
+			return
+	notes.append({"title": title, "room": room_id, "text": text})
 
 
 ## The inventory (D-086).
@@ -694,6 +912,8 @@ func belt_used() -> int:
 ## with room, or as a new stack in the belt's free units.
 func room_for(kind: String) -> bool:
 	var where := ItemKinds.slot(kind)
+	if where == "":   # worn, spare rounds or a note: nothing to make room for
+		return true
 	if where != "belt":
 		return gear.get(where, "x") == ""
 	for s in belt:
@@ -781,18 +1001,26 @@ func _menu_tick(pressed: int) -> void:
 		if slot == "handgun" or slot == "melee":
 			equipped = "" if equipped == slot else slot
 			events.append({"type": "menu_say", "key": "INV_EQUIPPED" if equipped != "" else "INV_UNEQUIPPED", "arg": kind})
-		elif HEAL.has(kind):   # a healing item (D-109): used up, unless she is at full life
+		elif ItemKinds.heal(kind) > 0:   # a healing item (D-109): used up, unless she is at full life
 			if hp >= MAX_HP:
 				events.append({"type": "menu_say", "key": "INV_NO_NEED", "arg": kind})
 			else:
-				hp = mini(hp + int(HEAL[kind]), MAX_HP)
+				hp = mini(hp + ItemKinds.heal(kind), MAX_HP)
+				hp_was = hp
 				var cell: Dictionary = belt_cells()[menu_at - n_gear]
 				belt[cell.stack].count -= 1
 				if belt[cell.stack].count <= 0:
 					belt.remove_at(cell.stack)
 				events.append({"type": "menu_say", "key": "INV_USED", "arg": kind})
-		else:
-			events.append({"type": "menu_say", "key": "INV_CANT_USE", "arg": kind})
+				events.append({"type": "heal_used", "kind": kind})
+				_trigger({"on": "use", "item": kind}, {"what": "item", "id": "", "kind": kind})
+		else:   # anything else: what the events "she uses the item" say, if any
+			_trigger({"on": "use", "item": kind}, {"what": "item", "id": "", "kind": kind})
+			if _matched == 0:
+				events.append({"type": "menu_say", "key": "INV_CANT_USE", "arg": kind})
+		if not queue.is_empty():   # the events have something to show: the terminal closes for it
+			menu = false
+			events.append({"type": "menu_close"})
 	elif pressed & Buttons.ATTACK and kind != "":
 		events.append({"type": "menu_say", "key": "INV_NO_COMBINE", "arg": kind})
 
@@ -815,6 +1043,8 @@ func _lower_gun() -> void:
 	aim_t = 0
 	aim_move = 0
 	aim_at = -1
+	if reload_t > 0:   # a reload cut short (a blow): no rounds go in (D-166)
+		events.append({"type": "reload_cancel"})
 	reload_t = 0
 
 
@@ -824,7 +1054,7 @@ func _shot_target():
 	var best = null
 	var near := INF
 	for e in enemies:
-		if e.lying():
+		if not e.open():
 			continue
 		var d := Vector2(e.x - x, e.z - z).length()
 		if d < near and Geom.clear_line(sight_walls, x, z, e.x, e.z):
@@ -853,6 +1083,17 @@ func _aim_tick(m: int, pressed: int) -> void:
 	running = false
 	run_t = 0
 	aim_t += 1
+	if reload_t > 0:   # reloading (D-166): she stands as she is, no turning, walking or firing
+		aim_move = 0
+		reload_t -= 1
+		if reload_t == RELOAD_TICKS - RELOAD_SEAT:
+			events.append({"type": "reload_seat"})
+		if reload_t == 0:
+			var n := mini(ItemKinds.rounds(gear.handgun) - ammo, spare)
+			ammo += n
+			spare -= n
+			events.append({"type": "reload_done"})
+		return
 	var t = _shot_target()
 	aim_at = t.index if t != null else -1
 	var w := _stick(m)
@@ -861,10 +1102,19 @@ func _aim_tick(m: int, pressed: int) -> void:
 		if to.length() > 0.001:
 			to = to.normalized()
 			_turn_toward(to.x, to.y, AIM_TURN)
+	elif tank:
+		_turn_tank(m)
 	elif not w.is_empty():
 		_turn_toward(w[0], w[1], TURN)
 	aim_move = 0
-	if not w.is_empty():
+	if tank:   # up walks her forward, down backs her off, target or not
+		if m & Buttons.UP:
+			aim_move = 1
+			_try_move(fx * GUN_WALK * DT, fz * GUN_WALK * DT)
+		elif m & Buttons.DOWN:
+			aim_move = -1
+			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
+	elif not w.is_empty():
 		var along: float = fx * w[0] + fz * w[1]
 		if along > (0.5 if t != null else 0.9):
 			aim_move = 1
@@ -872,14 +1122,6 @@ func _aim_tick(m: int, pressed: int) -> void:
 		elif along < -0.5 and t != null:
 			aim_move = -1
 			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
-	if reload_t > 0:
-		reload_t -= 1
-		if reload_t == 0:
-			var n := mini(ItemKinds.rounds(gear.handgun) - ammo, spare)
-			ammo += n
-			spare -= n
-			events.append({"type": "reload_done"})
-		return
 	if pressed & Buttons.SPECIAL and ammo < ItemKinds.rounds(gear.handgun) and spare > 0:
 		reload_t = RELOAD_TICKS
 		events.append({"type": "reload"})
@@ -908,7 +1150,7 @@ func _shoot(t) -> void:
 	var struck = null
 	var near := INF
 	for e in enemies:
-		if e.lying():
+		if not e.open():
 			continue
 		var dx: float = e.x - x
 		var dz: float = e.z - z
@@ -918,12 +1160,17 @@ func _shoot(t) -> void:
 		if Geom.clear_line(sight_walls, x, z, e.x, e.z):
 			near = ahead
 			struck = e
+	var thing := _thing_on_line(near)   # something an event answers to, nearer than any enemy, takes the bullet
+	if not thing.is_empty():
+		struck = null
 	events.append({"type": "shot", "x": x, "z": z, "fx": fx, "fz": fz, "hit": struck != null})
+	if not thing.is_empty():
+		_trigger({"on": "hit", "what": thing.what, "id": thing.id, "with": "shot"}, thing)
 	if struck == null:
 		return
 	var hx: float = struck.x
 	var hz: float = struck.z
-	struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, SHOT_DAMAGE)
+	struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, ItemKinds.damage(gear.handgun))
 	if struck.lying():
 		struck.make_room(self)
 	var body: Vector2 = struck.body_at()
@@ -932,15 +1179,9 @@ func _shoot(t) -> void:
 		"organic": struck.ORGANIC, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
 
-## Whether a door's lock still holds (D-085).
+## Whether a door is locked: as placed in the editor, unless an event locked or unlocked it since.
 func _locked(d: Dictionary) -> bool:
-	return d.has("lock") and not unlocked.get(room_id, []).has(d.id)
-
-
-func _unlock(d: Dictionary) -> void:
-	if not unlocked.has(room_id):
-		unlocked[room_id] = []
-	unlocked[room_id].append(d.id)
+	return bool(door_locks.get("%s/%s" % [room_id, d.id], bool(d.get("locked", false))))
 
 
 func _say(key: String, arg := "") -> void:
@@ -951,113 +1192,394 @@ func _say(key: String, arg := "") -> void:
 	events.append({"type": "message", "key": key, "arg": arg})
 
 
-## Interact at a container (D-121): an item that `holds` another, perhaps
-## behind a PIN `lock`. Locked, its keypad comes up; open, the pickup window
-## offers what it holds; emptied, she says so. The container itself stays.
-func _open_container(i: int) -> void:
-	var it: Dictionary = items[i]
-	if it.has("lock") and not opened.get(room_id, []).has(it.index):
-		if it.lock.get("kind", "pin") == "item":   # a key she carries opens it (D-124)
-			moving = false
-			if carries(it.lock.get("item", "")):
-				_mark(opened, it.index)
-				_say("LOCK_USED_BOX", it.lock.item)
+## Whether something is up that the room waits behind.
+func _modal() -> bool:
+	return cinematic != "" or pickup >= 0 or offer != "" or menu or panel != "" or reading or message != ""
+
+
+## --- Events (D-152) ---------------------------------------------------------
+## An event: {when: {on, ...}, if: [condition, ...], do: [action, ...], once}.
+##
+## Something happened (`sig`: {on, ...}): every event whose trigger it is and
+## whose conditions all hold puts its actions on the queue, in order. The action
+## "stop" ends it there: no later event answers, and the usual thing (going
+## through the door, picking the item up) does not happen.
+## Returns true when the usual thing should not happen: an event said stop, or
+## events are showing or still doing something.
+##
+## Triggers (`when.on`):
+##   interact {what: door|mesh|prop|item, id}   the interact button on it (an item: its id or its kind)
+##   hit {what: mesh|prop, id}                  a blow or a shot lands on it
+##   pickup {item}                              she takes an item (its kind, a placed item's id, or "" for any)
+##   use {item}                                 she uses an item from the terminal
+##   enter_room / leave_room {room}             (room "" = this one, or any for a Library event)
+##   enter_area / leave_area {area}
+##   enemy_sees / enemy_dead {enemy}            (a spawn's id, "" for any)
+##   room_clear                                 the last enemy here dies
+##   panel_solved / panel_failed / panel_cancelled {panel}
+##   cinematic_end {cinematic}
+##   timer {timer}
+##   var {var}                                  a variable changes
+##   hp_below {hp}                              her life falls below it
+##   death, start
+func _trigger(sig: Dictionary, about: Dictionary) -> bool:
+	_stopped = false
+	_matched = 0
+	for pair in _all_events():
+		var ev: Dictionary = pair[1]
+		var once: bool = ev.get("once", false)
+		if once and fired.has(pair[0]):
+			continue
+		if not _when(ev.get("when", {}), sig) or not _all_ok(ev.get("if", [])):
+			continue
+		_matched += 1
+		ev_n += 1
+		if once:
+			fired[pair[0]] = true
+		for a in ev.get("do", []):
+			if a.get("do", "") == "stop":
+				_stopped = true
+				break
+			queue.append([a, about, ev_n])
+		if _stopped:
+			break
+	var stopped := _stopped
+	_pump()
+	return stopped or _modal() or not queue.is_empty() or warp_t > 0
+
+
+func _when(w: Dictionary, sig: Dictionary) -> bool:
+	if w.get("on", "") != sig.on:
+		return false
+	match sig.on:
+		"interact", "hit":
+			if w.get("what", "") != sig.what:
+				return false
+			var id := str(w.get("id", ""))
+			return id == sig.id or (sig.what == "item" and id == str(sig.get("kind", "")))
+		"pickup", "use":
+			var it := str(w.get("item", ""))
+			return it == "" or it == sig.item or (it == str(sig.get("id", "")))
+		"enter_room", "leave_room":
+			return str(w.get("room", "")) in ["", sig.room]
+		"enter_area", "leave_area":
+			return str(w.get("area", "")) == sig.area
+		"enemy_sees", "enemy_dead":
+			return str(w.get("enemy", "")) in ["", sig.enemy]
+		"panel_solved", "panel_failed", "panel_cancelled":
+			return str(w.get("panel", "")) == sig.panel
+		"cinematic_end":
+			return str(w.get("cinematic", "")) in ["", sig.cinematic]
+		"timer":
+			return str(w.get("timer", "")) == sig.timer
+		"var":
+			return str(w.get("var", "")) == sig["var"]
+		"hp_below":
+			return int(w.get("hp", 0)) > int(sig.to) and int(w.get("hp", 0)) <= int(sig.from)
+	return true   # room_clear, death, start
+
+
+func _all_ok(conds: Array) -> bool:
+	for c in conds:
+		if _ok(c) == bool(c.get("not", false)):
+			return false
+	return true
+
+
+static func _cmp(a: int, op: String, b: int) -> bool:
+	match op:
+		"!=":
+			return a != b
+		"<":
+			return a < b
+		"<=":
+			return a <= b
+		">":
+			return a > b
+		">=":
+			return a >= b
+	return a == b
+
+
+## Conditions (`is`), each turned round by `not`:
+##   has {item, count}       she carries it (her armor: she wears it)
+##   equipped {item}         it is the weapon in her hand
+##   var {var, op, value}    a variable compared with a number (never set = 0)
+##   state {what: door|mesh, id, state}   a door "locked" or "unlocked"; a mesh in that state
+##   enemies {op, value}     enemies alive in the room
+##   visits {op, value}      times she has come into the room (this visit counts)
+##   hp {op, value}          her life
+func _ok(c: Dictionary) -> bool:
+	match c.get("is", ""):
+		"has":
+			var kind := str(c.get("item", ""))
+			if ItemKinds.worn(kind):
+				return armored
+			return count_of(kind) >= maxi(int(c.get("count", 1)), 1)
+		"equipped":
+			return equipped != "" and gear.get(equipped, "") == str(c.get("item", ""))
+		"var":
+			return _cmp(int(vars.get(str(c.get("var", "")), 0)), str(c.get("op", "==")), int(c.get("value", 1)))
+		"state":
+			if c.get("what", "") == "door":
+				for d in room.doors:
+					if d.id == c.get("id", ""):
+						return _locked(d) == (c.get("state", "locked") == "locked")
+				return false
+			for m in meshes:
+				if str(m.get("id", "")) == str(c.get("id", "")):
+					return mesh_state(m) == str(c.get("state", ""))
+			return false
+		"enemies":
+			return _cmp(enemies.filter(func(e): return not e.dead).size(), str(c.get("op", "==")), int(c.get("value", 0)))
+		"visits":
+			return _cmp(int(visits.get(room_id, 0)), str(c.get("op", "==")), int(c.get("value", 1)))
+		"hp":
+			return _cmp(hp, str(c.get("op", "<")), int(c.get("value", 0)))
+	return true
+
+
+## Does what is on the queue, in order, until something that takes time is up:
+## a window the room waits behind, a wait, a door, a move to another room.
+func _pump() -> void:
+	if _pumping:
+		return
+	_pumping = true
+	while not queue.is_empty() and not _modal() and door_t == 0 and warp_t == 0:
+		var q: Array = queue.pop_front()
+		_doing = int(q[2])
+		_do(q[0], q[1])
+	_pumping = false
+
+
+## Takes what is left of the event being done off the queue, and returns it.
+func _rest_of_event() -> Array:
+	var rest: Array = queue.filter(func(q): return int(q[2]) == _doing)
+	queue = queue.filter(func(q): return int(q[2]) != _doing)
+	return rest
+
+
+## Actions (`do`). `about` is what the event was about ({what, id, kind}).
+##   message {text, arg}      a message box (text: a line, or a translation key; arg: an item kind named in it)
+##   read {text, note}        the reading view on the thing; note: kept in NOTES
+##   offer {item}             the pickup window offers it: YES gives it, NO ends the event there
+##   give / take {item, count}
+##   lock / unlock {door, room}
+##   state {mesh, state, room}
+##   spawn / remove {enemy}   switches an enemy spawn of this room on or off
+##   set / add {var, value}
+##   cinematic {cinematic}    panel {panel}
+##   sound {file}             music {track}   ("" = the usual music)
+##   camera {cam}             holds the picture on that camera ("" lets go)
+##   backdrop {set}           this room's painting set ("" = the usual paintings)
+##   heal / hurt {value}
+##   move {room, spawn}       control {on}
+##   timer {timer, seconds}   wait {seconds}
+##   end                      the game ends
+func _do(a: Dictionary, about: Dictionary) -> void:
+	match a.get("do", ""):
+		"message":
+			if str(a.get("text", "")) != "":
+				_say(str(a.text), str(a.get("arg", "")))
+		"read":
+			var kind := str(about.get("kind", ""))
+			var look := "same"
+			for m in meshes:
+				if about.get("what", "") == "mesh" and str(m.get("id", "")) == str(about.get("id", "")):
+					look = mesh_look(m)
+			if bool(a.get("note", true)):
+				_note(kind, str(a.get("text", "")))
+			_read(kind, str(a.get("text", "")), "", look)
+		"offer":
+			var kind := str(a.get("item", ""))
+			if not room_for(kind):   # no room for it (D-090): she says so, and the event ends there
+				_rest_of_event()
+				_read(kind, "", "INV_NO_ROOM" if ItemKinds.slot(kind) == "belt" else "INV_SLOT_FULL")
 			else:
-				_say("LOCK_NEEDS_BOX", it.lock.get("item", ""))
-			return
-		keypad_item = i
-		pin = ""
-		pad_at = 4
-		events.append({"type": "keypad_open", "length": str(it.lock.code).length()})
-	elif it.has("holds") and not emptied.get(room_id, []).has(it.index):
-		pickup = i
-		pick_yes = true
-		events.append({"type": "pickup_open", "kind": it.holds})
-	elif it.has("holds"):
-		reading = i
-		events.append({"type": "read_open", "kind": it.kind, "text": "", "index": it.index, "key": "CONTAINER_EMPTY"})
-	else:   # nothing inside: a thing she uses (a switch, a panel). It shows its text and its effects happen.
-		reading = i
-		events.append({"type": "read_open", "kind": it.kind, "text": it.get("read", ""), "index": it.index})
-		_fire(it)
+				offer = kind
+				pick_yes = true
+				moving = false
+				running = false
+				events.append({"type": "pickup_open", "kind": kind})
+		"give":
+			_give(str(a.get("item", "")), maxi(int(a.get("count", 1)), 1), {})
+		"take":
+			_take(str(a.get("item", "")), maxi(int(a.get("count", 1)), 1))
+		"lock", "unlock":
+			var where := str(a.get("room", ""))
+			door_locks["%s/%s" % [where if where != "" else room_id, a.get("door", "")]] = a.do == "lock"
+		"state":
+			var where := str(a.get("room", ""))
+			mesh_states["%s/%s" % [where if where != "" else room_id, a.get("mesh", "")]] = str(a.get("state", ""))
+			if where in ["", room_id]:
+				_refresh_blocks()
+		"spawn", "remove":
+			_switch_enemy(str(a.get("enemy", "")), a.do == "spawn")
+		"set", "add":
+			var name := str(a.get("var", ""))
+			var old := int(vars.get(name, 0))
+			vars[name] = int(a.get("value", 1)) + (old if a.do == "add" else 0)
+			if int(vars[name]) != old:
+				_trigger({"on": "var", "var": name}, about)
+		"cinematic":
+			var id := str(a.get("cinematic", ""))
+			if not Library.cinematic(id).is_empty():
+				cinematic = id
+				cine_t = 0
+				moving = false
+				running = false
+				events.append({"type": "cinematic_open", "id": id})
+		"panel":
+			var id := str(a.get("panel", ""))
+			if panel_def(id).get("type", "keypad") == "keypad" and not panel_def(id).is_empty():
+				panel = id
+				pin = ""
+				pad_at = 4
+				moving = false
+				running = false
+				events.append({"type": "keypad_open", "length": str(panel_def(id).get("code", "")).length()})
+		"sound":
+			events.append({"type": "sound", "file": str(a.get("file", ""))})
+		"music":
+			music = str(a.get("track", ""))
+		"camera":
+			forced_cam = str(a.get("cam", ""))
+		"backdrop":
+			if str(a.get("set", "")) == "":
+				backdrops.erase(room_id)
+			else:
+				backdrops[room_id] = str(a.set)
+			events.append({"type": "backdrop"})
+		"heal":
+			hp = mini(hp + int(a.get("value", 0)), MAX_HP)
+			hp_was = hp
+		"hurt":
+			if dead_t == 0 and not god:
+				hp = maxi(hp - int(a.get("value", 0)), 0)
+				if hp <= 0:
+					action = ""
+					dead_t = 1
+		"move":
+			var to := str(a.get("room", ""))
+			var there: Dictionary = RoomData.load_room(to) if to != "" else {}
+			if there.get("spawns", {}).has(a.get("spawn", "")):
+				warp = [to, str(a.spawn)]
+				warp_t = WARP_TICKS
+		"control":
+			control = bool(a.get("on", true))
+		"timer":
+			timers[str(a.get("timer", ""))] = maxi(int(float(a.get("seconds", 1.0)) * 60.0), 1)
+		"wait":
+			var rest := _rest_of_event()   # only this event waits: the room and the other events go on
+			if not rest.is_empty():
+				later.append([maxi(int(float(a.get("seconds", 1.0)) * 60.0), 1), rest])
+		"end":
+			events.append({"type": "game_end"})
 
 
-## The first of `needs` that is not met: what she says about it, or "" if all are.
-func _unmet(needs: Array) -> String:
-	for n in needs:
-		var ok := true
-		match n.get("kind", ""):
-			"armor":
-				ok = armored
-			"flag":
-				ok = flags.has(n.get("flag", ""))
-			"item":
-				ok = carries(n.get("item", ""))
-		if not ok:
-			return str(n.get("say", "")) if str(n.get("say", "")) != "" else "NEEDS_DEFAULT"
-	return ""
+## A puzzle panel by id: one of this room's ("panels" in its room.json), else the Library's.
+func panel_def(id: String) -> Dictionary:
+	var own = room.get("panels", {}).get(id)
+	return own if typeof(own) == TYPE_DICTIONARY else Library.panel(id)
 
 
-## An item's effects happen (D-124).
-func _fire(it: Dictionary) -> void:
-	for e in it.get("effects", []):
-		match e.get("kind", ""):
-			"armor":
-				var on: bool = e.get("on", true)
-				if armored != on:
-					armored = on
-					events.append({"type": "armor_on" if on else "armor_off"})
-			"flag":
-				if not flags.has(e.get("flag", "")):
-					flags.append(e.get("flag", ""))
-			"unlock":
-				var where: String = e.get("room", room_id)
-				if not unlocked.has(where):
-					unlocked[where] = []
-				if not unlocked[where].has(e.get("door", "")):
-					unlocked[where].append(e.get("door", ""))
-			"picture":
-				if picture == "" and str(e.get("image", "")) != "":
-					picture = str(e.image)
-					picture_t = 0
-					moving = false
-					running = false
-					events.append({"type": "picture_open", "image": picture})
-			"say":
-				if message == "" and str(e.get("text", "")) != "":
-					reading = -1
-					_say(str(e.text))
+## She gets `n` of an item kind (an event's give, or what she picked up; `src`
+## is the placed item). Her armor is put on, ammo joins her spare rounds, a
+## document goes to her notes, anything else to its slot or the belt.
+func _give(kind: String, n: int, src: Dictionary) -> void:
+	match ItemKinds.type(kind):
+		"armor":
+			if not armored:
+				armored = true
+				events.append({"type": "armor_on"})
+		"ammo":
+			spare += ItemKinds.rounds(kind) * n
+		"document":
+			_note(kind, ItemKinds.text(kind))
+		_:
+			for i in n:
+				if room_for(kind):
+					_store(kind)
+	_trigger({"on": "pickup", "item": kind, "id": str(src.get("id", ""))}, {"what": "item", "id": str(src.get("id", "")), "kind": kind})
 
 
-func _mark(book: Dictionary, index: int) -> void:
-	if not book.has(room_id):
-		book[room_id] = []
-	if not book[room_id].has(index):
-		book[room_id].append(index)
+## She loses up to `n` of an item kind: off the belt, out of its slot, or her armor off.
+func _take(kind: String, n: int) -> void:
+	if ItemKinds.worn(kind):
+		if armored:
+			armored = false
+			_lower_gun()
+			events.append({"type": "armor_off"})
+		return
+	for i in range(belt.size() - 1, -1, -1):
+		if n > 0 and belt[i].kind == kind:
+			var part := mini(n, int(belt[i].count))
+			belt[i].count -= part
+			n -= part
+			if belt[i].count <= 0:
+				belt.remove_at(i)
+	for k in gear:
+		if n > 0 and gear[k] == kind:
+			gear[k] = ""
+			n -= 1
+			if equipped == k:
+				equipped = ""
+				_lower_gun()
 
 
-## Interact at a locked door: a keycard lock opens if she carries the item
-## (and says so), else says what it needs; a PIN lock brings up the keypad.
-func _try_lock(i: int) -> void:
-	var d: Dictionary = room.doors[i]
-	var lock: Dictionary = d.lock
-	moving = false
-	running = false
-	if lock.get("kind", "") == "pin":
-		keypad = i
-		pin = ""
-		pad_at = 4
-		events.append({"type": "keypad_open", "length": str(lock.code).length()})
-	elif carries(lock.get("item", "")):
-		_unlock(d)
-		_say("LOCK_USED", lock.item)
-	else:
-		_say("LOCK_NEEDS", lock.get("item", ""))
+## An event switches one of this room's enemy spawns on or off, by its id.
+func _switch_enemy(id: String, on: bool) -> void:
+	var specs: Array = room.get("enemies", [])
+	for i in specs.size():
+		if str(specs[i].get("id", "")) != id:
+			continue
+		enemy_on["%s/%d" % [room_id, i]] = on
+		var at := -1
+		for j in enemies.size():
+			if enemies[j].index == i:
+				at = j
+		if on and at < 0 and not killed.get(room_id, []).has(i):
+			_add_enemy(i, specs[i])
+			events.append({"type": "enemies"})
+		elif not on and at >= 0:
+			enemies.remove_at(at)
+			aim_at = -1
+			events.append({"type": "enemies"})
 
 
-## The keypad (D-085, D-091): directions move between keys (wrapping), A
-## presses one. The typed code is checked on OK: right unlocks, wrong flashes
-## and clears. X clears, B or CANCEL leaves.
+## How long a cinematic lasts, in ticks.
+func cinematic_ticks() -> int:
+	return maxi(int(float(Library.cinematic(cinematic).get("seconds", 5.0)) * 60.0), 1)
+
+
+func _cinematic_tick(pressed: int) -> void:
+	var c: Dictionary = Library.cinematic(cinematic)
+	var total := cinematic_ticks()
+	var done := false
+	if c.get("kind", "scroll") == "scroll":   # it pans, then waits for the button (D-125)
+		if pressed & INTERACT:
+			if cine_t < total:
+				cine_t = total
+				return
+			done = true
+	elif pressed & INTERACT and (bool(c.get("skip", true)) or bool(c.get("loop", false))):
+		done = true
+	elif cine_t >= total and not bool(c.get("loop", false)):
+		done = true
+	if done:
+		var id := cinematic
+		cinematic = ""
+		cine_t = 0
+		events.append({"type": "cinematic_close"})
+		_trigger({"on": "cinematic_end", "cinematic": id}, {})
+		return
+	cine_t = mini(cine_t + 1, total) if c.get("kind", "scroll") == "scroll" else cine_t + 1
+
+
+## The keypad (D-085, D-091), a puzzle panel (D-152): directions move between
+## keys (wrapping), A presses one. The typed code is checked on OK: right
+## closes it and its "solved" events happen; wrong flashes and clears (and its
+## "failed" events happen once it is closed). X clears, B or CANCEL leaves.
 func _keypad_tick(pressed: int) -> void:
 	var col := pad_at % 3
 	var row := pad_at / 3
@@ -1083,41 +1605,31 @@ func _keypad_tick(pressed: int) -> void:
 				pin = ""
 				events.append({"type": "keypad_key"})
 			"ok":
-				if keypad_item >= 0:   # a container's code (D-121): right, it opens and shows what it holds
-					var box: Dictionary = items[keypad_item]
-					if pin == str(box.lock.code):
-						_mark(opened, box.index)
-						var at := keypad_item
-						keypad_item = -1
-						pin = ""
-						events.append({"type": "keypad_ok"})
-						_open_container(at)
-						return
-					pin = ""
-					events.append({"type": "keypad_wrong"})
-					return
-				var d: Dictionary = room.doors[keypad]
-				if pin == str(d.lock.code):
-					_unlock(d)
-					keypad = -1
+				var id := panel
+				if pin == str(panel_def(id).get("code", "")):
+					panel = ""
 					pin = ""
 					events.append({"type": "keypad_ok"})
-					_say("LOCK_OPEN")
+					_trigger({"on": "panel_solved", "panel": id}, {})
 					return
 				pin = ""
 				events.append({"type": "keypad_wrong"})
+				_trigger({"on": "panel_failed", "panel": id}, {})
+				return
 			_:
 				if pin.length() < PIN_MAX:
 					pin += k
 				events.append({"type": "keypad_key"})
 	if leave:
-		keypad = -1
-		keypad_item = -1
+		var id := panel
+		panel = ""
 		pin = ""
 		events.append({"type": "keypad_close"})
+		_trigger({"on": "panel_cancelled", "panel": id}, {})
 
 
-## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles it.
+## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles
+## it. It offers an item lying in the room, or one an event offers.
 func _pickup_tick(pressed: int) -> void:
 	if pressed & Buttons.LEFT:
 		pick_yes = true
@@ -1125,33 +1637,72 @@ func _pickup_tick(pressed: int) -> void:
 		pick_yes = false
 	if not pressed & INTERACT:
 		return
-	var it: Dictionary = items[pickup]
-	if it.has("holds"):   # out of a container (D-121): it stays, its contents go
+	if offer != "":   # an event's offer: NO ends the event there
+		var kind := offer
+		offer = ""
 		if pick_yes:
-			if ItemKinds.worn(it.holds):   # her armor: put on, not carried
-				if not armored:
-					armored = true
-					events.append({"type": "armor_on"})
-			else:
-				_store(it.holds)
-			_mark(emptied, it.index)
-			events.append({"type": "pickup_take", "kind": it.holds})
-			_fire(it)
+			events.append({"type": "pickup_take", "kind": kind})
+			_give(kind, 1, {})
 		else:
-			events.append({"type": "pickup_leave", "kind": it.holds})
-		pickup = -1
+			events.append({"type": "pickup_leave", "kind": kind})
+			_rest_of_event()
 		return
+	var it: Dictionary = items[pickup]
 	if pick_yes:
-		_store(it.kind)
 		if not taken.has(room_id):
 			taken[room_id] = []
 		taken[room_id].append(it.index)
 		items.remove_at(pickup)
+		pickup = -1
 		events.append({"type": "pickup_take", "kind": it.kind})
-		_fire(it)
+		_give(it.kind, 1, it)
 	else:
+		pickup = -1
 		events.append({"type": "pickup_leave", "kind": it.kind})
-	pickup = -1
+
+
+## The things blows and shots count on: the 3D meshes and static meshes an
+## event "it is hit" answers to. [{what, id, kind, x, z, hx, hz}]
+func _hit_things() -> Array:
+	var out: Array = []
+	for m in meshes:
+		if _hittable.has("mesh/" + str(m.get("id", ""))) and _mesh_there(m):
+			var half := _half_block(m)
+			out.append({"what": "mesh", "id": str(m.id), "kind": m.kind, "x": m.pos[0], "z": m.pos[2], "hx": maxf(half.x, 0.2), "hz": maxf(half.y, 0.2)})
+	for pr in room.get("props", []):
+		if _hittable.has("prop/" + str(pr.get("name", ""))):
+			out.append({"what": "prop", "id": str(pr.name), "kind": "", "x": pr.pos[0], "z": pr.pos[2], "hx": pr.size[0] / 2.0, "hz": pr.size[2] / 2.0})
+	return out
+
+
+## The nearest such thing a bullet meets before `limit` metres along the way she faces, or {}.
+func _thing_on_line(limit: float) -> Dictionary:
+	var best := {}
+	var far := minf(limit, 40.0)
+	for t in _hit_things():
+		var box := [[t.x - t.hx, t.z - t.hz], [t.x + t.hx, t.z - t.hz], [t.x + t.hx, t.z + t.hz], [t.x - t.hx, t.z + t.hz]]
+		var ahead: float = fx * (t.x - x) + fz * (t.z - z)
+		if ahead <= 0.0 or ahead >= far or Geom.clear_line([box], x, z, x + fx * 40.0, z + fz * 40.0):
+			continue
+		far = ahead
+		best = t
+	return best
+
+
+## A strike that met no enemy lands on the first such thing inside its box.
+func _strike_things(blow: int) -> void:
+	var s: Dictionary = STRIKE[action]
+	for t in _hit_things():
+		var dx: float = t.x - x
+		var dz: float = t.z - z
+		var r: float = maxf(t.hx, t.hz)
+		var ahead: float = fx * dx + fz * dz
+		if ahead < -HIT_BACK or ahead > s.reach + r or absf(fx * dz - fz * dx) > s.width + r:
+			continue
+		hit_win = blow
+		hit_t = action_t
+		_trigger({"on": "hit", "what": t.what, "id": t.id, "with": "strike"}, t)
+		return
 
 
 func _begin(name: String, m: int) -> void:
@@ -1209,7 +1760,7 @@ func _target(r: float, face: Vector2) -> Array:
 	var best := r
 	var to := Vector2.ZERO
 	for e in enemies:
-		if e.lying():
+		if not e.open():
 			continue
 		var d := Vector2(e.x - x, e.z - z)
 		var l := d.length()
@@ -1300,6 +1851,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 			_strike_ground(blow)
 		else:
 			_strike_enemies(blow)
+			if blow > hit_win:
+				_strike_things(blow)
 	if action_t <= a.start and lunge > 0.0:   # the step in (D-127)
 		var st := minf(lunge, lunge_step)
 		_try_move(fx * st, fz * st)
@@ -1369,7 +1922,7 @@ func _buffer(pressed: int) -> void:
 func _strike_enemies(blow: int) -> void:
 	var s: Dictionary = STRIKE[action]
 	for e in enemies:
-		if e.lying():
+		if not e.open():
 			continue
 		var dx: float = e.x - x
 		var dz: float = e.z - z
@@ -1417,6 +1970,26 @@ func _strike_ground(blow: int) -> void:
 		return
 
 
+## The turn-on-the-spot clip she plays now: "" when she is not turning.
+func turn_clip() -> String:
+	if turning == 0 or moving:
+		return ""
+	var n := "turn_left" if turning < 0 else "turn_right"
+	return n + "_hurt" if armored and injured() else n
+
+
+## A turn clip's [pivot x, pivot z, ticks a loop] for the body she is in: the
+## pivot is the point she turns about, in metres from her origin, in her own
+## frame (x to her left as the model stands, z ahead). Written by the bake.
+func turn_data(clip: String) -> Array:
+	if armored:
+		return root_motion().get("turns", {}).get(clip, [0.0, 0.0, 30])
+	if _bare_turns.is_empty():
+		_bare_turns = JSON.parse_string(FileAccess.get_file_as_string(BARE_ROOT_FILE)).turns
+	var d: Array = _bare_turns.get(clip, [0.0, 0.0, 30])
+	return [d[0] * BARE_SCALE, d[1] * BARE_SCALE, d[2]]
+
+
 ## Each travelling move's forward metres from its start, one value a tick.
 static func root_motion() -> Dictionary:
 	if _root.is_empty():
@@ -1430,6 +2003,10 @@ static func root_motion() -> Dictionary:
 ## (over HOLD_DEG within HOLD_TICKS); a smaller or slower turn steers in them.
 func _track_hold(m: int) -> void:
 	var dirs := m & DIRS
+	if dirs != hold_mask:   # (for the dodge's window)
+		dir_tick = tick
+		dir_fx = fx
+		dir_fz = fz
 	if dirs == 0:
 		hold_mask = 0
 		hold_cam = -1
@@ -1455,7 +2032,7 @@ func _track_hold(m: int) -> void:
 ## The held stick as a unit direction on the floor, in the directions of the
 ## camera it follows (_track_hold), or [] when no direction is held.
 func _stick(m: int) -> Array:
-	if m & DIRS == 0 or hold_cam < 0:
+	if tank or m & DIRS == 0 or hold_cam < 0:   # (with tank controls she strikes the way she faces)
 		return []
 	var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
 	var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
@@ -1468,8 +2045,69 @@ func _stick(m: int) -> Array:
 	return [wx / ln, wz / ln]
 
 
+## Tank controls: left / right turn her on the spot.
+func _turn_tank(m: int) -> void:
+	var s := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
+	if s == 0.0:
+		return
+	var nx := fx * TANK_COS - fz * TANK_SIN * s
+	var nz := fx * TANK_SIN * s + fz * TANK_COS
+	var l := sqrt(nx * nx + nz * nz)
+	fx = nx / l
+	fz = nz / l
+
+
+## A tick of walking with the tank controls (D-154).
+func _move_tank(m: int) -> void:
+	ease = false
+	var ofx := fx
+	var ofz := fz
+	_turn_tank(m)
+	var dir := 1.0 if m & Buttons.UP else (-1.0 if m & Buttons.DOWN else 0.0)
+	if dir != 0.0:
+		turning = 0
+	if dir == 0.0:
+		moving = false
+		run_t = 0
+		var was := turning
+		turning = (1 if m & Buttons.RIGHT else 0) - (1 if m & Buttons.LEFT else 0)
+		turn_t = turn_t + 1 if turning != 0 and turning == was else 0
+		if turning != 0:
+			# She turns about the clip's pivot (near the foot she turns on), not
+			# about her own middle: so that foot stays where it is (D-164).
+			if turn_t == 0:
+				var c: Array = turn_data(turn_clip())
+				turn_px = x + c[0] * ofz + c[1] * ofx
+				turn_pz = z - c[0] * ofx + c[1] * ofz
+			var dx := x - turn_px
+			var dz := z - turn_pz
+			var s := float(turning)
+			_try_move(turn_px + dx * TANK_COS - dz * TANK_SIN * s - x, turn_pz + dx * TANK_SIN * s + dz * TANK_COS - z)
+		return
+	moving = true
+	back = dir < 0.0
+	running = not back and (m & Buttons.RUN) != 0
+	run_t = run_t + 1 if running else 0
+	var speed := RUN if running else WALK
+	if not armored:
+		speed = RUN_BARE if running else WALK_BARE
+	elif injured():
+		speed = RUN_HURT if running else WALK_HURT
+	if back:
+		speed = WALK_BARE * TANK_BACK if not armored else (WALK_BACK_HURT if injured() else WALK_BACK)
+	walk_x = fx * dir
+	walk_z = fz * dir
+	walk_tick = tick
+	_try_move(walk_x * speed * DT, walk_z * speed * DT)
+
+
 func _move(m: int) -> void:
 	running = false
+	back = false
+	if tank:
+		_move_tank(m)
+		return
+	turning = 0
 	var w := _stick(m)
 	if w.is_empty():
 		moving = false
@@ -1589,6 +2227,7 @@ func take_hit(e, damage: int) -> void:
 		fx = to.x
 		fz = to.y
 	action = ""
+	dodge = ""
 	queued = ""
 	buf = 0
 	buf_t = 0
@@ -1607,6 +2246,72 @@ func take_hit(e, damage: int) -> void:
 	else:
 		hurt = HURT_TICKS
 	events.append({"type": "hurt", "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0})
+
+
+## CANCEL with a direction: which dodge, if any. The direction is the stick's
+## on the floor (or, with tank controls, her own left / right / back).
+func _begin_dodge(m: int) -> void:
+	var along := 0.0   # how much of the direction is ahead of her, and to her left
+	var left := 0.0
+	var was_fx := fx
+	var was_fz := fz
+	if not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
+		fx = dir_fx
+		fz = dir_fz
+	if tank:
+		along = -1.0 if m & Buttons.DOWN else (1.0 if m & Buttons.UP else 0.0)
+		left = (1.0 if m & Buttons.LEFT else 0.0) - (1.0 if m & Buttons.RIGHT else 0.0)
+	else:
+		var basis := camera_basis(hold_cam if hold_cam >= 0 else cam)
+		var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
+		var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
+		var wx: float = basis[0] * sx + basis[2] * sy
+		var wz: float = basis[1] * sx + basis[3] * sy
+		along = fx * wx + fz * wz
+		left = fz * wx - fx * wz
+	var ln := sqrt(along * along + left * left)
+	if ln < 0.001 or along / ln > DODGE_AHEAD:
+		fx = was_fx
+		fz = was_fz
+		return
+	if -along >= absf(left):
+		dodge = "dodge_back"
+		dodge_x = -fx
+		dodge_z = -fz
+	elif left > 0.0:
+		dodge = "dodge_left"
+		dodge_x = fz
+		dodge_z = -fx
+	else:
+		dodge = "dodge_right"
+		dodge_x = -fz
+		dodge_z = fx
+	dodge_t = 0
+	dodge_n += 1
+	moving = false
+	running = false
+	run_t = 0
+	ease = false
+	buf = 0
+	buf_t = 0
+	events.append({"type": "dodge", "clip": dodge})
+
+
+## A tick of the dodge: its clip's travel carries her, kept out of walls and props.
+func _dodge_tick() -> void:
+	var tr: Array = root_motion().get(dodge, [])
+	dodge_t += 1
+	if dodge_t >= tr.size():
+		dodge = ""
+		dodge_cool = DODGE_COOL
+		return
+	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * DODGE_SCALE
+	_try_move(dodge_x * d, dodge_z * d)
+
+
+## How long a dodge's clip is, in ticks (for the view).
+static func dodge_ticks(clip: String) -> int:
+	return (root_motion().get(clip, []) as Array).size()
 
 
 ## Her reaction clip's own steps (it staggers her back), from `from` to `to`
@@ -1643,5 +2348,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, spare, flags, picture, picture_t, opened, emptied, keypad_item, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, spare,
+		vars, fired, door_locks, mesh_states, enemy_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
+		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

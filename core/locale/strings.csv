@@ -23,7 +23,7 @@ GR_ENEMY_PUNK,GUTTER PUNK
 PICKUP_FOUND,Found a %s. Pick it up?
 PICKUP_YES,YES
 PICKUP_NO,NO
-ITEM_BLODEX,BLODEX Injector
+ITEM_BLODEX,BLOOD/EX Injector
 ITEM_KEYCARD,Lab Keycard
 ITEM_HANDGUN,Automatic Handgun
 ITEM_GLASS_PHONE,glass phone
@@ -40,6 +40,7 @@ DESC_ARMOR,My armor.
 LOCK_NEEDS,The door is locked. It needs a %s.
 LOCK_USED,You use the %s. The door is unlocked.
 LOCK_OPEN,The lock clicks open.
+LOCK_SHUT,It's locked.
 INV_NO_ROOM,My belt is full. I'll need to make some space before picking this up.
 INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
 READ_EXIT,Press X to exit
@@ -80,7 +81,7 @@ INV_CANT_USE,The %s can't be used here.
 INV_NO_COMBINE,There is nothing to combine the %s with.
 INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP
-DESC_BLODEX,A BLODEX Injector: a single dose of fast-acting blood regenerator.
+DESC_BLODEX,A BLOOD/EX Injector: a single dose of fast-acting blood regenerator.
 DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
 DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. Hold L1 to aim."
 DESC_GLASS_PHONE,A glass phone left on a desk.
@@ -91,3 +92,17 @@ KEYPAD_HINT_SELECT,SELECT DIGIT
 KEYPAD_HINT_CLEAR,CLEAR
 KEYPAD_HINT_CANCEL,CANCEL
 KEYPAD_HINT_OK,CONFIRM CODE
+# --- Settings menu (D-154) ---
+SET_TITLE,SETTINGS
+SET_SFX,SOUND EFFECTS
+SET_MUSIC,MUSIC
+SET_CONTROLS,CONTROLS
+SET_MODERN,MODERN
+SET_TANK,TANK
+SET_RESTART,RESTART LEVEL
+SET_EXIT,EXIT GAME
+SET_HINT_SELECT,SELECT
+SET_SHINE,CLOTHES REFLECTION
+ITEM_MAGAZINE,Handgun Magazine
+PICKUP_MAGAZINE,Found a Handgun Magazine. Pick it up?
+DESC_MAGAZINE,"A loaded 9 mm magazine. Ten rounds."

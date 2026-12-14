@@ -8,6 +8,7 @@ extends CanvasLayer
 
 const UI = preload("res://core/ui/ui.gd")
 const ButtonHints = preload("res://game/view/button_hints.gd")
+const Blueprint = preload("res://game/view/blueprint.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
@@ -402,17 +403,10 @@ func _show_notes() -> void:
 			return
 		for i in _sim.notes.size():
 			var n: Dictionary = _sim.notes[i]
-			var it := _note_item(n)
-			var l := UI.label("%s // %s" % [tr(ItemKinds.name_key(it.get("kind", ""))).to_upper(), str(n.room).to_upper()], 24,
+			var l := UI.label("%s // %s" % [tr(ItemKinds.name_key(n.get("title", ""))).to_upper(), str(n.room).to_upper()], 24,
 				UI.WHITE if i == _sim.note_at else LINE_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 			_note_list.add_child(l)
-		_note_text.text = PickupWindow.markup(_note_item(_sim.notes[_sim.note_at]).get("read", ""))
-
-
-static func _note_item(n: Dictionary) -> Dictionary:
-	var room := RoomData.load_room(n.room)
-	var its: Array = room.get("items", [])
-	return its[n.item] if n.item < its.size() else {}
+		_note_text.text = PickupWindow.markup(tr(str(_sim.notes[_sim.note_at].get("text", ""))))
 
 
 func _draw_ecg() -> void:
@@ -474,6 +468,7 @@ func _icon(at: Vector2, size: Vector2, parent: Control) -> Dictionary:
 	tr_.position = at
 	tr_.size = size
 	tr_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr_.material = Blueprint.line_material(1.0)   # the item as a blueprint drawing (D-155)
 	parent.add_child(tr_)
 	return {"vp": vp, "pivot": pivot, "kind": "", "yaw": 0.6}
 
@@ -490,6 +485,8 @@ func _set_model(icon: Dictionary, kind: String) -> void:
 		return
 	var m: Node3D = load(path).instantiate()
 	pivot.add_child(m)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = Blueprint.source_material(mi)
 	var box: AABB = PickupWindow._bounds(m)
 	var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
 	var k := 1.0 / maxf(longest, 0.001)
@@ -536,6 +533,7 @@ static func _box(bg: Color, border: Color, w: int, r: int) -> StyleBoxFlat:
 	s.border_color = border
 	s.set_border_width_all(w)
 	s.set_corner_radius_all(r)
+	s.corner_detail = 1   # straight cut corners (D-155)
 	return s
 
 

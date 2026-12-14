@@ -25,9 +25,10 @@ GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds
 ```powershell
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
-scripts\deploy_web.ps1                # browser build to the NAS: https://web.phoenixfox.net/ghostrelay/ (LAN/Tailscale, D-146)
+scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows.zip for testers (D-170)
+scripts\deploy_web.ps1                # browser build to the NAS: https://ghost.phoenixfox.net/ (public, D-151) and https://web.phoenixfox.net/ghostrelay/ (LAN/Tailscale, D-146)
 cd editor; npm run dev                # the design editor (D-058) at http://localhost:5173, no sign-in on this PC
-cd editor; npm test; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
+cd editor; npm test; npm run build; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
 ```
 ```sh
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
@@ -36,6 +37,7 @@ blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>  
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --json-only   # room.json only, no re-render (D-033)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --glass-only  # glass mask + behind-depth only (D-042)
 python scripts/tools/room_psd.py paint   # edited room PSDs -> painted backgrounds (run.ps1 does this, D-032) and their glass layer -> glass mask (D-042)
+python scripts/tools/room_env.py [room] [--force]   # each room's fake environment map from its camera paintings (run.ps1 does this, D-160)
 blender --background --python scripts/tools/make_anims.py -- assets/models/characters/kunoichi/full.gltf assets/models/anims/fighter.glb [sheet_dir]   # rebuild the moves (D-015)
 ```
 - `dev_run.sh` is silent, never takes focus and opens on the monitor that isn't the main one.
@@ -48,6 +50,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-emptied`: the room's containers start open and empty (D-149).
 - `--gr-flags=a,b`: start with those mechanics flags set (D-124).
 - `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
+- `--gr-tank`: tank controls for this run (D-154). `--press=back` opens the settings menu.
 - `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).
 - `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run, and which camera's directions the stick follows, D-099).
 - `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
@@ -64,6 +67,11 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--seed=N`
 - `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
 - **F5** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
+
+## Rooms are data (D-152)
+- Nothing about one room or one item goes in code. Item, mesh and enemy types, cinematics and panels are in `assets/library.json`; what happens is events (WHEN / IF / DO) in the room's `spec.json` or the Library. Both are edited in the design editor.
+- A new *kind* of trigger, condition or action is added in two places: `game/rooms/room_sim.gd` (`_when`, `_ok`, `_do`) and `editor/shared/events.ts`. The editor's tests check that the two agree.
+- The desktop game comes first; the browser build is secondary (director, 2026-12-14).
 
 ## Gotchas
 - A Control that anchors itself in `_ready()` must call `set_anchors_and_offsets_preset()`.

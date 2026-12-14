@@ -4,9 +4,13 @@
 // plays without Blender. Coordinates are Godot's: x right, y up, z toward the
 // viewer, metres. Yaw in degrees about +y (Godot's and three.js's sense).
 
-export type Vec2 = [number, number];
-export type Vec3 = [number, number, number];
-export type Poly = Vec2[];
+import { arr, bool, fail, ID_RE, int, num, obj, opt, poly, SpecError, str, vec, type Poly, type Vec2, type Vec3 } from "./check.ts";
+import { sanitizeEvents, type GameEvent } from "./events.ts";
+import { sanitizePanel, type PanelDef } from "./library.ts";
+import { migrateSpec } from "./migrate.ts";
+
+export { ID_RE, SpecError };
+export type { Poly, Vec2, Vec3 };
 
 export interface Prop {
   name: string;
@@ -20,7 +24,6 @@ export interface Prop {
   shape?: "box" | "cylinder";
   rot?: number;         // yaw, degrees
   model?: string;       // res-relative .glb, drawn live in the game
-  interact?: string;    // event id raised by INTERACT next to it
   locked?: boolean;     // editor only (D-068): painted into a backdrop, so it can't be moved
 }
 
@@ -44,16 +47,8 @@ export interface Camera {
   locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
 }
 
-export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; lock?: DoorLock; needs?: Need[] }
-/** A condition on a door or an item (D-124), checked before anything else:
- *  she wears her armor, a flag is set, or she carries an item (which she
- *  keeps). `say` is her line when it is not met. */
-export type Need = ({ kind: "armor" } | { kind: "flag"; flag: string } | { kind: "item"; item: string }) & { say?: string };
-/** What happens when she takes an item, takes what it holds, or uses it (D-124). */
-export type Effect = { kind: "armor"; on: boolean } | { kind: "flag"; flag: string } | { kind: "unlock"; door: string; room?: string } | { kind: "say"; text: string } | { kind: "picture"; image: string };
-/** How an item looks in a state (D-124): as it is, its glass gone dark, hidden, or as another item kind's model. */
-export const LOOKS = ["same", "dark_glass", "hidden"];
-export type ItemLook = { opened?: string; emptied?: string };
+/** A door (D-052). `locked`: it starts locked; events unlock it (D-152). */
+export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; locked?: boolean }
 
 /** How a door's sequence (D-053) opens (D-075). New kinds of doorway go here. */
 export const DOOR_TYPES = [
@@ -74,23 +69,17 @@ export interface DoorLook {
   hinge?: number;  // swing: the hinge barrel's x in the door painting; right of its middle = hinged on the right
   scale?: number;  // the door's size over the frame (D-080): 1 = as painted, pixel for pixel
 }
-export interface Enemy { kind: string; pos: Vec2; yaw?: number }
-export interface EnemyArea { poly: Poly; kinds: string[]; count: number }
-export interface Item {
-  kind: string;
-  pos: Vec3;
-  yaw?: number;
-  mode?: "collect" | "interact";   // D-087: collectible (to the inventory, the default) or only interactable (stays where it is)
-  read?: string;   // D-085: what it shows when she interacts with it
-  holds?: string;  // D-121: a container: the item kind inside, offered once it is open
-  lock?: DoorLock; // D-121, D-124: a container's keypad code, or the item that opens it
-  needs?: Need[];     // D-124
-  effects?: Effect[]; // D-124
-  look?: ItemLook;    // D-124
-}
-
-/** A door's lock (D-085): a PIN typed on its keypad, or an item she carries. */
-export type DoorLock = { kind: "pin"; code: string } | { kind: "item"; item: string };
+/** An enemy spawn (D-152): where it starts and which way it faces. With a
+ *  `patrol` area it walks about inside it until it sees her; without, it waits.
+ *  `respawn`: killed, it is back once she has left the room that many times
+ *  (0 or absent: the dead stay dead). `off`: it waits for an event to switch it on. */
+export interface Enemy { id?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; respawn?: number; off?: boolean }
+/** An item lying in the room, to pick up (D-057): a Library item type. */
+export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
+/** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
+export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string }
+/** An area of the floor that only sets events off (D-152). */
+export interface Area { id: string; poly: Poly }
 
 export interface RoomSpec {
   id: string;
@@ -103,8 +92,11 @@ export interface RoomSpec {
   doors?: Door[];
   spawns?: Record<string, [number, number, number]>;
   enemies?: Enemy[];
-  enemy_areas?: EnemyArea[];
   items?: Item[];
+  meshes?: Mesh[];
+  areas?: Area[];
+  events?: GameEvent[];
+  panels?: Record<string, PanelDef>;   // this room's own puzzle panels (the Library has the shared ones)
   glass_areas?: { pos: Vec3; size: Vec3; rot?: number }[];
   reflect?: ReflectSurface[];
 }
@@ -148,67 +140,15 @@ export const W = 1920;
 export const H = 1080;
 export const DEPTH_FAR = 64.0;
 export const CYL_SIDES = 12;
-export const ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
-export const ITEM_KINDS = ["blodex", "keycard", "glass_phone", "armor_case", "handgun"];
-/** What a container can hold (D-121): her armor, or anything she can carry. */
-export const HOLD_KINDS = ["armor", "blodex", "keycard"];
-export const ENEMY_KINDS = ["zombie"];
-
 // --- sanitising: every write passes through here ------------------------
 
-export class SpecError extends Error {}
-
 const SPEC_KEYS = ["id", "floor", "wall_h", "colors", "props", "lights", "cameras", "doors", "spawns",
-  "enemies", "enemy_areas", "items", "glass_areas", "reflect"];
-
-function fail(path: string, what: string): never {
-  throw new SpecError(`${path}: ${what}`);
-}
-
-function num(v: unknown, path: string, lo = -1e4, hi = 1e4): number {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < lo || v > hi) fail(path, `expected a number in ${lo}..${hi}`);
-  return v;
-}
-
-function str(v: unknown, path: string, re?: RegExp): string {
-  if (typeof v !== "string" || v.length > 200 || (re && !re.test(v))) fail(path, "expected a valid string");
-  return v;
-}
-
-function vec<N extends 2 | 3>(v: unknown, n: N, path: string, lo = -1e4, hi = 1e4): N extends 2 ? Vec2 : Vec3 {
-  if (!Array.isArray(v) || v.length !== n) fail(path, `expected ${n} numbers`);
-  return v.map((x, i) => num(x, `${path}[${i}]`, lo, hi)) as never;
-}
-
-function poly(v: unknown, path: string): Poly {
-  if (!Array.isArray(v) || v.length < 3 || v.length > 256) fail(path, "expected a polygon of 3+ points");
-  return v.map((p, i) => vec(p, 2, `${path}[${i}]`));
-}
-
-function arr(v: unknown, path: string): unknown[] {
-  if (v === undefined) return [];
-  if (!Array.isArray(v) || v.length > 1000) fail(path, "expected a list");
-  return v;
-}
-
-function obj(v: unknown, path: string): Record<string, unknown> {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) fail(path, "expected an object");
-  return v as Record<string, unknown>;
-}
-
-/** Copies the optional keys that are present, checked, in the given order. */
-function opt<T extends object>(out: T, src: Record<string, unknown>, key: string, check: (v: unknown) => unknown): void {
-  if (src[key] !== undefined) (out as Record<string, unknown>)[key] = check(src[key]);
-}
+  "enemies", "items", "meshes", "areas", "events", "panels", "glass_areas", "reflect"];
 
 const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
-const bool = (p: string) => (v: unknown) => {
-  if (typeof v !== "boolean") fail(p, "expected true or false");
-  return v;
-};
-
+/** Checks a room's spec. One saved before D-152 is brought to the new structure first (migrate.ts). */
 export function sanitizeSpec(raw: unknown): RoomSpec {
-  const s = obj(raw, "spec");
+  const s = obj(migrateSpec(raw), "spec");
   const out: RoomSpec = { id: str(s.id, "id", ID_RE), floor: poly(s.floor, "floor"), cameras: [] };
   opt(out, s, "wall_h", (v) => num(v, "wall_h", 0.5, 50));
   opt(out, s, "colors", (v) => {
@@ -236,7 +176,6 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     });
     opt(o, p, "rot", (x) => num(x, `${path}.rot`, -360, 360));
     opt(o, p, "model", (x) => str(x, `${path}.model`, /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/));
-    opt(o, p, "interact", (x) => str(x, `${path}.interact`, ID_RE));
     opt(o, p, "locked", bool(`${path}.locked`));
     return o;
   });
@@ -281,8 +220,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       to: str(d.to, `${path}.to`, ID_RE),
       spawn: str(d.spawn, `${path}.spawn`, ID_RE),
       ...(d.look !== undefined ? { look: doorLook(d.look, `${path}.look`) } : {}),
-      ...(d.lock !== undefined ? { lock: doorLock(d.lock, `${path}.lock`) } : {}),
-      ...(d.needs !== undefined && arr(d.needs, `${path}.needs`).length ? { needs: needs(d.needs, `${path}.needs`) } : {}),
+      ...(d.locked === true ? { locked: true } : {}),
     };
   });
   if (s.spawns !== undefined) {
@@ -290,53 +228,57 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     out.spawns = {};
     for (const [k, v] of Object.entries(sp)) out.spawns[str(k, "spawns key", ID_RE)] = vec(v, 3, `spawns.${k}`);
   }
+  const unique = (list: { id?: string }[], path: string) => {
+    const ids = list.map((x) => x.id).filter((x) => x !== undefined);
+    if (new Set(ids).size !== ids.length) fail(path, "two share an id");
+  };
   if (s.enemies !== undefined) {
     out.enemies = arr(s.enemies, "enemies").map((v, i) => {
       const e = obj(v, `enemies[${i}]`);
       const o: Enemy = { kind: str(e.kind, `enemies[${i}].kind`, ID_RE), pos: vec(e.pos, 2, `enemies[${i}].pos`) };
+      if (typeof e.id === "string" && e.id !== "") o.id = str(e.id, `enemies[${i}].id`, ID_RE);
       opt(o, e, "yaw", (x) => num(x, `enemies[${i}].yaw`, -360, 360));
-      return o;
+      opt(o, e, "patrol", (x) => poly(x, `enemies[${i}].patrol`));
+      if (e.respawn !== undefined && e.respawn !== 0) o.respawn = int(e.respawn, `enemies[${i}].respawn`, 0, 99);
+      if (e.off === true) o.off = true;
+      // key order: id, kind, pos, yaw, patrol, respawn, off
+      return { ...(o.id ? { id: o.id } : {}), kind: o.kind, pos: o.pos, ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), ...(o.patrol ? { patrol: o.patrol } : {}), ...(o.respawn ? { respawn: o.respawn } : {}), ...(o.off ? { off: true } : {}) };
     });
-  }
-  if (s.enemy_areas !== undefined) {
-    out.enemy_areas = arr(s.enemy_areas, "enemy_areas").map((v, i) => {
-      const a = obj(v, `enemy_areas[${i}]`);
-      const path = `enemy_areas[${i}]`;
-      const kinds = arr(a.kinds, `${path}.kinds`).map((k, j) => str(k, `${path}.kinds[${j}]`, ID_RE));
-      if (kinds.length === 0) fail(`${path}.kinds`, "at least one kind");
-      return { poly: poly(a.poly, `${path}.poly`), kinds, count: Math.round(num(a.count, `${path}.count`, 0, 50)) };
-    });
+    unique(out.enemies, "enemies");
   }
   if (s.items !== undefined) {
     out.items = arr(s.items, "items").map((v, i) => {
       const it = obj(v, `items[${i}]`);
       const o: Item = { kind: str(it.kind, `items[${i}].kind`, ID_RE), pos: vec(it.pos, 3, `items[${i}].pos`) };
       opt(o, it, "yaw", (x) => num(x, `items[${i}].yaw`, -360, 360));
-      opt(o, it, "mode", (x) => {
-        if (x !== "collect" && x !== "interact") fail(`items[${i}].mode`, 'expected "collect" or "interact"');
-        return x;
-      });
-      if (o.mode === "collect") delete o.mode;   // the default
-      opt(o, it, "read", (x) => {
-        if (typeof x !== "string" || x.length > 2000) fail(`items[${i}].read`, "expected text up to 2000 characters");
-        return x;
-      });
-      opt(o, it, "holds", (x) => str(x, `items[${i}].holds`, ID_RE));
-      opt(o, it, "lock", (x) => doorLock(x, `items[${i}].lock`));
-      if (it.needs !== undefined && arr(it.needs, `items[${i}].needs`).length) o.needs = needs(it.needs, `items[${i}].needs`);
-      if (it.effects !== undefined && arr(it.effects, `items[${i}].effects`).length) o.effects = effects(it.effects, `items[${i}].effects`);
-      opt(o, it, "look", (x) => {
-        const l = obj(x, `items[${i}].look`);
-        const out: ItemLook = {};
-        for (const k of ["opened", "emptied"] as const) {
-          if (l[k] !== undefined && l[k] !== "same") out[k] = str(l[k], `items[${i}].look.${k}`, ID_RE);
-        }
-        return Object.keys(out).length ? out : undefined;
-      });
-      if (o.look === undefined) delete o.look;
+      return { ...(typeof it.id === "string" && it.id !== "" ? { id: str(it.id, `items[${i}].id`, ID_RE) } : {}), ...o };
+    });
+    unique(out.items, "items");
+  }
+  if (s.meshes !== undefined) {
+    out.meshes = arr(s.meshes, "meshes").map((v, i) => {
+      const m = obj(v, `meshes[${i}]`);
+      const o: Mesh = { id: str(m.id, `meshes[${i}].id`, ID_RE), type: str(m.type, `meshes[${i}].type`, ID_RE), pos: vec(m.pos, 3, `meshes[${i}].pos`) };
+      opt(o, m, "yaw", (x) => num(x, `meshes[${i}].yaw`, -360, 360));
+      if (typeof m.state === "string" && m.state !== "") o.state = str(m.state, `meshes[${i}].state`, ID_RE);
       return o;
     });
+    unique(out.meshes, "meshes");
   }
+  if (s.areas !== undefined) {
+    out.areas = arr(s.areas, "areas").map((v, i) => {
+      const a = obj(v, `areas[${i}]`);
+      return { id: str(a.id, `areas[${i}].id`, ID_RE), poly: poly(a.poly, `areas[${i}].poly`) };
+    });
+    unique(out.areas, "areas");
+  }
+  if (s.events !== undefined) out.events = sanitizeEvents(s.events, "events");
+  if (s.panels !== undefined) {
+    out.panels = {};
+    for (const [id, v] of Object.entries(obj(s.panels, "panels"))) out.panels[str(id, "panels key", ID_RE)] = sanitizePanel(v, `panels.${id}`);
+  }
+  for (const k of ["meshes", "areas", "events"] as const) if (out[k]?.length === 0) delete out[k];
+  if (out.panels && Object.keys(out.panels).length === 0) delete out.panels;
   if (s.glass_areas !== undefined) {
     out.glass_areas = arr(s.glass_areas, "glass_areas").map((v, i) => {
       const g = obj(v, `glass_areas[${i}]`);
@@ -427,8 +369,11 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
     cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone })),
     doors: spec.doors ?? [],
     enemies: spec.enemies ?? [],
-    ...(spec.enemy_areas ? { enemy_areas: spec.enemy_areas } : {}),
     items: spec.items ?? [],
+    ...(spec.meshes ? { meshes: spec.meshes } : {}),
+    ...(spec.areas ? { areas: spec.areas } : {}),
+    ...(spec.events ? { events: spec.events } : {}),
+    ...(spec.panels ? { panels: spec.panels } : {}),
     spawns: spec.spawns ?? {},
     lights: (spec.lights ?? []).map((l) => ({
       pos: l.pos, color: l.color ?? [1, 1, 1], energy: l.energy ?? 1.0, range: l.range ?? 8.0,
@@ -440,7 +385,6 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
       ...(p.shape && p.shape !== "box" ? { shape: p.shape } : {}),
       ...(p.rot ? { rot: p.rot } : {}),
       ...(p.model ? { model: p.model } : {}),
-      ...(p.interact ? { interact: p.interact } : {}),
     })),
     size: [W, H],
   };
@@ -570,12 +514,13 @@ export function withFloor(spec: RoomSpec, floor: Poly): RoomSpec {
   return s;
 }
 
-/** What no longer stands on the floor: spawns, enemies, items, camera zones. */
+/** What no longer stands on the floor: spawns, enemies, items, meshes, props. */
 export function offFloor(spec: RoomSpec): string[] {
   const out: string[] = [];
   for (const [k, sp] of Object.entries(spec.spawns ?? {})) if (!inside(spec.floor, sp[0], sp[1])) out.push(`spawn ${k}`);
   (spec.enemies ?? []).forEach((e, i) => !inside(spec.floor, e.pos[0], e.pos[1]) && out.push(`enemy ${i + 1}`));
   (spec.items ?? []).forEach((it, i) => !inside(spec.floor, it.pos[0], it.pos[2]) && out.push(`item ${it.kind} ${i + 1}`));
+  (spec.meshes ?? []).forEach((m) => !inside(spec.floor, m.pos[0], m.pos[2]) && out.push(`mesh ${m.id}`));
   (spec.props ?? []).forEach((p) => !inside(spec.floor, p.pos[0], p.pos[2]) && out.push(`prop ${p.name}`));
   return out;
 }
@@ -723,39 +668,3 @@ function doorLook(v: unknown, path: string): DoorLook {
 
 /** The door's sequence image names (D-075). */
 export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png` });
-
-const SAY_MAX = 300;
-function line(v: unknown, path: string): string {
-  if (typeof v !== "string" || v.length > SAY_MAX) fail(path, `expected text up to ${SAY_MAX} characters`);
-  return v as string;
-}
-
-function needs(v: unknown, path: string): Need[] {
-  return arr(v, path).map((x, i) => {
-    const n = obj(x, `${path}[${i}]`);
-    const say = typeof n.say === "string" && n.say !== "" ? { say: line(n.say, `${path}[${i}].say`) } : {};
-    if (n.kind === "armor") return { kind: "armor", ...say };
-    if (n.kind === "flag") return { kind: "flag", flag: str(n.flag, `${path}[${i}].flag`, ID_RE), ...say };
-    if (n.kind === "item") return { kind: "item", item: str(n.item, `${path}[${i}].item`, ID_RE), ...say };
-    return fail(`${path}[${i}].kind`, 'expected "armor", "flag" or "item"');
-  });
-}
-
-function effects(v: unknown, path: string): Effect[] {
-  return arr(v, path).map((x, i) => {
-    const e = obj(x, `${path}[${i}]`);
-    if (e.kind === "armor") return { kind: "armor", on: e.on !== false };
-    if (e.kind === "flag") return { kind: "flag", flag: str(e.flag, `${path}[${i}].flag`, ID_RE) };
-    if (e.kind === "unlock") return { kind: "unlock", door: str(e.door, `${path}[${i}].door`, ID_RE), ...(e.room !== undefined && e.room !== "" ? { room: str(e.room, `${path}[${i}].room`, ID_RE) } : {}) };
-    if (e.kind === "say") return { kind: "say", text: line(e.text, `${path}[${i}].text`) };
-    if (e.kind === "picture") return { kind: "picture", image: str(e.image, `${path}[${i}].image`, ID_RE) };
-    return fail(`${path}[${i}].kind`, 'expected "armor", "flag", "unlock", "say" or "picture"');
-  });
-}
-
-function doorLock(v: unknown, path: string): DoorLock {
-  const o = obj(v, path);
-  if (o.kind === "pin") return { kind: "pin", code: str(o.code, `${path}.code`, /^\d{3,8}$/) };
-  if (o.kind === "item") return { kind: "item", item: str(o.item, `${path}.item`, ID_RE) };
-  fail(`${path}.kind`, 'expected "pin" or "item"');
-}

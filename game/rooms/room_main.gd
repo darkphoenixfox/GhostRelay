@@ -42,7 +42,9 @@ const SHAKE_LAND := 7.0
 const GRUNT_FILES := "res://assets/sfx/zombie/grunt_%02d.wav"
 const GRUNT_SWING_DB := -4.0
 const SCREAM_FILE := "res://assets/sfx/zombie/scream.wav"   # its long grunt on first seeing her (D-135)
-const SCREAM_DB := -3.0
+const SCREAM_DB := -4.9       # (20 % quieter than its first -3 dB, D-153)
+const ENEMY_STEP_DB := -2.0   # an enemy's step against one of hers at the same distance (D-153)
+const ENEMY_STEP_PITCH := [0.78, 0.9]   # the same steps, lower: a heavier, dragging tread
 const GRUNT_HIT_DB := -7.0
 ## Her grunts (D-134): a pool of three. She grunts when a blow lands on her,
 ## and with the effort of her finishers (kick3, the running kick).
@@ -71,9 +73,13 @@ const MUSIC_COMBAT_DB := -8.9   # the file is 3 dB quieter than the exploration 
 const ItemView = preload("res://game/view/item_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
 const KeypadWindow = preload("res://game/view/keypad_window.gd")
-const PictureWindow = preload("res://game/view/picture_window.gd")
+const CinematicWindow = preload("res://game/view/cinematic_window.gd")
+const Library = preload("res://game/rooms/library.gd")
 const MessageWindow = preload("res://game/view/message_window.gd")
 const TerminalScreen = preload("res://game/view/terminal_screen.gd")
+const SettingsMenu = preload("res://game/view/settings_menu.gd")
+const Body = preload("res://game/view/body.gd")
+const WeaponPanel = preload("res://game/view/weapon_panel.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
@@ -86,6 +92,10 @@ const WHOOSH := {"punch1": [-7.0, 1.25], "punch2": [-6.0, 1.14], "punch3": [-4.0
 	"kick2": [-5.0, 0.9], "kick3": [-2.0, 0.78], "run_kick": [-2.0, 0.74], "sweep": [-4.0, 0.84]}
 const SHOT_FILES := "res://assets/sfx/gun/shot_%02d.wav"
 const CASING_FILES := "res://assets/sfx/gun/casing_%02d.wav"
+const RELOAD_FILE := "res://assets/sfx/gun/reload.wav"
+const INJECT_FILE := "res://assets/sfx/items/inject.wav"
+const RELOAD_DB := -4.0
+const INJECT_DB := -4.0
 const SHOT_DB := -2.0
 const CASING_DB := -9.0
 const SHAKE_SHOT := 4.0
@@ -128,6 +138,8 @@ var _shake := 0.0             # how hard the screen is jolting (D-127)
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _f5 := false              # F5 was down last frame (D-137)
 var _cursor := []             # where the keypad's and the terminal's cursors were last tick, for the beeps (D-130)
+var _warp_a := 0.0            # how black the picture is for an event's move to another room
+var _enemies_shown := -1      # how many enemies the views were made for
 var _swap_t := -1.0          # s into the fade around a change of looks, -1 when none (D-124)
 var _door_scene: CanvasLayer   # the door opening between rooms (D-053)
 var _acc := 0.0
@@ -144,12 +156,15 @@ var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _casings: Node3D          # spent casings on the floor (D-141)
 var _room_res: Array = []     # this room's pictures, all held loaded while she is in it (D-148)
-var _ammo: Label              # rounds in the gun / spare, while it is equipped
+var _settings: CanvasLayer    # the settings menu (D-154)
+var _ammo: Control              # rounds in the gun / spare, while it is equipped
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _item_views: Array = []   # the room's items lying about (D-057)
+var _mesh_views: Array = []   # the room's 3D meshes (D-152)
+var _sfx := {}                # sounds events have played, by file
 var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
 var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
-var _picture: CanvasLayer     # a picture scene (D-125)
+var _cinematic: CanvasLayer   # a cinematic (D-125, D-152)
 var _message: CanvasLayer     # short messages: locks (D-085)
 var _terminal: CanvasLayer    # the terminal screen: map, notes, inventory (D-089)
 var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
@@ -172,8 +187,8 @@ func _ready() -> void:
 	# A new game starts with or without her armor as the editor's world file says (D-124). Dev:
 	# starting in a chosen room (--gr-room) or with --gr-armor she has it; --gr-bare takes it off.
 	sim.armored = (bool(RoomData.start().armored) or Config.value("gr-room", "") != "" or Config.flag("gr-armor")) and not Config.flag("gr-bare")
-	for f in str(Config.value("gr-flags", "")).split(",", false):   # dev: --gr-flags=a,b starts with those flags set
-		sim.flags.append(f)
+	for f in str(Config.value("gr-flags", "")).split(",", false):   # dev: --gr-flags=a,b starts with those variables set to 1
+		sim.vars[f] = 1
 	sim.hp = clampi(int(Config.value("gr-hp", str(RoomSim.MAX_HP))), 1, RoomSim.MAX_HP)   # dev: --gr-hp=20 starts her hurt (D-112)
 	for k in str(Config.value("gr-give", "")).split(",", false):   # dev: --gr-give=blodex,keycard puts items in her inventory (D-089)
 		sim._store(k)
@@ -181,11 +196,10 @@ func _ready() -> void:
 		sim._store("handgun")
 		sim.equipped = "handgun"
 	sim.spare = int(Config.value("gr-ammo", "0"))
-	if Config.flag("gr-emptied"):   # dev: --gr-emptied starts with the room's containers open and empty (D-149)
-		for it in sim.room.get("items", []).size():
-			if sim.room.items[it].has("holds"):
-				sim._mark(sim.opened, it)
-				sim._mark(sim.emptied, it)
+	if Config.flag("gr-emptied"):   # dev: --gr-emptied starts with the room's meshes in their last state: containers open and empty (D-149)
+		for m in sim.meshes:
+			sim.mesh_states["%s/%s" % [sim.room_id, m.get("id", "")]] = str(Library.states(m.kind)[-1].get("id", ""))
+		sim._refresh_blocks()
 	var at: String = Config.value("gr-pos", "")   # dev: --gr-pos=x,z[,yaw] puts her there (D-042)
 	if at != "":
 		var xz := at.split(",")
@@ -194,7 +208,9 @@ func _ready() -> void:
 		if xz.size() > 2:   # dev: a third value turns her (degrees, 0 = toward +z)
 			sim.fx = sin(deg_to_rad(float(xz[2])))
 			sim.fz = cos(deg_to_rad(float(xz[2])))
+	sim.hp_was = sim.hp
 	sim.mark_entry()   # the dev reload (F5, D-137) goes back to how this game starts, dev flags included
+	sim.start_game()
 
 
 func _build_view() -> void:
@@ -324,6 +340,8 @@ func _build_view() -> void:
 	Audio.register_sfx("whoosh", load(WHOOSH_FILE))
 	Audio.register_pool("shot", [load(SHOT_FILES % 1), load(SHOT_FILES % 2)])
 	Audio.register_pool("casing", [load(CASING_FILES % 1), load(CASING_FILES % 2)])
+	Audio.register_sfx("reload", load(RELOAD_FILE))
+	Audio.register_sfx("inject", load(INJECT_FILE))
 	Audio.register_sfx("zombie_scream", load(SCREAM_FILE))
 	for i in DOOR_PEAK.size():
 		Audio.register_sfx("door_%d" % i, load(DOOR_FILES % (i + 1)))
@@ -355,14 +373,7 @@ func _build_view() -> void:
 	_lost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lost.modulate.a = 0.0
 	layer.add_child(_lost)
-	_ammo = UI.label("", 40, Color(0.55, 0.95, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
-	_ammo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_ammo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_ammo.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_ammo.offset_right = -48.0
-	_ammo.offset_bottom = -36.0
-	_ammo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ammo.modulate.a = 0.0
+	_ammo = WeaponPanel.new()   # the weapon in hand and its rounds (D-155)
 	layer.add_child(_ammo)
 	_door_scene = DoorScene.new()
 	add_child(_door_scene)
@@ -370,12 +381,16 @@ func _build_view() -> void:
 	add_child(_pickup)
 	_keypad = KeypadWindow.new()
 	add_child(_keypad)
-	_picture = PictureWindow.new()
-	add_child(_picture)
+	_cinematic = CinematicWindow.new()
+	add_child(_cinematic)
 	_message = MessageWindow.new()
 	add_child(_message)
 	_terminal = TerminalScreen.new()
 	add_child(_terminal)
+	_settings = SettingsMenu.new()   # BACK opens it and pauses the game (D-154)
+	add_child(_settings)
+	_settings.restart.connect(_reload_room)
+	_settings.exit.connect(func(): get_tree().quit())
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
@@ -383,23 +398,11 @@ func _build_view() -> void:
 		layer.add_child(_input_label)
 
 
-## How the room's item with that index looks just now (D-149), "same" if none.
-func _look_of(index: int) -> String:
-	var gone: Array = sim.emptied.get(sim.room_id, [])
-	var open: Array = sim.opened.get(sim.room_id, [])
-	for v in _item_views:
-		if v.index == index:
-			return v.look_in("emptied" if gone.has(index) else ("opened" if open.has(index) else ""))
-	return "same"
-
-
-## Her body and the items' looks, as the sim has them now (D-124).
-func _apply_looks() -> void:
+## Her body and the meshes' states, as the sim has them now (D-124).
+func _apply_looks(enter := true) -> void:
 	_actor.armor_shown = sim.armored
-	var gone: Array = sim.emptied.get(sim.room_id, [])
-	var open: Array = sim.opened.get(sim.room_id, [])
-	for v in _item_views:
-		v.show_state("emptied" if gone.has(v.index) else ("opened" if open.has(v.index) else ""))
+	for v in _mesh_views:
+		v.show_state(sim.mesh_state(sim.meshes[v.index]), enter)
 
 
 ## How black the picture is for a change of looks, 0 to 1.
@@ -425,8 +428,9 @@ func _studio_light(rot_deg: Vector3, energy: float) -> void:
 
 func _process(delta: float) -> void:
 	if PlayerInput.back_pressed():
-		get_tree().quit()
+		_settings.open()
 		return
+	sim.tank = Settings.tank
 	# Dev (D-137): F5 puts the room back as it was when she last came in.
 	var f5 := OS.is_debug_build() and Input.is_key_pressed(KEY_F5)
 	if f5 and not _f5:
@@ -441,7 +445,7 @@ func _process(delta: float) -> void:
 		sim.step([PlayerInput.mask(0)])
 		_on_events()
 		# The datapad beeps as its cursor moves (D-130): the keypad's keys, the terminal's slots and notes.
-		var cursor := [sim.keypad >= 0 or sim.keypad_item >= 0, sim.pad_at, sim.menu, sim.menu_at, sim.note_at]
+		var cursor := [sim.panel != "", sim.pad_at, sim.menu, sim.menu_at, sim.note_at]
 		if cursor != _cursor:
 			if not _cursor.is_empty() and ((cursor[0] and _cursor[0]) or (cursor[2] and _cursor[2])):
 				Audio.play_pool("beep", BEEP_MOVE_DB, 0.9)
@@ -452,7 +456,9 @@ func _process(delta: float) -> void:
 	var jolt := _shake * _screen.size.y / 1080.0
 	var ft := Time.get_ticks_msec() / 1000.0
 	_screen.position = Vector2(sin(ft * 83.0), cos(ft * 97.0)) * jolt
-	if sim.in_combat():   # hunted: straight into the combat theme (D-108)
+	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
+		Audio.music("res://assets/music/" + sim.music)
+	elif sim.in_combat():   # hunted: straight into the combat theme (D-108)
 		Audio.music(MUSIC_COMBAT, true, MUSIC_COMBAT_DB)
 	else:   # safe again: it fades out and the exploration theme comes back (D-107)
 		Audio.music(MUSIC)
@@ -485,11 +491,24 @@ func _on_events() -> void:
 			"pickup_take", "pickup_leave", "read_close":
 				_pickup.close()
 			"read_open":
-				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else ev.text, _look_of(ev.get("index", -1)))
-			"picture_open":
-				_picture.open(ev.image)
-			"picture_close":
-				_picture.close()
+				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"))
+			"cinematic_open":
+				_cinematic.open(Library.cinematic(ev.id))
+			"cinematic_close":
+				_cinematic.close()
+			"sound":   # an event's sound: a file under assets/sfx
+				var file: String = "res://assets/sfx/" + str(ev.file)
+				if not _sfx.has(file) and ResourceLoader.exists(file):
+					_sfx[file] = true
+					Audio.register_sfx("ev:" + file, load(file))
+				if _sfx.has(file):
+					Audio.play("ev:" + file)
+			"backdrop", "enemies":   # the paintings or the enemies changed: the room's views are made again
+				_shown = "" if ev.type == "backdrop" else _shown
+				_enemies_shown = -1
+			"game_end":   # an event ends the game: back to the title
+				get_tree().reload_current_scene()
+				return
 			"keypad_key":   # a key pressed (D-130)
 				Audio.play_pool("beep", BEEP_DB)
 			"menu_tab":
@@ -507,7 +526,7 @@ func _on_events() -> void:
 				if ev.key in ["LOCK_USED", "LOCK_USED_BOX"]:   # a keycard read by its lock: a higher beep (D-130)
 					Audio.play_pool("beep", BEEP_DB, 1.25)
 				var arg: String = tr(ItemKinds.name_key(ev.arg)) if ev.arg != "" else ""
-				_message.open(tr(ev.key) % arg if "%s" in tr(ev.key) else tr(ev.key))
+				_message.open(tr(ev.key).replace("%s", arg))
 			"message_close":
 				_message.close()
 			"menu_open":
@@ -516,7 +535,7 @@ func _on_events() -> void:
 				_terminal.close()
 			"menu_say":
 				Audio.play_pool("beep", BEEP_DB, 1.12)
-				_terminal.say(tr(ev.key) % tr(ItemKinds.name_key(ev.arg)))
+				_terminal.say(tr(ev.key).replace("%s", tr(ItemKinds.name_key(ev.arg))))
 			"examine_open":   # the item turns, its description beside it
 				_pickup.open_read(ev.kind, tr(ItemKinds.desc_key(ev.kind)))
 			"examine_close":
@@ -551,6 +570,15 @@ func _on_events() -> void:
 				Audio.play("whoosh", air[0], air[1] * randf_range(0.96, 1.04))
 				if ev.move in ["kick3", "run_kick"]:   # the effort of a finisher (D-134)
 					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
+			"reload":   # the empty magazine drops out of the gun (D-168)
+				_actor.show_sim(sim)
+				_casings.drop_magazine(_actor.mag_well(), atan2(sim.fx, sim.fz))
+			"reload_seat":   # the director's sound, as her hand reaches the gun again (D-166, D-168)
+				Audio.play("reload", RELOAD_DB)
+			"reload_cancel":
+				Audio.stop("reload")
+			"heal_used":
+				Audio.play("inject", INJECT_DB)
 			"shot":   # the gun goes off (D-141): its report, a kick, and a casing out to her right
 				Audio.play_pool("shot", SHOT_DB, randf_range(0.97, 1.03))
 				_shake = maxf(_shake, SHAKE_SHOT)
@@ -589,7 +617,7 @@ func _reload_room() -> void:
 	_keypad.close()
 	_message.close()
 	_terminal.close()
-	_picture.close()
+	_cinematic.close()
 	_blood.clear_room(sim.room_id)
 	_casings.clear()
 	_lost.modulate.a = 0.0
@@ -624,25 +652,30 @@ func _draw() -> void:
 	var gun_out: bool = sim.equipped == "handgun" and sim.gear.handgun != ""   # rounds in the gun | spare (D-141)
 	_ammo.modulate.a = 1.0 if gun_out and not sim.menu else 0.0
 	if gun_out:
-		_ammo.text = "%d | %d" % [sim.ammo, sim.spare]
+		_ammo.show_weapon(sim.gear.handgun, sim.ammo, sim.spare)
+	if _enemies_shown != sim.enemies.size() or _enemy_views.size() != sim.enemies.size():   # an event added or removed one
+		_make_enemy_views()
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
 	var lying: Array = sim.items.map(func(it): return it.index)
-	# What changes how things look (D-124): her body, an item's look in a new state. The
-	# picture goes quickly to black, the change is made unseen, and it comes back.
-	var gone: Array = sim.emptied.get(sim.room_id, [])
-	var open: Array = sim.opened.get(sim.room_id, [])
-	var differs: bool = _actor.armor_shown != null and _actor.armor_shown != sim.armored
 	for v in _item_views:
 		v.visible = lying.has(v.index)
-		var st: String = "emptied" if gone.has(v.index) else ("opened" if open.has(v.index) else "")
-		if v.look_in(st) != v.look_in(v.shown_state()):
-			differs = true
-	# A picture scene (D-125) hides the room better than black does: under it the change is
+	# What changes how things look (D-124): her body, a mesh whose new state looks different. The
+	# picture goes quickly to black, the change is made unseen, and it comes back. A state
+	# that only plays an animation is entered at once, in full view.
+	var differs: bool = _actor.armor_shown != null and _actor.armor_shown != sim.armored
+	for v in _mesh_views:
+		var st: String = sim.mesh_state(sim.meshes[v.index])
+		if st != v.shown_state():
+			if v.look_of(st) != v.look():
+				differs = true
+			else:
+				v.show_state(st)
+	# A cinematic (D-125) hides the room better than black does: under it the change is
 	# made as soon as it covers the screen, and there is no fade.
-	_picture.show_at(sim.picture_t, RoomSim.PICTURE_TICKS, get_process_delta_time())
-	if sim.picture != "":
-		if differs and _picture.covers():
+	_cinematic.show_at(sim.cine_t, sim.cinematic_ticks() if sim.cinematic != "" else 1, get_process_delta_time())
+	if sim.cinematic != "":
+		if differs and _cinematic.covers():
 			_apply_looks()
 	elif _swap_t < 0.0 and differs:
 		_swap_t = 0.0
@@ -655,6 +688,10 @@ func _draw() -> void:
 			_swap_t = -1.0
 	_pickup.show_choice(sim.pick_yes, get_process_delta_time())
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
+	if sim.warp_t > 0:   # an event moves her to another room (D-152): to black and back
+		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)
+	else:
+		_warp_a = 0.0
 	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	# Through a door (D-053): the room fades to black, the door sequence plays
 	# over it, and the next room fades in. A door without paintings just fades.
@@ -669,7 +706,7 @@ func _draw() -> void:
 	if sim.dead_t > 0:
 		a = clampf((sim.dead_t - 150) / 60.0, 0.0, 1.0)
 		_lost.modulate.a = clampf((sim.dead_t - 170) / 40.0, 0.0, 1.0)
-	_fade.color.a = maxf(a, _swap_black())
+	_fade.color.a = maxf(maxf(a, _swap_black()), _warp_a)
 	_door_scene.show_door(t if t < RoomSim.DOOR_ENTER else -1.0)
 	if _input_label != null:
 		var held := []
@@ -768,6 +805,7 @@ func _show_camera() -> void:
 	var painted := RoomData.painted(sim.room_id, c.id)
 	_backdrop_quad.visible = painted
 	if _greybox == null or _greybox.get_meta("room", "") != sim.room_id:
+		Body.set_env(RoomData.env(sim.room_id))   # what her latex reflects in this room (D-160)
 		if _greybox != null:
 			_greybox.queue_free()
 		_greybox = Greybox.build(room, RoomData.spec(sim.room_id))
@@ -777,7 +815,7 @@ func _show_camera() -> void:
 	if not painted:
 		Greybox.aim(_greybox, room, _cam.position)   # gradient shading from this camera (D-081)
 	if painted:
-		_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
+		_backdrop.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false, sim.backdrops.get(sim.room_id, ""))))
 		_backdrop.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 		_backdrop.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	var glass := RoomData.glass(sim.room_id, c.id) if painted else []
@@ -797,7 +835,7 @@ func _show_camera() -> void:
 		gm.set_shader_parameter("glass_mask", load(glass[0]))
 		gm.set_shader_parameter("behind_map", load(glass[1]))
 	if _glass.visible:
-		gm.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false)))
+		gm.set_shader_parameter("backdrop", load(RoomData.image(sim.room_id, c.id, false, sim.backdrops.get(sim.room_id, ""))))
 		gm.set_shader_parameter("depth_map", load(RoomData.image(sim.room_id, c.id, true)))
 		gm.set_shader_parameter("depth_far", room.get("depth_far", 64.0))
 	RoomData.spec_changed(sim.room_id)   # note the spec's time, for _process
@@ -806,24 +844,38 @@ func _show_camera() -> void:
 		_blood.show_room(sim.room_id)
 		_casings.clear()
 		_room_res = RoomData.room_images(sim.room_id).map(func(p): return load(p))
-		for v in _enemy_views:
-			v.queue_free()
-		_enemy_views.clear()
-		for e in sim.enemies:
-			var v := ZombieView.new()
-			_world.add_child(v)
-			_enemy_views.append(v)
-		for v in _item_views:
+		_make_enemy_views()
+		for v in _item_views + _mesh_views:
 			v.queue_free()
 		_item_views.clear()
+		_mesh_views.clear()
 		for it in sim.items:
 			var iv := ItemView.new()
 			_world.add_child(iv)
 			iv.setup(it)
 			_item_views.append(iv)
-		_apply_looks()   # coming into a room nothing fades: it is as she left it
+		for m in sim.meshes:
+			var mv := ItemView.new()
+			_world.add_child(mv)
+			mv.setup(m)
+			_mesh_views.append(mv)
+		_apply_looks(false)   # coming into a room nothing fades or plays: it is as she left it
 		_make_room_lights(room)
 		_build_catcher(room)
+
+
+## A view for each enemy in the room now (D-037), by its type's base (D-152).
+func _make_enemy_views() -> void:
+	for v in _enemy_views:
+		v.queue_free()
+	_enemy_views.clear()
+	for e in sim.enemies:
+		var v := ZombieView.new()
+		_world.add_child(v)
+		_enemy_views.append(v)
+		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153)
+			Audio.play_pool("step", step_db(_cam.global_position.distance_to(v.global_position), false) + ENEMY_STEP_DB, randf_range(ENEMY_STEP_PITCH[0], ENEMY_STEP_PITCH[1])))
+	_enemies_shown = sim.enemies.size()
 
 
 ## Dev: --gr-off=shadows,mirrors,catcher,glass switches parts of the picture

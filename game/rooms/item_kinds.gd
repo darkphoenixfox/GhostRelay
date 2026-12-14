@@ -1,71 +1,94 @@
-## The items that can lie about in rooms (D-057): each kind's model and the
-## translation key of its name in the pickup window. Where she carries it
-## (D-086): "slot" is the belt (5 units) or one of the handgun, melee and
-## utility slots; on the belt an item takes "size" units (1 or 2), and items
-## of the same kind stack, up to "stack" a stack. Kinds without "slot" are
-## only read where they lie.
+## What the game asks about an item or a mesh type by its id. The answers come
+## from the Library (D-152, res://assets/library.json), set in the editor;
+## nothing about a kind is written here.
+## Where she carries an item (D-086) follows its type: the belt (5 units, "size"
+## units each, "stack" a stack), the handgun or melee slot, or nowhere.
 extends RefCounted
 
-const KINDS := {
-	"blodex": {"model": "res://assets/models/items/blodex.glb", "name": "ITEM_BLODEX", "desc": "DESC_BLODEX", "slot": "belt", "size": 1, "stack": 3},
-	"keycard": {"model": "res://assets/models/items/keycard.glb", "name": "ITEM_KEYCARD", "desc": "DESC_KEYCARD", "slot": "belt", "size": 1, "stack": 1},
-	"glass_phone": {"model": "res://assets/models/items/glass_phone.glb", "name": "ITEM_GLASS_PHONE", "desc": "DESC_GLASS_PHONE"},
-	# The handgun (D-141): "rounds" is what its magazine holds, and it is found full.
-	# "lay" lays its model on its side where it lies in a room.
-	"handgun": {"model": "res://assets/models/items/handgun.glb", "name": "ITEM_HANDGUN", "desc": "DESC_HANDGUN", "found": "PICKUP_HANDGUN", "slot": "handgun", "rounds": 10, "lay": true},
-	# The case her armor is locked in (D-121). "block" is its footprint [wide, deep] in metres:
-	# it stands in her way, and she reaches it from its faces. Turn it by quarter turns only.
-	"armor_case": {"model": "res://assets/models/items/armor_case.glb", "name": "ITEM_ARMOR_CASE", "desc": "DESC_ARMOR_CASE", "block": [1.23, 0.78]},
-	# What the case holds. Taking it puts it on; it is never carried. "found" is its own pickup line.
-	"armor": {"name": "ITEM_ARMOR", "desc": "DESC_ARMOR", "found": "PICKUP_ARMOR", "worn": true},
-}
+const Library = preload("res://game/rooms/library.gd")
 
-static var extra := {}   # more kinds, for tests only
+## More item kinds, for tests only: {id: {...}}. Each may give "slot" outright.
+static var extra := {}:
+	set(v):
+		extra = v
+		var all: Dictionary = Library.extra.duplicate()
+		all["items"] = v
+		Library.extra = all
 
 
 static func _k(kind: String) -> Dictionary:
-	return KINDS.get(kind, extra.get(kind, {}))
+	return Library.thing(kind)
+
+
+static func type(kind: String) -> String:
+	return str(_k(kind).get("type", ""))
 
 
 static func model(kind: String) -> String:
-	return _k(kind).get("model", "")
+	return Library.model_path(_k(kind))
+
+
+## Its picture (D-156): what its window shows when it has no model. "" for none.
+static func picture(kind: String) -> String:
+	var f := str(_k(kind).get("picture", ""))
+	return "res://assets/scenes/" + f if f != "" else ""
 
 
 static func name_key(kind: String) -> String:
-	return _k(kind).get("name", kind)
+	return str(_k(kind).get("name", kind))
 
 
 ## Whether taking it puts it on her (her armor) and it is never carried.
 static func worn(kind: String) -> bool:
-	return _k(kind).get("worn", false)
+	return type(kind) == "armor"
 
 
 ## The pickup window's line for it, if it has one of its own ("" = "Found a <name>...").
 static func found_key(kind: String) -> String:
-	return _k(kind).get("found", "")
+	return str(_k(kind).get("found", ""))
 
 
 ## The floor a kind stands on and blocks, [wide, deep] in metres at yaw 0, or [].
 static func block(kind: String) -> Array:
-	return _k(kind).get("block", [])
+	var b = _k(kind).get("block", [])
+	return b if typeof(b) == TYPE_ARRAY and b.size() == 2 else []
 
 
-## The rounds a gun's magazine holds (0 for anything else).
+## The rounds a gun's magazine holds, or an ammo item gives (0 for anything else).
 static func rounds(kind: String) -> int:
 	return int(_k(kind).get("rounds", 0))
 
 
+## The life a shot of this gun takes off an enemy.
+static func damage(kind: String) -> int:
+	return int(_k(kind).get("damage", 1))
+
+
+## The life points it gives back when used (0: it does not heal).
+static func heal(kind: String) -> int:
+	return int(_k(kind).get("heal", 0))
+
+
+## A document's text.
+static func text(kind: String) -> String:
+	return str(_k(kind).get("text", ""))
+
+
 ## Whether its model lies on its side in a room.
 static func lay(kind: String) -> bool:
-	return _k(kind).get("lay", false)
+	return bool(_k(kind).get("lay", false))
 
 
 static func desc_key(kind: String) -> String:
-	return _k(kind).get("desc", "")
+	return str(_k(kind).get("desc", ""))
 
 
+## "belt", "handgun", "melee", "utility", or "" for what is never carried.
 static func slot(kind: String) -> String:
-	return _k(kind).get("slot", "belt")
+	var k := _k(kind)
+	if k.has("slot"):
+		return str(k.slot)
+	return str(Library.TYPE_SLOT.get(str(k.get("type", "")), "belt"))
 
 
 static func size(kind: String) -> int:

@@ -1,5 +1,6 @@
 # Builds the browser version (D-146) and deploys it to the NAS web server as a
-# subpath: https://web.phoenixfox.net/ghostrelay/ (LAN and Tailscale only).
+# subpath: https://web.phoenixfox.net/ghostrelay/ (LAN and Tailscale only). The same
+# folder is public at https://ghost.phoenixfox.net/ through the Cloudflare Tunnel (D-151).
 # The NAS's static web server (Arcane project "web") serves K:\web\www\web as
 # web.phoenixfox.net; its rules for /ghostrelay/ (gzip_static, MIME types) are in
 # K:\web\conf\sites\web.conf. This folder is owned by GHOST RELAY, so it is mirrored.
@@ -40,5 +41,5 @@ $dest = 'K:\web\www\web\ghostrelay'
 New-Item -ItemType Directory -Force $dest | Out-Null
 robocopy $out $dest /MIR /R:1 /W:1 | Out-Null
 if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
-Write-Host "Deployed: https://web.phoenixfox.net/ghostrelay/"
+Write-Host "Deployed: https://ghost.phoenixfox.net/ (public) and https://web.phoenixfox.net/ghostrelay/"
 exit 0

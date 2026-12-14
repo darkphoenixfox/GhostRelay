@@ -71,7 +71,7 @@
   ],
   [
    [
-    -3.0,
+    -3,
     -4.2
    ],
    [
@@ -171,7 +171,7 @@
   ],
   [
    [
-    -1.0,
+    -1,
     -4.7
    ],
    [
@@ -184,7 +184,7 @@
    ],
    [
     -1.7,
-    -4.0
+    -4
    ],
    [
     -2.05,
@@ -250,10 +250,10 @@
    ],
    [
     -2.219615242270663,
-    -5.0
+    -5
    ],
    [
-    -2.0,
+    -2,
     -5.219615242270663
    ],
    [
@@ -266,7 +266,7 @@
    ],
    [
     -1.180384757729337,
-    -5.0
+    -5
    ]
   ],
   [
@@ -284,7 +284,7 @@
    ],
    [
     0.10000000000000005,
-    -4.0
+    -4
    ],
    [
     -0.2499999999999998,
@@ -350,7 +350,7 @@
    ],
    [
     -0.41961524227066327,
-    -5.0
+    -5
    ],
    [
     -0.20000000000000026,
@@ -366,7 +366,7 @@
    ],
    [
     0.619615242270663,
-    -5.0
+    -5
    ]
   ],
   [
@@ -393,11 +393,11 @@
     -3.8
    ],
    [
-    3.0,
+    3,
     -3.8
    ],
    [
-    3.0,
+    3,
     -2.2
    ],
    [
@@ -407,7 +407,7 @@
   ],
   [
    [
-    2.0,
+    2,
     -1.8
    ],
    [
@@ -419,7 +419,7 @@
     -0.40000000000000013
    ],
    [
-    2.0,
+    2,
     -0.40000000000000013
    ]
   ],
@@ -597,13 +597,7 @@
     ],
     "hinge": 1246,
     "scale": 0.777
-   },
-   "needs": [
-    {
-     "kind": "armor",
-     "say": "I can't go around like this. Need to get my armor back first."
-    }
-   ]
+   }
   },
   {
    "id": "to_storage",
@@ -636,55 +630,11 @@
     "hinge": 1257,
     "scale": 0.778
    },
-   "lock": {
-    "kind": "item",
-    "item": "keycard"
-   },
-   "needs": [
-    {
-     "kind": "armor",
-     "say": "I can't go around like this. Need to get my armor back first."
-    }
-   ]
+   "locked": true
   }
  ],
  "enemies": [],
  "items": [
-  {
-   "kind": "glass_phone",
-   "pos": [
-    2.12,
-    0.757,
-    -0.9
-   ],
-   "yaw": 70,
-   "mode": "interact",
-   "read": "The screen shows a note: _\"This month's locker code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here."
-  },
-  {
-   "kind": "armor_case",
-   "pos": [
-    -4.28,
-    0,
-    -0.05
-   ],
-   "yaw": 90,
-   "mode": "interact",
-   "holds": "armor",
-   "lock": {
-    "kind": "pin",
-    "code": "2142"
-   },
-   "look": {
-    "emptied": "dark_glass"
-   },
-   "effects": [
-    {
-     "kind": "picture",
-     "image": "armor_on"
-    }
-   ]
-  },
   {
    "kind": "handgun",
    "pos": [
@@ -695,6 +645,263 @@
    "yaw": 25
   }
  ],
+ "meshes": [
+  {
+   "id": "glass_phone",
+   "type": "glass_phone",
+   "pos": [
+    2.12,
+    0.757,
+    -0.9
+   ],
+   "yaw": 70
+  },
+  {
+   "id": "armor_case",
+   "type": "armor_case",
+   "pos": [
+    -4.28,
+    0,
+    -0.05
+   ],
+   "yaw": 90,
+   "state": "closed"
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "door1"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "armor",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "I can't go around like this. Need to get my armor back first.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_storage"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "armor",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "I can't go around like this. Need to get my armor back first.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_storage"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_storage",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "keycard",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_storage",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "LOCK_USED",
+     "arg": "keycard"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_storage"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_storage",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "LOCK_NEEDS",
+     "arg": "keycard"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "glass_phone"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "The screen shows a note: _\"This month's locker code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here.",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "armor_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "armor_case",
+     "state": "closed"
+    }
+   ],
+   "do": [
+    {
+     "do": "panel",
+     "panel": "armor_case_pad"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "panel_solved",
+    "panel": "armor_case_pad"
+   },
+   "do": [
+    {
+     "do": "state",
+     "mesh": "armor_case",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "offer",
+     "item": "armor"
+    },
+    {
+     "do": "state",
+     "mesh": "armor_case",
+     "state": "empty",
+     "room": ""
+    },
+    {
+     "do": "cinematic",
+     "cinematic": "armor_on"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "armor_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "armor_case",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "armor"
+    },
+    {
+     "do": "state",
+     "mesh": "armor_case",
+     "state": "empty",
+     "room": ""
+    },
+    {
+     "do": "cinematic",
+     "cinematic": "armor_on"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "armor_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "armor_case",
+     "state": "empty"
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "CONTAINER_EMPTY",
+     "note": false
+    }
+   ]
+  }
+ ],
+ "panels": {
+  "armor_case_pad": {
+   "type": "keypad",
+   "code": "2142"
+  }
+ },
  "spawns": {
   "from_hall": [
    2.25,
@@ -742,7 +949,7 @@
    "range": 6
   }
  ],
- "depth_far": 64.0,
+ "depth_far": 64,
  "wall_h": 3,
  "props": [
   {
