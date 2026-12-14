@@ -56,6 +56,8 @@ signal stepped(running: bool)
 ## She coughs: where her mouth is, and the way she faces (on the floor, unit).
 signal coughed(at: Vector3, dir: Vector2)
 
+const ContactShadow = preload("res://game/view/contact_shadow.gd")
+var _contact: Node3D
 var body: Node3D
 var _player: AnimationPlayer
 var _anim := ""
@@ -98,7 +100,9 @@ func setup(who: String) -> void:
 	_player.add_animation_library("", FighterView._moves())
 	for m: MeshInstance3D in body.parts.values():
 		m.layers = 1 | FIGHTER_LAYER
-	add_child(_shadow())
+	_contact = ContactShadow.new()   # under her feet, and under all of her when she is down (D-175)
+	add_child(_contact)
+	_contact.skeleton = body.skeleton
 	_trail = StrikeTrail.new()
 	add_child(_trail)
 	_trail.setup(body.skeleton, Body.BONE_PREFIX)
@@ -304,6 +308,7 @@ func show_armor(on: bool) -> void:
 		_bare_anim = "idle"
 	if _bare != null:
 		_bare.visible = not on
+	_contact.skeleton = _bare.find_child("Skeleton3D", true, false) if _bare != null and _bare.visible else body.skeleton
 
 
 ## The head joint of whichever body shows, in world space (the terminal's portrait looks at it).
@@ -364,26 +369,3 @@ static func _passed(was: float, now: float, t: float, backward: bool) -> bool:
 func _play(n: String, blend: float) -> void:
 	_player.play(n, blend if _anim != "" else 0.0)
 	_anim = n
-
-
-func _shadow() -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.8, 0.8)
-	mi.mesh = q
-	mi.rotation_degrees.x = -90
-	mi.position.y = 0.01
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.0)
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0.35))   # a contact shadow under the cast one (D-033)
-	grad.set_color(1, Color(0, 0, 0, 0))
-	g.gradient = grad
-	sm.albedo_texture = g
-	mi.material_override = sm
-	return mi

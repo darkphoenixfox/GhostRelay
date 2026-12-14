@@ -177,7 +177,7 @@ static func reflect(id: String, cam: String) -> String:
 
 ## A reflective surface's values when the room's spec doesn't set them (D-104);
 ## the editor's sliders show the same (REFLECT_FIELDS in editor/shared/schema.ts).
-const REFLECT_DEFAULTS := {"strength": 0.85, "blur": 1.5, "rise": 5.0, "fade": 1.6, "grime": 1.6, "bend": 14.0, "tint": 0.4, "cover": 0.85}
+const REFLECT_DEFAULTS := {"strength": 0.5, "blur": 1.5, "rise": 5.0, "fade": 1.6, "grime": 1.6, "bend": 14.0, "tint": 0.4, "cover": 0.85}
 const REFLECT_MAX := 4
 
 

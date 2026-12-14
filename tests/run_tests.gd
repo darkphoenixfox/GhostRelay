@@ -19,6 +19,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	RoomSim.pick_wait = 0   # (the tests answer the pickup window at once; test_pickup_wait checks the wait)
 	test_all_scripts_compile()
 	test_translation_keys()
 	test_synth()
@@ -58,6 +59,7 @@ func _initialize() -> void:
 	test_air_slide()
 	test_hit_stop()
 	test_pickup()
+	test_pickup_wait()
 	test_editor_rooms()
 	test_zombie_hits()
 	test_combat_feel()
@@ -1583,7 +1585,7 @@ func test_handgun() -> void:
 		sim.step([RoomSim.AIM | (Buttons.ATTACK if press else 0)])
 	check(fired == 3 and e.lying() and not e.dead, "three shots drop the zombie, not for good")
 	sim.step([RoomSim.AIM])
-	check(sim.aim_at == -1, "a zombie on the floor is not aimed at")
+	check(sim.aim_at == e.index, "her aim stays locked on it while it is down (D-172)")
 	e.floor_t = 1
 	sim.step([RoomSim.AIM])
 	check(not e.lying() and e.hp == Z.HP, "(it gets up)")
@@ -1620,7 +1622,7 @@ func test_handgun() -> void:
 	check(s3.reload_t > 0, "Triangle while aiming, with spare rounds, reloads")
 	for i in RoomSim.RELOAD_TICKS:
 		s3.step([RoomSim.AIM])
-	check(s3.ammo == 10 and s3.spare == 4, "the reload fills the magazine from the spare rounds")
+	check(s3.ammo == 10 and s3.spare == 4 and s3.mags == [4], "the reload puts in the fullest spare magazine")
 	# A reload is seen through with L1 let go, and she does not move meanwhile (D-166).
 	var s5 = _armed(3.0)[0]
 	s5.ammo = 2
@@ -1639,7 +1641,9 @@ func test_handgun() -> void:
 	s5.step([RoomSim.AIM])
 	for i in RoomSim.RELOAD_TICKS:
 		s5.step([RoomSim.AIM])
-	check(s5.ammo == 2 and s5.spare == 20 and s5.reload_t == 0, "a blow during the reload stops it: no rounds are added")
+	check(s5.ammo == 0 and s5.spare == 20 and s5.reload_t == 0, "a blow during the reload stops it: the old magazine is gone and no new one is in")
+	test_magazines_dropped()
+	test_aim_lock()
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
 	s3.step([Buttons.ATTACK])
@@ -2532,6 +2536,99 @@ func test_enemies_apart() -> void:
 	e2.x = sim.enemies[0].x - 0.3
 	e2.z = sim.enemies[0].z
 	check(e2._slide(sim, 0.1, 0.0), "an enemy on the floor is not in another's way")
+
+
+## The pickup window takes no answer for its first second (D-173).
+func test_pickup_wait() -> void:
+	RoomSim.pick_wait = RoomSim.PICK_WAIT
+	var sim = RoomSim.new("office", "from_hall")
+	var n: int = sim.items.size()
+	sim.pickup = 0
+	sim.pick_yes = true
+	sim.pick_t = 0
+	for i in RoomSim.PICK_WAIT:
+		sim._pickup_tick(RoomSim.INTERACT | Buttons.RIGHT)
+	check(sim.pickup == 0 and sim.pick_yes and sim.items.size() == n, "for a second the pickup window takes neither an answer nor a change of choice")
+	sim._pickup_tick(RoomSim.INTERACT)
+	check(sim.pickup == -1 and sim.items.size() == n - 1, "after it, X takes the item")
+	RoomSim.pick_wait = 0
+
+
+## A reload drops the magazine with the rounds in it (D-172): they are gone
+## from the gun, and lie on the floor to be picked up again.
+func test_magazines_dropped() -> void:
+	var sim = _armed(3.0)[0]
+	sim.ammo = 3
+	sim.spare = 20
+	var lay: int = sim.items.size()
+	for i in 12:
+		sim.step([RoomSim.AIM])
+	sim.step([RoomSim.AIM | Buttons.SPECIAL])
+	var fell: Array = sim.items.filter(func(it): return int(it.get("rounds", 0)) == 3)
+	check(sim.ammo == 0 and sim.items.size() == lay + 1 and fell.size() == 1 and fell[0].kind == "magazine", "reloading drops the magazine with its three rounds: the gun is empty and it lies on the floor")
+	for i in RoomSim.RELOAD_TICKS:
+		sim.step([RoomSim.AIM])
+	check(sim.ammo == 10 and sim.mags == [10], "a full magazine goes in; the three rounds are not carried over")
+	sim.ammo = 0
+	sim.step([RoomSim.AIM])
+	sim.step([RoomSim.AIM | Buttons.SPECIAL])
+	check(sim.items.size() == lay + 1, "an empty magazine leaves nothing to pick up")
+	for i in RoomSim.RELOAD_TICKS:
+		sim.step([RoomSim.AIM])
+	# Picked up again it is a spare magazine of three, and it is there after she has been away.
+	var again = RoomSim.new("hall", "start")
+	again.dropped = sim.dropped.duplicate(true)
+	again.enter("hall", "start")
+	check(again.items.any(func(it): return int(it.get("rounds", 0)) == 3), "the dropped magazine is still there when she comes back to the room")
+	var at: int = sim.items.find(fell[0])
+	sim.pickup = at
+	sim.pick_yes = true
+	sim._pickup_tick(RoomSim.INTERACT)
+	check(sim.mags == [3] and sim.dropped.get("hall", []).is_empty() and sim.items.size() == lay, "picked up, it is a spare magazine with those three rounds")
+
+
+## Her aim locks on one enemy (D-172): the nearest as the gun comes up. It
+## stays there when another comes nearer, the right stick moves it, and when
+## the enemy dies she goes on facing the same way.
+func test_aim_lock() -> void:
+	var Z = RoomSim.Zombie
+	var got := _armed(3.0)
+	var sim = got[0]
+	var e = got[1]
+	var other = Z.new({"pos": [sim.x + 4.0, sim.z]})
+	other.index = 77
+	other.x = sim.x + 4.0
+	other.z = sim.z
+	sim.enemies = [e, other]
+	for i in 20:
+		sim.step([RoomSim.AIM])
+	check(sim.aim_at == e.index, "the gun comes up locked on the nearest enemy")
+	other.x = sim.x + 1.0
+	for i in 10:
+		sim.step([RoomSim.AIM])
+	var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+	check(sim.aim_at == e.index and Vector2(sim.fx, sim.fz).dot(to) > 0.99, "another enemy coming nearer does not take the lock")
+	var basis: Array = sim.camera_basis(sim.cam)
+	var side: float = (other.x - e.x) * basis[0] + (other.z - e.z) * basis[1]
+	sim.step([RoomSim.AIM | (Buttons.AIM_R if side > 0.0 else Buttons.AIM_L)])
+	check(sim.aim_at == other.index, "the right stick toward the other enemy moves the lock to it")
+	for i in 3:
+		sim.step([RoomSim.AIM | (Buttons.AIM_R if side > 0.0 else Buttons.AIM_L)])
+	check(sim.aim_at == other.index, "holding the stick switches once")
+	sim.step([RoomSim.AIM])
+	sim.step([RoomSim.AIM | (Buttons.AIM_L if side > 0.0 else Buttons.AIM_R)])
+	check(sim.aim_at == e.index, "and back the other way")
+	for i in 10:
+		sim.step([RoomSim.AIM])
+	e.dead = true
+	var faced := Vector2(sim.fx, sim.fz)
+	for i in 20:
+		sim.step([RoomSim.AIM])
+	check(sim.aim_at == -1 and Vector2(sim.fx, sim.fz).is_equal_approx(faced), "her target dead, she aims on the same way: no new lock by itself")
+	sim.step([0])
+	for i in 3:
+		sim.step([RoomSim.AIM])
+	check(sim.aim_at == other.index, "L1 let go and pressed again locks on the nearest again")
 
 
 ## The handgun magazine (D-164): ten spare rounds, no room taken; one lies in the office.

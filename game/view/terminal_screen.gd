@@ -34,6 +34,7 @@ var _gear_cells: Array[Control] = []
 var _gear_icons: Array = []
 var _gear_names: Array[Label] = []
 var _gear_tags: Array[Label] = []
+var _gear_ammo: Array[Label] = []   # a gun's rounds: in it | spare (D-175)
 var _belt_box: Control
 var _belt_label: Label
 var _belt_cells: Array = []    # [{box, icon, name, count}]
@@ -250,6 +251,9 @@ func _build_inventory(page: Control) -> void:
 		var tag := _label("", 12, LINE, Vector2(14, 156), Vector2(272, 26), HORIZONTAL_ALIGNMENT_RIGHT)
 		cell.add_child(tag)
 		_gear_tags.append(tag)
+		var rounds := _label("", 24, UI.WHITE, Vector2(14, 146), Vector2(160, 36), HORIZONTAL_ALIGNMENT_LEFT)
+		cell.add_child(rounds)
+		_gear_ammo.append(rounds)
 	_belt_label = _label("", 24, TEXT, Vector2(26, 262), Vector2(600, 36), HORIZONTAL_ALIGNMENT_LEFT)
 	slots.add_child(_belt_label)
 	_belt_box = Control.new()
@@ -330,7 +334,7 @@ func _process(dt: float) -> void:
 
 
 func _show_inventory(dt: float) -> void:
-	var key := str([_sim.belt, _sim.gear, _sim.equipped])
+	var key := str([_sim.belt, _sim.gear, _sim.equipped, _sim.ammo, _sim.spare])
 	if key != _shown:
 		_shown = key
 		_lay_out()
@@ -362,6 +366,7 @@ func _lay_out() -> void:
 		_gear_names[i].text = tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY")
 		UI.set_color(_gear_names[i], TEXT if kind != "" else LINE_DIM)
 		_gear_tags[i].text = tr("INV_IN_HAND") if _sim.equipped == slot and kind != "" else ""
+		_gear_ammo[i].text = "%d | %d" % [_sim.ammo, _sim.spare] if kind != "" and ItemKinds.type(kind) == "ranged" else ""   # as the weapon panel shows it
 		_set_model(_gear_icons[i], kind)
 	var held: String = _sim.gear.get(_sim.equipped, "") if _sim.equipped != "" else ""
 	_set_model(_equip_icon, held)

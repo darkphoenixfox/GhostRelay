@@ -23,6 +23,8 @@ var _panel: Control
 var _text: Label
 var _yes: Label
 var _no: Label
+var _wait: Panel              # the bar that fills before YES / NO show (D-173)
+var _wait_fill: Panel
 var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of the model
 var _close: Label
 var _kind := ""
@@ -89,6 +91,22 @@ func _init() -> void:
 		l.anchor_top = 0.85
 		l.anchor_bottom = 0.92
 		add_child(l)
+	_wait = Panel.new()   # where YES / NO will be: it fills for the second before the window takes an answer (D-173)
+	_wait.add_theme_stylebox_override("panel", _bar_box(Color(0.02, 0.1, 0.16, 0.6), Color(UI.CYAN, 0.7), 2))
+	_wait.anchor_left = 0.36
+	_wait.anchor_right = 0.64
+	_wait.anchor_top = 0.87
+	_wait.anchor_bottom = 0.9
+	_wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_wait)
+	_wait_fill = Panel.new()
+	_wait_fill.add_theme_stylebox_override("panel", _bar_box(UI.CYAN, UI.CYAN, 0))
+	_wait_fill.anchor_bottom = 1.0
+	_wait_fill.offset_left = 5
+	_wait_fill.offset_top = 5
+	_wait_fill.offset_bottom = -5
+	_wait_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wait.add_child(_wait_fill)
 	_read = RichTextLabel.new()
 	_read.bbcode_enabled = true
 	_read.fit_content = false
@@ -192,6 +210,7 @@ func _mode(read: bool) -> void:
 	_text.visible = not read
 	_yes.visible = not read
 	_no.visible = not read
+	_wait.visible = not read
 	_read.visible = read
 	_close.visible = read
 
@@ -202,9 +221,25 @@ func close() -> void:
 
 ## Each frame while open: the YES / NO highlight from the sim, the model
 ## turned by the right stick of any pad.
-func show_choice(yes: bool, dt: float) -> void:
+## The bar's frame and its fill: corners cut like the rest of the UI's boxes (D-155).
+static func _bar_box(bg: Color, border: Color, w: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(w)
+	s.set_corner_radius_all(8)
+	s.corner_detail = 1
+	return s
+
+
+func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
 	if not visible:
 		return
+	_wait.modulate.a = 1.0 if ready < 1.0 else 0.0   # (alpha, so nothing in the layout jumps)
+	_wait_fill.anchor_right = clampf(ready, 0.0, 1.0)
+	_wait_fill.offset_right = -5.0 * clampf(ready, 0.0, 1.0)   # (inside the frame at the full end too)
+	_yes.modulate.a = 0.0 if ready < 1.0 else 1.0
+	_no.modulate.a = _yes.modulate.a
 	UI.set_color(_yes, UI.YELLOW if yes else SOFT)
 	UI.set_color(_no, SOFT if yes else UI.YELLOW)
 	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES")

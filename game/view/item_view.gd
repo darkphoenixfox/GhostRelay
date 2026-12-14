@@ -1,6 +1,6 @@
 ## An item lying in a room (D-057): its model, drawn live over the backdrop
-## (depth-tested against the painted room), with a soft pulsing glint so it
-## catches the eye, as pickups do in the classic survival horror games.
+## (depth-tested against the painted room), with a white glint of light on
+## metal (D-171) so it catches the eye, as pickups do in the classic survival horror games.
 extends Node3D
 
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
@@ -12,15 +12,17 @@ const FIGHTER_LAYER := 2      # lit by the room lights and the studio rig
 const FIXED_LAYER := 1024
 const SHADE_SOFT := 0.3       # m its ground shadow reaches past its footprint
 const SHADE_DARK := 0.55      # how dark that shadow is at its foot
-const GLINT_SIZE := 0.15
-const PULSE := 1.6            # glint pulses a second
+const GLINT_SIZE := 0.42      # m the glare's longest rays span (D-171)
+const GLINT_EVERY := 2.6      # s from one glare to the next
+const GLINT_LASTS := 0.9      # s a glare takes to open and close
+const GLINT_TURN := 0.5       # rad it turns while it does
 
 const Library = preload("res://game/rooms/library.gd")
 
 var index := -1
 var mesh_id := ""             # a 3D mesh's id in its room ("" for an item)
 var kind := ""
-var _glint: StandardMaterial3D
+var _glint: ShaderMaterial
 var _t := 0.0
 var _model: Node3D            # its own model
 var _swap: Node3D             # another type's model standing in for it in a state (D-124)
@@ -68,25 +70,59 @@ func setup(it: Dictionary) -> void:
 	qm.size = Vector2.ONE * GLINT_SIZE
 	q.mesh = qm
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glint = StandardMaterial3D.new()
-	_glint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_glint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_glint.no_depth_test = false
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.0)
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.9, 0.85, 1.0))
-	grad.set_color(1, Color(1.0, 0.5, 0.5, 0.0))
-	g.gradient = grad
-	_glint.albedo_texture = g
+	_glint = ShaderMaterial.new()
+	_glint.shader = _glint_shader()
 	q.material_override = _glint
 	q.position = Vector3(0, 0.02, 0)
+	if _model != null:   # on the middle of the thing, wherever its model's origin is (D-171)
+		q.position = _model.transform * load("res://game/view/pickup_window.gd")._bounds(_model).get_center()
 	q.visible = not is_mesh   # only what she can pick up glints
+	_t = fmod(absf(position.x * 1.7 + position.z * 2.3), GLINT_EVERY)   # two items don't flash together
 	add_child(q)
+
+
+## The glint (D-171): light caught on metal. A small white core with a soft
+## halo, and every few seconds a four-pointed glare that opens, turns a little
+## and closes. Drawn facing the camera and a little towards it, so the floor
+## the item lies on does not cut it in half.
+static var _shader: Shader
+static func _glint_shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+uniform float flash = 0.0;   // 0..1: how far the glare is open
+uniform float spin = 0.0;
+uniform float pull = 0.12;   // m towards the camera
+void vertex() {
+	vec3 c = (VIEW_MATRIX * MODEL_MATRIX[3]).xyz;
+	c *= 1.0 - pull / max(length(c), 0.5);
+	MODELVIEW_MATRIX = mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0), vec4(c, 1.0));
+	MODELVIEW_NORMAL_MATRIX = mat3(1.0);
+}
+float ray(vec2 p, float reach) {
+	float along = clamp(1.0 - abs(p.x) / reach, 0.0, 1.0);
+	float w = 0.006 + 0.03 * along * along;
+	return exp(-(p.y * p.y) / (w * w)) * along * along;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float cs = cos(spin);
+	float sn = sin(spin);
+	vec2 a = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
+	vec2 d = vec2(a.x + a.y, a.x - a.y) * 0.7071;
+	float reach = 0.15 + 0.85 * flash;
+	float star = ray(a, reach) + ray(a.yx, reach * 0.8) + 0.45 * (ray(d, reach * 0.4) + ray(d.yx, reach * 0.4));
+	float core = exp(-r * r * 260.0) * (0.35 + 0.65 * flash);
+	float halo = exp(-r * r * 14.0) * (0.05 + 0.2 * flash);
+	float v = (star * flash + core + halo) * smoothstep(1.0, 0.7, r);
+	ALBEDO = vec3(1.0);
+	ALPHA = clamp(v, 0.0, 1.0);
+}
+"""
+	return _shader
 
 
 ## A fixed thing's shadow on the floor (D-123): a soft dark patch under and
@@ -179,6 +215,8 @@ static func _dark_glass() -> StandardMaterial3D:
 
 
 func _process(dt: float) -> void:
-	_t += dt
-	var p := 0.5 + 0.5 * sin(_t * TAU * PULSE / 2.0)
-	_glint.albedo_color = Color(1, 1, 1, lerpf(0.15, 0.7, p * p))
+	_t = fmod(_t + dt, GLINT_EVERY)
+	var u := clampf(_t / GLINT_LASTS, 0.0, 1.0)
+	var open := sin(u * PI)
+	_glint.set_shader_parameter("flash", open * open)
+	_glint.set_shader_parameter("spin", (u - 0.5) * GLINT_TURN)

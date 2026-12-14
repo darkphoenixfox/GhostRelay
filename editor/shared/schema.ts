@@ -115,7 +115,7 @@ export const REFLECT_ID_RE = /^[a-z][a-z0-9]{0,15}$/;
 export const REFLECT_MAX = 4;
 /** The sliders, with the game's defaults (REFLECT_DEFAULTS in game/rooms/room_data.gd). */
 export const REFLECT_FIELDS = [
-  { k: "strength", label: "Strength", tip: "How much of the mirror image a white mask shows", min: 0, max: 1.5, step: 0.01, def: 0.85, unit: "" },
+  { k: "strength", label: "Strength", tip: "How much of the mirror image a white mask shows", min: 0, max: 1.5, step: 0.01, def: 0.5, unit: "" },
   { k: "blur", label: "Blur at the floor", tip: "How soft the image is where a body meets the floor", min: 0, max: 12, step: 0.1, def: 1.5, unit: " px" },
   { k: "rise", label: "Blur with height", tip: "How much softer for each metre above the floor", min: 0, max: 30, step: 0.5, def: 5, unit: " px/m" },
   { k: "fade", label: "Fade height", tip: "The height above the floor at which the image has faded to about a third", min: 0.2, max: 6, step: 0.05, def: 1.6, unit: " m" },

@@ -22,6 +22,9 @@ const ANGLE_STEPS := 256
 const CANCEL := 1 << 18
 const TAB_L := 1 << 19
 const TAB_R := 1 << 20
+## The right stick pushed left / right (D-172): aiming, it moves her lock to the next enemy.
+const AIM_L := 1 << 21
+const AIM_R := 1 << 22
 
 
 ## The mask's stick angle in degrees (0 = up, 90 = right), from the analog
@@ -37,4 +40,4 @@ static func stick_deg(m: int) -> float:
 
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
 	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN,
-	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R}
+	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R, "aim_l": AIM_L, "aim_r": AIM_R}

@@ -7,8 +7,8 @@
 shader_type spatial;
 render_mode blend_mul, depth_draw_never, cull_back, ambient_light_disabled, specular_disabled, fog_disabled;
 
-uniform float gain = 0.9;           // shadow darkness per unit of light
-uniform float max_shadow = 0.7;     // one light's darkest shadow
+uniform float gain = 1.35;          // shadow darkness per unit of light
+uniform float max_shadow = 0.85;    // one light's darkest shadow
 
 void fragment() {
 	ALBEDO = vec3(1.0);

@@ -1775,3 +1775,54 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Build:** export preset "Windows" (x86_64, release, the game in `GhostRelay.exe` with `GhostRelay.pck` beside it, same file filters as the web preset). `scripts\build_pc.ps1` exports it to `builds\windows\` and zips both files to `builds\GhostRelay-windows.zip` (about 190 MB). Not code-signed: Windows SmartScreen will warn testers the first time.
 - **Tester releases:** a GitHub pre-release on the private repo, tagged `tester-<date>`, with that zip attached. Only people with access to the repo can download it.
 - A release build has no dev keys (F5, debug builds only).
+
+## D-171 — An item's hint is a white glint of light on metal
+- Director: the hint that shows where an item lies was a pulsing reddish blob at the model's origin, often a corner. It is now white and sits on the middle of the model (the centre of its bounds, after it is laid down).
+- **Look:** a small steady white core with a faint halo, and every 2.6 s a four-pointed glare that opens, turns a little and closes in 0.9 s (longest rays 0.42 m across). Items start at different points in the cycle, so they do not flash together.
+- **How:** one small shader on a camera-facing quad (`item_view.gd`), additive, still depth-tested against the painted room, drawn 12 cm towards the camera so the floor or desk under the item does not cut it. Supersedes the glint of D-057.
+
+## D-172 — Magazines hold their rounds; her aim locks on one enemy; the empty gun clicks
+- **Magazines (director):** her spare ammo is now magazines, each with its own rounds (`RoomSim.mags`; `spare` is their total, as the HUD shows it). A reload drops the magazine in the gun with whatever is in it: the gun is empty from that moment, and the fullest spare magazine goes in when her hand seats it. Rounds are never topped up from one magazine to another. Supersedes the filling from loose spare rounds of D-141 / D-166.
+- **A dropped magazine with rounds left** lies on the floor as an item (under the gun, or at her feet when that spot is in a wall or prop) and is picked up like any other, as a spare magazine with those rounds. It stays in its room while she is away (`RoomSim.dropped`). An empty one is only the view's prop, as before (D-168).
+- **A reload cut short by a blow** leaves the gun empty: the old magazine is already on the floor, and the new one stays with her.
+- **Which item a dropped magazine is:** the Library's item of type "ammo" (`ItemKinds.ammo_kind`), so nothing names it in code (D-152). With a second gun this needs a field on the gun.
+- **Aim lock (director):** as the gun comes up her aim locks on the nearest enemy in sight and stays on it: another coming nearer does not take it, nor does it drop when her target is knocked down or goes out of sight. The right stick left / right (keys `,` and `.`) moves the lock to the next enemy in sight on that side of the picture, wrapping round; one push, one switch. When her target dies she goes on facing the same way with no lock: she then turns by hand as with no target, picks one with the right stick, or lets go of L1 and aims again. Supersedes the every-tick nearest target of D-141.
+- **Input:** two new bits in the mask, `AIM_L` / `AIM_R`.
+- **Dry fire (director):** `sfx/gun/dry_fire.wav`, the director's click with the silence before and after cut (1.0 s to 0.16 s), plays when she fires an empty gun.
+
+## D-173 — The pickup window waits a second before it takes an answer
+- Director: for its first second (`RoomSim.PICK_WAIT`, 60 ticks) the pickup window takes neither YES / NO nor a change of choice, so a button still going down from the fight does not settle it unread. Where YES and NO will be, a bar fills; they show when it is full. The same for an item an event offers.
+- The wait is in the sim (`pick_t`, in the state hash). The tests answer at once (`RoomSim.pick_wait = 0`) except the one that checks the wait.
+
+## D-174 — Fainter floor reflections, stronger character shadows, contact shadows under enemies
+- **Reflections (director):** a reflective surface's default strength is 0.5, was 0.85 (`RoomData.REFLECT_DEFAULTS`, and the editor's slider default in `schema.ts`). A surface whose strength is set in its room keeps that value (the office desk).
+- **Shadows (director):** the shadow catcher darkens more: `gain` 0.9 to 1.35 and one light's darkest shadow 0.7 to 0.85 (`shadow_catcher.gdshader`). Supersedes the values of D-034.
+- **Enemies (director: on the floor they seemed to float):** an enemy had no contact shadow at all. It now has soft dark patches on the floor under its hips, chest, head, knees, feet, forearms and hands (`zombie_view.gd`, `CONTACT`), each fading out as that bone lifts more than 14 cm off the floor. Standing, that leaves a patch at its feet, as she has (D-033); lying, one along the whole body.
+
+## D-175 — Contact shadows for her too, and visible; hall floor 0.5; ammo in the handgun slot; the pickup bar's corners
+- **Contact shadows (director: she had none either; stronger):** the per-bone patches of D-174 are now one script, `contact_shadow.gd`, used by her (both bodies) and the enemies. Her old single patch (D-033) is gone: like the first version of D-174 it was all but invisible, because the picture is blended in linear light, where a soft 35 to 60 % black barely darkens what the eye sees. The patch's shader now turns `dark` into the alpha that takes that share of brightness as seen (`1 - (1 - dark)^2.2`). Feet 0.92, torso 0.8, a foot's patch 0.5 m across; a bone keeps its full shadow up to 20 cm off the floor (an ankle in heels) and loses it over the next 35 cm. Supersedes D-174's numbers.
+- **Hall floor (director):** its reflection strength is set to 0.5 in the hall's spec, whatever the default is.
+- **Inventory (director):** a gun in its slot shows "rounds in it | spare" at the bottom left of the cell, as the weapon panel does.
+- **Pickup bar (director):** a framed bar with the cut corners of the UI's other boxes (D-155), the fill inside the frame.
+
+## D-176 — A window that waits for the player stops the room; contact shadows follow the body's shape
+- **The room stops (director):** while a cinematic, the pickup window, the terminal, a puzzle panel, something to read or a message is up (`RoomSim.waiting()`), the view holds everything in the room still: `_world` stops processing, so bodies, effects and glints freeze mid-motion. The sim already waited; before this the enemies went on playing their clips. The settings menu pauses the whole tree as before (D-154).
+- **Contact shadows (director: the round patches looked fake):** a patch is now laid along each part of the body, from one joint to the next (foot to toe, knee to ankle, hip to knee, hips to chest, chest to head, the arms), as long as the part is seen from above and a little wider than it, darkest along its middle and gone at its rim. It fades by the height of the part's middle: full to 13 cm, gone 22 cm higher. Standing, that leaves a small dark under each sole (0.62); lying, a body-shaped one (torso 0.55). Supersedes the round patches and numbers of D-174 / D-175.
+
+## D-177 — Contact shadows wider than the body part
+- Director: in the hall no contact shadow showed. The patches of D-176 were as narrow as the foot, and the cameras look down, so the foot itself covered them. Each patch is now wider than its part (a foot's 0.30 m across and 13 cm longer at each end, 0.8 dark; torso 0.6 m, 0.7), dark through the middle and soft from 30 % of the way out, so what shows is the soft edge round the part. Supersedes D-176's sizes; the shape along each part and the fade with height stay.
+
+## D-178 — Contact shadows as in a rendered picture: a dark line at the outline, a faint wide shadow round it
+- Director's reference (a render of her boots on tiles): the contact shadow is a thin, nearly black line right where the sole meets the floor, and a wide, faint darkening round it. No even soft patch.
+- Each part's outline on the floor is a rounded bar (its real width, from joint to joint). Its shadow is drawn from the distance to that outline: a line 3 cm out (feet 0.92 dark, torso 0.88) and a faint shadow 20 cm out (feet 0.34, torso 0.38). The fade with the part's height stays (D-176). Supersedes the patch shapes and numbers of D-177.
+
+## D-179 — Softer contact shadows that lean the way the room's lights throw shadows
+- Director: the shadows of D-178 were too harsh and did not sit with the shadows the lights cast.
+- **Softer:** the dark by the outline has no edge: it falls away smoothly from the outline (to about a third 2 cm out), and is weaker (feet 0.55, torso 0.55; was 0.92 / 0.88). The faint wide shadow is 0.22 (feet) and 0.26 (torso), was 0.34 / 0.38.
+- **Direction:** the faint wide shadow is pushed away from the room's lights, up to 14 cm: the room view adds up each light's direction over the floor, weighed by its strength (`ContactShadow.lean`), so with the light from one side the shadow lies to the other, joining the cast shadow, and under an overhead light it stays centred. The dark by the outline does not move: that is where the body touches the floor. As the lights are aimed at her (D-034), enemies take her direction, as their cast shadows do.
+
+## D-180 — The lights' cast shadows start at the soles and harden toward the contact
+- From the director's note on grounding characters in Godot 4 (tight shadow bias and contact-hardening shadows, tight SSAO, a height-faded decal under each foot). What fits these rooms:
+  - **Taken:** on the room lights, `shadow_normal_bias` 0.8 (default 2.0, which held the shadow off her feet) and `light_angular_distance` 0.6, so the cast shadow is sharp where she touches the floor and softer further from her. No shadow acne seen on her or the floor in the hall.
+  - **Already there in another form:** the foot decal is what `contact_shadow.gd` does (D-174 to D-179), per body part and fading with height. A Decal node cannot be used: it projects on meshes, and the floor here is a painting with a depth image, not a mesh.
+  - **Not possible here:** SSAO darkens the ambient light of shaded surfaces. The room is one unshaded painting, so it would darken nothing on the floor.

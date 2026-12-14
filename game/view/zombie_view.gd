@@ -7,6 +7,7 @@ const SCENE := "res://assets/models/characters/cyberzombie/cyberzombie.glb"
 const Zombie = preload("res://game/rooms/zombie.gd")
 const IdleSway = preload("res://game/view/idle_sway.gd")
 const HitFlinch = preload("res://game/view/hit_flinch.gd")
+const ContactShadow = preload("res://game/view/contact_shadow.gd")
 const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like the player
 const BLEND := 0.3
 const METAL := 0.35           # scales its metal map (see _ready)
@@ -54,6 +55,9 @@ func _ready() -> void:
 	_flinch.character = self
 	_flinch.setup("mixamorig_")
 	_play("idle", 0.0)
+	var contact := ContactShadow.new()   # so that it stands and lies on the floor (D-174)
+	add_child(contact)
+	contact.skeleton = sk
 
 
 func show_enemy(e) -> void:

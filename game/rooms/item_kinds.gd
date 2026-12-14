@@ -97,3 +97,11 @@ static func size(kind: String) -> int:
 
 static func stack(kind: String) -> int:
 	return maxi(int(_k(kind).get("stack", 1)), 1)
+
+
+## The Library's magazine: the ammo item a gun's dropped magazine becomes (D-172). "" for none.
+static func ammo_kind() -> String:
+	for id in Library.ids("items"):
+		if type(str(id)) == "ammo":
+			return str(id)
+	return ""

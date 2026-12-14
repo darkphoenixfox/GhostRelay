@@ -174,6 +174,7 @@ test("a camera aimed at its zone looks at the zone's middle, on save too", async
   assert.ok(Math.abs(cx - 9.5 / 7) < 1e-9 && Math.abs(cz - 9.5 / 7) < 1e-9, `L centroid ${cx},${cz}`);
   const spec = read("assets/rooms/office/spec.json");
   spec.cameras[0].aim_zone = true;
+  delete spec.cameras[0].locked;   // (a locked camera keeps its aim, D-077: the room may have it locked)
   const s = sanitizeSpec(spec);
   const [zx, zz] = polyCentroid(s.cameras[0].zone);
   assert.ok(Math.abs(s.cameras[0].look[0] - zx) < 1e-3 && Math.abs(s.cameras[0].look[2] - zz) < 1e-3, "the server aims it");

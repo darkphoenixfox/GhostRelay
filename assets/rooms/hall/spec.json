@@ -615,5 +615,11 @@
    ],
    "once": true
   }
+ ],
+ "reflect": [
+  {
+   "id": "floor",
+   "strength": 0.5
+  }
  ]
 }

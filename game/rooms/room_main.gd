@@ -84,6 +84,7 @@ const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
 const Casings = preload("res://game/view/casings.gd")
+const ContactShadow = preload("res://game/view/contact_shadow.gd")
 ## The handgun's sounds (D-141): the director's two shots and two casings.
 ## Her punches and kicks cut the air (D-147): the director's whoosh, pitched by
 ## the move ([dB, pitch]): quick and high for a punch, slow and low for a big kick.
@@ -95,6 +96,8 @@ const CASING_FILES := "res://assets/sfx/gun/casing_%02d.wav"
 const RELOAD_FILE := "res://assets/sfx/gun/reload.wav"
 const INJECT_FILE := "res://assets/sfx/items/inject.wav"
 const RELOAD_DB := -4.0
+const DRY_FILE := "res://assets/sfx/gun/dry_fire.wav"   # the hammer on an empty gun (D-172)
+const DRY_DB := -3.0
 const INJECT_DB := -4.0
 const SHOT_DB := -2.0
 const CASING_DB := -9.0
@@ -341,6 +344,7 @@ func _build_view() -> void:
 	Audio.register_pool("shot", [load(SHOT_FILES % 1), load(SHOT_FILES % 2)])
 	Audio.register_pool("casing", [load(CASING_FILES % 1), load(CASING_FILES % 2)])
 	Audio.register_sfx("reload", load(RELOAD_FILE))
+	Audio.register_sfx("dry_fire", load(DRY_FILE))
 	Audio.register_sfx("inject", load(INJECT_FILE))
 	Audio.register_sfx("zombie_scream", load(SCREAM_FILE))
 	for i in DOOR_PEAK.size():
@@ -570,11 +574,24 @@ func _on_events() -> void:
 				Audio.play("whoosh", air[0], air[1] * randf_range(0.96, 1.04))
 				if ev.move in ["kick3", "run_kick"]:   # the effort of a finisher (D-134)
 					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
-			"reload":   # the empty magazine drops out of the gun (D-168)
+			"reload":   # the magazine drops out of the gun (D-168)
 				_actor.show_sim(sim)
-				_casings.drop_magazine(_actor.mag_well(), atan2(sim.fx, sim.fz))
+				if int(ev.get("rounds", 0)) > 0:   # with rounds in it, it lies there as an item from when it lands (D-172)
+					var lying = sim.items.filter(func(it): return it.index == ev.index)
+					if not lying.is_empty():
+						var iv := ItemView.new()
+						_world.add_child(iv)
+						iv.setup(lying[0])
+						iv.scale = Vector3.ONE * 0.001   # (unseen until the falling one lands)
+						_item_views.append(iv)
+						_casings.drop_magazine(_actor.mag_well(), atan2(sim.fx, sim.fz), Vector3(ev.pos[0], ev.pos[1], ev.pos[2]),
+							func(): if is_instance_valid(iv): iv.scale = Vector3.ONE)
+				else:
+					_casings.drop_magazine(_actor.mag_well(), atan2(sim.fx, sim.fz))
 			"reload_seat":   # the director's sound, as her hand reaches the gun again (D-166, D-168)
 				Audio.play("reload", RELOAD_DB)
+			"gun_empty":
+				Audio.play("dry_fire", DRY_DB)
 			"reload_cancel":
 				Audio.stop("reload")
 			"heal_used":
@@ -686,7 +703,9 @@ func _draw() -> void:
 			_apply_looks()
 		if _swap_t >= SWAP_OUT + SWAP_HOLD + SWAP_IN:
 			_swap_t = -1.0
-	_pickup.show_choice(sim.pick_yes, get_process_delta_time())
+	# A window that waits for the player holds the whole room still (D-176): bodies, effects and glints stop mid-motion.
+	_world.process_mode = Node.PROCESS_MODE_DISABLED if sim.waiting() else Node.PROCESS_MODE_INHERIT
+	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), float(sim.pick_t) / maxi(RoomSim.pick_wait, 1))
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
 	if sim.warp_t > 0:   # an event moves her to another room (D-152): to black and back
 		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)
@@ -905,6 +924,10 @@ func _make_room_lights(room: Dictionary) -> void:
 		d.directional_shadow_max_distance = 25.0
 		d.shadow_blur = 1.0
 		d.shadow_bias = 0.03
+		# The cast shadow starts right at her soles and softens with distance from what casts it (D-180):
+		# less of the bias that holds a shadow off its caster, and a light with some size.
+		d.shadow_normal_bias = 0.8
+		d.light_angular_distance = 0.6
 		_lights.add_child(d)
 		_room_lights.append([d, li])
 		# The same light for things that stand still (D-123): a point light where it
@@ -930,6 +953,16 @@ func _aim_room_lights(target: Vector3) -> void:
 		d.visible = d.light_energy > 0.001
 		if dist > 0.01:
 			d.look_at_from_position(from, target)
+	# The contact shadows lean the way these lights throw theirs (D-179): each light's
+	# direction over the floor, weighed by its strength.
+	var sum := Vector3.ZERO
+	var total := 0.0
+	for pair in _room_lights:
+		var d: DirectionalLight3D = pair[0]
+		if d.visible:
+			sum += -d.global_transform.basis.z * d.light_energy
+			total += d.light_energy
+	ContactShadow.lean = Vector2(sum.x, sum.z) / total if total > 0.001 else Vector2.ZERO
 
 
 ## The room as boxes for the shadows (D-033): floor, a face up each wall,
