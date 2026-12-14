@@ -475,6 +475,63 @@ try {
     return c; });
   check(z.length === 4 && Math.abs(w - 1) < 1e-6 && Math.abs(d - 1) < 1e-6 && onFloor, `a new door is a 1 m square on the floor (${JSON.stringify(z)})`);
 
+  // Reflective surfaces (D-104): the room panel has the floor's sliders; a new surface is saved in the spec and gets its own mask upload.
+  await page.reload();
+  await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
+  await page.getByText("Reflections: floor").waitFor();
+  check(await page.getByText("Blur with height").isVisible(), "the room panel has the floor's reflection sliders");
+  await page.getByRole("button", { name: "Add reflective surface" }).click();
+  await page.getByText("Reflections: surface2").waitFor();
+  await page.screenshot({ path: path.join(OUT, "room_reflections.png") });
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  const hall2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
+  check(JSON.stringify(hall2.reflect) === JSON.stringify([{ id: "floor" }, { id: "surface2" }]), `a new reflective surface is saved in the spec (${JSON.stringify(hall2.reflect)})`);
+  await page.getByRole("button", { name: /^Backdrops:/ }).click();
+  check(await page.getByRole("button", { name: "Upload reflection mask (surface2) for camera a" }).isVisible(), "and has its own mask upload per camera");
+  await page.screenshot({ path: path.join(OUT, "room_reflect_masks.png") });
+
+  // Room mechanics as data (D-124): the lab's armor case and doors.
+  await page.goto(`http://localhost:${PORT}/#room=start`);
+  await page.getByRole("button", { name: "armor_case", exact: true }).click();
+  const panel = page.locator("aside").last();
+  check(await panel.getByText("Look by state").isVisible() && await panel.getByText("When taken or used").isVisible() && await panel.getByText("Conditions").isVisible(), "an item has lock, conditions, effects and looks by state");
+  await page.waitForTimeout(2500);   // the case's model loads
+  const canvasShot = async () => (await page.locator("canvas").first().screenshot()).length;
+  const placed = await canvasShot();
+  await panel.getByRole("button", { name: "Emptied", exact: true }).click();
+  await page.waitForTimeout(600);
+  const emptied = await canvasShot();
+  await page.screenshot({ path: path.join(OUT, "room_state_emptied.png") });
+  check(placed !== emptied, "the view shows the case as it looks once emptied");
+  await panel.getByRole("button", { name: "Placed", exact: true }).click();
+  await panel.getByRole("button", { name: "Add an effect" }).click();
+  await panel.getByRole("button", { name: "Add a condition" }).click();
+  await page.screenshot({ path: path.join(OUT, "room_mechanics_item.png") });
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  const lab = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/spec.json"), "utf8"));
+  const labCase = lab.items.find((it) => it.kind === "armor_case");
+  check(JSON.stringify(labCase.effects) === JSON.stringify([{ kind: "picture", image: "armor_on" }, { kind: "flag", flag: "flag" }]) && JSON.stringify(labCase.needs) === JSON.stringify([{ kind: "armor" }]) && labCase.look.emptied === "dark_glass" && labCase.lock.code === "2142",
+    `a new effect and condition are saved with the item (${JSON.stringify(labCase.effects)} ${JSON.stringify(labCase.needs)})`);
+  const labRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/room.json"), "utf8"));
+  check(JSON.stringify(labRoom.items.find((it) => it.kind === "armor_case").effects) === JSON.stringify(labCase.effects) && labRoom.doors[0].needs[0].kind === "armor", "and reach the game's room.json, with the doors' conditions");
+  await page.getByRole("button", { name: /^door1/ }).first().click();
+  await page.waitForTimeout(500);
+  check(await page.locator("aside").last().getByRole("textbox", { name: "She says" }).inputValue() === "I can't go around like this. Need to get my armor back first.", "a door shows its condition and her line");
+  await page.screenshot({ path: path.join(OUT, "room_mechanics_door.png") });
+  // The game start setting on the map.
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  const armorSwitch = page.getByRole("switch", { name: "She starts with her armor" });
+  await page.waitForTimeout(1500);   // the map loads its rooms and the world file
+  check((await armorSwitch.getAttribute("aria-checked")) === "false", "the map shows she starts without her armor");
+  await armorSwitch.click();
+  await page.getByTitle(/^Save the map/).click();
+  await page.waitForTimeout(600);
+  const worldNow = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/world.json"), "utf8"));
+  check(worldNow.start.armored === true && Object.keys(worldNow.rooms).length >= 4, `the start setting is saved in the world file (${JSON.stringify(worldNow.start)})`);
+  await page.screenshot({ path: path.join(OUT, "map_start.png") });
+
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;

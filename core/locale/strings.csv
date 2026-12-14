@@ -3,6 +3,7 @@ keys,en
 GR_TITLE,GHOST RELAY
 GR_TAGLINE,DIE. RELAY. FIGHT ON.
 GR_PRESS_START,PRESS START
+GR_LOADING,LOADING
 GR_DEMO,DEMO
 GR_CONTROLS_KEYS,MOVE WASD    ATTACK J    JUMP K    SPECIAL L    START ENTER
 GR_CONTROLS_PAD,MOVE STICK    ATTACK X / SQUARE    JUMP A / CROSS    SPECIAL Y / TRIANGLE
@@ -24,11 +25,21 @@ PICKUP_YES,YES
 PICKUP_NO,NO
 ITEM_BLODEX,BLODEX Injector
 ITEM_KEYCARD,Lab Keycard
+ITEM_HANDGUN,Automatic Handgun
 ITEM_GLASS_PHONE,glass phone
+ITEM_ARMOR_CASE,armor case
+ITEM_ARMOR,armor
+PICKUP_ARMOR,My armor. Put it on?
+PICKUP_HANDGUN,Found an Automatic Handgun. Pick it up?
+NEEDS_DEFAULT,I can't do that yet.
+LOCK_NEEDS_BOX,It is locked. It needs a %s.
+LOCK_USED_BOX,You use the %s. It opens.
+CONTAINER_EMPTY,It's empty.
+DESC_ARMOR_CASE,A locked case with a keypad.
+DESC_ARMOR,My armor.
 LOCK_NEEDS,The door is locked. It needs a %s.
 LOCK_USED,You use the %s. The door is unlocked.
 LOCK_OPEN,The lock clicks open.
-MESSAGE_NEXT,X / A
 INV_NO_ROOM,My belt is full. I'll need to make some space before picking this up.
 INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
 READ_EXIT,Press X to exit
@@ -36,8 +47,14 @@ INV_HEADER,%s // TERMINAL LINK_v4.2
 INV_TAB_MAP,[ MAP ]
 INV_TAB_NOTES,[ NOTES ]
 INV_TAB_INVENTORY,[ INVENTORY ]
-INV_STATUS,STATUS: FINE
-INV_PULSE,PULSE: 72 BPM // VITALS STABLE
+INV_STATUS,STATUS: %s
+INV_STATUS_FINE,FINE
+INV_STATUS_CAUTION,CAUTION
+INV_STATUS_DANGER,DANGER
+INV_PULSE,PULSE: %d BPM // %s
+INV_VITALS_FINE,VITALS STABLE
+INV_VITALS_CAUTION,VITALS UNSTABLE
+INV_VITALS_DANGER,VITALS CRITICAL
 INV_MINIMAP,TACTICAL MINIMAP // %s
 INV_YOU,YOU
 INV_EQUIPPED_WEAPON,EQUIPPED WEAPON
@@ -54,16 +71,18 @@ INV_HINT_USE,EQUIP / USE
 INV_HINT_COMBINE,COMBINE
 INV_HINT_EXAMINE,EXAMINE
 INV_HINT_EXIT,EXIT
-INV_HINT_TABS,SWITCH TAB
 INV_HINT_BACK,BACK
 INV_EQUIPPED,%s equipped.
 INV_UNEQUIPPED,%s put away.
+INV_USED,Used the %s.
+INV_NO_NEED,I don't need the %s right now.
 INV_CANT_USE,The %s can't be used here.
 INV_NO_COMBINE,There is nothing to combine the %s with.
 INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP
 DESC_BLODEX,A BLODEX Injector: a single dose of fast-acting blood regenerator.
 DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
+DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. Hold L1 to aim."
 DESC_GLASS_PHONE,A glass phone left on a desk.
 KEYPAD_CANCEL,CANCEL
 KEYPAD_CLEAR,CLEAR

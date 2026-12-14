@@ -51,6 +51,9 @@ float behind_at(vec2 uv) {
 // Distance along the camera's axis of what the scene drew at uv.
 float scene_d(vec2 uv, mat4 inv_proj) {
 	float z = texture(depth_tex, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	z = z * 2.0 - 1.0;   // (D-146: that renderer stores depth 0 to 1)
+#endif
 	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, z, 1.0);
 	return -v.z / v.w;
 }

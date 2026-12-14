@@ -361,5 +361,39 @@
    ],
    "yaw": 25
   }
+ ],
+ "reflect": [
+  {
+   "id": "floor"
+  },
+  {
+   "id": "desk",
+   "strength": 0.27,
+   "blur": 0.5,
+   "rise": 3,
+   "fade": 3,
+   "grime": 0.5,
+   "bend": 4,
+   "tint": 0.3,
+   "cover": 0.85
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -1.9,
+    -2.3
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "zombie",
+   "pos": [
+    1.5,
+    -2.5
+   ],
+   "yaw": 0
+  }
  ]
 }

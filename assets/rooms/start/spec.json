@@ -555,9 +555,9 @@
     -1.8
    ],
    "look": [
-    -2.984,
+    -3.676,
     0.6,
-    0.352
+    0.549
    ],
    "fov": 55,
    "zone": [
@@ -613,10 +613,12 @@
     "hinge": 1246,
     "scale": 0.777
    },
-   "lock": {
-    "kind": "pin",
-    "code": "2142"
-   }
+   "needs": [
+    {
+     "kind": "armor",
+     "say": "I can't go around like this. Need to get my armor back first."
+    }
+   ]
   },
   {
    "id": "to_storage",
@@ -652,7 +654,13 @@
    "lock": {
     "kind": "item",
     "item": "keycard"
-   }
+   },
+   "needs": [
+    {
+     "kind": "armor",
+     "say": "I can't go around like this. Need to get my armor back first."
+    }
+   ]
   }
  ],
  "spawns": {
@@ -682,7 +690,40 @@
    ],
    "yaw": 70,
    "mode": "interact",
-   "read": "The screen shows a note: _\"This month's door code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here."
+   "read": "The screen shows a note: _\"This month's locker code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here."
+  },
+  {
+   "kind": "armor_case",
+   "pos": [
+    -4.28,
+    0,
+    -0.05
+   ],
+   "yaw": 90,
+   "mode": "interact",
+   "holds": "armor",
+   "lock": {
+    "kind": "pin",
+    "code": "2142"
+   },
+   "look": {
+    "emptied": "dark_glass"
+   },
+   "effects": [
+    {
+     "kind": "picture",
+     "image": "armor_on"
+    }
+   ]
+  },
+  {
+   "kind": "handgun",
+   "pos": [
+    0.3,
+    0.757,
+    -1.4
+   ],
+   "yaw": 25
   }
  ]
 }

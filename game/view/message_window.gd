@@ -5,6 +5,7 @@
 extends CanvasLayer
 
 const UI = preload("res://core/ui/ui.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 
 var _text: Label
@@ -20,9 +21,13 @@ func _init() -> void:
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_anchor(_text, 0.06, 0.94, 0.1, 0.8)
 	box.add_child(_text)
-	var hint := UI.label(tr("MESSAGE_NEXT"), 24, Color(0.85, 0.92, 0.96), HORIZONTAL_ALIGNMENT_RIGHT)
-	_anchor(hint, 0.5, 0.955, 0.7, 0.9)
+	var hint := HBoxContainer.new()   # the button that closes it, in the device's glyph (D-120)
+	hint.alignment = BoxContainer.ALIGNMENT_END
+	_anchor(hint, 0.5, 0.955, 0.66, 0.9)
 	box.add_child(hint)
+	var glyph := ButtonHints.new()
+	glyph.setup([[["interact"], ""]], 1)
+	hint.add_child(glyph)
 	visible = false
 
 

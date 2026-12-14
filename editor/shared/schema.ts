@@ -44,7 +44,16 @@ export interface Camera {
   locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
 }
 
-export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; lock?: DoorLock }
+export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; lock?: DoorLock; needs?: Need[] }
+/** A condition on a door or an item (D-124), checked before anything else:
+ *  she wears her armor, a flag is set, or she carries an item (which she
+ *  keeps). `say` is her line when it is not met. */
+export type Need = ({ kind: "armor" } | { kind: "flag"; flag: string } | { kind: "item"; item: string }) & { say?: string };
+/** What happens when she takes an item, takes what it holds, or uses it (D-124). */
+export type Effect = { kind: "armor"; on: boolean } | { kind: "flag"; flag: string } | { kind: "unlock"; door: string; room?: string } | { kind: "say"; text: string } | { kind: "picture"; image: string };
+/** How an item looks in a state (D-124): as it is, its glass gone dark, hidden, or as another item kind's model. */
+export const LOOKS = ["same", "dark_glass", "hidden"];
+export type ItemLook = { opened?: string; emptied?: string };
 
 /** How a door's sequence (D-053) opens (D-075). New kinds of doorway go here. */
 export const DOOR_TYPES = [
@@ -73,6 +82,11 @@ export interface Item {
   yaw?: number;
   mode?: "collect" | "interact";   // D-087: collectible (to the inventory, the default) or only interactable (stays where it is)
   read?: string;   // D-085: what it shows when she interacts with it
+  holds?: string;  // D-121: a container: the item kind inside, offered once it is open
+  lock?: DoorLock; // D-121, D-124: a container's keypad code, or the item that opens it
+  needs?: Need[];     // D-124
+  effects?: Effect[]; // D-124
+  look?: ItemLook;    // D-124
 }
 
 /** A door's lock (D-085): a PIN typed on its keypad, or an item she carries. */
@@ -92,16 +106,52 @@ export interface RoomSpec {
   enemy_areas?: EnemyArea[];
   items?: Item[];
   glass_areas?: { pos: Vec3; size: Vec3; rot?: number }[];
+  reflect?: ReflectSurface[];
 }
 
-export interface WorldMap { rooms: Record<string, { pos: Vec2; rot?: number }> }
+/**
+ * A reflective surface (D-104): a kind of floor in the room (the floor itself,
+ * a puddle, a metal plate...) with its own look. Each camera has one greyscale
+ * mask per surface: reflectFile(). Values left out are REFLECT_FIELDS' defaults.
+ */
+export interface ReflectSurface {
+  id: string;
+  strength?: number; blur?: number; rise?: number; fade?: number;
+  grime?: number; bend?: number; tint?: number; cover?: number;
+}
+export const REFLECT_ID_RE = /^[a-z][a-z0-9]{0,15}$/;
+export const REFLECT_MAX = 4;
+/** The sliders, with the game's defaults (REFLECT_DEFAULTS in game/rooms/room_data.gd). */
+export const REFLECT_FIELDS = [
+  { k: "strength", label: "Strength", tip: "How much of the mirror image a white mask shows", min: 0, max: 1.5, step: 0.01, def: 0.85, unit: "" },
+  { k: "blur", label: "Blur at the floor", tip: "How soft the image is where a body meets the floor", min: 0, max: 12, step: 0.1, def: 1.5, unit: " px" },
+  { k: "rise", label: "Blur with height", tip: "How much softer for each metre above the floor", min: 0, max: 30, step: 0.5, def: 5, unit: " px/m" },
+  { k: "fade", label: "Fade height", tip: "The height above the floor at which the image has faded to about a third", min: 0.2, max: 6, step: 0.05, def: 1.6, unit: " m" },
+  { k: "grime", label: "Break-up by floor detail", tip: "How strongly the painting's dirt, scratches and paper break the image up", min: 0, max: 6, step: 0.1, def: 1.6, unit: "" },
+  { k: "bend", label: "Bend by floor relief", tip: "How far the painting's relief (tile joints, ripples) bends the image", min: 0, max: 60, step: 1, def: 14, unit: " px" },
+  { k: "tint", label: "Floor colour in the image", tip: "How much of the floor's own colour tints the image", min: 0, max: 1, step: 0.01, def: 0.4, unit: "" },
+  { k: "cover", label: "Hides the floor", tip: "How much a body's image hides the painted floor under it; the rest is added light", min: 0, max: 1, step: 0.01, def: 0.85, unit: "" },
+] as const;
+export type ReflectKey = (typeof REFLECT_FIELDS)[number]["k"];
+/** The room's surfaces with the floor, which every room has, first if it isn't listed. */
+export const reflectSurfaces = (spec: Pick<RoomSpec, "reflect">): ReflectSurface[] => {
+  const list = spec.reflect ?? [];
+  return list.some((s) => s.id === "floor") ? list : [{ id: "floor" }, ...list];
+};
+/** A surface's mask for a camera: the floor's is cam_<cam>_reflect.png (D-101). */
+export const reflectFile = (cam: string, id: string) => (id === "floor" ? `cam_${cam}_reflect.png` : `cam_${cam}_reflect_${id}.png`);
+
+/** `start` (D-124): how a new game begins. The room is the one with a spawn called "start". */
+export interface WorldMap { rooms: Record<string, { pos: Vec2; rot?: number }>; start?: { armored: boolean } }
 
 export const W = 1920;
 export const H = 1080;
 export const DEPTH_FAR = 64.0;
 export const CYL_SIDES = 12;
 export const ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
-export const ITEM_KINDS = ["blodex", "keycard", "glass_phone"];
+export const ITEM_KINDS = ["blodex", "keycard", "glass_phone", "armor_case", "handgun"];
+/** What a container can hold (D-121): her armor, or anything she can carry. */
+export const HOLD_KINDS = ["armor", "blodex", "keycard"];
 export const ENEMY_KINDS = ["zombie"];
 
 // --- sanitising: every write passes through here ------------------------
@@ -109,7 +159,7 @@ export const ENEMY_KINDS = ["zombie"];
 export class SpecError extends Error {}
 
 const SPEC_KEYS = ["id", "floor", "wall_h", "colors", "props", "lights", "cameras", "doors", "spawns",
-  "enemies", "enemy_areas", "items", "glass_areas"];
+  "enemies", "enemy_areas", "items", "glass_areas", "reflect"];
 
 function fail(path: string, what: string): never {
   throw new SpecError(`${path}: ${what}`);
@@ -232,6 +282,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       spawn: str(d.spawn, `${path}.spawn`, ID_RE),
       ...(d.look !== undefined ? { look: doorLook(d.look, `${path}.look`) } : {}),
       ...(d.lock !== undefined ? { lock: doorLock(d.lock, `${path}.lock`) } : {}),
+      ...(d.needs !== undefined && arr(d.needs, `${path}.needs`).length ? { needs: needs(d.needs, `${path}.needs`) } : {}),
     };
   });
   if (s.spawns !== undefined) {
@@ -270,6 +321,19 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
         if (typeof x !== "string" || x.length > 2000) fail(`items[${i}].read`, "expected text up to 2000 characters");
         return x;
       });
+      opt(o, it, "holds", (x) => str(x, `items[${i}].holds`, ID_RE));
+      opt(o, it, "lock", (x) => doorLock(x, `items[${i}].lock`));
+      if (it.needs !== undefined && arr(it.needs, `items[${i}].needs`).length) o.needs = needs(it.needs, `items[${i}].needs`);
+      if (it.effects !== undefined && arr(it.effects, `items[${i}].effects`).length) o.effects = effects(it.effects, `items[${i}].effects`);
+      opt(o, it, "look", (x) => {
+        const l = obj(x, `items[${i}].look`);
+        const out: ItemLook = {};
+        for (const k of ["opened", "emptied"] as const) {
+          if (l[k] !== undefined && l[k] !== "same") out[k] = str(l[k], `items[${i}].look.${k}`, ID_RE);
+        }
+        return Object.keys(out).length ? out : undefined;
+      });
+      if (o.look === undefined) delete o.look;
       return o;
     });
   }
@@ -282,6 +346,17 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       opt(o, g, "rot", (x) => num(x, `glass_areas[${i}].rot`, -360, 360));
       return o;
     });
+  }
+  if (s.reflect !== undefined) {
+    const list = arr(s.reflect, "reflect");
+    if (list.length > REFLECT_MAX) fail("reflect", `at most ${REFLECT_MAX} surfaces`);
+    out.reflect = list.map((v, i) => {
+      const r = obj(v, `reflect[${i}]`);
+      const o: ReflectSurface = { id: str(r.id, `reflect[${i}].id`, REFLECT_ID_RE) };
+      for (const f of REFLECT_FIELDS) opt(o, r, f.k, (x) => num(x, `reflect[${i}].${f.k}`, f.min, f.max));
+      return o;
+    });
+    if (new Set(out.reflect.map((r) => r.id)).size !== out.reflect.length) fail("reflect", "two surfaces share a name");
   }
   // Empty optional lists that weren't in the source stay out, and the keys
   // keep the order the hand-written specs use.
@@ -301,6 +376,7 @@ export function sanitizeWorld(raw: unknown): WorldMap {
     opt(o, r, "rot", (x) => num(x, `world.rooms.${id}.rot`, -360, 360));
     out.rooms[str(id, "world room id", ID_RE)] = o;
   }
+  if (w.start !== undefined) out.start = { armored: obj(w.start, "world.start").armored !== false };
   return out;
 }
 
@@ -647,6 +723,35 @@ function doorLook(v: unknown, path: string): DoorLook {
 
 /** The door's sequence image names (D-075). */
 export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png` });
+
+const SAY_MAX = 300;
+function line(v: unknown, path: string): string {
+  if (typeof v !== "string" || v.length > SAY_MAX) fail(path, `expected text up to ${SAY_MAX} characters`);
+  return v as string;
+}
+
+function needs(v: unknown, path: string): Need[] {
+  return arr(v, path).map((x, i) => {
+    const n = obj(x, `${path}[${i}]`);
+    const say = typeof n.say === "string" && n.say !== "" ? { say: line(n.say, `${path}[${i}].say`) } : {};
+    if (n.kind === "armor") return { kind: "armor", ...say };
+    if (n.kind === "flag") return { kind: "flag", flag: str(n.flag, `${path}[${i}].flag`, ID_RE), ...say };
+    if (n.kind === "item") return { kind: "item", item: str(n.item, `${path}[${i}].item`, ID_RE), ...say };
+    return fail(`${path}[${i}].kind`, 'expected "armor", "flag" or "item"');
+  });
+}
+
+function effects(v: unknown, path: string): Effect[] {
+  return arr(v, path).map((x, i) => {
+    const e = obj(x, `${path}[${i}]`);
+    if (e.kind === "armor") return { kind: "armor", on: e.on !== false };
+    if (e.kind === "flag") return { kind: "flag", flag: str(e.flag, `${path}[${i}].flag`, ID_RE) };
+    if (e.kind === "unlock") return { kind: "unlock", door: str(e.door, `${path}[${i}].door`, ID_RE), ...(e.room !== undefined && e.room !== "" ? { room: str(e.room, `${path}[${i}].room`, ID_RE) } : {}) };
+    if (e.kind === "say") return { kind: "say", text: line(e.text, `${path}[${i}].text`) };
+    if (e.kind === "picture") return { kind: "picture", image: str(e.image, `${path}[${i}].image`, ID_RE) };
+    return fail(`${path}[${i}].kind`, 'expected "armor", "flag", "unlock", "say" or "picture"');
+  });
+}
 
 function doorLock(v: unknown, path: string): DoorLock {
   const o = obj(v, path);

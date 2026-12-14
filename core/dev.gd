@@ -1,9 +1,12 @@
 ## Dev aids driven by command-line flags, so a change can be checked without
 ## anyone at the keyboard (as in PinGames):
 ##   --press=start,wait,attack     logical buttons for player 1, one every 12 frames
+##                                 hold:right:1.5 holds for seconds; keep:tab_l holds to the end
 ##                                 ("hold:right:1.5" holds for seconds, "wait" skips a slot)
 ##   --screenshot=<dir>            after the presses + the delay, save PNGs and quit
 ##   --screenshot-delay=N          frames to wait before the screenshot (default 30)
+##   --screenshot-seq=N[,from]     also save the world's next N frames as seq_000.png ..., starting `from` frames in
+##                                 (to catch what shows for one frame, such as at a camera cut)
 ##   --window-size=WxH             the window's size (e.g. 1280x800 for a Steam Deck)
 ##   --dev-screen=other|N          put the window on a monitor that isn't the main one
 ##   --dev-offscreen               start it off the desktop (dev_run.sh passes both)
@@ -49,6 +52,8 @@ func _place_window() -> void:
 
 
 func _run() -> void:
+	if Config.flag("screenshot-seq") and Config.flag("screenshot"):
+		_sequence()
 	await _frames(20)
 	var presses := Config.value("press")
 	if not presses.is_empty():
@@ -63,6 +68,9 @@ func _run() -> void:
 func _do_step(step: String) -> void:
 	if step == "wait" or step.is_empty():
 		await _frames(STEP_FRAMES)
+		return
+	if step.begins_with("keep:"):   # held from here to the end of the run (keep:tab_l,attack = aim, then fire)
+		PlayerInput.forced[0] |= _bits(step.split(":")[1])
 		return
 	if step.begins_with("hold:"):
 		var parts := step.split(":")
@@ -89,6 +97,17 @@ func _bits(names: String) -> int:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+func _sequence() -> void:
+	var parts := str(Config.value("screenshot-seq")).split(",")
+	var dir: String = Config.value("screenshot")
+	DirAccess.make_dir_recursive_absolute(dir)
+	await _frames(int(parts[1]) if parts.size() > 1 else 0)
+	for i in int(parts[0]):
+		await RenderingServer.frame_post_draw
+		if world_viewport != null:
+			world_viewport.get_texture().get_image().save_png(dir.path_join("seq_%03d.png" % i))
 
 
 func _capture(dir: String) -> void:

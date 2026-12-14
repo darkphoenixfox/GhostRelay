@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, DoorOpen, Link2, Map as MapIcon, Pentagon, Plus, Redo2, RotateCcw, RotateCw, Ruler, Save, SquarePen, Trash2, TriangleAlert, Undo2 } from "lucide-react";
-import { Hint, Scrub, Section, ToolButton, VecField } from "./ui";
+import { Box, DoorOpen, Link2, Map as MapIcon, Pentagon, Play, Plus, Redo2, RotateCcw, RotateCw, Ruler, Save, Shield, SquarePen, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Hint, Scrub, Section, Toggle, ToolButton, VecField } from "./ui";
 import type { GuardRef } from "./nav";
 import { api } from "./api";
 import { area, floorOk, ID_RE, offFloor, withFloor, type Poly, type RoomSpec, type Vec2, type WorldMap } from "../../shared/schema.ts";
@@ -184,7 +184,7 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
       const ny = snap(d.oy + m[1] - d.sy, SNAP);
       const cur = world.rooms[d.id];
       if (cur.pos[0] !== nx || cur.pos[1] !== ny) {
-        setWorld({ rooms: { ...world.rooms, [d.id]: { ...cur, pos: [nx, ny] } } });
+        setWorld({ ...world, rooms: { ...world.rooms, [d.id]: { ...cur, pos: [nx, ny] } } });
         setWorldDirty(true);
       }
       return;
@@ -256,7 +256,7 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
     if (!sel) return;
     remember();
     const cur = world.rooms[sel];
-    setWorld({ rooms: { ...world.rooms, [sel]: { ...cur, rot: (((cur.rot ?? 0) + by) % 360 + 360) % 360 } } });
+    setWorld({ ...world, rooms: { ...world.rooms, [sel]: { ...cur, rot: (((cur.rot ?? 0) + by) % 360 + 360) % 360 } } });
     setWorldDirty(true);
   };
   const save = async (): Promise<boolean> => {
@@ -290,7 +290,7 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
     if (!(await savedFirst())) return;
     try {
       await api.saveRoom(newRoomSpec(id));
-      const w = { rooms: { ...world.rooms, [id]: { pos: [Math.round(view.x + view.w / 2), Math.round(view.y + 10)] as Vec2 } } };
+      const w = { ...world, rooms: { ...world.rooms, [id]: { pos: [Math.round(view.x + view.w / 2), Math.round(view.y + 10)] as Vec2 } } };
       await api.saveWorld(w);
       setNewId("");
       setError("");
@@ -438,6 +438,11 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
           <ToolButton icon={Redo2} tip="Redo (Ctrl+Y)" disabled={!redo.length} onClick={doRedo} />
         </div>
         {changed.length > 0 && <div className="px-2 py-1 text-[11px] text-amber-400 border-b border-zinc-800">● Reshaped, not saved: {changed.join(", ")}</div>}
+        <Section icon={Play} title="Game start">
+          <Toggle icon={Shield} label="She starts with her armor" tip="Off: a new game starts her without it; she cannot strike until she gets it back" value={world.start?.armored !== false}
+            onChange={(v) => { remember(); setWorld({ ...world, start: { armored: v } }); setWorldDirty(true); }} />
+          <Hint>The game opens in the room that has a spawn called "start".</Hint>
+        </Section>
         <Section icon={Plus} title="New room">
           <div className="flex gap-1">
             <input className="field" placeholder="room id, e.g. lab" value={newId} onChange={(e) => setNewId(e.target.value)}

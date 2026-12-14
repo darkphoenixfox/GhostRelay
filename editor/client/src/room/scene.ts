@@ -73,6 +73,9 @@ function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
 const loader = new GLTFLoader();
 const models = new Map<string, THREE.Group | "loading" | "failed">();
 
+/** Which state the view shows items in (D-124): only for looking, never saved. */
+export const previewState: { value: "placed" | "opened" | "emptied" } = { value: "placed" };
+
 /** A .glb under assets/, or null while it loads (`onLoad` fires when ready). */
 export function model(path: string, onLoad: () => void): THREE.Object3D | null {
   const m = models.get(path);
@@ -406,8 +409,19 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     const g = new THREE.Group();
     g.position.set(...it.pos);
     g.rotation.y = (it.yaw ?? 0) * DEG;
-    const m = model(`assets/models/items/${it.kind}.glb`, onLoad);
-    if (m) g.add(m);
+    // Its look in the state on show (D-124), as the game draws it.
+    const st = previewState.value;
+    const look = st === "emptied" ? (it.look?.emptied ?? it.look?.opened ?? "same") : st === "opened" ? (it.look?.opened ?? "same") : "same";
+    const other = !["same", "dark_glass", "hidden"].includes(look);
+    const m = look === "hidden" ? null : model(`assets/models/items/${other ? look : it.kind}.glb`, onLoad);
+    if (m) {
+      if (look === "dark_glass") {
+        m.traverse((o) => {
+          if (o instanceof THREE.Mesh && /^glass/i.test(o.name)) o.material = new THREE.MeshStandardMaterial({ color: 0x030508, transparent: true, opacity: 0.97, roughness: 0.1, metalness: 0.3 });
+        });
+      }
+      g.add(m);
+    }
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), flat(is("item", i) ? HELPER.sel : HELPER.item, 0.6));
     marker.position.y = 0.15;
     g.add(marker);

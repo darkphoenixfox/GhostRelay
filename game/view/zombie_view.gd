@@ -6,15 +6,20 @@ extends Node3D
 const SCENE := "res://assets/models/characters/cyberzombie/cyberzombie.glb"
 const Zombie = preload("res://game/rooms/zombie.gd")
 const IdleSway = preload("res://game/view/idle_sway.gd")
+const HitFlinch = preload("res://game/view/hit_flinch.gd")
 const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like the player
-const BLEND := 0.35
+const BLEND := 0.3
 const METAL := 0.35           # scales its metal map (see _ready)
-const SHAKE := 0.025          # m it jolts to and fro during hit-stop (D-056)
+const SHAKE := 0.045          # m it jolts to and fro during hit-stop (D-056), dying away (D-127)
+const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
 
 var _player: AnimationPlayer
 var _anim := ""
 var _hits := 0
+var _attacks := 0
 var _sway: SkeletonModifier3D   # life on top of its near-still idle (D-049)
+var _flinch: SkeletonModifier3D # a blow's jolt through its body (D-127)
+var _stop := 1                  # the longest the hit-stop under way has been, for the shudder's fade
 
 
 func _ready() -> void:
@@ -37,6 +42,10 @@ func _ready() -> void:
 	_sway = IdleSway.new()
 	sk.add_child(_sway)
 	_sway.setup("mixamorig_", randf())
+	_flinch = HitFlinch.new()
+	sk.add_child(_flinch)
+	_flinch.character = self
+	_flinch.setup("mixamorig_")
 	_play("idle", 0.0)
 
 
@@ -45,23 +54,39 @@ func show_enemy(e) -> void:
 	position = Vector3(e.x, 0.0, e.z)
 	rotation.y = atan2(e.fx, e.fz)
 	_player.speed_scale = 0.0 if e.freeze > 0 else 1.0
-	if e.freeze > 0:   # holds its pose and shudders along the blow
-		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (1.0 if e.freeze % 2 == 0 else -1.0)
+	_flinch.hold = e.freeze > 0
+	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
+	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
+		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
 			_play("stand", 0.5, Zombie.STAND_SPEED)
 			_player.seek(Zombie.STAND_FROM, true)
 		return
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
+		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != "death":
-			_play("death", 0.08)
+			_play("death", 0.06)
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
-		_play("hit", 0.05, Zombie.HIT_SPEED)
+		_play("hit", 0.04, Zombie.HIT_SPEED)
 		_player.seek(0.0, true)
+		# The harder the blow (the longer its stagger), the bigger the jolt; it twists a different way each time.
+		_flinch.jolt(clampf(e.stun / 36.0, 0.7, 1.7), 1.0 if _hits % 2 == 0 else -1.0)
 		return
 	if e.stun > 0:
+		return
+	if e.attacks != _attacks:   # a swipe, from the top (D-109)
+		_attacks = e.attacks
+		_play("attack", 0.12)
+		_player.seek(0.0, true)
+	if e.attack_t > 0:   # each part of the swipe at the pace the sim plays it (D-127)
+		if e.freeze == 0 and _anim == "attack":
+			var at: float = Zombie.attack_pos(e.attack_t)
+			_player.speed_scale = (Zombie.attack_pos(e.attack_t + 1) - at) * 60.0
+			if absf(_player.current_animation_position - at) > DRIFT:
+				_player.seek(at, true)
 		return
 	if e.roar > 0:   # its first scream on spotting her (D-049)
 		if _anim != "scream":

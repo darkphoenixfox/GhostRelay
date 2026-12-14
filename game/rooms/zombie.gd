@@ -10,19 +10,29 @@
 ## newest crumb it can walk straight to. Rooms are joined by closed doors and
 ## each zombie belongs to its room, so it never follows her through one.
 ##
-## Hits (D-038): each punch or kick that connects staggers it for STUN ticks
-## (it turns to face the attacker and is pushed back); the HP-th hit drops it.
+## Hits (D-038): each punch or kick that connects staggers it (it turns to face
+## the attacker and is pushed back; how long and how far is the blow's, D-127);
+## the HP-th hit drops it.
 ##
 ## Getting up (D-040): the first time it drops it lies DOWN ticks, then gets
 ## up (RISE ticks, its stand clip) with full HP. The next time it stays down,
 ## dead, and bleeds a pool under the body. Lying or rising it can't be hit and
 ## doesn't block.
+##
+## On the floor (D-138): once its body has landed and until it starts to rise,
+## her leg sweep can hit it. Each sweep keeps it down a little longer, and the
+## GROUND_HP-th finishes it: it never gets up.
+##
+## The swipe (D-109): at arm's length and facing her it swipes (its attack
+## clip): a slow wind-up, a quick swing (ATTACK_SWING), then on tick ATTACK_HIT
+## the blow lands if she is still in front and in reach, and a short recovery
+## (D-127). Hitting it first cancels the swipe.
 extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
 
 const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
-const WALK_PLAY := 1.9      # the walk clip plays this much faster (director: far too slow at its own pace)
+const WALK_PLAY := 2.28     # the walk clip plays this much faster (director: far too slow at its own pace; +20% D-114)
 const WALK := 0.351 * SCALE * WALK_PLAY   # m/s: the clip's stride at that pace (build_enemy.py prints it), so feet don't slide
 const ROAR := 120           # ticks screaming when it first spots her: the scream clip (2.8 s) at ROAR_SPEED
 const ROAR_SPEED := 1.4
@@ -37,16 +47,33 @@ const SETTLE := 0.12             # share of its shift toward room for the fall m
 const REACH := 0.75         # stops this far from the player (centre to centre)
 const TURN := 0.06          # slower to turn than the player
 const SIGHT_H := 1.2        # props at least this tall block its sight
-const HP := 5               # hits to drop it (director)
+const HP := 7               # blows to drop it: her whole six-move string, whose second kick lands twice (director, D-140)
 const ORGANIC := true       # bleeds when hit (D-039); machines would spark
-const STUN := 48            # ticks staggered by a hit (its hit clip at HIT_SPEED)
-const HIT_SPEED := 1.6      # the hit clip plays this much faster than its own pace
+const STUN := 36            # ticks staggered by a hit when the blow doesn't say (its hit clip at HIT_SPEED)
+const HIT_SPEED := 1.9      # the hit clip plays this much faster than its own pace
 const PUSH_TICKS := 8
+# The swipe's clip (2.57 s; the hand is furthest out 1.05 s in) in three parts,
+# each at its own pace (D-127): it raises its arm slowly, swings fast, then
+# gathers itself. [ticks, seconds of clip] where each part ends.
+const ATTACK_SWING := 30     # tick the wind-up ends and the hand starts forward
+const ATTACK_HIT := 40       # the tick the hand is furthest out
+const ATTACK_TICKS := 88     # the whole swipe: wind-up, blow and recovery
+const ATTACK_CLIP := [0.72, 1.05, 2.3]   # s into the clip at ATTACK_SWING, ATTACK_HIT and ATTACK_TICKS
+const ATTACK_FROM := 0.95    # m: it starts a swipe with her this close...
+const ATTACK_FACE := 0.85    # ...and this squarely ahead (cos)
+const ATTACK_REACH := 1.05   # m: the blow lands on her within this (its hand gets 0.78 m out)...
+const ATTACK_CONE := 0.5     # ...and no further round than this (cos: 60 degrees either side)
+const ATTACK_COOL := 50      # ticks after a swipe before the next
+const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
+const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
+const GROUND_HP := 3        # leg sweeps on the floor that finish it: it survives two (director, D-140)
+const GROUND_HOLD := 40     # ticks each one keeps it down longer
+const BODY_HALF := 0.65 * SCALE   # half the lying body's length, along the way it fell
 const DOWN := 200           # ticks lying before it starts to rise (death clip 2.67 s, landed by 2.0, then a beat)
 const STAND_FROM := 1.2     # s into the stand clip it starts (it lies still until about 1.5 s)
-const STAND_SPEED := 1.2
-const RISE := 265           # ticks to get up: it is on its feet 6.5 s into the clip: (6.5 - STAND_FROM) / STAND_SPEED
+const STAND_SPEED := 1.44    # +20% (D-114)
+const RISE := 221           # ticks to get up: it is on its feet 6.5 s into the clip: (6.5 - STAND_FROM) / STAND_SPEED
 # Where the fallen body lies, in its own frame (x its left... as the model's x, z ahead),
 # measured from the clips (D-046), scaled:
 const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
@@ -66,6 +93,7 @@ var hits := 0                # hits taken, so the view restarts the hit clip eac
 var dead := false
 var floor_t := 0             # ticks left down and getting up (0 when standing)
 var getups := GETUPS
+var ground_hp := GROUND_HP   # sweeps it can still take on the floor (D-138)
 var push := 0.0              # metres still to be pushed back
 var push_x := 0.0
 var push_z := 0.0
@@ -74,6 +102,9 @@ var roar := 0                # ticks of its first scream left
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
 var freeze := 0              # hit-stop ticks left (D-056): it holds, then reels
+var attack_t := 0            # ticks into a swipe, 0 when not swiping (D-109)
+var attacks := 0             # swipes begun, so the view restarts the clip
+var cool := 0                # ticks until it may swipe again
 
 
 func _init(spec: Dictionary) -> void:
@@ -87,14 +118,25 @@ func _init(spec: Dictionary) -> void:
 	fz = f[1]
 
 
-## A punch or kick from (from_x, from_z) connects; `push` metres of knockback.
-func take_hit(from_x: float, from_z: float, push_m: float) -> void:
+## How far into the attack clip (s) the swipe is on tick `t` (ATTACK_CLIP).
+static func attack_pos(t: float) -> float:
+	if t <= ATTACK_SWING:
+		return t * ATTACK_CLIP[0] / ATTACK_SWING
+	if t <= ATTACK_HIT:
+		return ATTACK_CLIP[0] + (t - ATTACK_SWING) * (ATTACK_CLIP[1] - ATTACK_CLIP[0]) / (ATTACK_HIT - ATTACK_SWING)
+	return ATTACK_CLIP[1] + (t - ATTACK_HIT) * (ATTACK_CLIP[2] - ATTACK_CLIP[1]) / (ATTACK_TICKS - ATTACK_HIT)
+
+
+## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
+## and `stun_t` ticks of stagger.
+func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1) -> void:
 	if lying():
 		return
 	aggro = true
 	roar = 0
+	attack_t = 0   # a swipe under way is knocked off
 	hits += 1
-	hp -= 1
+	hp -= damage
 	var dx := from_x - x
 	var dz := from_z - z
 	var d := sqrt(dx * dx + dz * dz)
@@ -111,7 +153,7 @@ func take_hit(from_x: float, from_z: float, push_m: float) -> void:
 		else:
 			dead = true
 		return
-	stun = STUN
+	stun = stun_t
 	push = push_m
 	push_x = -fx
 	push_z = -fz
@@ -124,6 +166,31 @@ func lying() -> bool:
 
 func rising() -> bool:
 	return floor_t > 0 and floor_t <= RISE
+
+
+## Lying on the floor, landed and not yet getting up: her leg sweep can hit it (D-138).
+func grounded() -> bool:
+	return not dead and floor_t > RISE and floor_t <= RISE + DOWN - FALL_TICKS
+
+
+## The point of its lying body nearest to (px, pz): the body lies BODY_HALF
+## each way from its middle, along the way it fell.
+func body_near(px: float, pz: float) -> Vector2:
+	var c := body_at()
+	var along := clampf((px - c.x) * -fx + (pz - c.y) * -fz, -BODY_HALF, BODY_HALF)
+	return c + Vector2(-fx, -fz) * along
+
+
+## A leg sweep lands on it as it lies (D-138): it stays down longer, or for good.
+func take_ground_hit() -> void:
+	if not grounded():
+		return
+	ground_hp -= 1
+	if ground_hp <= 0:
+		dead = true
+		floor_t = 0
+	else:
+		floor_t = mini(floor_t + GROUND_HOLD, RISE + DOWN - FALL_TICKS)
 
 
 ## A point given in its own frame (model x, z ahead) on the floor.
@@ -151,6 +218,7 @@ func step(sim, dt: float) -> void:
 			z = p.y
 		if floor_t == 0:
 			hp = HP
+			ground_hp = GROUND_HP
 		return
 	if push > 0.0:
 		var part := minf(push, maxf(push / 3.0, 0.01))   # eased out over a few ticks
@@ -165,6 +233,7 @@ func step(sim, dt: float) -> void:
 		if not aggro:
 			aggro = true
 			roar = ROAR
+			sim.events.append({"type": "enemy_roar"})
 		trail = [her]   # where it last saw her
 	elif aggro and (trail.is_empty() or (trail[-1] as Vector2).distance_to(her) > CRUMB):
 		trail.append(her)
@@ -176,7 +245,30 @@ func step(sim, dt: float) -> void:
 		roar -= 1
 		_turn_to(sim.x, sim.z)
 		return
+	if cool > 0:
+		cool -= 1
+	if attack_t > 0:   # a swipe: it stands and follows through
+		attack_t += 1
+		if attack_t == ATTACK_HIT:
+			var to := her - Vector2(x, z)
+			var d := to.length()
+			if d <= ATTACK_REACH and (d < 0.001 or (fx * to.x + fz * to.y) / d >= ATTACK_CONE):
+				sim.take_hit(self, DAMAGE)
+		elif attack_t < ATTACK_HIT:
+			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
+		if attack_t >= ATTACK_TICKS:
+			attack_t = 0
+			cool = ATTACK_COOL
+		return
+	if sim.hp <= 0:   # she is down: nothing left to chase
+		return
 	if sees:
+		var gap := her.distance_to(Vector2(x, z))
+		if gap <= ATTACK_FROM and cool == 0 and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
+			attack_t = 1
+			attacks += 1
+			sim.events.append({"type": "enemy_swing"})
+			return
 		_head(sim, sim.x, sim.z, REACH, dt)
 		return
 	# Out of sight: cut to the newest crumb it can walk straight to.
@@ -260,4 +352,4 @@ func _slide(sim, dx: float, dz: float) -> bool:
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze]
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp]

@@ -7,6 +7,7 @@
 extends CanvasLayer
 
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
+const ItemView = preload("res://game/view/item_view.gd")
 const UI = preload("res://core/ui/ui.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 const VIEW := 1.0            # the item is scaled to about this long...
@@ -123,15 +124,22 @@ func _light(rot_deg: Vector3, energy: float) -> void:
 	_vp.add_child(l)
 
 
-## Opens on an item kind: its model, centred and scaled to fit.
-func open(kind: String) -> void:
+## Opens on an item kind: its model, centred and scaled to fit. `look` is how
+## the thing looks in the room just now (item_view.gd, D-124), so an emptied
+## case is not shown with its armor still inside (D-149).
+func open(kind: String, look: String = "same") -> void:
 	_kind = kind
 	for c in _pivot.get_children():
 		c.queue_free()
 	var path := ItemKinds.model(kind)
-	if path != "":
+	if look not in ["same", "dark_glass", "hidden"] and ItemKinds.model(look) != "":
+		path = ItemKinds.model(look)
+	if path != "" and look != "hidden":
 		var m: Node3D = load(path).instantiate()
 		_pivot.add_child(m)
+		if look == "dark_glass":
+			for mi in m.find_children("glass*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = ItemView._dark_glass()
 		var box := _bounds(m)
 		var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
 		var k := VIEW / maxf(longest, 0.001)
@@ -141,15 +149,15 @@ func open(kind: String) -> void:
 	_pitch = 0.35
 	_yaw_v = 0.0
 	_pitch_v = 0.0
-	_text.text = tr("PICKUP_FOUND") % tr(ItemKinds.name_key(kind))
+	_text.text = tr(ItemKinds.found_key(kind)) if ItemKinds.found_key(kind) != "" else tr("PICKUP_FOUND") % tr(ItemKinds.name_key(kind))
 	_mode(false)
 	visible = true
 
 
 ## Opens on something to read where it lies (D-085): the device turns above
 ## what it shows; INTERACT closes it.
-func open_read(kind: String, text: String) -> void:
-	open(kind)
+func open_read(kind: String, text: String, look: String = "same") -> void:
+	open(kind, look)
 	_read.text = markup(text)
 	_mode(true)
 

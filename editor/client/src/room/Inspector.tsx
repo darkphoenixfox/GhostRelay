@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import {
-  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, TriangleAlert, Users, Zap,
+  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
+  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, ListChecks, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Users, Waves, Zap,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { ENEMY_KINDS, harshCuts, ITEM_KINDS, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { ENEMY_KINDS, harshCuts, HOLD_KINDS, ITEM_KINDS, type DoorLock, type Effect, type Need, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, polyOf, type Sel } from "./model";
+import { previewState } from "./scene";
 import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
 
 interface Props {
@@ -68,7 +69,23 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     });
 
   if (!sel) {
+    // Reflective surfaces (D-104): the floor, and up to three more, each with its own look.
+    const surfaces = reflectSurfaces(spec);
+    const R = (i: number, f: (q: NonNullable<RoomSpec["reflect"]>[number], v: any) => void) =>
+      bind<any>((s, v) => {
+        s.reflect = reflectSurfaces(s).map((q) => ({ ...q }));
+        f(s.reflect[i], v);
+      });
+    const addSurface = () => {
+      const s = clone(spec);
+      s.reflect = reflectSurfaces(s).map((q) => ({ ...q }));
+      let n = s.reflect.length + 1;
+      while (s.reflect.some((q) => q.id === `surface${n}`)) n++;
+      s.reflect.push({ id: `surface${n}` });
+      commit(s);
+    };
     return (
+      <>
       <Section icon={BrickWall} title={`Room ${spec.id}`}>
         <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={2} max={8} step={0.1} value={spec.wall_h ?? 3.2}
           {...bind<number>((s, v) => (s.wall_h = v))} />
@@ -77,6 +94,30 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
         <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />
         <Hint>Click something in the view or the outliner to edit it. Select the floor to move its corners; reshape the whole room on the map.</Hint>
       </Section>
+      {surfaces.map((r, i) => (
+        <Section key={i} icon={Waves} title={`Reflections: ${r.id}`} open={i === 0}
+          actions={r.id !== "floor" ? (
+            <button className="text-zinc-400 hover:text-rose-300 p-1" title={`Remove the surface ${r.id} (its masks stay in the folder)`} aria-label={`Remove reflective surface ${r.id}`}
+              onClick={() => { const s = clone(spec); s.reflect = reflectSurfaces(s).filter((_, j) => j !== i); commit(s); }}><Trash2 size={12} /></button>
+          ) : undefined}>
+          {r.id !== "floor" && (
+            <TextField icon={Hash} label="Name" tip="Lower-case letters and digits. Its masks are cam_<camera>_reflect_<name>.png: renaming it does not rename them" value={r.id}
+              {...R(i, (q, v) => REFLECT_ID_RE.test(v) && v !== "floor" && !surfaces.some((o, j) => j !== i && o.id === v) && (q.id = v))} />
+          )}
+          {REFLECT_FIELDS.map((f) => (
+            <Slider key={f.k} icon={Waves} label={f.label} tip={f.tip} min={f.min} max={f.max} step={f.step} unit={f.unit}
+              value={r[f.k] ?? f.def} {...R(i, (q, v) => (q[f.k] = v))} />
+          ))}
+          <Hint>Upload its mask for each camera in Backdrops ({reflectFile("<camera>", r.id)}): black is matt, lighter reflects more. Save the room and a running game shows the new values.</Hint>
+        </Section>
+      ))}
+      {surfaces.length < REFLECT_MAX && (
+        <div className="p-2">
+          <button className="btn w-full justify-center h-7" onClick={addSurface} aria-label="Add reflective surface"><Waves size={13} /> Add reflective surface</button>
+          <Hint>For surfaces with a different look, such as a puddle, a metal plate or a mirror on a wall: it gets its own sliders and its own mask per camera.</Hint>
+        </div>
+      )}
+      </>
     );
   }
 
@@ -250,6 +291,10 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             )}
             <Hint>{d.lock?.kind === "pin" ? "X at the door brings up its keypad; once the code is typed it stays open." : d.lock?.kind === "item" ? "It opens once she carries the item, and stays open." : "Opens with X."}</Hint>
           </Section>
+          <Section icon={ListChecks} title="Conditions" count={(d.needs ?? []).length}>
+            <NeedsEditor value={d.needs ?? []} onChange={(v) => D((q) => { if (v.length) q.needs = v; else delete q.needs; }).onChange(undefined)} />
+            <Hint>Checked before the lock, in order. The first one not met stops her, and she says its line.</Hint>
+          </Section>
           <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
             setLook={(look, only) => {
               const s = clone(spec);
@@ -316,6 +361,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     case "item": {
       const it = spec.items![sel.i];
       return (
+        <>
         <Section icon={Gem} title="Item">
           <Select icon={Gem} label="Kind" value={it.kind} options={ITEM_KINDS.map((k) => ({ v: k }))}
             onChange={bind<string>((s, v) => (s.items![sel.i].kind = v)).onChange} />
@@ -332,8 +378,43 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
                 onChange={(e) => bind<string>((s, v) => (s.items![sel.i].read = v)).onChange(e.target.value)} />
             </label>
           )}
-          <Hint>{it.mode === "interact" ? "It stays where it is: with X, standing close and facing it, she looks at it and reads what it shows." : "Collectible: with X, standing close and facing it, she picks it up into her inventory."}</Hint>
+          <Select icon={Gem} label="Holds" value={it.holds ?? ""} options={[{ v: "", label: "nothing" }, ...HOLD_KINDS.map((k) => ({ v: k }))]}
+            onChange={bind<string>((s, v) => {
+              if (v) s.items![sel.i].holds = v;
+              else delete s.items![sel.i].holds;
+            }).onChange} />
+          <Hint>{it.holds ? "A container: it stays where it is. With X she opens it (past its lock, if it has one) and is offered what it holds." : it.mode === "interact" ? "It stays where it is: with X, standing close and facing it, she looks at it and reads what it shows." : "Collectible: with X, standing close and facing it, she picks it up into her inventory."}</Hint>
         </Section>
+        <Section icon={Lock} title="Lock">
+          <LockFields lock={it.lock} set={(l) => bind<void>((s) => { if (l) s.items![sel.i].lock = l; else delete s.items![sel.i].lock; }).onChange()} />
+          <Hint>{it.lock?.kind === "pin" ? "X brings up its keypad; once the code is typed it stays open." : it.lock?.kind === "item" ? "It opens once she carries the item, and stays open. She keeps the item." : "Not locked."}</Hint>
+        </Section>
+        <Section icon={ListChecks} title="Conditions" count={(it.needs ?? []).length}>
+          <NeedsEditor value={it.needs ?? []} onChange={(v) => bind<void>((s) => { if (v.length) s.items![sel.i].needs = v; else delete s.items![sel.i].needs; }).onChange()} />
+        </Section>
+        <Section icon={Zap} title="When taken or used" count={(it.effects ?? []).length}>
+          <EffectsEditor value={it.effects ?? []} doors={(spec.doors ?? []).map((d) => d.id)}
+            onChange={(v) => bind<void>((s) => { if (v.length) s.items![sel.i].effects = v; else delete s.items![sel.i].effects; }).onChange()} />
+          <Hint>These happen when she picks it up, takes what it holds, or (if it only stays there) each time she uses it.</Hint>
+        </Section>
+        {(it.holds || it.lock) && (
+          <Section icon={Eye} title="Look by state">
+            {(["opened", "emptied"] as const).filter((k) => k === "opened" ? !!it.lock : !!it.holds).map((k) => (
+              <Select key={k} icon={Eye} label={k === "opened" ? "Once opened" : "Once emptied"} value={it.look?.[k] ?? "same"}
+                options={[{ v: "same", label: "no change" }, { v: "dark_glass", label: "its glass goes dark" }, { v: "hidden", label: "hidden" }, ...ITEM_KINDS.filter((x) => x !== it.kind).map((x) => ({ v: x, label: `model: ${x}` }))]}
+                onChange={bind<string>((s, v) => {
+                  const look = { ...(s.items![sel.i].look ?? {}) };
+                  if (v === "same") delete look[k]; else look[k] = v;
+                  if (Object.keys(look).length) s.items![sel.i].look = look; else delete s.items![sel.i].look;
+                }).onChange} />
+            ))}
+            <span className="text-[11px] text-zinc-400">Show in the view as</span>
+            <Segmented value={previewState.value} onChange={(v) => { previewState.value = v; preview(clone(spec)); }}
+              options={[{ v: "placed", label: "Placed" }, { v: "opened", label: "Opened" }, { v: "emptied", label: "Emptied" }]} />
+            <Hint>In the game the picture goes briefly to black while a look changes. The view switch here is only for looking; it is not saved.</Hint>
+          </Section>
+        )}
+        </>
       );
     }
     case "glass": {
@@ -348,4 +429,87 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       );
     }
   }
+}
+
+
+/** A lock (D-085, D-124): none, a PIN typed on a keypad, or an item she carries. */
+function LockFields({ lock, set }: { lock: DoorLock | undefined; set: (l: DoorLock | undefined) => void }) {
+  return (
+    <>
+      <Segmented value={lock?.kind ?? "none"} onChange={(v) => set(v === "none" ? undefined : v === "pin" ? { kind: "pin", code: lock?.kind === "pin" ? lock.code : "0000" } : { kind: "item", item: lock?.kind === "item" ? lock.item : "keycard" })}
+        options={[{ v: "none", icon: LockOpen, label: "Open" }, { v: "pin", icon: Hash, label: "PIN code" }, { v: "item", icon: KeyRound, label: "Needs item" }]} />
+      {lock?.kind === "pin" && (
+        <TextField icon={Hash} label="Code" tip="3 to 8 digits, typed on its keypad" value={lock.code}
+          onChange={(v) => /^\d{3,8}$/.test(v) && set({ kind: "pin", code: v })} />
+      )}
+      {lock?.kind === "item" && (
+        <Select icon={KeyRound} label="Item" value={lock.item} options={ITEM_KINDS.map((k) => ({ v: k }))} onChange={(v) => set({ kind: "item", item: v })} />
+      )}
+    </>
+  );
+}
+
+const ID_OK = /^[a-z][a-z0-9_]{0,31}$/;
+const rowBox = "flex flex-col gap-1 rounded border border-zinc-800 p-1.5";
+function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button className="flex items-center gap-1 text-[11px] text-cyan-300 hover:text-cyan-200 self-start" onClick={onClick}><Plus size={12} />{label}</button>;
+}
+function RowHead<T extends string>({ value, options, onChange, onRemove }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; onRemove: () => void }) {
+  return (
+    <div className="flex items-center gap-1">
+      <select className="field flex-1 text-[11px]" aria-label="Kind" value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+      </select>
+      <button title="Remove" aria-label="Remove" className="text-zinc-500 hover:text-red-400" onClick={onRemove}><Trash2 size={13} /></button>
+    </div>
+  );
+}
+
+/** The conditions on a door or an item (D-124). */
+function NeedsEditor({ value, onChange }: { value: Need[]; onChange: (v: Need[]) => void }) {
+  const put = (i: number, n: Need) => onChange(value.map((x, j) => (j === i ? n : x)));
+  return (
+    <>
+      {value.map((n, i) => (
+        <div key={i} className={rowBox}>
+          <RowHead value={n.kind} options={[{ v: "armor", label: "She wears her armor" }, { v: "flag", label: "A flag is set" }, { v: "item", label: "She carries an item" }]}
+            onChange={(k) => put(i, { ...(k === "armor" ? { kind: "armor" } : k === "flag" ? { kind: "flag", flag: "flag" } : { kind: "item", item: "keycard" }), ...(n.say ? { say: n.say } : {}) } as Need)}
+            onRemove={() => onChange(value.filter((_, j) => j !== i))} />
+          {n.kind === "flag" && <TextField icon={Tag} label="Flag" tip="A name: small letters, digits and _" value={n.flag} onChange={(v) => ID_OK.test(v) && put(i, { ...n, flag: v })} />}
+          {n.kind === "item" && <Select icon={KeyRound} label="Item" value={n.item} options={ITEM_KINDS.map((k) => ({ v: k }))} onChange={(v) => put(i, { ...n, item: v })} />}
+          <TextField label="She says" tip="Her line when this is not met; empty = a stock line" value={n.say ?? ""} placeholder="I can't do that yet."
+            onChange={(v) => { const { say: _old, ...rest } = n; put(i, (v ? { ...rest, say: v } : rest) as Need); }} />
+        </div>
+      ))}
+      <AddRow label="Add a condition" onClick={() => onChange([...value, { kind: "armor" }])} />
+    </>
+  );
+}
+
+/** What an item does when taken or used (D-124). */
+function EffectsEditor({ value, doors, onChange }: { value: Effect[]; doors: string[]; onChange: (v: Effect[]) => void }) {
+  const put = (i: number, e: Effect) => onChange(value.map((x, j) => (j === i ? e : x)));
+  return (
+    <>
+      {value.map((e, i) => (
+        <div key={i} className={rowBox}>
+          <RowHead value={e.kind} options={[{ v: "flag", label: "Set a flag" }, { v: "unlock", label: "Unlock a door" }, { v: "armor", label: "Her armor" }, { v: "say", label: "She says" }, { v: "picture", label: "Show a picture" }]}
+            onChange={(k) => put(i, k === "flag" ? { kind: "flag", flag: "flag" } : k === "unlock" ? { kind: "unlock", door: doors[0] ?? "door" } : k === "armor" ? { kind: "armor", on: true } : k === "picture" ? { kind: "picture", image: "armor_on" } : { kind: "say", text: "" })}
+            onRemove={() => onChange(value.filter((_, j) => j !== i))} />
+          {e.kind === "flag" && <TextField icon={Tag} label="Flag" tip="A name: small letters, digits and _" value={e.flag} onChange={(v) => ID_OK.test(v) && put(i, { ...e, flag: v })} />}
+          {e.kind === "unlock" && (
+            <>
+              <TextField icon={DoorOpen} label="Door" tip={`The door's id${doors.length ? ` (here: ${doors.join(", ")})` : ""}`} value={e.door} onChange={(v) => ID_OK.test(v) && put(i, { ...e, door: v })} />
+              <TextField label="In room" tip="Another room's id; empty = this room" value={e.room ?? ""} placeholder="this room"
+                onChange={(v) => (v === "" || ID_OK.test(v)) && put(i, v ? { ...e, room: v } : { kind: "unlock", door: e.door })} />
+            </>
+          )}
+          {e.kind === "armor" && <Toggle icon={Shield} label={e.on ? "She puts it on" : "She loses it"} value={e.on} onChange={(v) => put(i, { kind: "armor", on: v })} />}
+          {e.kind === "say" && <TextField label="Line" value={e.text} onChange={(v) => put(i, { kind: "say", text: v })} />}
+          {e.kind === "picture" && <TextField label="Picture" tip="A PNG in assets/scenes, named without .png. It fills the screen, pans from its foot to its top, and waits for X." value={e.image} onChange={(v) => ID_OK.test(v) && put(i, { kind: "picture", image: v })} />}
+        </div>
+      ))}
+      <AddRow label="Add an effect" onClick={() => onChange([...value, { kind: "flag", flag: "flag" }])} />
+    </>
+  );
 }

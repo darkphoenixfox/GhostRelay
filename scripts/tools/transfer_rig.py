@@ -10,6 +10,12 @@ rigged one without its textures. This puts the two together.
   reports how far apart the two surfaces are.
 - Copies the vertex groups across by nearest surface and binds the textured
   mesh to the armature.
+- `--mirror-torso=Left` (or Right) after the three paths: the torso's weights
+  on the other side are replaced by that side's, mirrored (D-122). For an
+  auto-rig that weighted one side of the chest to its arm: the good side's
+  weights are taken at the mirrored spot, with Left and Right bones swapped.
+  From the spine to the neck, inside the shoulder joints; it fades out over
+  the last quarter of the way to the shoulder, so the arm keeps its own.
 """
 import bpy, sys, os
 from mathutils import Vector
@@ -21,6 +27,61 @@ def bounds(o):
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     return lo, hi
+
+
+def mirror_torso(arm, tex, good):
+    bad = "Right" if good == "Left" else "Left"
+    W = arm.matrix_world
+    J = {b.name.split(":")[-1]: W @ b.head_local for b in arm.data.bones}
+    mid = J["Spine"].x
+    reach = abs(J[bad + "Arm"].x - mid)          # the middle to the shoulder joint
+    lo, hi = J["Spine"].z, J["Neck"].z
+    sign = 1.0 if J[bad + "Arm"].x > mid else -1.0
+    names = {g.index: g.name for g in tex.vertex_groups}
+    index = {g.name: g.index for g in tex.vertex_groups}
+
+    def other(n):   # the same bone on the other side
+        for a, b in ((good, bad), (bad, good)):
+            if a in n:
+                return n.replace(a, b)
+        return n
+
+    own = [{names[g.group]: g.weight for g in v.groups} for v in tex.data.vertices]
+    bvh = BVHTree.FromObject(tex, bpy.context.evaluated_depsgraph_get())
+    polys = tex.data.polygons
+    changed = 0
+    moved = 0.0
+    for v in tex.data.vertices:
+        side = (v.co.x - mid) * sign
+        if side <= 0.0 or side >= reach or not (lo < v.co.z < hi):
+            continue
+        keep = min(max((side / reach - 0.75) / 0.25, 0.0), 1.0)   # 0 on the chest, 1 at the shoulder joint
+        keep = keep * keep * (3.0 - 2.0 * keep)
+        at = Vector((2.0 * mid - v.co.x, v.co.y, v.co.z))
+        hit = bvh.find_nearest(at)
+        if hit[0] is None:
+            continue
+        # The weights at the mirrored spot: its face's corners, nearer ones counting more.
+        acc = {}
+        total = 0.0
+        for vi in polys[hit[2]].vertices:
+            k = 1.0 / max((tex.data.vertices[vi].co - hit[0]).length, 1e-6)
+            total += k
+            for n, w in own[vi].items():
+                acc[other(n)] = acc.get(other(n), 0.0) + w * k
+        new = {n: w / total * (1.0 - keep) for n, w in acc.items()}
+        for n, w in own[v.index].items():
+            new[n] = new.get(n, 0.0) + w * keep
+        arm_before = sum(w for n, w in own[v.index].items() if bad + "Arm" in n or bad + "ForeArm" in n or bad + "Hand" in n)
+        arm_after = sum(w for n, w in new.items() if bad + "Arm" in n or bad + "ForeArm" in n or bad + "Hand" in n)
+        moved += max(arm_before - arm_after, 0.0)
+        for g in list(v.groups):
+            tex.vertex_groups[g.group].remove([v.index])
+        for n, w in new.items():
+            if w > 1e-4 and n in index:
+                tex.vertex_groups[index[n]].add([v.index], w, "REPLACE")
+        changed += 1
+    print("mirror torso: %d vertices on the %s side take the %s side's weights; %.2f of arm weight taken off the chest" % (changed, bad.lower(), good.lower(), moved))
 
 
 def main():
@@ -81,6 +142,10 @@ def main():
     dt.layers_vgroup_select_dst = "NAME"
     bpy.context.view_layer.objects.active = tex
     bpy.ops.object.modifier_apply(modifier=dt.name)
+
+    good = next((a.split("=")[1] for a in args[3:] if a.startswith("--mirror-torso=")), "")
+    if good:
+        mirror_torso(arm, tex, good)
 
     # The rest pose becomes the bind pose of the textured mesh.
     bpy.data.objects.remove(grey)

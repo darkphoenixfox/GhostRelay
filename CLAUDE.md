@@ -25,6 +25,7 @@ GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds
 ```powershell
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
+scripts\deploy_web.ps1                # browser build to the NAS: https://web.phoenixfox.net/ghostrelay/ (LAN/Tailscale, D-146)
 cd editor; npm run dev                # the design editor (D-058) at http://localhost:5173, no sign-in on this PC
 cd editor; npm test; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
 ```
@@ -41,6 +42,13 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--screenshot-delay` counts frames.
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
 - `--gr-pos=x,z`: puts her at that spot in the room (with `--gr-room`, `--gr-spawn`), for screenshots.
+- `--gr-armor` / `--gr-bare`: start with or without her armor (D-121). A normal start is without; `--gr-room` starts with.
+- In the browser build the flags go in the address: `?gr-play&gr-room=hall&gr-god` (D-150).
+- `--gr-off=shadows,mirrors,catcher,glass`: switches parts of the picture off (D-150). `--screenshot-seq=N[,from]`: saves N frames in a row.
+- `--gr-emptied`: the room's containers start open and empty (D-149).
+- `--gr-flags=a,b`: start with those mechanics flags set (D-124).
+- `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
+- `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).
 - `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run, and which camera's directions the stick follows, D-099).
 - `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
 - `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.
@@ -52,9 +60,10 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-play`: skip the title.
 - `--gr-wave=N`: start at camera lock N.
 - `--gr-bot`: the autopilot plays.
-- `--gr-god`: players take no damage.
+- `--gr-god`: players take no damage. In the rooms a blow still staggers her (D-109).
 - `--seed=N`
-- `--press=start,attack,hold:right:1.5`
+- `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
+- **F5** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
 
 ## Gotchas
 - A Control that anchors itself in `_ready()` must call `set_anchors_and_offsets_preset()`.

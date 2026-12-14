@@ -1,0 +1,124 @@
+## Button hints (D-120): a grid of "glyph + what it does", drawn in the
+## terminal's own lines and glass, with the glyphs of the device in use:
+## PlayStation shapes (cross, square, triangle, circle, L1 / R1), Xbox letters
+## (A, X, Y, B, LB / RB) or the keyboard's keys. The device is whichever was
+## touched last, so picking up the pad or the keyboard swaps the glyphs.
+extends GridContainer
+
+const UI = preload("res://core/ui/ui.gd")
+
+const LINE := Color(0.36, 0.78, 0.92)
+const INK := Color(0.85, 0.95, 1.0)
+const GLASS := Color(0.02, 0.08, 0.12, 0.85)
+const SIZE := 30.0            # a face button's badge, in canvas pixels
+
+## What each action's button is called on each device. PlayStation face
+## buttons are shapes, drawn, not text.
+const NAMES := {
+	"ps": {"interact": "cross", "attack": "square", "special": "triangle", "cancel": "circle", "tab_l": "L1", "tab_r": "R1", "start": "OPTIONS"},
+	"xbox": {"interact": "A", "attack": "X", "special": "Y", "cancel": "B", "tab_l": "LB", "tab_r": "RB", "start": "MENU"},
+	"keys": {"interact": "K", "attack": "J", "special": "L", "cancel": "BKSP", "tab_l": "Q", "tab_r": "E", "start": "ENTER"},
+}
+const SHAPES := ["cross", "square", "triangle", "circle"]
+const PS_WORDS := ["dualsense", "dualshock", "ps5", "ps4", "ps3", "playstation", "sony", "wireless controller"]
+
+static var style := ""        # "ps", "xbox" or "keys": the device touched last
+
+var _items: Array = []        # [[actions], text]
+var _text_size := 18
+var _built := ""
+
+
+## `items`: [[action names], text shown beside them]; text "" shows glyphs alone.
+func setup(items: Array, cols: int, text_size: int = 18) -> void:
+	_items = items
+	columns = cols
+	_text_size = text_size
+	add_theme_constant_override("h_separation", 26)
+	add_theme_constant_override("v_separation", 8)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if style == "":
+		var pads := Input.get_connected_joypads()
+		style = style_of(Input.get_joy_name(pads[0])) if not pads.is_empty() else "keys"
+	_build()
+
+
+## Which glyphs a pad of this name takes.
+static func style_of(pad_name: String) -> String:
+	var n := pad_name.to_lower()
+	for w in PS_WORDS:
+		if w in n:
+			return "ps"
+	return "xbox"
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		style = style_of(Input.get_joy_name(event.device))
+	elif event is InputEventKey:
+		style = "keys"
+
+
+func _process(_dt: float) -> void:
+	if style != _built:
+		_build()
+
+
+func _build() -> void:
+	_built = style
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	for it in _items:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for a in it[0]:
+			var g := Glyph.new()
+			g.set_name_shown(NAMES[style][a])
+			row.add_child(g)
+		if it[1] != "":
+			var l := UI.label(it[1], _text_size, INK, HORIZONTAL_ALIGNMENT_LEFT)
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(l)
+		add_child(row)
+
+
+## One button: a round badge for a face button (a drawn shape or a letter), a
+## pill for anything with a longer name (L1, BKSP, ENTER).
+class Glyph extends Control:
+	var _name := ""
+
+	func set_name_shown(n: String) -> void:
+		_name = n
+		var wide: float = SIZE if n in SHAPES or n.length() == 1 else SIZE + 11.0 * (n.length() - 1) + 8.0
+		custom_minimum_size = Vector2(wide, SIZE)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := SIZE / 2.0
+		var c := Vector2(size.x / 2.0, size.y / 2.0)
+		var box := StyleBoxFlat.new()   # the badge: dark glass, a thin neon edge
+		box.bg_color = GLASS
+		box.border_color = LINE
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(int(r) if size.x <= SIZE + 0.5 else 8)
+		box.anti_aliasing = true
+		draw_style_box(box, Rect2(Vector2(c.x - size.x / 2.0, c.y - r), Vector2(size.x, SIZE)))
+		var k := r * 0.42   # half the shape's size
+		match _name:
+			"cross":
+				draw_line(c + Vector2(-k, -k), c + Vector2(k, k), INK, 2.0, true)
+				draw_line(c + Vector2(-k, k), c + Vector2(k, -k), INK, 2.0, true)
+			"square":
+				draw_rect(Rect2(c - Vector2(k, k), Vector2(k, k) * 2.0), INK, false, 2.0)
+			"circle":
+				draw_arc(c, k * 1.1, 0.0, TAU, 32, INK, 2.0, true)
+			"triangle":
+				var pts := PackedVector2Array([c + Vector2(0, -k * 1.15), c + Vector2(k * 1.15, k * 0.85), c + Vector2(-k * 1.15, k * 0.85), c + Vector2(0, -k * 1.15)])
+				draw_polyline(pts, INK, 2.0, true)
+			_:
+				var fs := 18 if _name.length() == 1 else 15
+				var w := UI.FONT.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				draw_string(UI.FONT, Vector2(c.x - w / 2.0, c.y + fs * 0.36), _name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)

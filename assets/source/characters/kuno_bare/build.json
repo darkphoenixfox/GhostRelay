@@ -1,0 +1,19 @@
+{
+ "_note": "The kunoichi without her armor (D-121): scripts/tools/build_enemy.py. The idle, walk and run are the director's clips for this body, already in place.",
+ "body": "assets/source/characters/kuno_bare/kuno_bare_rigged.glb",
+ "out": "assets/models/characters/kuno_bare/kuno_bare.glb",
+ "tex_max": 2048,
+ "clips": {
+  "idle": {
+   "src": "assets/source/anims/mixamo/kuno_bare/idle.fbx"
+  },
+  "walk": {
+   "src": "assets/source/anims/mixamo/kuno_bare/walk.fbx",
+   "inplace": true
+  },
+  "run": {
+   "src": "assets/source/anims/mixamo/kuno_bare/run.fbx",
+   "inplace": true
+  }
+ }
+}

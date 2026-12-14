@@ -7,6 +7,7 @@
 extends CanvasLayer
 
 const UI = preload("res://core/ui/ui.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
@@ -16,6 +17,7 @@ const NeonPanel = preload("res://game/view/neon_panel.gd")
 const W := 1920.0
 const H := 1080.0
 const LINE := Color(0.36, 0.78, 0.92)
+const STATUS_COLORS := {"FINE": LINE, "CAUTION": Color(0.98, 0.76, 0.25), "DANGER": Color(1.0, 0.3, 0.26)}
 const LINE_DIM := Color(0.2, 0.45, 0.56)
 const CELL := Color(0.62, 0.78, 0.88, 0.08)     # see-through, on the frosted glass (D-093)
 const CELL_ON := Color(0.36, 0.82, 1.0, 0.24)
@@ -42,6 +44,8 @@ var _say_t := 0.0
 var _shown := ""               # the inventory last laid out, to redo only on change
 # status
 var _ecg: Line2D
+var _status: Label            # STATUS: FINE / CAUTION / DANGER, from her life points (D-109)
+var _pulse: Label
 var _ecg_t := 0.0
 var _portrait_vp: SubViewport
 var _portrait_actor: Node3D
@@ -96,12 +100,8 @@ func _ready() -> void:
 
 
 func _aim_portrait(dt: float) -> void:
-	var body: Node3D = _portrait_actor.body
-	var i: int = body.bone("Head")
-	if i < 0:
-		return
-	var sk: Skeleton3D = body.skeleton
-	var head: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin + Vector3(0, 0.06, 0)
+	_portrait_actor.show_armor(_sim.armored)   # the body she has (D-121)
+	var head: Vector3 = _portrait_actor.head_position() + Vector3(0, 0.06, 0)
 	_head = head if _head == Vector3.ZERO else _head.lerp(head, minf(1.0, dt * 6.0))
 	_portrait_cam.look_at_from_position(_head + Vector3(0.12, 0.02, 1.0), _head)
 
@@ -119,25 +119,26 @@ func _build_chrome() -> void:
 	rule.position = Vector2(76, 136)
 	rule.size = Vector2(W - 152, 2)
 	_frame.add_child(rule)
-	var tabs := [["INV_TAB_MAP", 1066, 216], ["INV_TAB_NOTES", 1300, 240], ["INV_TAB_INVENTORY", 1558, 286]]
+	var tabs := [["INV_TAB_MAP", 1006, 216], ["INV_TAB_NOTES", 1240, 240], ["INV_TAB_INVENTORY", 1498, 286]]
 	for t in tabs:
 		var l := _label(tr(t[0]), 24, TEXT, Vector2(t[1], 56), Vector2(t[2], 60))
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_frame.add_child(l)
 		_tabs.append(l)
-	var hints := HBoxContainer.new()
-	hints.position = Vector2(843, 1016)
-	hints.size = Vector2(1000, 44)
-	hints.alignment = BoxContainer.ALIGNMENT_END
-	hints.add_theme_constant_override("separation", 34)
-	for h in [["A", Color(0.4, 0.85, 0.4), "INV_HINT_USE"], ["X", Color(0.35, 0.6, 1.0), "INV_HINT_COMBINE"],
-			["Y", UI.YELLOW, "INV_HINT_EXAMINE"], ["B", UI.RED, "INV_HINT_EXIT"], ["LB/RB", TEXT, "INV_HINT_TABS"]]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.add_child(UI.label(h[0], 24, h[1]))
-		row.add_child(UI.label(tr(h[2]), 24, TEXT))
-		hints.add_child(row)
-	_frame.add_child(hints)
+	# The tab buttons sit either side of the tabs they switch (D-120).
+	for side in [["tab_l", 936], ["tab_r", 1796]]:
+		var g := ButtonHints.new()
+		g.setup([[[side[0]], ""]], 1)
+		g.position = Vector2(side[1], 71)
+		_frame.add_child(g)
+	# What the buttons do: a panel of its own under her status, in the window's style.
+	var controls := _panel(Vector2(400, 452), Vector2(386, 82))
+	_frame.add_child(controls)
+	var hints := ButtonHints.new()
+	hints.setup([[["interact"], tr("INV_HINT_USE")], [["attack"], tr("INV_HINT_COMBINE")],
+		[["special"], tr("INV_HINT_EXAMINE")], [["cancel"], tr("INV_HINT_EXIT")]], 2)
+	hints.position = Vector2(26, 7)
+	controls.add_child(hints)
 
 
 func _build_status() -> void:
@@ -179,7 +180,8 @@ func _build_status() -> void:
 	_frame.add_child(face)
 	var panel := _panel(Vector2(400, 222), Vector2(386, 222))
 	_frame.add_child(panel)
-	panel.add_child(_label(tr("INV_STATUS"), 24, LINE, Vector2(42, 20), Vector2(330, 36), HORIZONTAL_ALIGNMENT_LEFT))
+	_status = _label("", 24, LINE, Vector2(42, 20), Vector2(330, 36), HORIZONTAL_ALIGNMENT_LEFT)
+	panel.add_child(_status)
 	var graph := ColorRect.new()
 	graph.color = Color(0.02, 0.08, 0.12, 0.9)
 	graph.position = Vector2(42, 62)
@@ -190,7 +192,8 @@ func _build_status() -> void:
 	_ecg.width = 3.0
 	_ecg.default_color = LINE
 	graph.add_child(_ecg)
-	panel.add_child(_label(tr("INV_PULSE"), 12, TEXT, Vector2(42, 176), Vector2(330, 28), HORIZONTAL_ALIGNMENT_LEFT))
+	_pulse = _label("", 12, TEXT, Vector2(42, 176), Vector2(330, 28), HORIZONTAL_ALIGNMENT_LEFT)
+	panel.add_child(_pulse)
 
 
 func _build_map(page: Control) -> void:
@@ -306,7 +309,14 @@ func _process(dt: float) -> void:
 		_tabs[i].add_theme_stylebox_override("normal", _box(CELL_ON if i == _sim.menu_tab else CELL, LINE if i == _sim.menu_tab else LINE_DIM, 2, 10))
 	for i in _pages.size():
 		_pages[i].visible = i == _sim.menu_tab
-	_ecg_t += dt
+	# Her condition (D-109): the word, its colour and the pulse follow her life points.
+	var how: String = _sim.status()
+	var tint: Color = STATUS_COLORS[how]
+	_status.text = tr("INV_STATUS") % tr("INV_STATUS_" + how)
+	UI.set_color(_status, tint)
+	_pulse.text = tr("INV_PULSE") % [_sim.pulse(), tr("INV_VITALS_" + how)]
+	_ecg.default_color = tint
+	_ecg_t += dt * _sim.pulse() / 72.0
 	_aim_portrait(dt)
 	_draw_ecg()
 	_minimap.set_her(_sim)

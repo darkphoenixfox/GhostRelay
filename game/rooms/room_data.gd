@@ -35,6 +35,23 @@ static func image(id: String, cam: String, depth: bool) -> String:
 	return DIR % id + "cam_%s.png" % cam
 
 
+## Every picture a room shows (D-148): its cameras' backgrounds, depth, glass
+## and masks, and its doors. A camera's greybox render is left out when the
+## director has painted over it. Loaded together as she comes in, so a camera
+## cut or a door does not stop the game to load one.
+static func room_images(id: String) -> Array:
+	var out := []
+	var names := ResourceLoader.list_directory(DIR % id)
+	for n in names:
+		if n.get_extension() != "png":
+			continue
+		var base := n.get_basename()
+		if base.begins_with("cam_") and base.count("_") == 1 and names.has(base + "_paint.png"):
+			continue
+		out.append(DIR % id + n)
+	return out
+
+
 ## The room the game opens on: the one with a spawn called "start" (D-065),
 ## set in the editor. "hall" if none has one.
 static func start_room() -> String:
@@ -44,6 +61,14 @@ static func start_room() -> String:
 		if FileAccess.file_exists(DIR % id + "room.json") and load_room(id).get("spawns", {}).has("start"):
 			return id
 	return "hall"
+
+
+## How a new game starts (D-124), from the editor's world file: {"armored": bool}.
+## Without the setting she starts with her armor.
+static func start() -> Dictionary:
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/world.json"))
+	var s = data.get("start", {}) if typeof(data) == TYPE_DICTIONARY else {}
+	return {"armored": bool(s.get("armored", true)) if typeof(s) == TYPE_DICTIONARY else true}
 
 
 ## Whether the director has painted this camera's background. Without a
@@ -138,6 +163,47 @@ static func glass(id: String, cam: String) -> Array:
 static func reflect(id: String, cam: String) -> String:
 	var m := DIR % id + "cam_%s_reflect.png" % cam
 	return m if ResourceLoader.exists(m) else ""
+
+
+## A reflective surface's values when the room's spec doesn't set them (D-104);
+## the editor's sliders show the same (REFLECT_FIELDS in editor/shared/schema.ts).
+const REFLECT_DEFAULTS := {"strength": 0.85, "blur": 1.5, "rise": 5.0, "fade": 1.6, "grime": 1.6, "bend": 14.0, "tint": 0.4, "cover": 0.85}
+const REFLECT_MAX := 4
+
+
+## A camera's reflective surfaces (D-104), up to REFLECT_MAX: those of the
+## room's spec ("reflect": [{id, strength, blur, ...}]; "floor" is always one)
+## that have a mask for this camera. The floor's mask is cam_<cam>_reflect.png,
+## any other's cam_<cam>_reflect_<id>.png. Each: {id, mask, a, b}, with a and b
+## the values as backdrop.gdshader takes them.
+static func reflect_layers(id: String, cam: String) -> Array:
+	var surfaces: Array = spec(id).get("reflect", [])
+	if not surfaces.any(func(s): return s.get("id", "") == "floor"):
+		surfaces = [{"id": "floor"}] + surfaces
+	var out: Array = []
+	for s in surfaces:
+		var sid := str(s.get("id", ""))
+		var m := DIR % id + ("cam_%s_reflect.png" % cam if sid == "floor" else "cam_%s_reflect_%s.png" % [cam, sid])
+		if out.size() >= REFLECT_MAX or not ResourceLoader.exists(m):
+			continue
+		var v := func(k: String) -> float: return float(s.get(k, REFLECT_DEFAULTS[k]))
+		out.append({"id": sid, "mask": m,
+			"a": Vector4(v.call("strength"), v.call("blur"), v.call("rise"), v.call("fade")),
+			"b": Vector4(v.call("grime"), v.call("bend"), v.call("tint"), v.call("cover"))})
+	return out
+
+
+## Forgets a room's spec if its file changed since it was read, so the next
+## spec() reads it again: the editor's reflection sliders show in a running
+## game on Save (D-104). True when it changed.
+static var _spec_times := {}
+static func spec_changed(id: String) -> bool:
+	var t := FileAccess.get_modified_time(DIR % id + "spec.json")
+	var was: int = _spec_times.get(id, t)
+	_spec_times[id] = t
+	if t != was:
+		_specs.erase(id)
+	return t != was
 
 
 ## The director's own glass mask for a camera (D-100), cam_<cam>_glassmask.png:

@@ -8,6 +8,7 @@
 extends CanvasLayer
 
 const UI = preload("res://core/ui/ui.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 const KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#", "cancel", "clear", "ok"]
 const W := 1920.0
@@ -64,13 +65,15 @@ func _init() -> void:
 	hints.size = Vector2(W, 48)
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	hints.add_theme_constant_override("separation", 48)
-	for h in [["A", Color(0.4, 0.85, 0.4), "KEYPAD_HINT_SELECT"], ["X", Color(0.35, 0.6, 1.0), "KEYPAD_HINT_CLEAR"],
-			["B", UI.RED, "KEYPAD_HINT_CANCEL"], ["OK", LINE, "KEYPAD_HINT_OK"]]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.add_child(UI.label(h[0], 24, h[1]))
-		row.add_child(UI.label(tr(h[2]), 24, UI.WHITE))
-		hints.add_child(row)
+	var buttons := ButtonHints.new()   # the device's own glyphs (D-120)
+	buttons.setup([[["interact"], tr("KEYPAD_HINT_SELECT")], [["attack"], tr("KEYPAD_HINT_CLEAR")],
+		[["cancel"], tr("KEYPAD_HINT_CANCEL")]], 3, 24)
+	hints.add_child(buttons)
+	var ok := HBoxContainer.new()   # OK is a key on the pad itself, not a button
+	ok.add_theme_constant_override("separation", 12)
+	ok.add_child(UI.label("OK", 24, LINE))
+	ok.add_child(UI.label(tr("KEYPAD_HINT_OK"), 24, UI.WHITE))
+	hints.add_child(ok)
 	_frame.add_child(hints)
 	visible = false
 

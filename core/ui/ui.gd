@@ -1,9 +1,9 @@
-## UI helpers and palette. Text is PinPixel (from PinGames), sized in multiples
-## of 12 so every font pixel lands on whole screen pixels. Sizes are in the
-## 1920x1080 base canvas.
+## UI helpers and palette. Text is Oxanium (D-116), medium weight. Sizes are in
+## the 1920x1080 base canvas, still in multiples of 12 as the layouts were
+## drawn for (the pixel font before it needed whole pixels).
 extends RefCounted
 
-const FONT = preload("res://assets/fonts/pinpixel.ttf")
+const FONT = preload("res://assets/fonts/ui_font.tres")
 
 const CYAN := Color("3ef0ff")
 const MAGENTA := Color("ff3eb4")
@@ -15,7 +15,7 @@ const DARK := Color(0.03, 0.02, 0.07)
 
 
 static func pixel_size(size: int) -> int:
-	return maxi(12, roundi(size / 12.0) * 12)
+	return maxi(18, roundi(size / 12.0) * 12)   # 12 was readable in the pixel font; Oxanium needs 18 (D-116)
 
 
 static func label(text: String, size: int, color: Color = WHITE,

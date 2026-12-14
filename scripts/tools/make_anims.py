@@ -105,6 +105,7 @@ MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."
 # furthest reach on the sim's first active tick.
 KICK_SPEED = 1.4
 RUN_KICK_SPEED = 1.1   # so it carries on at about the run's speed
+REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
 
 
 def _even(first, last, speed):
@@ -126,6 +127,9 @@ MIXAMO = {
     "punch1": {"file": "kuno_punch1.fbx", "map": [(9, 0), (18, 6), (22, 10), (31, 20)]},
     # punch2 (updated, D-026): a wound-up left cross, furthest reach on frame 35.
     "punch2": {"file": "kuno_punch2.fbx", "map": [(13, 0), (35, 12), (41, 16), (57, 30)]},
+    # punch3 (D-139): the right hook that ends the punches. The fist is drawn
+    # back by frame 14 and furthest ahead on frame 17 (tick 16).
+    "punch3": {"file": "kuno_punch3.fbx", "map": [(3, 0), (14, 12), (17, 16), (21, 20), (33, 36)]},
     # The director's second kick set (D-027), played at KICK_SPEED x the
     # mocap's own pace (the first set ran at about 2x and looked too fast).
     # "root": the clip's forward travel comes out of the hips and is written
@@ -134,6 +138,27 @@ MIXAMO = {
     "kick2": {"file": "kuno_kick2.fbx", "map": _even(6, 47, KICK_SPEED)},
     "kick3": {"file": "kuno_kick3.fbx", "map": _even(24, 62, KICK_SPEED)},   # updated: a jumping kick in place (D-028)
     "run_kick": {"file": "kuno_run_kick.fbx", "map": _even(8, 56, RUN_KICK_SPEED), "root": True},
+    # The leg sweep (D-138): a low spinning kick at an enemy on the floor. The
+    # clip stands still until frame 12; the foot is furthest ahead on frame 29
+    # (tick 24) and she is back in her stance by frame 50.
+    "sweep": {"file": "kuno_leg_sweep.fbx", "map": _even(12, 50, KICK_SPEED)},
+    # The handgun (D-141): aiming, and walking forward and back while aiming.
+    # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.
+    "gun_aim": {"file": "kuno_gun_shoot.fbx", "map": [(1, 0), (1, 30)]},   # held still (director, D-144): the clip's first pose
+    "gun_walk": {"file": "kuno_gun_walk.fbx", "map": [(1, 0), (25, 96)]},
+    "gun_back": {"file": "kuno_gun_walk_backward.fbx", "map": [(1, 0), (32, 89)]},
+    # Being hit (D-109): a stagger back from a high blow (its steps back go to
+    # the game), a low one in place (not used yet), and the fall when her life runs out.
+    "react_high": {"file": "kuno_react_high.fbx", "map": _even(1, 42, REACT_SPEED), "root": True},
+    "react_low": {"file": "kuno_react_low.fbx", "map": _even(1, 56, REACT_SPEED)},
+    "fall": {"file": "kuno_fall.fbx", "map": _even(1, 67, 1.0), "root": True},
+    # Injured (D-112): how she stands, walks and runs when her status is DANGER.
+    # idle0_hurt is how she stands after any move, idle_hurt once she has stood a while (director).
+    # The walk at 0.85 of its pace, the run at its own; RoomSim.WALK_HURT / RUN_HURT match their strides.
+    "idle0_hurt": {"file": "kuno_injured_idle.fbx", "align": True, "clear_thighs": 0.13, "map": [(1, 0), (280, 558)]},
+    "idle_hurt": {"file": "kuno_injured_hurting_idle.fbx", "align": True, "clear_thighs": 0.13, "map": [(1, 0), (176, 350)]},
+    "walk_hurt": {"file": "kuno_injured_walk.fbx", "align": True, "map": [(1, 0), (50, 115)]},
+    "run_hurt": {"file": "kuno_injured_run.fbx", "align": True, "map": [(1, 0), (20, 38)]},
 }
 
 # Keys: (tick, pose[, "lin" = straight into the next key, for a strike]).
@@ -231,6 +256,38 @@ def mocap(arm, bones, name, spec):
     Ws, Wt = src.matrix_world, arm.matrix_world
     wt_rot = _rot(Wt)
     order = [pb for pb in arm.pose.bones]   # parents come before children
+    # "align" (D-113): the clip was made on a body with a different rest pose
+    # (a T-pose, hers is an A-pose), so each of her bones is first turned to
+    # point, joint to joint, the way the clip's bone does at rest. Without it
+    # the arms keep the difference and cross (as the zombie's did, D-047).
+    align = {}
+    if spec.get("align", False):
+        worst = 0.0
+        for pb in order:
+            n = _short(pb.name)
+            if n not in sbones:
+                continue
+            if "Hand" in n:   # hands and fingers go with the forearm: her finger bones differ from the clip's
+                if pb.parent is not None and pb.parent.name in align:
+                    align[pb.name] = align[pb.parent.name]
+                continue
+            kids = [c for c in pb.bone.children if _short(c.name) in sbones]
+            main = None
+            for want in ("Spine", "Neck", "Head", "Middle1"):
+                for c in kids:
+                    k = _short(c.name)
+                    if main is None and (k.startswith(want) or k.endswith(want)):
+                        main = c
+            if main is None and kids:
+                main = kids[0]
+            if main is None:
+                continue
+            d_t = (Wt.to_3x3() @ (main.head_local - pb.bone.head_local)).normalized()
+            sp, sch = sbones[n], sbones[_short(main.name)]
+            d_s = (Ws.to_3x3() @ (sch.bone.head_local - sp.bone.head_local)).normalized()
+            align[pb.name] = d_t.rotation_difference(d_s)
+            worst = max(worst, d_t.angle(d_s))
+        print("align %s: rests differ by up to %.1f deg" % (name, math.degrees(worst)))
     shared = [pb for pb in order if _short(pb.name) in sbones]
     s_hips, t_hips = sbones["Hips"], bones["Hips"]
     # The FBX importer sets the scene to the clip's 30 fps: put it back, or
@@ -265,7 +322,7 @@ def mocap(arm, bones, name, spec):
             sp = sbones.get(_short(pb.name))
             if sp is not None:
                 delta = _rot(Ws @ sp.matrix) @ _rot(Ws @ sp.bone.matrix_local).inverted()
-                arm_q[pb.name] = wt_rot.inverted() @ delta @ wt_rot @ rest
+                arm_q[pb.name] = wt_rot.inverted() @ delta @ align.get(pb.name, Quaternion()) @ wt_rot @ rest
             elif pb.parent is not None:
                 rel = _rot(pb.parent.bone.matrix_local).inverted() @ rest
                 arm_q[pb.name] = arm_q[pb.parent.name] @ rel
@@ -282,6 +339,36 @@ def mocap(arm, bones, name, spec):
             pb.rotation_mode = "QUATERNION"
             pb.rotation_quaternion = basis
             pb.keyframe_insert("rotation_quaternion", frame=tick + 1)
+        # "clear_thighs" (D-119): the clip's body has thin legs, so hands that
+        # rest on its thighs sink into hers. Where a palm is nearer than this
+        # (metres) to a thigh's axis, the whole arm turns at the shoulder just
+        # enough to bring it out to that distance.
+        clear = spec.get("clear_thighs", 0.0)
+        if clear:
+            size = Wt.to_scale().x
+            for sd in [s_ for _ in range(3) for s_ in ("Left", "Right")]:   # three passes: turning the arm moves the nearest point
+                armb, hand = bones[sd + "Arm"], bones[sd + "Hand"]
+                palm = _fk_tail(arm, hand)
+                sh = _fk(armb).translation
+                near = None
+                for leg in ("Left", "Right"):
+                    a_ = _fk(bones[leg + "UpLeg"]).translation
+                    b_ = _fk(bones[leg + "Leg"]).translation
+                    t = max(0.0, min(1.0, (palm - a_).dot(b_ - a_) / (b_ - a_).length_squared))
+                    c = a_ + (b_ - a_) * t
+                    if near is None or (palm - c).length < near[0]:
+                        near = ((palm - c).length, c)
+                d, c = near
+                if d * size < clear and d > 1e-5:
+                    out = (palm - c).normalized() * (clear / size - d)
+                    turn = (palm - sh).rotation_difference(palm + out - sh)
+                    arm_q[armb.name] = turn @ arm_q[armb.name]
+                    rel = _rot(armb.parent.bone.matrix_local).inverted() @ _rot(armb.bone.matrix_local)
+                    basis = (arm_q[armb.parent.name] @ rel).inverted() @ arm_q[armb.name]
+                    basis.make_compatible(prev[armb.name])
+                    prev[armb.name] = basis
+                    armb.rotation_quaternion = basis
+                    armb.keyframe_insert("rotation_quaternion", frame=tick + 1)
         # Hips: the sway along the street scaled to the body, without the
         # clip's drift or any sideways (depth) move. Height: whatever puts the
         # body's lowest point where the clip's lowest point is (scaled), so

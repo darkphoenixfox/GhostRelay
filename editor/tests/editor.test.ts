@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { harshCuts, zoneGap, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
+import { harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { Store } from "../server/src/store.ts";
 
@@ -234,14 +234,18 @@ test("commit & push works without a props folder, and reports git's own error (D
 test("door locks and readable items (D-085)", () => {
   const base = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/start/spec.json"), "utf8"));
   const ok = sanitizeSpec(base);
-  assert.deepEqual(ok.doors[0].lock, { kind: "pin", code: "2142" });
+  // The lab's hall door has no lock since D-121: the case holds the PIN lock, and survives sanitising.
+  assert.equal(ok.doors[0].lock, undefined);
+  const box = ok.items!.find((it) => it.holds === "armor")!;
+  assert.deepEqual(box.lock, { kind: "pin", code: "2142" });
   assert.equal(ok.doors[1].lock?.kind, "item");
   assert.match(ok.items![0].read!, /2142/);
   assert.equal(ok.items![0].mode, "interact");
   assert.equal((sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "collect" }] }).items![0] as any).mode, undefined);
   assert.throws(() => sanitizeSpec({ ...base, items: [{ ...base.items[0], mode: "eat" }] }), SpecError);
   const room = deriveRoom(ok) as any;
-  assert.deepEqual(room.doors[0].lock, { kind: "pin", code: "2142" });
+  assert.deepEqual(room.items.find((it: any) => it.holds === "armor").lock, { kind: "pin", code: "2142" });
+  assert.equal(room.doors[1].lock.kind, "item");
   assert.equal(typeof room.items[0].read, "string");
   assert.equal(room.items[0].mode, "interact");
   const bad = (lock: unknown) => assert.throws(() => sanitizeSpec({ ...base, doors: [{ ...base.doors[0], lock }] }), SpecError);
@@ -249,6 +253,40 @@ test("door locks and readable items (D-085)", () => {
   bad({ kind: "pin", code: "12ab" });
   bad({ kind: "item", item: "Not An Id" });
   bad({ kind: "magic" });
+});
+
+test("room mechanics as data: conditions, effects, looks, game start (D-124)", () => {
+  const base = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/start/spec.json"), "utf8"));
+  const ok = sanitizeSpec(base);
+  // The lab: both doors need her armor, with her line; the case goes dark once emptied.
+  for (const d of ok.doors) assert.deepEqual(d.needs?.map((n) => n.kind), ["armor"]);
+  assert.match(ok.doors[0].needs![0].say!, /armor/);
+  assert.deepEqual(ok.items!.find((it) => it.holds === "armor")!.look, { emptied: "dark_glass" });
+  assert.deepEqual(ok.items!.find((it) => it.holds === "armor")!.effects, [{ kind: "picture", image: "armor_on" }]);
+  assert.throws(() => sanitizeSpec({ ...base, items: [{ kind: "blodex", pos: [0, 0, 0], effects: [{ kind: "picture", image: "../x" }] }] }), SpecError);
+  // Every kind survives sanitising and reaches room.json; empty lists and "same" looks are dropped.
+  const item = {
+    kind: "glass_phone", pos: [0, 0, 0], lock: { kind: "item", item: "keycard" },
+    needs: [{ kind: "flag", flag: "power", say: "No power." }, { kind: "item", item: "keycard", say: "" }, { kind: "armor" }],
+    effects: [{ kind: "armor", on: false }, { kind: "flag", flag: "done" }, { kind: "unlock", door: "door1", room: "" }, { kind: "say", text: "Hm." }],
+    look: { opened: "same", emptied: "hidden" },
+  };
+  const s = sanitizeSpec({ ...base, items: [item, { kind: "blodex", pos: [0, 0, 0], needs: [], effects: [], look: { opened: "same" } }] });
+  assert.deepEqual(s.items![0].needs, [{ kind: "flag", flag: "power", say: "No power." }, { kind: "item", item: "keycard" }, { kind: "armor" }]);
+  assert.deepEqual(s.items![0].effects, [{ kind: "armor", on: false }, { kind: "flag", flag: "done" }, { kind: "unlock", door: "door1" }, { kind: "say", text: "Hm." }]);
+  assert.deepEqual(s.items![0].look, { emptied: "hidden" });
+  assert.deepEqual(s.items![0].lock, { kind: "item", item: "keycard" });
+  assert.deepEqual(Object.keys(s.items![1]), ["kind", "pos"]);
+  assert.deepEqual((deriveRoom(s) as any).items[0].effects, s.items![0].effects);
+  assert.deepEqual((deriveRoom(ok) as any).doors[0].needs, ok.doors[0].needs);
+  assert.throws(() => sanitizeSpec({ ...base, items: [{ ...item, needs: [{ kind: "mood" }] }] }), SpecError);
+  assert.throws(() => sanitizeSpec({ ...base, items: [{ ...item, effects: [{ kind: "flag", flag: "Bad Flag" }] }] }), SpecError);
+  assert.throws(() => sanitizeSpec({ ...base, doors: [{ ...base.doors[0], needs: [{ kind: "armor", say: "x".repeat(301) }] }] }), SpecError);
+  // The world file keeps how the game starts.
+  assert.deepEqual(sanitizeWorld({ rooms: {}, start: { armored: false } }).start, { armored: false });
+  assert.equal(sanitizeWorld({ rooms: {} }).start, undefined);
+  const world = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/rooms/world.json"), "utf8"));
+  assert.deepEqual(sanitizeWorld(world).start, { armored: false });
 });
 
 test("harsh cuts: adjoining cameras that face more than 120° apart (D-099)", () => {
@@ -263,4 +301,23 @@ test("harsh cuts: adjoining cameras that face more than 120° apart (D-099)", ()
   spec.cameras[1].look = [5, 0, -2];   // now 112° from a: under the limit
   assert.deepEqual(harshCuts(spec as any), []);
   assert.deepEqual(harshCuts({ cameras: [cam("a", sq(0, 0), [0, 0, 0]), cam("b", sq(2, 0), [0, 0, -5])] } as any), [], "a camera looking straight down has no heading");
+});
+
+test("reflective surfaces: names, values and mask files (D-104)", () => {
+  const spec = read("assets/rooms/hall/spec.json");
+  assert.deepEqual(reflectSurfaces(spec).map((r) => r.id), ["floor"], "every room has the floor");
+  assert.deepEqual(reflectSurfaces(read("assets/rooms/office/spec.json")).map((r) => r.id), ["floor", "desk"], "the office also has its desk top (D-106)");
+  const ok = sanitizeSpec({ ...spec, reflect: [{ id: "floor", strength: 0.5 }, { id: "puddle", blur: 0.5, fade: 3 }] });
+  assert.deepEqual(ok.reflect, [{ id: "floor", strength: 0.5 }, { id: "puddle", blur: 0.5, fade: 3 }]);
+  assert.equal(Object.keys(ok).at(-1), "reflect");
+  assert.deepEqual(reflectSurfaces({ reflect: [{ id: "puddle" }] }).map((r) => r.id), ["floor", "puddle"]);
+  assert.equal(reflectFile("a", "floor"), "cam_a_reflect.png");
+  assert.equal(reflectFile("a", "puddle"), "cam_a_reflect_puddle.png");
+  for (const bad of [[{ id: "Puddle" }], [{ id: "a" }, { id: "a" }], [{ id: "a", strength: 9 }], [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" }]])
+    assert.throws(() => sanitizeSpec({ ...spec, reflect: bad }), SpecError, JSON.stringify(bad));
+  // The sliders' defaults are the game's (REFLECT_DEFAULTS in room_data.gd).
+  const gd = fs.readFileSync(path.join(ROOT, "game/rooms/room_data.gd"), "utf8");
+  const m = /const REFLECT_DEFAULTS := (\{.*\})/.exec(gd);
+  assert.ok(m, "REFLECT_DEFAULTS is in room_data.gd");
+  assert.deepEqual(JSON.parse(m![1]), Object.fromEntries(REFLECT_FIELDS.map((f) => [f.k, f.def])));
 });

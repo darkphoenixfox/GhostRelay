@@ -273,7 +273,7 @@ export function TextField({ icon, label, tip, value, placeholder, onChange }: {
   return (
     <div className="flex flex-col gap-1">
       <Label icon={icon} text={label} tip={tip} />
-      <input className="field !py-[3px]" value={t} placeholder={placeholder} onChange={(e) => setT(e.target.value)}
+      <input className="field !py-[3px]" aria-label={label} value={t} placeholder={placeholder} onChange={(e) => setT(e.target.value)}
         onBlur={() => t !== (value ?? "") && onChange(t)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
     </div>
   );

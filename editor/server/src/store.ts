@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, type WorldMap } from "../../shared/schema.ts";
 
-export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
+export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
 // Door paintings named by the door's place in the list (D-053), from before
 // D-075: listed so the editor can show them, never written.
 const OLD_DOOR_RE = /^[a-z][a-z0-9_]{0,31}_door_\d+(_frame)?\.png$/;

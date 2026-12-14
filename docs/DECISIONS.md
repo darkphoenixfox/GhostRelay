@@ -1167,3 +1167,449 @@ The director asked to define which surfaces are reflective, and how much, with a
 - **Look:** a slight blur (`reflect_blur`, 2 px) and `reflect_strength` in the shader, not yet per room.
 - **Editor:** the Backdrops panel has a Reflect upload per camera beside Glass (D-100), with a remove button.
 - **Next (not done):** walls and tabletops, by finding the flat surfaces under the mask from the depth image, one mirror view each, about 3 a camera. Curved surfaces will not reflect.
+
+## D-102 — Reflections behave like a real floor; the hall's floor reflects
+The director asked for reflections on the hall floor, then pointed out that a real reflection is not a clean 1:1 mirror: the floor's texture and material affect it.
+- **Sharp at the floor, soft above it.** The image is sharpest where a body meets the floor. It blurs with height above the floor (`reflect_blur` 1.5 px, plus `reflect_blur_rise` 5 px a metre) and fades (`reflect_fade`: about a third left at 1.6 m).
+- **How the height is known:** the game tells the shader where each body stands (her and up to 7 enemies). For each floor pixel the shader follows the bounced ray to the nearest body's upright axis; the height there is the height mirrored. No extra render.
+- **Viewing angle:** the image is stronger seen at a shallow angle, weaker looking straight down.
+- **The painted floor shows in it,** read from the painting's brightness: fine detail (dirt, scratches, paper) breaks the image up (`reflect_grime`), relief bends it (`reflect_bend`), and the floor's colour tints it (`reflect_tint`).
+- **Light, not paint:** the image mostly adds light, and hides the painted floor under it only in part (`reflect_cover` 0.85), so a dark body shows as a darker patch on a shiny floor.
+- **The mask's meaning is unchanged** (D-101): the grey is how reflective that spot is. White is no longer a clean mirror.
+- **The hall:** `cam_a` to `cam_d` have `_reflect.png` masks, made from each camera's depth image: the floor's pixels at grey 200, soft at the edges. They are a start for the director to repaint (puddles lighter, dry or dirty areas darker).
+- **These values are in the shader for every room,** not yet per room or per camera.
+
+## D-103 — Reflections 15% more subtle
+The director asked for the reflections 15% more subtle. `reflect_strength` in `backdrop.gdshader` goes from 1.0 to 0.85, for every room. The masks are unchanged.
+
+## D-104 — Reflective surfaces: sliders in the editor, one mask per surface
+The director asked for reflection sliders in the editor, and noted that objects with different values may need their own PNGs.
+- **Surfaces:** a room has up to 4 reflective surfaces. Every room has `floor`; more can be added for parts with a different look (a puddle, a metal plate). They are in `spec.json` as `reflect: [{id, strength, blur, rise, fade, grime, bend, tint, cover}]`; values left out are the defaults.
+- **Values are per room, masks are per camera.** A surface's look is set once. Each camera has one greyscale mask per surface: the floor's is `cam_<cam>_reflect.png` (D-101), any other's `cam_<cam>_reflect_<surface>.png`.
+- **Editor:** with nothing selected, the room's panel has a "Reflections: <surface>" section per surface with the eight sliders, and "Add reflective surface". The Backdrops panel has a Reflect upload per surface per camera.
+- **Game:** it reads `reflect` from `spec.json` (not `room.json`, so the Blender builder is untouched). The backdrop shader takes up to 4 masks; where masks overlap, the values mix by how light each is.
+- **Live tuning:** a running debug build re-reads the room's `spec.json` when it changes, so saving in the editor shows the new values in the game.
+- **Defaults** are held equal in the editor (`REFLECT_FIELDS`) and the game (`REFLECT_DEFAULTS`) by a test. D-103's strength 0.85 is now the floor's default.
+- **Still floors only:** every surface lies on the floor plane. Walls and tabletops remain to do (D-101).
+- **Known rough edge:** the Backdrops panel is narrow, so the upload buttons wrap onto several lines once a room has extra surfaces.
+
+## D-105 — Reflections on walls and tabletops; a wider Backdrops panel
+The director asked for the rest of D-101: reflections on walls and tabletops, not only the floor.
+- **Finding the surfaces** (`game/rooms/reflect_planes.gd`): the first time a camera is shown, the game samples its depth image under its reflection masks (every 12th pixel), works out where each sample is and which way it faces, and groups them into planes. The biggest 3 are used. A plane needs at least 2% of the masked samples. It took about 30 ms for a whole-view mask, once per camera per run.
+- **One mirror view each:** up to 3 extra views (`MIRRORS`), each from the camera's mirror image in its plane. Each only runs while the camera on screen uses it.
+- **Behind the mirror:** a mirror can't show what is behind it (legs under a tabletop, seen from the mirror camera below it). Each mirror view ends with a sheet (`mirror_clip.gdshader`) that clears whatever lies behind its plane, using subtractive blending. The sheets are on layers only their own mirror camera sees.
+- **The backdrop** shows each mirror view on the pixels the depth image puts on its plane. Blur and fade now go by distance from that plane, so a body close to a wall mirrors sharply in it.
+- **The masks and sliders are unchanged** (D-104): a mask says where and how much; the game works out which surface it is. A mask painted over a desk's front panel mirrors in that panel.
+- **Limits:** flat surfaces only, 3 per camera (smaller ones are dropped); curved surfaces do not reflect. Masks changed while the game runs need a restart to be found again.
+- **Editor:** the Backdrops panel is wider (34 rem, was 20), so the upload buttons no longer wrap; the hints say flat surfaces, not floors only.
+
+## D-106 — The office's desk top reflects, for testing
+The director asked for the office's desk top to be reflective, to test tabletops (D-105).
+- **Surface:** the office's `spec.json` has a `desk` surface with values chosen to be easy to see, not final: strength 1.2, blur 0.5, rise 3, fade 3, grime 0.5, bend 4, tint 0.3, cover 0.85.
+- **Masks:** `cam_a_reflect_desk.png` and `cam_b_reflect_desk.png`, made from each camera's depth image: the pixels on the desk's top face, white. The holo screen and whatever the painting shows on the desk are not cut out.
+- **The office floor has no mask,** so it does not reflect.
+
+## D-107 — Exploration music, out of combat
+The director added a music track to play in the rooms while she is out of combat.
+- **Track:** `assets/music/exploration.ogg` (3:38, looping), converted from the director's `exploration music.m4a` with ffmpeg to Ogg Vorbis at quality 5, because Godot does not play m4a. It goes through Git LFS like the other binaries.
+- **In combat** means a living enemy in the room is hunting her: `RoomSim.in_combat()` is true while any enemy has `aggro` and is not dead for good. One that is down and will get up still counts.
+- **Fades:** the music fades out over 1.5 s when combat starts and back in over 4 s when it ends. Faded out it pauses, so it carries on from the same place. It keeps playing through doors, room changes and the terminal.
+- **Level:** -10 dB, under the sound effects (the file averages -14 dB).
+- **Where:** `Audio.music(path, on)` in the audio autoload; the room view calls it each frame. The sim only answers the question; it plays nothing (D-005).
+- **Not yet:** a combat track (combat is silent apart from effects), and a volume setting.
+- **D-106's desk values** are the director's to tune in the editor (strength is now 0.27), so the test no longer pins them.
+
+## D-108 — Combat music
+The director added a combat theme: jump to it when an enemy detects her; when the enemies are dead or she reaches a safe area, fade it out and start the exploration theme. Supersedes D-107's silence in combat.
+- **Track:** `assets/music/combat.ogg` (2:56, looping), converted from the director's `combat music.m4a` the same way as D-107.
+- **Into combat:** the moment `RoomSim.in_combat()` turns true (an enemy spots her, or she hits one), the exploration theme stops and the combat theme starts from its beginning at full level. No fade.
+- **Out of combat:** when no living enemy in the room hunts her, the combat theme fades out over 1.5 s while the exploration theme fades in over 4 s, carrying on from where it stopped.
+- **A safe area is another room:** enemies do not follow through doors, and a room's enemies start unaware each visit, so going through a door ends combat. The change is heard when the new room loads, in the dark of the door sequence.
+- **Levels:** combat -7 dB, exploration -10 dB; the combat file averages 3 dB quieter, so they play about equally loud.
+- **Code:** `Audio.music(path, jump, db)` keeps one player per track; `RoomMain` picks the track each frame.
+- **Open:** an enemy that is down but will get up keeps the combat theme going (D-107). No volume setting yet.
+
+## D-109 — The zombie swipes; life points, her hit reaction, falling, and starting over
+The director asked for zombie attacks, the hero reacting to them, and a life points system. They chose: life shown in the terminal only, the swipe alone for now, the game starts over when her life runs out, and their own Mixamo clips for her reactions.
+- **Life points:** she has 100 (`RoomSim.MAX_HP`). Nothing on screen during play.
+- **Terminal:** STATUS reads FINE above half, CAUTION above a quarter, DANGER below, in cyan, amber and red. The pulse goes from 72 BPM at full life to 132 at none, and the trace beats faster with it. Replaces D-089's fixed text.
+- **The swipe** (`Zombie`): hunting her, within 0.95 m and facing her, it plays its `attack` clip at 1.3x (110 ticks). The hand is furthest out on tick 48 (0.8 s): the blow lands then if she is within 1.15 m and within 60 degrees of its front. It follows her during the wind-up, not after. 20 life points. 50 ticks pass before its next swipe. This is the pack's `attack` clip, already in its model (D-046).
+- **Avoiding it:** step out of reach or round its side before tick 48, or hit it first: a hit knocks the swipe off.
+- **Her reaction:** a blow turns her to face the zombie, breaks off her move, holds both for 5 ticks of hit-stop, then staggers her for 48 ticks: buttons and stick do nothing. She plays `react_high`, whose steps back (1.05 m over the whole clip) move her in the sim, like the running kick's travel (D-027), so her feet don't slide. Blood and the heavy hit sound, as for her hits on it.
+- **Out of life:** she plays `fall` and stays down. Zombies finish a swipe and then stand. The room fades out from 2.5 s under SIGNAL LOST, and at 5 s (`DEAD_TICKS` 300) the game starts over from the beginning: the whole scene reloads, so everything resets. The relay into a new body is still to come (D-021).
+- **Healing:** using a BLODEX Injector from the belt gives back 50 and uses it up. At full life it says so and is kept. Closes D-057's "not yet".
+- **Clips:** the director's `kuno_react_high.fbx`, `kuno_react_low.fbx` and `kuno_fall.fbx` (Mixamo), baked by `make_anims.py` as `react_high` and `react_low` at 1.4x and `fall` at its own pace. `react_low` is baked but not used yet.
+- **Dev:** `--gr-god` now works in the rooms: blows stagger her but take no life.
+- **Not yet:** the grab bite, a limp or hurt idle when low (the director will add a standby and walk later), sounds of her own, a low-blow reaction, and any knock-on for a zombie hitting her mid-kick beyond breaking the move off.
+
+## D-110 — Her blood is neon blue
+The director asked for the character's blood, and its shaders, to be neon blue.
+- **Whose:** the kunoichi's only. She is a mind in a cyborg body, so it reads as coolant. Enemies still bleed red (D-039).
+- **Look:** the spray of drops is unlit so it glows in a dark room (cyan to pale blue), the mist is blue, and floor splatters run from bright cyan at the thin edges to deep blue where thick, with a brighter core (`glow` in `blood_splat.gdshader`).
+- **Her pool:** when her life runs out a neon pool spreads where she falls, as a zombie's red one does (D-040).
+- **Code:** `Blood.hit` and `Blood.pool` take a tint, `RED` (the default) or `NEON`.
+
+## D-111 — No round puff on a hit
+The director said the round thing that appears when a character is hit, red or blue, looks nothing like blood and breaks the realism.
+- **What it was:** the "mist" of D-039: 9 to 16 soft round billboards, 0.45 m across, puffing out.
+- **Now:** a fine spatter instead: 50 specks (90 on a heavy hit), each a tiny stretched drop, thrown wide and gone in under half a second. The main spray of drops and the floor splatters are unchanged.
+
+## D-112 — Injured: how she stands and moves at DANGER
+The director supplied a pack of Mixamo injury clips (`temp/kuno injured`, 20 clips) to use as needed, and said the injured idle and the injured hurting idle are `idle0` and `idle` when in danger.
+- **When:** her status is DANGER (25 life points or fewer, D-109). Above that nothing changes.
+- **Standing:** `idle0_hurt` (the pack's "injured idle") after any move, `idle_hurt` ("injured hurting idle") once she has stood a second with room round her, as `idle0` and `idle` work (D-029).
+- **Moving:** `walk_hurt` ("injured walk" at 0.85 of its pace) and `run_hurt` ("injured run" at its own pace). She is slower: 1.015 m/s walking (1.23 healthy) and 2.3 m/s running (3.55), the clips' own strides, so her feet don't slide.
+- **Fighting is unchanged:** her punches and kicks are the same clips and timings.
+- **Used from the pack:** those four. The turns, backward steps, jumps and the stumble and wave idles are not used; the game turns her itself and has no backward walk or jump.
+- **Dev:** `--gr-hp=N` starts her with N life points.
+- **Housekeeping:** `temp/` has a `.gdignore`, so Godot no longer imports what is dropped there.
+
+## D-113 — Clips made on another body: the bake lines up rest poses
+The director saw her arms wrong in the injured clips: the crossed-arms problem the zombie had (D-047).
+- **Cause:** the injured pack was made on a T-pose Mixamo body; her rig rests in an A-pose (arms 61 degrees apart at rest). The bake kept that difference, so her arms stuck out.
+- **Fix:** `make_anims.py` clips marked `"align": True` first turn each of her bones to point, joint to joint, the way the clip's bone does at rest. Hands and fingers follow the forearm, because her finger bones differ from the clip's.
+- **Only the four injured clips** are marked. Her other clips were made on her own rig and are baked as before, so none of their timings or travel changed.
+- **Checked:** at the clip's first and last frames her upper arms, forearms, thighs and spine point within 1 degree of the original's.
+
+## D-114 — Music 20% lower; the zombie walks and gets up 20% faster
+Director's calls.
+- **Music:** both tracks 20% quieter (-1.9 dB): exploration -11.9 dB, combat -8.9 dB.
+- **Zombie walk:** its walk clip plays at 2.28x (was 1.9), so it moves at 0.70 m/s (was 0.59). Its feet still don't slide: the speed comes from the clip's pace.
+- **Getting up:** the stand clip plays at 1.44x (was 1.2), so `RISE` is 221 ticks (was 265). The time lying before it starts to rise is unchanged.
+
+## D-115 — She coughs blue blood in the hurting idle
+The director asked for the idle where she bends down to cough some blue blood on the floor.
+- **Which:** `idle_hurt` (the pack's "injured hurting idle"), played once she has stood a second at DANGER. She heaves furthest over at 1.2 s and 3.3 s into its 5.8 s loop.
+- **What:** at each of those a small neon spray leaves her mouth, ahead and down, and a small splatter (16 to 30 cm) lands in front of her. They stay like other splatters (the oldest of 40 go first).
+- **View only:** the sim knows nothing of it; it costs no life.
+
+## D-116 — The UI font is Oxanium
+The director found the arcade pixel font out of place in a cyberpunk game and picked Oxanium from seven candidates shown with the game's own text.
+- **Font:** Oxanium, a squared technical typeface, SIL Open Font License 1.1 (commercial use allowed; the license text ships beside it). The variable font is used at weight 500 through `assets/fonts/ui_font.tres`.
+- **One place:** `UI.FONT` (`core/ui/ui.gd`); every label, the pickup window and the terminal take it from there. It applies to the old street slice too.
+- **Sizes:** layouts keep their sizes in multiples of 12. The smallest, 12, was readable in the pixel font but not in Oxanium, so the smallest is now 18 (item names, EMPTY, the pulse line).
+- **Text is no longer all capitals:** PinPixel drew lower case as capitals; Oxanium shows the strings as written.
+- **Removed:** `pinpixel.ttf`. Supersedes the font part of D-011's UI.
+- **Seen:** the terminal's inventory tab. Other screens (pickup window, keypad, messages, map and notes tabs, the street slice) have not been looked at with the new font.
+
+## D-117 — Step sounds from a pool, quieter far from the camera
+The director supplied `steps.mp3` (8 s, several steps) and asked for them to be isolated, played from a pool, and to be louder near the current camera and quieter further away.
+- **The steps:** 13 single steps cut at the silences (below -38 dB for 80 ms), each with a 4 ms fade in and 50 ms fade out, mono, and brought to the same peak level, because the recording's steps vary a lot (the quietest peaks at a tenth of the loudest). They are `assets/sfx/steps/step_01.wav` to `step_13.wav`, 0.17 to 0.47 s long.
+- **The pool** (`Audio.register_pool`, `Audio.play_pool`): one is picked at random each time, never the same one twice running, at a slightly random pitch (0.94 to 1.06). Any sound can have a pool; steps are the first.
+- **When:** as each foot lands. The landing times were measured from her baked clips (the tick each foot comes down): walk 0.40 and 1.07 s, run 0.25 and 0.62 s, injured walk four in its two-stride loop, injured run 0.07 and 0.43 s. The view plays them from the clip's position, so they stay in step with her feet. The sim is not involved.
+- **Distance:** a step within 2.5 m of the camera on screen is at full level (-4 dB), and it drops 9 dB for each doubling of the distance beyond that, to a floor of -30 dB. A running step is 3 dB louder. A camera cut changes the level at once, as the listener is the camera.
+- **Not yet:** the zombie's steps, different floors, and left or right panning.
+
+## D-118 — The steps are levelled by loudness, not peak
+The director heard some steps much louder than others. D-117 had brought each to the same peak, but a step with one sharp click then sounds quieter than a dull heavy one.
+- **Now:** each step is scaled so the loudest 60 ms of it (its thud, as RMS) is the same for all 13. The gains range from +5 dB to +23 dB over the recording. A peak above 0.9 would be soft-limited; none needed it.
+- **Side effect:** the four quietest takes (2, 3, 4 and 9) are raised over 19 dB, so any hiss in them is raised too. If one sounds noisy, drop it from the pool by deleting its file and renumbering.
+
+## D-119 — Hands that rest on her thighs no longer sink into them
+The director saw her hands go inside her legs in the hurting idle.
+- **Cause:** the clip was made on Mixamo's thin-legged body. Its palms rest 4 to 6 cm from the thigh bone, which is inside her armoured thighs. Her proportions otherwise match the clip's body (arm to leg 0.548 in both), so nothing else is off.
+- **Fix:** clips marked `"clear_thighs": 0.13` in `make_anims.py` keep each palm at least 13 cm from either thigh's axis: where it is nearer, the whole arm turns at the shoulder just enough to bring it out (three passes a tick). The amount changes smoothly, so there is no pop.
+- **On:** both injured idles (`idle_hurt`, `idle0_hurt`). The left palm now stays at 13 cm; the right comes to 8.5 cm for a moment when it passes between the legs, where it cannot be 13 cm from both.
+- **Not covered:** fingers (only the palm is measured) and the injured walk and run.
+
+## D-120 — Button hints in the UI's style, with the device's own glyphs
+The director said the terminal's hint row (coloured A / X / Y / B letters along the bottom edge) did not fit the UI, and showed Xbox letters for a DualSense.
+- **One component** (`game/view/button_hints.gd`): each hint is a drawn badge (dark glass, thin neon edge, the UI's ink) and its label in Oxanium. No coloured letters.
+- **Glyphs by device:** PlayStation pads get drawn shapes (cross, square, triangle, circle) and L1 / R1; other pads get A / X / Y / B and LB / RB; the keyboard gets its keys (K, J, L, BKSP, Q, E). A pad is PlayStation if its name contains DualSense, DualShock, PS3/4/5, PlayStation, Sony or "Wireless Controller".
+- **Follows the device in use:** whichever was touched last, so the glyphs swap when the player moves between pad and keyboard.
+- **Terminal:** the row along the bottom edge is gone. The four actions are a panel of their own under her status, beside the portrait. L1 and R1 sit either side of the tabs they switch, with no "SWITCH TAB" label; the tabs moved 60 px left to make room.
+- **Keypad and messages:** the keypad's hints and the message window's "X / A" use the same component.
+- **Not changed:** the pickup window (it has no button hint) and the old street slice's control text.
+
+## D-121 — She starts without her armor; it is locked in a case
+The director: she starts the game without armor and can do nothing but move until she has it back; the code on the lab's table opens a container holding it; trying to leave without it she says "I can't go around like this. Need to get my armor back first."
+- **State:** `RoomSim.armored`, in the state hash. A sim has it on by default (the tests' rooms are unchanged); `RoomMain` starts a new game with it off. Dev: `--gr-room` or `--gr-armor` starts with it, `--gr-bare` without.
+- **Without it:** she walks, runs, reads, types codes and opens the terminal. The strike buttons do nothing. At any door, X shows `NEED_ARMOR` and the door stays shut. Zombies can still hurt her; the lab has none.
+- **Her other body:** `assets/models/characters/kuno_bare/kuno_bare.glb`, one skinned model with its own clips, shown by `ActorView` in place of the part-built kunoichi. Built by `fbx_textured_glb.py` (the Meshy FBX and its PNGs to a glb, shaded smooth: the FBX comes flat-shaded), `transfer_rig.py` (the rig of the director's Mixamo walk file) and `build_enemy.py` (`assets/source/characters/kuno_bare/build.json`).
+  - It is 1 m tall as built and drawn at `BARE_SCALE` 1.7, which puts its head joint at 1.37 m against the armored body's 1.38 m.
+  - Clips: `walk` and `run` are the director's Female Walk and Slow Run; `idle` is her idle0, retargeted (the director's choice).
+  - Speeds from the clips' planted feet, times 1.7: `WALK_BARE` 1.256 m/s, `RUN_BARE` 2.96 m/s. Her steps sound from this body too.
+  - Not covered: no hit reaction, fall or injured clips on this body. If she is struck without armor the sim reels her but the body only stands.
+- **Containers:** an item with `holds` (an item kind) stays where it is and offers what it holds in the pickup window. With `lock: {kind: "pin", code}` its keypad comes first; once opened it stays open (`opened`), and once emptied (`emptied`) it says `CONTAINER_EMPTY`. Holding `armor`, taking it puts it on; it is never carried.
+- **The armor case:** item kind `armor_case`, the director's `armor_container.glb`. `build_armor_case.py` reduces it from 3.57 million triangles to 60,000 and its textures to 2K PNG (Godot could not read the source's JPEG), finds the front opening by casting rays, and sets a pane of blue glass (object `glass`) just behind the frame, with faint diagonal streaks in its texture for a reflection: the game's rooms give a material nothing to mirror.
+  - It blocks: a kind's `block` [wide, deep] joins the room's obstacles, and she reaches it from its faces. Quarter turns only (the sim has no trig).
+  - The model's armor is part of its mesh and cannot be taken out, so once emptied the glass goes dark.
+- **The lab:** the case stands by the west wall at [-4.28, -0.05], facing the room, between the empty north-west corner and the pod (the director's choice). It stands 0.43 m off the greybox wall: the painted wall's foot is nearer than the greybox's, and against the greybox wall the case looked as if it floated. It can be moved in the editor. Its code is the phone's 2142. The hall door lost its PIN lock: the armor is its lock now.
+- **Editor:** an item has `Holds` and, when it holds something, `Code`. `armor_case` is in the item kinds, so the editor's 3D view shows the model.
+
+## D-122 — A new unarmored body, with one side of its chest re-weighted
+The director replaced the unarmored model (`no armor.glb`, textured, smooth) and its clips: a new Female Walk, Slow Run and an idle of its own. Supersedes D-121's model, clips, scale and speeds; the rest of D-121 stands.
+- **The fault:** the director saw the right side of the chest move with the arm. Measured in the Mixamo rig: 15 chest vertices on the right carried up to 0.35 of `RightArm`; on the left, none.
+- **The fix:** `transfer_rig.py --mirror-torso=Left`. After the weights are copied across, the torso's right side takes the left side's weights at the mirrored spot, Left and Right bones swapped. It covers spine to neck, inside the shoulder joints, and fades out over the last quarter of the way to the shoulder so the arm keeps its own weights. 492 vertices changed.
+- **Clips:** `idle` is now the director's idle for this body (10 s), not idle0. The walk file travels; the build takes its travel out.
+- **Size and speeds:** the model is 1.9 m as built; `BARE_SCALE` 0.889 puts its head joint at her 1.38 m. `WALK_BARE` 1.201 m/s and `RUN_BARE` 2.864 m/s, from the clips' planted feet times the scale.
+- **Left over:** `fbx_textured_glb.py` is no longer part of this build (the new model is already a glb); it stays for the next FBX that comes with loose textures.
+
+## D-123 — Things that stand still keep their light and shadow
+The director saw the armor case's shadow change as she walked. The room lights that light the characters are directional lights aimed from the light's place at her (D-034), and the case was on the characters' layer: its shading and its cast shadow turned with her.
+- **A layer of their own:** an item kind with a `block` footprint is drawn on `FIXED_LAYER`, not the characters' layer. The lights aimed at her no longer touch it, and it casts no shadow from them.
+- **Fixed lights:** each room light also gets a point light at its place, lighting that layer only (`FIXED_LIGHT` 2.0 times the light's energy, its range). The camera's studio rig lights the layer too.
+- **Its shadow:** a soft dark patch on the floor under and 0.3 m around its footprint, the same wherever she stands. It is not a cast shadow: it has no direction.
+- **Checked:** two captures from the same camera with her 3 m apart: the case's corner of the frame is identical, pixel for pixel.
+- **Not covered:** small pickups (phone, injector, keycard) are still lit by the lights aimed at her; they are too small for it to show. Her own shadow does not fall on the case, and the case is not seen in reflections.
+- **Also:** the lab phone's note now reads "This month's locker code", since 2142 opens the case, not the door (D-121).
+
+## D-124 — Room mechanics are data, set in the editor
+The director: all room mechanics should be configurable from the editor. D-121's rule that she cannot leave a room without her armor was code, as were the start without armor and the case's dark glass. Supersedes those three parts of D-121.
+- **Conditions (`needs`)** on a door or an item, checked in order before anything else: she wears her armor; a named flag is set; she carries an item (she keeps it). Each has `say`, her line when it is not met (empty: `NEEDS_DEFAULT`).
+- **Effects (`effects`)** on an item: her armor on or off, set a flag, unlock a door (here or in a named room), she says a line, show a picture (D-125). They happen when she picks the item up, takes what it holds, or, for a thing that only stays there, each time she uses it.
+- **Locks on items:** a PIN, or an item she carries (kept), as doors have.
+- **Flags:** names in `RoomSim.flags`, in the state hash. Nothing clears a flag yet.
+- **Looks by state (`look`):** an item's look once opened and once emptied: no change, its glass dark, hidden, or another item kind's model.
+- **Game start:** `start.armored` in `assets/rooms/world.json`, a switch on the editor's map. The start room is still the one with a spawn called "start".
+- **The lab, now data only:** both doors need her armor, with the director's line; the case holds the armor behind PIN 2142 and its glass goes dark once emptied; the world file starts her without armor.
+- **A change of looks is not shown:** the picture goes to black for about half a second while her body or an item's look changes (the director's request), unless a picture scene covers the screen.
+- **Editor:** doors and items have Conditions; items have Lock, When taken or used, Look by state, and a switch to see the room as placed, opened or emptied (not saved). The unsaved check now ignores key order, since the server writes an item's keys in its own order.
+- **Text:** `say` lines and effect lines are written in the editor, like the phone's note (D-085). They pass through `tr()`, so a translation can key on the English line, but they are not in `strings.csv`. This is an exception to D-006 the director accepted when asking for editor-set mechanics.
+- **Still code:** what an item kind is (its model, footprint, heal amount, that armor is worn); that she cannot strike without armor; enemy behaviour. Doors have conditions but no effects of their own.
+- Dev: `--gr-flags=a,b` starts with flags set.
+
+## D-125 — Picture scenes
+The director supplied a tall picture of her taking her armor from the case, to show in place of the fade: it scrolls from its foot to its top and stops there until X. They asked that such scenes can be triggered from map actions.
+- **An effect:** `{kind: "picture", image}` on any item (D-124). The picture is `assets/scenes/<image>.png`.
+- **In the sim:** `picture` and `picture_t`. The room waits. The pan takes `PICTURE_TICKS` (300, five seconds). X during the pan jumps to the top; X at the top closes it.
+- **On screen:** 1080 px wide on the 1920 x 1080 canvas (the picture's own size), centred on black, eased at both ends, fading in and out over a quarter of a second. The X glyph shows at its foot once it has stopped.
+- **Looks change under it:** her body and the case's glass change once the picture covers the screen, so no fade to black is needed there.
+- **The lab:** taking the armor shows `armor_on`.
+- **Not yet:** the editor takes the picture's name as text; it cannot upload or list pictures. No sound with the scene.
+
+## D-126 — The armor picture in HD, filling the screen
+The director supplied the picture at 2160 x 3840 (`armor_transitionHD.jpeg`). Supersedes D-125's size and pan time.
+- **Size:** a picture scene now fills the screen's width. At 1920 wide the HD picture is shown at 0.89 of its own size, so it stays sharp; D-125 kept the 1080 px picture at its own width for that reason.
+- **Pan:** the picture is 3413 px tall on screen, 2333 px of travel against 840 before, so `PICTURE_TICKS` is 420 (seven seconds), about 330 px a second.
+- **Glyph:** the X glyph sits at the screen's bottom right corner.
+- A smaller picture set as a scene is enlarged to the screen's width and will look soft.
+
+## D-127 — Combat feel: quicker strikes, blows that land (director: "fluid and fast like a beat 'em up brawler ... make the blows feel heavy and real")
+A review of her moves, the zombie's, and what each does to the other. Measured first (each clip's limb reach and contact tick, tick by tick), then changed. Everything here is in `RoomSim`, `Zombie` and the two views; no clip was re-baked.
+
+**What was slow or weightless.**
+- Wind-ups of 0.2 to 0.6 s and recoveries of 0.45 s on every kick: a missed kick1 took 0.8 s, the running kick 1.45 s, and nothing could cut a recovery short.
+- A hit pushed the zombie 5 to 10 cm, with the same 48-tick stagger for a jab as for a kick.
+- kick2 is two kicks in the clip but only the first could land.
+- The 0.1 s blend into a strike was as long as the jab's whole wind-up, so punches started soft.
+- Her stagger clip starts slowly: she had moved 4 cm a fifteenth of a second after a blow.
+- No camera reaction, and a press a moment early was lost.
+
+**Her strikes (`ATTACKS`): start / active / recovery in ticks.**
+
+| Move | Was | Now | Whole move |
+|---|---|---|---|
+| punch1 | 6 / 4 / 10 | 5 / 4 / 8 | 20 to 17 |
+| punch2 | 12 / 4 / 14 | 8 / 4 / 10 | 30 to 22 |
+| kick1 | 14 / 7 / 28 | 10 / 5 / 18 | 49 to 33 |
+| kick2 | 17 / 16 / 26 | 12 / 12 / 18, two blows | 59 to 42 |
+| kick3 | 21 / 5 / 28 | 14 / 4 / 20 | 54 to 38 |
+| run_kick | 36 / 9 / 42 | 22 / 9 / 28 | 87 to 59 |
+
+- **How, without re-baking:** each move has `clip`, its three parts as baked. `RoomSim.clip_pos` maps the sim's tick to the clip's, each part at its own even pace; the view plays the clip at that pace and the sim reads root motion and the air slides through the same map. Wind-ups run about 1.6x the baked pace, recoveries 1.4x, and **the strike itself keeps the clip's pace**, which is what D-027 slowed down. Supersedes D-027's and D-028's tick tables; the bake is unchanged.
+- **Contact where the limb is out.** The kicks' wind-ups now end where the foot is measured almost fully out (clip ticks 17, 21, 23), three ticks later in the clip than before, so the hit-stop holds the extended pose.
+- **A blow that lands chains sooner:** a queued move starts 2 ticks after the hit-stop (`CANCEL_HIT`), a missed one 2 ticks after the strike ends (`CANCEL`, was 4). The five moves played out in full add up to 152 ticks against 212 before, and chained on hits they overlap further.
+- **kick2 lands twice** (`hits`: the right kick, then the jumping left, at its measured second peak). `Zombie.HP` is 6, so the director's five-move string still drops it on kick3 (D-038).
+- **Walking breaks off a recovery** from each move's `free` tick (after the landing of the jumping kicks). Standing still plays it out.
+- **Presses are kept** for `BUFFER` 10 ticks in two cases: the same button at the end of its chain starts the chain again (mashing Square keeps punching), and a press in the last ticks of her stagger strikes the moment it ends. The other button during a move is still ignored (D-035) and the only link is still punch2 into kick1 (D-036).
+- **The step in:** her fist reaches 0.69 to 0.79 m and her feet 0.96 to 1.21 m, but D-051's boxes hit a zombie whose centre is up to 1.4 m (punches) or 1.65 m away, so far hits landed on air. A strike aimed at an enemy its limb would fall short of now carries her up to `STEP_IN` 0.3 m toward it during the wind-up. The boxes are unchanged. This is a short slide on the floor, which D-025 took out of kick1; it only happens when a target is just out of reach. Set `STEP_IN` to 0 to turn it off.
+
+**What a blow does to the zombie (`STRIKE`).**
+
+| Move | Push (was) | Push | Stagger | Hit-stop (was) |
+|---|---|---|---|---|
+| punch1 | 0.05 m | 0.10 | 28 ticks | 5 (4) |
+| punch2 | 0.05 | 0.16 | 32 | 6 (4) |
+| kick1 | 0.08 | 0.22 | 36 | 7 (5) |
+| kick2, each blow | 0.10 | 0.12 | 36 | 6 (5) |
+| kick3 | 0.45 | 0.90 | 56 | 10 (6) |
+| run_kick | 0.50 | 1.10 | 60 | 10 (6) |
+
+- The stagger was 48 ticks for everything. Now light blows free it sooner if she stops, and finishers send it reeling. A knockdown's hit-stop is 12 (was 9).
+- **A jolt through the body** (`game/view/hit_flinch.gd`): on the frame a blow lands the spine, neck and head snap back and twist, hold through the hit-stop, then spring back with a small overshoot, on top of the hit clip. Harder blows jolt more and each twists the other way, so the one hit clip stops looking the same. She gets it too when hit.
+- The hit-stop shudder is bigger (4.5 cm) and dies away over the freeze. The hit clip plays at 1.9x (was 1.6).
+
+**The zombie's swipe.** It was one even 0.8 s wind-up. Now (`Zombie.attack_pos`): the arm goes up over 30 ticks (the telegraph), the swing takes 10, the blow lands on tick 40 (was 48) and the whole swipe is 88 ticks (was 110). `ATTACK_REACH` is 1.05 m (was 1.15): its hand gets 0.78 m out.
+
+**A blow on her.**
+- Hit-stop 8 (was 5). `KNOCK`: she is shoved 0.3 m back at once, eased out, before her stagger's own steps.
+- The stagger is 40 ticks (was 48) and front-loaded (`HURT_CLIP`): the first 22 ticks of the clip play in 10.
+
+**The view.**
+- Blends: into a strike 0.05 s (was 0.1), strike to strike 0.06 (0.1), out of a strike 0.22 (0.3), into a reaction 0.04 (0.08).
+- **The screen jolts** when a blow lands: 3 px for a punch, 5 for a kick, 11 for a finisher or knockdown, 14 when she is hit, of a 1080-high picture, gone in about a fifth of a second. The whole picture moves, painting and characters together.
+
+**Checked:** the tests cover the clip maps, both blows of kick2, the faster chain on a hit, the pushes, the step in, walking out of a recovery, mashing, and the kept press. Played once on screen for errors. **Not judged by eye or hand:** the feel itself is the director's to play and tune; every number above is a constant.
+
+**Not done, proposed.**
+- A stance in the strikes' own guard between moves (D-029's proposal) would remove the largest remaining pose jump.
+- The zombie only falls when its life runs out. A real knockdown from finishers needs a shorter fall and get-up than its death and stand clips (8 s together).
+- `react_low` is still unused: a low blow reaction would need the swipe to say where it lands.
+- With several zombies she can be hit again as her stagger ends. A short spell of safety after a blow would stop that.
+
+## D-128 — Recorded blows (director supplied `hits.mp3`)
+- **The takes:** five hits cut at the silences into `assets/sfx/hits/hit_01.wav` to `hit_05.wav`, 0.58 to 0.73 s, ordered lightest to heaviest by their loudest 60 ms. One gain for all, so they keep their own loudness (3.6 dB between the lightest and the heaviest).
+- **Two pools** (`Audio.play_pool`, D-117): the lighter three for the string, the two heaviest for finishers, knockdowns and blows on her.
+- **By move:** punch1 -6 dB pitched up 8%, punch2 -4 dB, kick1 -2.5 dB pitched down 6%, kick2 -3 dB; finishers and knockdowns at full level; a blow on her from the heavy pool pitched down about 15%. Each with a few percent of random pitch.
+- They replace the synth `gr_hit` and `gr_hit_heavy` in the rooms. The knockdown's synth sweep stays under them, 6 dB quieter than before. The swing sounds are still synth.
+
+## D-129 — Heavy metal doors (director supplied `door_lock_door_open.mp3`)
+- **The takes:** the file holds two sounds, cut to `assets/sfx/doors/metal_door_1.wav` (3.55 s) and `metal_door_2.wav` (3.34 s).
+- **When:** going through a door, taken in turn. Each starts so its loudest moment falls as the door starts to swing in the door sequence (D-053). D-054 made the sequence silent; it now has this sound.
+- **Every door** uses them for now: rooms have no other kind. A door of another material will need a field in the editor to choose its sound.
+- **My reading:** I could not tell from the file which sound is the lock and which the opening, so both play as the door opening. If one is meant for a lock releasing (the keypad's OK, a keycard), say which.
+
+## D-130 — The datapad's beeps (director supplied `datapad_beeps.mp3`)
+- **The takes:** ten beeps in the file, all near 1500 Hz and 0.1 s. Nine are cut to `assets/sfx/beeps/beep_01.wav` to `beep_09.wav` and levelled; the tenth runs off the end of the file.
+- **Keypad:** a key pressed or CLEAR beeps; moving between keys beeps quieter and a little lower; a wrong code is a low beep, the right one a higher beep.
+- **Keycard:** using a keycard on a door or a locked container gives the same higher beep (director).
+- **Terminal:** moving the cursor over the slots or the notes beeps quietly; changing tab and using or equipping an item beep.
+- The view plays them from the sim's events and cursor; the sim is unchanged.
+
+## D-131 — Lab camera c aims where its painting was made (supersedes D-097's aim)
+The director saw the greybox desk drawn higher than the painted one from camera c.
+- **Cause:** D-097 put the camera's aim back to (-2.984, 0.6, 0.352). The editor's backups show the camera was first saved aiming at (-3.676, 0.6, 0.549), a minute and a half earlier, and the painting's desk corner, monitor top and far floor corner sit where that first aim puts them (within about 12 px, read by eye), 30 to 45 px from where the later aim does.
+- **Fix:** the aim in `spec.json` and `room.json` is (-3.676, 0.6, 0.549). The camera stays locked. Camera c's greybox, depth, behind-glass depth and glass mask were rendered again in Blender with `build_room.py`'s own functions, that camera only.
+- **Checked:** the new depth's edges over the painting: the pod and the monitors line up; the desk's far edge is still about 15 px above the painted one, which looks like the painting's own drawing of the desk.
+- **If the editor was open on the lab,** reload it before saving, or it will write the old aim back.
+
+## D-132 — Loud impacts for combo enders and bodies hitting the floor (director supplied `loud_hits.mp3`)
+- **The takes:** eleven impacts cut at the silences into `assets/sfx/impacts/`, one gain for all. The four with the most energy below 120 Hz are the floor set (`floor_01` to `floor_04`); the other seven are the enders (`ender_01` to `ender_07`). The split is by measurement, not by ear: move a file between the sets by renaming it.
+- **Enders:** kick3, the running kick, any blow that drops the zombie, and the blow that drops her. They replace D-128's two heaviest hits there; those two still play when the zombie's swipe lands on her and she stays up.
+- **The floor:** a body landing plays one of the floor set, with dust and a small screen jolt, at the moment its hips reach the floor in its clip: 1.8 s into the zombie's death clip, 0.72 s into her fall, after the hit-stop.
+- **Gone:** the synth sweep on a knockdown (`gr_ko`) no longer plays in the rooms.
+- **Not yet:** her kicks landing back on the floor, and the zombie's steps.
+
+## D-133 — The zombie grunts (director supplied `zombie_grunts.mp3`)
+- **The takes:** three short grunts (0.2 to 0.4 s) cut to `assets/sfx/zombie/grunt_01.wav` to `grunt_03.wav`, one gain for all.
+- **When:** as it starts a swipe (pitched down 10 to 20%, with the synth whoosh), and each time a blow lands on it (7 dB down, under the impact). One pool, never the same grunt twice running.
+- **My reading:** the director did not say where they go. They are short and sharp, so they fit exertion and pain; they are too short for its scream on first seeing her or for a moan while it shambles, which stay silent.
+- **To watch:** the string lands six blows in under two seconds, so six grunts. If that is too much, the grunt on a hit can go to every other blow or to the heavy ones only.
+
+## D-134 — Her grunts (director supplied `female_grunts.mp3`)
+- **The takes:** three grunts (0.3 to 0.4 s) cut to `assets/sfx/kuno/grunt_01.wav` to `grunt_03.wav`. The third is 8 dB quieter in the file and runs to its very end, so all three are levelled to the same loudness and faded out.
+- **When:** each time a blow lands on her, and, quieter and pitched up a little, as she starts a finisher (kick3 or the running kick). One pool, never the same grunt twice running. Closes D-109's "sounds of her own".
+- **My reading:** the director did not say where they go. Her punches and first kicks stay silent: with three takes, a grunt on every strike of a string would repeat at once.
+
+## D-135 — The zombie's scream has a voice (director supplied `zombie_long_grunt.mp3`)
+- **The take:** one grunt, 2.76 s, trimmed and raised to full level (it peaks at 0.39 in the file): `assets/sfx/zombie/scream.wav`.
+- **When:** the moment a zombie first sees her and starts its scream (D-049), which lasts 2 s; the sound's tail runs into the start of the chase. `Zombie` tells the view with an `enemy_roar` event.
+- **Not when it is hit first:** a zombie struck before it has seen her skips the scream (D-049), so it makes no long grunt either.
+- **My reading:** the director did not say where it goes; its length fits the scream. It is at one level wherever the zombie is; D-117's distance fall-off is not applied.
+
+## D-136 — No dust when a body lands (director; supersedes D-132's dust)
+D-132 added the street slice's dust burst (grey cubes) where a body hits the floor. The director found it pixelated and out of place with the rest of the artwork: "if you can't make a realistic effect it's better to leave it out".
+- **Gone:** the dust. A landing is now the floor impact sound and the small screen jolt only.
+- **The rule this sets:** an effect goes into the rooms only if it matches their realistic look; a placeholder from the pixel-look slice is worse than nothing. The blocky hit sparks (`Fx.hit`) are in the same style; they only show for enemies that don't bleed, and there are none yet.
+
+## D-137 — F5 reloads the room (dev)
+The director asked for a debug key that puts the room back as it was when she last came in: her at the spawn point she used, every enemy back at full life, all items reset.
+- **The key:** F5, in debug builds only (running from the project, as `scripts\run.ps1` does; not in an exported game).
+- **What comes back** (`RoomSim.reload_room`): she stands at the spawn she came in by; every enemy of the room is back at its place at full life, those killed on earlier visits too; the room's items, containers and locks are as they were when she came in.
+- **So is she:** her life, her armor, what she carries, her notes and the mechanics flags go back to what they were at that moment. Otherwise an item taken since would be both in the room and on her belt.
+- **Also cleared:** any window that was open, the SIGNAL LOST fade (it works after she has fallen, before the game starts over), and the room's blood.
+- **How:** `RoomSim.enter` notes the state as she comes in (`mark_entry`); a new game notes it again after the dev flags are applied. Enemy areas place their zombies as on that visit.
+- **Other rooms** are untouched: what she did elsewhere since coming in stays done.
+
+## D-138 — The leg sweep: a low kick at an enemy on the floor
+The director added a Mixamo clip (`Leg Sweep.fbx`) and the rule: it only triggers if an enemy is on the ground and close enough to be hit, and no standing enemy is close enough to be hit by normal strikes.
+- **The press:** either strike button (Square or Triangle), from standing or walking, is the sweep instead of its chain's first move when the rule holds. Out of a run it is still the running kick.
+- **"On the ground":** the zombie's body has landed (`Zombie.FALL_TICKS` 100 after the blow that drops it) and it has not started to rise (`Zombie.grounded`). Dead bodies are not swept.
+- **"Close enough":** within `SWEEP_RANGE` 1.3 m of her, measured to the nearest part of the lying body (it lies 0.65 x its scale each way from its middle), roughly ahead of where the stick points. She turns to it and steps in up to `STEP_IN` if the foot would fall short (the foot reaches 1.17 m).
+- **"No standing enemy":** none where that button's first move would aim (its reach plus `AIM_RANGE`, within `AIM_CONE`).
+- **What it does** (Claude's proposal, the director did not say): each sweep keeps the zombie down 40 ticks longer, and the second one on the same knockdown finishes it for good (`Zombie.GROUND_HP` 2). Before, a downed zombie could not be touched and always got up once.
+- **Timing:** 12 ticks wind-up, 6 active, 18 recovery (12 if she walks off), over the clip's 22 / 6 / 27. The clip is baked from frames 12 to 50 at `KICK_SPEED`.
+- **Sound and blood** come from the body on the floor; the finishing sweep plays a loud impact.
+
+## D-139 — A third punch ends the punches
+The director added `kuno_punch3.fbx`, a right hook, "to complete the punch sequence".
+- **Square, Square, Square:** punch1, punch2, punch3. Mashing Square starts again at punch1.
+- **Into the kicks:** Triangle after the second punch still goes into the kicks (D-036), and so does Triangle after the third: up to six moves in a string.
+- **Timing:** 9 ticks wind-up, 4 active, 14 recovery (8 if she walks off), over the clip's 17 / 4 / 16.
+- **Weight:** between punch2 and the kicks: push 0.4 m, stun 44 ticks, hit-stop 8. It is not a "heavy" blow (no ender sound), so the last kick stays the finisher.
+- **Zombie life stays 6:** punch, punch, kick, kick, kick still drops it on the last kick; with all three punches it drops on the second kick's second blow.
+
+## D-140 — The zombie survives a full combo and two kicks on the floor
+The director: "give the zombie more life, it should survive a full combo + 2 kicks on the floor". Supersedes the life figures in D-127, D-138 and D-139.
+- **`Zombie.HP` 6 → 7:** the full string (three punches, three kicks, the second kick landing twice) is seven blows, and the last kick drops it.
+- **`Zombie.GROUND_HP` 2 → 3:** two leg sweeps on a downed zombie do not finish it; the third does (Claude's reading: there is time for three, since each keeps it down 40 ticks longer).
+- **Unchanged:** left alone it gets up once at full life, and the second knockdown is for good.
+- **Side effect:** the shorter string (punch, punch, kick, kick, kick: six blows) no longer drops it.
+
+## D-141 — The automatic handgun
+The director added `automatic_handgun.glb`, the clips `kuno_gun_shoot / walk / walk_backward.fbx`, and the sounds `handgun1.mp3` (two shots) and `casing1/2.mp3`, with the rules: it lies on a desk in the starting area with 10 bullets; its model shows on pickup; it can be equipped; equipped, L1 aims; it aims by itself at the closest enemy in line of sight; Square while aiming shoots, Triangle reloads if there are spare bullets; handguns are hitscan; 3 shots down a zombie, 6 kill; casings fall on the floor.
+- **The item:** kind `handgun`, in the handgun slot (D-086), found with a full magazine of 10 (`rounds`). It lies on its side on the lab's desk (`start` room, 0.3, -1.4). Equipping is in the terminal (A on its slot, D-089), as before.
+- **Aiming** (`RoomSim._aim_tick`): holding L1 (the `TAB_L` button; Q on the keyboard) with the gun equipped. No new button: outside the terminal L1 did nothing.
+  - She turns to the nearest standing enemy she has a clear line to. Walls and tall props block the line (`sight_walls`, the same as a zombie's sight). Zombies on the floor are not aimed at.
+  - With no target the stick turns her.
+  - Claude's proposal, since the clips are a forward and a backward walk: the stick toward where she faces walks her forward (1.25 m/s), away from it backs her off (0.96 m/s), gun up. No strafing.
+  - Strikes are off while L1 is held. Let go, and Square and Triangle punch and kick as before.
+- **Shooting:** Square, from 10 ticks after the gun comes up, one shot every 16 ticks. Hitscan: the bullet goes straight at her target (or the way she faces, with none) and the first standing enemy on that line takes it that tick.
+- **Damage:** a shot takes 3 of the zombie's 7 life (`SHOT_DAMAGE`), so the third drops it. It gets up once at full life (D-140) and the sixth shot kills it. Blows and shots add up.
+- **Reloading:** Triangle while aiming, if the magazine is not full and she has spare rounds; 70 ticks. **There are no spare rounds in the game yet** (`RoomSim.spare`, 0): an ammo item needs the director's model and numbers. `--gr-ammo=N` gives some for testing.
+- **Needs her armor,** like her strikes (D-121): the unarmored body has no gun clips.
+- **The view:** the gun shows in her right hand only while she aims, always level and pointing the way she faces; a shot kicks it up 16 degrees. The clips: `gun_aim`, `gun_walk` (at half its pace), `gun_back` (at 0.7). The model is the director's at one tenth scale (19 cm long), textures at 1024 px.
+- **Casings** (`game/view/casings.gd`): a brass case (9.6 x 19 mm) leaves the gun to her right on each shot, falls, bounces and stays until she leaves the room. One of the two casing sounds plays when it first lands. View only.
+- **Sounds:** the two shots, cut and levelled (`sfx/gun/shot_01-02.wav`), and the two casings (`casing_01-02.wav`).
+- **On screen:** rounds in the gun and spare ("9 | 0"), bottom right, while the gun is equipped.
+- **Left out for now:** a muzzle flash (D-136: no effect unless it matches the art), a reload animation and sound, an empty-gun click, the gun shown when not aiming.
+- **Dev:** `--gr-gun` starts with it in hand; `--press=keep:tab_l,...` holds a button to the end of the run.
+
+## D-142 — The running kick needs something to hit
+The director: the running kick should only trigger if there is a wall or an enemy close in front of her; otherwise the normal kick sequence starts.
+- **The rule** (`RoomSim._run_kick_ok`): Triangle after a second of running (D-024) is the running kick only with a standing enemy within 2.5 m and about 45 degrees of straight ahead, or a wall or tall prop within 2.5 m straight ahead. Otherwise it is kick1.
+- **2.5 m** is Claude's figure: about the kick's travel plus its reach, with a little to spare.
+
+## D-143 — Two zombies in the office
+The director asked for two more zombies in the office, behind the desk area.
+- **Where:** (-1.9, -2.3) and (1.5, -2.5), facing the door she comes in by.
+- **Not straight behind the desk:** a zombie heads straight for her and does not path round things, so one placed right behind the desk stood against it for as long as she stayed opposite. From these spots both reach her from wherever she stands (checked from four places).
+
+## D-144 — The gun sits in her hands, and the aim pose holds still
+The director: the gun's position was not correct (it lay on top of her open hands), and when idle with the gun up she should stay static, not play the shoot animation.
+- **Her hands** (`game/view/gun_grip.gd`, a skeleton modifier): the gun clips hold her palms down with straight fingers. While she aims, each hand is rolled 78 degrees so the palms face each other, and the fingers curl closed. It eases in and out with the gun.
+- **The gun:** seated in her right fist (`ActorView.GUN_AT`), the barrel above her hands, at 1.25 x its real size because her gauntlets are large. Set by eye on close-up renders from four sides.
+- **Still pose:** `gun_aim` is now the clip's first pose held (re-baked). Shots still kick the gun and jolt her. The two aiming walks are unchanged.
+
+## D-145 — The grip, corrected
+The director's close-ups showed her thumb sticking up and the gun passing through her hand (D-144's placement put her fist round the slide, with the grip hanging below it).
+- **Thumbs:** each is turned about 40 degrees to lie forward along the gun (`gun_grip.gd`).
+- **The gun:** moved 4 cm forward, 2.5 cm up and 3 cm to her right (`ActorView.GUN_AT`), so her right fist wraps the middle of the grip and the slide and trigger guard sit clear above her hands.
+- **Checked** on renders at hand distance from her right, her left, above and in front.
+- **Director, after trying it:** the gun 2 cm lower still (`GUN_AT` up -0.036).
+
+## D-146 — A browser build on the NAS
+The director asked for a web deployment on the NAS (Arcane).
+- **Where:** `https://web.phoenixfox.net/ghostrelay/`, reachable from the LAN and Tailscale only. It is a folder of the NAS's static web server (Arcane project `web`): `K:\web\www\web\ghostrelay`. No new Arcane project, no container redeployed.
+- **How:** `scripts\deploy_web.ps1` exports the "Web" preset (`export_presets.cfg`) to `builds\web`, writes `.gz` copies of the big files, and mirrors the folder to the NAS. The server's rules for `/ghostrelay/` are in `K:\web\conf\sites\web.conf` (copied from PinGames' block; reloaded with HUP).
+- **The preset:** no threads (so no cross-origin isolation headers are needed); all resources plus `*.json` and `*.csv` (room data and strings are read as files); `temp`, `editor`, `assets/source`, `tests`, `tools`, `docs` and `scripts` left out. About 149 MB of game data, 10 MB of engine compressed.
+- **The renderer:** browsers run Godot's Compatibility renderer, whose depth runs 0 to 1 where the PC renderers take the device's own. The backdrop wrote its depth the PC way, so in the browser nothing was hidden behind the painted furniture and walls (the director saw enemies through walls and took the lab's camera c for misaligned). `backdrop.gdshader`, `glass.gdshader` and `mirror_clip.gdshader` now handle both. Checked on the PC with `--rendering-method gl_compatibility`: she is hidden behind the lab desk as on Forward+.
+- **Not checked in the browser:** glass, reflections, shadows and sound were not compared with the PC build one by one.
+- **Dev flags** (`--gr-...`) do not exist in the browser: it always starts a normal game.
+
+## D-147 — A whoosh for her punches and kicks
+The director added `woosh.mp3` (one whoosh, 0.17 s) for punches and kicks.
+- **Use:** each of her strikes plays it as it starts, in place of the synthesised swing: higher and quieter for the punches (pitch 1.25 down to 1.0), lower and louder for the kicks (0.95 down to 0.74 for the last kick and the running kick), with a little random pitch each time.
+- **The zombie's swipe** keeps its own sound.
+- **File:** `sfx/swing/whoosh.wav`, trimmed, faded and levelled.
+
+## D-148 — A loading screen before the game starts
+The director asked for a preload before the game starts, so the game does not stop during play (in the browser mostly).
+- **Why it stopped:** a model, sound or picture was loaded the first time it was needed, and a shader was built the first time something was drawn. In the browser each of those holds the game for a moment.
+- **The loading screen** (`game/loading.gd`, shown by `boot.gd` before the rooms): "LOADING" and a bar. It loads every model and sound, the effect and scene pictures and the first room's pictures, a few each frame, and keeps them loaded for the whole game. Then it draws her two bodies, the gun, the zombie, every item model, blood and a casing once in a small hidden view with a shadowed light, so their shaders are built.
+- **Each room's pictures** (all its cameras, depth, glass, masks, doors) are loaded together as she comes in (`RoomData.room_images`), so a camera cut inside the room loads nothing. Other rooms' pictures are not loaded up front (about 60 large pictures); a door still loads its room.
+- **Not covered:** the room's own shaders (backdrop, glass, shadow layer) are built when the first room shows, behind the first frame; windows (pickup, keypad, terminal) build theirs when first opened.
+- The old street slice (`--gr-street`) starts without it.
+
+## D-149 — An emptied container shows as emptied when looked at, and its dark glass is opaque
+The director saw the armor case say "It's empty." while the window showed the model with the armor inside.
+- **The window** (`pickup_window.gd`) now gets the look the thing has in the room just now (D-124) and shows the model that way: dark glass, hidden, or another kind's model.
+- **Dark glass is fully opaque** (director: "make the glass completely opaque"). It was 97 %, and the armor, which is part of the case's model, still showed faintly.
+- **Dev:** `--gr-emptied` starts with the room's containers open and empty.
+
+## D-150 — Dev flags in the browser build, and switches for parts of the picture
+- **Flags from the address:** in a browser, `Config` reads the dev flags from the page address: `…/ghostrelay/?gr-play&gr-room=hall&gr-spawn=from_start&gr-god`. This replaces D-146's "dev flags do not exist in the browser". The site is reachable from the LAN and Tailscale only.
+- **`--gr-off=shadows,mirrors,catcher,glass`** switches those parts of the picture off, to find which one misbehaves on a renderer.
+- **`--screenshot-seq=N[,from]`** saves the world's next N frames one by one, for things that show for a single frame.
+- **Why:** the director saw black speckles and stripes over the whole picture for one or two frames, twice, on entering a camera's area, in the browser only (their video frame was in the hall). It did not show on the PC with the same renderer, nor in Chrome in the lab across three camera cuts. The director then reported it no longer happens, on the build with the loading screen and the per-room picture loading (D-148). The cause was not found; these switches are here for when it comes back.

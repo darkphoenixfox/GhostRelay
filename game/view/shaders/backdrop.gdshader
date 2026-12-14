@@ -19,16 +19,50 @@ uniform sampler2D behind_map : filter_nearest;
 // character anywhere behind that surface is drawn.
 uniform bool has_glass_paint = false;
 uniform sampler2D glass_paint : filter_linear;
-// Reflections (D-101): the director's mask says where the picture is
+// Reflections (D-101): the director's masks say where the picture is
 // reflective and how much (black: matt). mirror_tex is the characters drawn
 // from the camera's mirror image in the floor; it shows on the pixels that the
 // depth image puts on that plane.
-uniform bool has_reflect = false;
-uniform sampler2D reflect_mask : filter_linear;
-uniform sampler2D mirror_tex : source_color, filter_linear;
-uniform vec4 mirror_plane = vec4(0.0, 1.0, 0.0, 0.0);   // normal and offset, in the room: dot(n, p) = offset
-uniform float reflect_strength = 1.0;   // a white mask shows this much of the mirror image
-uniform float reflect_blur = 2.0;       // pixels at 1080 lines
+// A real floor is no clean mirror (D-102). The image is sharp where a body
+// meets the floor and blurs and fades with its height above it; it is stronger
+// seen at a shallow angle; and the painted floor shows in it: its grime breaks
+// the image up, its relief bends it, its colour tints it.
+// Up to four surfaces (D-104), each with its own mask and its own values, set
+// in the editor. Where masks overlap, the values mix by how light each is.
+uniform int reflect_count = 0;
+uniform sampler2D reflect_mask0 : filter_linear;
+uniform sampler2D reflect_mask1 : filter_linear;
+uniform sampler2D reflect_mask2 : filter_linear;
+uniform sampler2D reflect_mask3 : filter_linear;
+// x: strength (a white mask shows this much of the mirror image)
+// y: blur at the floor, pixels at 1080 lines; z: more blur for each metre above it
+// w: metres above the floor at which the image has faded to about a third
+uniform vec4 reflect_a[4];
+// x: how strongly the painting's fine detail (dirt, scratches, paper) breaks the image up
+// y: how far the painting's relief bends the image, pixels for a full step of brightness
+// z: how much of the floor's own colour is in the image
+// w: how much a body's image hides the painted floor under it, the rest being added light
+uniform vec4 reflect_b[4];
+// The flat surfaces the masks lie on (D-105): the floor, walls, tabletops,
+// found from the depth image (reflect_planes.gd). Each has its own mirror
+// view, and shows on the pixels the depth image puts on its plane.
+uniform int mirror_count = 0;
+uniform vec4 mirror_planes[3];   // normal and offset, in the room: dot(n, p) = offset
+uniform sampler2D mirror_tex0 : source_color, filter_linear;
+uniform sampler2D mirror_tex1 : source_color, filter_linear;
+uniform sampler2D mirror_tex2 : source_color, filter_linear;
+// Where the live bodies stand (x, z; w = 1 for one in use), to tell how high
+// above the floor the point mirrored in a pixel is.
+uniform vec4 reflect_bodies[8];
+vec4 mirror_at(int i, vec2 uv) {
+	if (i == 0) {
+		return texture(mirror_tex0, uv);
+	}
+	if (i == 1) {
+		return texture(mirror_tex1, uv);
+	}
+	return texture(mirror_tex2, uv);
+}
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 0.5, 1.0);   // the 1x1 quad over the whole screen
@@ -56,25 +90,102 @@ void fragment() {
 	vec3 dir = ray.xyz / ray.w;
 	vec3 v = dir / -dir.z * d;
 	vec4 clip = PROJECTION_MATRIX * vec4(v, 1.0);
+	// The browser build runs on the Compatibility renderer (D-146), whose depth
+	// goes 0 to 1 from the device's -1 to 1; the others take the device's own.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	DEPTH = clip.z / clip.w * 0.5 + 0.5;
+#else
 	DEPTH = clip.z / clip.w;
-	if (has_reflect) {
-		float k = texture(reflect_mask, uv).r * reflect_strength;
+#endif
+	if (reflect_count > 0) {
+		float ms[4];
+		ms[0] = texture(reflect_mask0, uv).r;
+		ms[1] = reflect_count > 1 ? texture(reflect_mask1, uv).r : 0.0;
+		ms[2] = reflect_count > 2 ? texture(reflect_mask2, uv).r : 0.0;
+		ms[3] = reflect_count > 3 ? texture(reflect_mask3, uv).r : 0.0;
+		float k = 0.0;
+		float sum = 0.0;
+		vec4 pa = vec4(0.0);
+		vec4 pb = vec4(0.0);
+		for (int i = 0; i < 4; i++) {
+			k = max(k, ms[i] * reflect_a[i].x);
+			sum += ms[i];
+			pa += reflect_a[i] * ms[i];
+			pb += reflect_b[i] * ms[i];
+		}
 		if (k > 0.004) {
-			// Only where the picture's surface lies on the mirror's plane.
+			pa /= sum;
+			pb /= sum;
+			float reflect_blur = pa.y;
+			float reflect_blur_rise = pa.z;
+			float reflect_fade = max(pa.w, 0.05);
+			float reflect_grime = pb.x;
+			float reflect_bend = pb.y;
+			float reflect_tint = pb.z;
+			float reflect_cover = pb.w;
+			// Which of the mirrors' planes the picture's surface lies on, if any.
 			vec3 w = (INV_VIEW_MATRIX * vec4(dir / -dir.z * surface, 1.0)).xyz;
-			float off = abs(dot(w, mirror_plane.xyz) - mirror_plane.w);
-			k *= 1.0 - smoothstep(0.04, 0.1, off);
-			if (k > 0.004) {
-				// The mirror camera's picture is flipped left to right (room_main.gd).
-				vec2 m = vec2(1.0 - uv.x, uv.y);
-				vec2 px = vec2(reflect_blur / 1080.0) * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
-				vec4 c = texture(mirror_tex, m) * 2.0;
-				for (int i = 0; i < 6; i++) {
-					float a = float(i) * 1.0472;
-					c += texture(mirror_tex, m + vec2(cos(a), sin(a)) * px);
+			int which = -1;
+			float on = 0.0;
+			for (int i = 0; i < mirror_count; i++) {
+				float off = abs(dot(w, mirror_planes[i].xyz) - mirror_planes[i].w);
+				float o = 1.0 - smoothstep(0.04, 0.1, off);
+				if (o > on) {
+					on = o;
+					which = i;
 				}
-				c /= 8.0;
-				ALBEDO = mix(ALBEDO, c.rgb / max(c.a, 0.001), c.a * k);
+			}
+			k *= on;
+			if (k > 0.004) {
+				vec4 mirror_plane = mirror_planes[which];
+				vec3 n = mirror_plane.xyz;
+				vec3 eye = CAMERA_POSITION_WORLD;
+				vec3 look = normalize(w - eye);
+				// Stronger at a shallow angle, as any glossy floor is.
+				float graze = 1.0 - clamp(dot(-look, n), 0.0, 1.0);
+				k *= 0.55 + 1.6 * graze * graze;
+				// How high above the floor is what this pixel mirrors? Follow the
+				// bounced ray to the nearest body's upright axis.
+				vec3 bounce = reflect(look, n);
+				float rise = 0.3;
+				float nearest = 1000.0;
+				vec2 flat_dir = bounce.xz;
+				float fl = max(dot(flat_dir, flat_dir), 0.0001);
+				for (int i = 0; i < 8; i++) {
+					if (reflect_bodies[i].w < 0.5) {
+						continue;
+					}
+					float t = max(dot(reflect_bodies[i].xy - w.xz, flat_dir) / fl, 0.0);
+					float miss = length(w.xz + flat_dir * t - reflect_bodies[i].xy);
+					if (miss < nearest) {
+						nearest = miss;
+						rise = max(dot(n, w + bounce * t) - mirror_plane.w, 0.0);
+					}
+				}
+				k *= exp(-rise / reflect_fade);
+				// The painted floor: its fine detail and its relief, from brightness.
+				vec2 one = vec2(1.0 / 1080.0) * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
+				vec3 lw = vec3(0.3, 0.59, 0.11);
+				float l0 = dot(ALBEDO, lw);
+				float lx = dot(texture(backdrop, uv + vec2(one.x * 3.0, 0.0)).rgb, lw) - dot(texture(backdrop, uv - vec2(one.x * 3.0, 0.0)).rgb, lw);
+				float ly = dot(texture(backdrop, uv + vec2(0.0, one.y * 3.0)).rgb, lw) - dot(texture(backdrop, uv - vec2(0.0, one.y * 3.0)).rgb, lw);
+				float soft = (dot(textureLod(backdrop, uv + one * 9.0, 0.0).rgb, lw) + dot(textureLod(backdrop, uv - one * 9.0, 0.0).rgb, lw)
+					+ dot(textureLod(backdrop, uv + vec2(one.x, -one.y) * 9.0, 0.0).rgb, lw) + dot(textureLod(backdrop, uv + vec2(-one.x, one.y) * 9.0, 0.0).rgb, lw)) * 0.25;
+				k *= clamp(1.0 - abs(l0 - soft) * reflect_grime - (abs(lx) + abs(ly)) * reflect_grime * 0.5, 0.15, 1.0);
+				// The mirror camera's picture is flipped left to right (room_main.gd).
+				vec2 m = vec2(1.0 - uv.x, uv.y) + vec2(-lx, ly) * reflect_bend * one * (0.3 + rise);
+				vec2 px = one * (reflect_blur + reflect_blur_rise * rise);
+				vec4 c = mirror_at(which, m) * 2.0;
+				for (int i = 0; i < 12; i++) {
+					float a = float(i) * 2.39996;
+					float r = sqrt((float(i) + 0.5) / 12.0);
+					c += mirror_at(which, m + vec2(cos(a), sin(a)) * r * px);
+				}
+				c /= 14.0;
+				vec3 image = c.rgb / max(c.a, 0.001);
+				vec3 hue = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.05);
+				image *= mix(vec3(1.0), hue, reflect_tint);
+				ALBEDO = ALBEDO * (1.0 - c.a * k * reflect_cover) + image * c.a * k;
 			}
 		}
 	}

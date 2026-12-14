@@ -5,7 +5,7 @@ import {
   Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
 } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
-import { aimCameras, constrainDoorZone, fitSquare, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
+import { aimCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
 import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
@@ -16,12 +16,13 @@ import { SHOW_ALL, SHOW_KINDS, type Shading, type Show, type ShowKind } from "./
 
 const MAX_UNDO = 200;
 
-/** What a camera's picture upload is: its painting, or a greyscale mask painted over it (glass D-100, reflections D-101). */
-type MaskKind = "paint" | "glassmask" | "reflect";
-const MASKS = [
-  { kind: "glassmask", label: "Glass", name: "glass mask", tip: "black is solid, lighter is more see-through" },
-  { kind: "reflect", label: "Reflect", name: "reflection mask", tip: "black is matt, lighter reflects the characters more (flat floors for now)" },
-] as const;
+/** A value as JSON with every object's keys sorted. */
+const canon = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+/** What a camera's picture upload is: "paint" for its painting, else a greyscale mask painted over it, saved as
+ *  cam_<id>_<kind>.png: "glassmask" (D-100), "reflect" for the floor's reflections (D-101), "reflect_<surface>" (D-104). */
+type MaskKind = string;
 
 /** Any door zone an edit changed, pulled back inside the room (D-059). */
 function keepDoorsInRoom(cur: RoomSpec | null, next: RoomSpec): RoomSpec {
@@ -122,7 +123,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     api.models().then(setModels);
   }, [id]);
 
-  const dirty = useMemo(() => spec && saved && JSON.stringify(spec) !== JSON.stringify(saved), [spec, saved]);
+  // Compared with keys in one order: the server writes an item's keys in its own order (D-124),
+  // and the same room in another key order is not a change.
+  const dirty = useMemo(() => spec && saved && canon(spec) !== canon(saved), [spec, saved]);
 
   // A slider or drag field shows its value live with preview(); the spec from
   // before the drag is kept so the one commit() at the end is one undo step.
@@ -312,6 +315,16 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     paintFor.current = target.id;
     uploadPaint(f);
   };
+  // The masks a camera can have: glass, and one per reflective surface of the room (D-104).
+  const masks = [
+    { kind: "glassmask", label: "Glass", name: "glass mask", tip: "black is solid, lighter is more see-through" },
+    ...reflectSurfaces(spec).map((r) => ({
+      kind: r.id === "floor" ? "reflect" : `reflect_${r.id}`,
+      label: r.id === "floor" ? "Reflect" : `Reflect ${r.id}`,
+      name: r.id === "floor" ? "reflection mask" : `reflection mask (${r.id})`,
+      tip: "black is matt, lighter reflects the characters more, on flat surfaces (floor, walls, tabletops); its sliders are in the room's panel",
+    })),
+  ];
   const uploadPaint = async (f: File, kind: MaskKind = "paint") => {
     setBusy(true);
     try {
@@ -337,7 +350,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       const cid = paintFor.current || cam.id;
       setFiles((await api.putFile(id, `cam_${cid}_${kind}.png`, blob)).files);
       if (kind !== "paint") {   // a hand-painted mask (D-100, D-101): nothing else changes
-        const what = MASKS.find((k) => k.kind === kind)!.name;
+        const what = masks.find((k) => k.kind === kind)?.name ?? "mask";
         setStatus(`${what[0].toUpperCase()}${what.slice(1)} for camera ${cid} uploaded.${note}`);
         onSaved();
         setBusy(false);
@@ -593,7 +606,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       </div>
       {/* Backdrops (D-076): a floating window under its toolbar button. */}
       {backdrops && (
-        <div ref={backdropsPanel} className="fixed z-40 w-80 max-h-[80vh] overflow-auto rounded-md border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/60 text-xs"
+        <div ref={backdropsPanel} className="fixed z-40 w-[34rem] max-w-[95vw] max-h-[85vh] overflow-auto rounded-md border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/60 text-xs"
           style={{ top: backdrops.top, left: backdrops.left }} role="dialog" aria-label="Backdrops">
           <div className="flex items-center gap-1.5 h-8 px-2 border-b border-zinc-800 bg-zinc-850 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
             <ImageIcon size={13} className="text-cyan-400" /> Backdrops <span className="normal-case font-normal tracking-normal text-zinc-500">· import / export</span>
@@ -615,7 +628,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_paint.png`)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_glassmask.png`)}</span></td>
                     <td><span className="flex justify-center">{fileState(`cam_${c.id}_reflect.png`)}</span></td>
-                    <td className="text-right whitespace-nowrap">
+                    <td className="text-right">
                       <button className="btn h-6 px-1.5" disabled={busy} title={`Upload the painting for camera ${c.id} (or drop an image here, or point at this button and press Ctrl+V)`} data-paint-cam={c.id}
                         onMouseEnter={() => (hoverPaint.current = c.id)} onMouseLeave={() => { if (hoverPaint.current === c.id) hoverPaint.current = ""; }}
                         onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
@@ -627,7 +640,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                         }} aria-label={`Upload painting for camera ${c.id}`}
                         onClick={() => { paintFor.current = c.id; paintKind.current = "paint"; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
                       {/* The director's own masks: glass (D-100) and reflections (D-101), greyscale pictures over the painting. */}
-                      {MASKS.map((k) => (
+                      {masks.map((k) => (
                         <span key={k.kind}>
                           <button className="btn h-6 px-1.5 ml-1" disabled={busy} title={`Upload a hand-painted ${k.name} for camera ${c.id} (or drop an image here): ${k.tip}`}
                             onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
@@ -651,7 +664,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             </table>
             <Hint>Paintings: PNG or JPG, keeping the greybox framing (16:9; saved as a 1920×1080 PNG, larger ones scaled down).</Hint>
             <Hint>Glass: a greyscale picture over the painting. Black is solid; the lighter, the more a character behind that spot shows through. It adds to the glass props and see-through areas.</Hint>
-            <Hint>Reflect: a greyscale picture over the painting. Black is matt; the lighter, the more the floor there mirrors the characters. Flat floors only for now.</Hint>
+            <Hint>Reflect: a greyscale picture over the painting. Black is matt; the lighter, the more that spot mirrors the characters. It works on flat surfaces: the floor, walls, tabletops. Its sliders, and more surfaces with their own look, are in the room's panel (click empty space).</Hint>
             {exported && (
               <div className="rounded border border-emerald-800/60 bg-emerald-950/30 p-2 flex flex-col gap-1" aria-label="Exported files">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">

@@ -50,6 +50,8 @@ func _initialize() -> void:
 	test_punch_into_kicks()
 	test_zombie()
 	test_zombie_chase()
+	test_zombie_swipe()
+	test_armor()
 	test_body_pills()
 	test_idle_room_and_punch_box()
 	test_air_slide()
@@ -57,6 +59,11 @@ func _initialize() -> void:
 	test_pickup()
 	test_editor_rooms()
 	test_zombie_hits()
+	test_combat_feel()
+	test_reload_room()
+	test_handgun()
+	test_run_kick_needs_target()
+	test_leg_sweep()
 	test_glass()
 	test_dead_stay_dead()
 	test_cloth()
@@ -847,6 +854,22 @@ func test_punch_into_kicks() -> void:
 		if sim.action != "" and (order.is_empty() or order[-1] != sim.action):
 			order.append(sim.action)
 	check(order == ["punch1", "punch2", "kick1", "kick2", "kick3"], "punch, punch chains into kick, kick, kick (%s)" % [order])
+	# D-139: the third punch ends the punches, and it too goes on into the kicks.
+	check(load("res://game/view/fighter_view.gd")._moves().has_animation("punch3"), "the third punch's clip is baked")
+	var p3: Dictionary = RoomSim.ATTACKS.punch3
+	check(is_equal_approx(RoomSim.clip_pos("punch3", p3.start), 17.0) and is_equal_approx(RoomSim.clip_pos("punch3", p3.start + p3.active + p3.rec), 37.0), "the third punch lands where its clip's fist is furthest out, and ends with the clip")
+	var s2 := RoomSim.new("office", "from_hall")
+	var order2 := []
+	for i in 260:
+		var m2 := 0
+		if i == 0 or s2.action in ["punch1", "punch2"] and s2.action_t == 3:
+			m2 = Buttons.ATTACK
+		elif s2.action in ["punch3", "kick1", "kick2"] and s2.action_t == 3:
+			m2 = Buttons.SPECIAL
+		s2.step([m2])
+		if s2.action != "" and (order2.is_empty() or order2[-1] != s2.action):
+			order2.append(s2.action)
+	check(order2 == ["punch1", "punch2", "punch3", "kick1", "kick2", "kick3"], "three punches, then the three kicks (%s)" % [order2])
 
 
 func test_zombie() -> void:
@@ -877,6 +900,8 @@ func test_zombie() -> void:
 	var further := false
 	for i in 240:
 		sim2.step([0])
+		if sim2.hurt_n > 0:   # its swipe sends her reeling back (D-109): that is not it walking off
+			break
 		if Vector2(sim2.enemies[0].x, sim2.enemies[0].z).distance_to(Vector2(sim2.x, sim2.z)) > d0 + 0.01:
 			further = true
 	check(not further, "a zombie facing away turns to her instead of walking off")
@@ -888,16 +913,174 @@ func test_zombie() -> void:
 	check(Vector2(sim.x, sim.z).distance_to(Vector2(sim.enemies[0].x, sim.enemies[0].z)) >= 0.55, "she can't walk through it")
 
 
+## She stands in front of the hall's zombie, already hunting her, and waits
+## for its swipe to start. Returns [sim, zombie].
+func _swiped_at() -> Array:
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	e.aggro = true
+	sim.x = e.x + e.fx * 0.8
+	sim.z = e.z + e.fz * 0.8
+	for i in 200:
+		if e.attack_t > 0:
+			break
+		sim.step([0])
+	return [sim, e]
+
+
+func test_zombie_swipe() -> void:
+	var Z = RoomSim.Zombie
+	var got := _swiped_at()
+	var sim = got[0]
+	var e = got[1]
+	check(e.attack_t > 0 and e.attacks == 1 and sim.hp == RoomSim.MAX_HP, "at arm's length the zombie starts a swipe (D-109)")
+	var at := Vector2(sim.x, sim.z)
+	for i in Z.ATTACK_HIT - 2:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP, "the wind-up does no harm")
+	for i in 3:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP - Z.DAMAGE and sim.hurt > 0 and sim.hurt_n == 1, "the blow takes %d life points and staggers her" % Z.DAMAGE)
+	check(sim.events.any(func(ev): return ev.type == "hurt") or sim.freeze > 0, "and says so to the view")
+	for i in RoomSim.HURT_STOP + 20:
+		sim.step([Buttons.ATTACK if i % 2 == 0 else 0])
+	check(sim.action == "" and sim.hurt > 0, "staggered, her buttons do nothing")
+	check(Vector2(sim.x, sim.z).distance_to(at) > 0.2, "she reels back from it")
+	for i in RoomSim.HURT_TICKS:
+		sim.step([0])
+	sim.step([Buttons.ATTACK])
+	check(sim.hurt == 0 and sim.action == "punch1", "then she can fight again")
+	check(sim.status() == "FINE" and sim.pulse() > 72, "the terminal shows her pulse up")
+	sim.hp = 50
+	check(sim.status() == "CAUTION", "half her life gone: CAUTION")
+	sim.hp = 25
+	check(sim.status() == "DANGER" and sim.pulse() == 117, "a quarter left: DANGER")
+	# Stepping away during the wind-up: the swipe misses.
+	got = _swiped_at()
+	sim = got[0]
+	e = got[1]
+	sim.x += e.fx * 1.0
+	sim.z += e.fz * 1.0
+	for i in Z.ATTACK_TICKS:
+		sim.step([0])
+		sim.x = e.x + e.fx * 1.8 if e.attack_t > 0 else sim.x
+		sim.z = e.z + e.fz * 1.8 if e.attack_t > 0 else sim.z
+	check(sim.hp == RoomSim.MAX_HP and sim.hurt_n == 0, "out of reach when the hand comes round, she is not hit")
+	# Hitting it first knocks the swipe off.
+	got = _swiped_at()
+	sim = got[0]
+	e = got[1]
+	e.take_hit(sim.x, sim.z, 0.0)
+	for i in Z.ATTACK_TICKS:
+		sim.step([0])
+		if e.attack_t > 0:
+			break
+	check(sim.hp == RoomSim.MAX_HP, "a hit on it during the wind-up cancels the swipe")
+	# The last of her life: she falls, and the game starts over.
+	got = _swiped_at()
+	sim = got[0]
+	e = got[1]
+	sim.hp = Z.DAMAGE
+	var over := -1
+	for i in Z.ATTACK_HIT + RoomSim.HURT_STOP + RoomSim.DEAD_TICKS + 5:
+		sim.step([Buttons.ATTACK if i % 2 == 0 and sim.dead_t > 0 else 0])   # mashing once she is down does nothing
+		if sim.events.any(func(ev): return ev.type == "game_over"):
+			over = sim.dead_t
+	check(sim.hp == 0 and sim.dead_t > 0 and sim.action == "" and e.attacks == 1, "out of life she is down for good, and it stops swiping")
+	check(over == RoomSim.DEAD_TICKS, "then the game is told to start over")
+	# Dev: --gr-god takes the blow but no life.
+	got = _swiped_at()
+	sim = got[0]
+	sim.god = true
+	for i in Z.ATTACK_HIT + 2:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP and sim.hurt_n == 1, "with --gr-god a blow staggers but takes no life")
+	# The BLODEX Injector heals when used from the belt.
+	var h := RoomSim.new("hall", "start")
+	h._store("blodex")
+	h._store("blodex")
+	h.step([Buttons.START])
+	h.step([0])
+	h.step([Buttons.DOWN])
+	h.step([0])
+	h.step([RoomSim.INTERACT])
+	check(h.hp == RoomSim.MAX_HP and h.count_of("blodex") == 2 and h.events.any(func(ev): return ev.get("key", "") == "INV_NO_NEED"), "at full life an injector is not used up")
+	h.hp = 30
+	h.step([0])
+	h.step([RoomSim.INTERACT])
+	check(h.hp == 80 and h.count_of("blodex") == 1 and h.events.any(func(ev): return ev.get("key", "") == "INV_USED"), "used, it gives back 50 life points and is gone")
+	h.step([0])
+	h.step([RoomSim.INTERACT])
+	check(h.hp == RoomSim.MAX_HP and h.count_of("blodex") == 0 and h.belt.is_empty(), "life never goes over the top; the last one empties the belt")
+	# Step sounds (D-117): a pool of takes, never the same twice running, quieter far from the camera.
+	var RoomMainT = load("res://game/rooms/room_main.gd")
+	var takes := []
+	while ResourceLoader.exists(RoomMainT.STEP_FILES % (takes.size() + 1)):
+		takes.append(load(RoomMainT.STEP_FILES % (takes.size() + 1)))
+	check(takes.size() == 13 and takes.all(func(t): return t is AudioStreamWAV and t.get_length() > 0.1 and t.get_length() < 0.6), "13 single steps cut from the recording")
+	var audio = root.get_node("Audio")
+	audio.register_pool("step_test", takes)
+	var twice := false
+	var seen := {}
+	var last := -1
+	for i in 200:
+		var k: int = audio.play_pool("step_test", -80.0)
+		twice = twice or k == last
+		last = k
+		seen[k] = true
+	check(not twice and seen.size() == 13, "the pool plays every step, never the same one twice running")
+	check(RoomMainT.step_db(1.0, false) == RoomMainT.step_db(2.5, false) and RoomMainT.step_db(5.0, false) < RoomMainT.step_db(2.5, false) - 8.0
+		and RoomMainT.step_db(10.0, false) < RoomMainT.step_db(5.0, false) and RoomMainT.step_db(5.0, true) > RoomMainT.step_db(5.0, false)
+		and RoomMainT.step_db(1000.0, false) == RoomMainT.STEP_MIN_DB, "steps are loudest by the camera, fall off with distance, and running is louder")
+	# Button glyphs follow the device (D-120).
+	var Hints = load("res://game/view/button_hints.gd")
+	check(Hints.style_of("DualSense Wireless Controller") == "ps" and Hints.style_of("PS5 Controller") == "ps" and Hints.style_of("Sony Interactive Entertainment Wireless Controller") == "ps"
+		and Hints.style_of("Xbox Series X Controller") == "xbox" and Hints.style_of("XInput Gamepad") == "xbox", "a PlayStation pad gets PlayStation glyphs, any other pad Xbox letters")
+	var named := true
+	for st in Hints.NAMES:
+		for act in ["interact", "attack", "special", "cancel", "tab_l", "tab_r", "start"]:
+			named = named and Hints.NAMES[st].has(act)
+	check(named and Hints.NAMES.ps.interact == "cross" and Hints.NAMES.ps.attack == "square" and Hints.NAMES.xbox.interact == "A", "every device names every button; the bottom face button is Cross or A")
+	# Badly hurt (D-112): at DANGER she limps, slower, with her injured clips.
+	var limp := RoomSim.new("hall", "start")
+	limp.hp = 26
+	check(not limp.injured(), "above a quarter of her life she moves as usual")
+	limp.hp = 25
+	var fastest := 0.0   # her quickest step, in m/s (she may meet a wall within the second)
+	for i in 60:
+		var was := Vector2(limp.x, limp.z)
+		limp.step([Buttons.RIGHT])
+		fastest = maxf(fastest, Vector2(limp.x, limp.z).distance_to(was) * 60.0)
+	check(limp.injured() and absf(fastest - RoomSim.WALK_HURT) < 0.01 and RoomSim.WALK_HURT < RoomSim.WALK and RoomSim.RUN_HURT < RoomSim.RUN, "at DANGER she limps at the injured walk's pace (%.2f m/s)" % fastest)
+	var moves: AnimationLibrary = load("res://game/view/fighter_view.gd")._moves()
+	var hurt_ok := true
+	for n in ["idle_hurt", "idle0_hurt", "walk_hurt", "run_hurt"]:
+		hurt_ok = hurt_ok and moves.has_animation(n) and moves.get_animation(n).loop_mode == Animation.LOOP_LINEAR
+	check(hurt_ok, "her injured stand, rest, walk and run clips are baked and loop")
+	check(moves.has_animation("react_high") and moves.has_animation("fall") and RoomSim.root_motion().has("react_high"), "her hit reaction and fall clips are baked, with the stagger's steps")
+
+
 func test_zombie_chase() -> void:
 	# Seen from the junction, then she slips round the corner: it follows her
 	# trail out of the branch corridor instead of stopping (D-049).
 	var sim := RoomSim.new("hall", "start")
 	var e = sim.enemies[0]
+	check(not sim.in_combat(), "no combat before anything has seen her (D-107)")
 	sim.x = 4.5
 	sim.z = 0.5
 	for i in RoomSim.Zombie.ROAR + 90:
 		sim.step([0])
 	check(e.aggro and e.roar == 0 and e.moving, "spotted, it screams and comes")
+	check(sim.in_combat(), "hunted, she is in combat")
+	e.dead = true
+	check(not sim.in_combat(), "combat ends when the hunter is dead")
+	e.dead = false
+	check(load("res://assets/music/exploration.ogg") is AudioStreamOggVorbis, "the exploration music is there")
+	check(load("res://assets/music/combat.ogg") is AudioStreamOggVorbis, "and the combat music (D-108)")
+	var away := RoomSim.new("hall", "start")
+	away.enemies[0].aggro = true
+	away.enter("office", "from_hall")
+	check(not away.in_combat(), "another room is safe: nothing there hunts her yet")
 	var lost := false
 	for i in 60:   # she walks off west down the main corridor
 		sim.x = lerpf(4.5, -4.5, (i + 1) / 60.0)
@@ -1110,12 +1293,13 @@ func test_zombie_hits() -> void:
 	sim.z = e.z + 0.9
 	sim.fx = 0.0
 	sim.fz = -1.0
-	var presses := {0: Buttons.ATTACK, 6: Buttons.ATTACK, 20: Buttons.SPECIAL}
 	var hits := 0
 	var stunned := false
 	for i in 300:
-		var m: int = presses.get(i, 0)
-		if sim.action == "kick1" and sim.action_t == 3 or sim.action == "kick2" and sim.action_t == 3:
+		var m := 0
+		if i == 0 or sim.action in ["punch1", "punch2"] and sim.action_t == 3:
+			m = Buttons.ATTACK
+		elif sim.action in ["punch3", "kick1", "kick2"] and sim.action_t == 3:
 			m = Buttons.SPECIAL
 		sim.step([m])
 		for ev in sim.events:
@@ -1125,11 +1309,11 @@ func test_zombie_hits() -> void:
 			stunned = true
 	check(stunned, "a hit staggers the zombie")
 	var Zombie = RoomSim.Zombie
-	check(hits == 5 and e.lying() and not e.dead, "five hits drop it, the first time not for good (%d hits)" % hits)
+	check(hits == 7 and Zombie.HP == 7 and e.lying() and not e.dead, "the six-move string lands seven blows (the second kick twice) and drops it on the last, the first time not for good (D-140) (%d hits)" % hits)
 	var hp_down: int = e.hp
-	var left: int = e.floor_t   # (punches thrown at it while it's down don't count)
+	var left: int = e.floor_t   # (left alone on the floor: a press there would be the leg sweep, D-138)
 	for i in left:
-		sim.step([Buttons.ATTACK if i % 30 == 0 and i < left - 60 else 0])
+		sim.step([0])
 	check(hp_down == 0 and not e.lying() and e.hp == Zombie.HP, "it gets up once, at full strength (hp %d)" % e.hp)
 	# Down again: stays down.
 	for i in Zombie.HP:
@@ -1152,6 +1336,439 @@ func test_zombie_hits() -> void:
 	check(e2.hp == RoomSim.Zombie.HP, "a punch thrown the other way misses")
 
 
+## She stands `gap` metres in front of the hall's zombie, facing it. Returns [sim, zombie].
+func _facing_zombie(gap: float) -> Array:
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.x = e.x
+	sim.z = e.z + gap
+	sim.fx = 0.0
+	sim.fz = -1.0
+	return [sim, e]
+
+
+func test_combat_feel() -> void:
+	# D-127. Each move's parts map onto the whole of its baked clip, in order.
+	var moves: AnimationLibrary = load("res://game/view/fighter_view.gd")._moves()
+	for n in RoomSim.ATTACKS:
+		var a: Dictionary = RoomSim.ATTACKS[n]
+		var total: int = a.start + a.active + a.rec
+		var rising := true
+		for t in total:
+			rising = rising and RoomSim.clip_pos(n, t + 1) > RoomSim.clip_pos(n, t)
+		var clip_ticks: float = moves.get_animation(n).length * 60.0
+		check(rising and RoomSim.clip_pos(n, total) <= clip_ticks + 0.5 and RoomSim.clip_pos(n, total) > clip_ticks - 6.0,
+			"%s plays its clip through, each part at its own pace (%.0f of %.0f ticks)" % [n, RoomSim.clip_pos(n, total), clip_ticks])
+		check(a.free < a.rec and RoomSim.STRIKE[n].limb < RoomSim.STRIKE[n].reach + 0.3, "%s can be walked out of, and its limb is within its reach" % n)
+	check(is_equal_approx(RoomSim.hurt_pos(RoomSim.HURT_TICKS), RoomSim.HURT_CLIP[2]) and RoomSim.hurt_pos(RoomSim.HURT_CLIP[0]) * 2.0 > RoomSim.HURT_CLIP[2] * 0.7,
+		"her stagger snaps back first: over a third of its clip in its first %d ticks" % RoomSim.HURT_CLIP[0])
+	var Z = RoomSim.Zombie
+	check(is_equal_approx(Z.attack_pos(Z.ATTACK_HIT), Z.ATTACK_CLIP[1]) and is_equal_approx(Z.attack_pos(Z.ATTACK_TICKS), Z.ATTACK_CLIP[2])
+		and (Z.ATTACK_CLIP[1] - Z.ATTACK_CLIP[0]) / (Z.ATTACK_HIT - Z.ATTACK_SWING) > Z.ATTACK_CLIP[0] / Z.ATTACK_SWING,
+		"the zombie's swipe winds up slowly and swings faster, the hand out on the blow's tick")
+	# The second kick lands twice, and each blow pushes the zombie back.
+	var got := _facing_zombie(0.9)
+	var sim = got[0]
+	var e = got[1]
+	var z0: float = e.z
+	sim._begin("kick2", 0)
+	var blows := 0
+	for i in 80:
+		sim.step([0])
+		for ev in sim.events:
+			if ev.type == "hit":
+				blows += 1
+	check(blows == 2 and e.hp == Z.HP - 2, "kick2's two kicks both land (%d)" % blows)
+	check(z0 - e.z > 0.2, "and shove it back (%.2f m)" % (z0 - e.z))
+	# A blow that lands lets the next move start sooner than one that misses.
+	var gaps := []
+	for hit in [true, false]:
+		got = _facing_zombie(0.9 if hit else 4.0)
+		sim = got[0]
+		if not hit:
+			sim.enemies.clear()
+		var began := -1
+		for i in 60:
+			sim.step([Buttons.ATTACK if i == 0 or i == 2 else 0])
+			if sim.action == "punch2" and began < 0:
+				began = i - (RoomSim.HIT_STOP.punch1 if hit else 0)
+		gaps.append(began)
+	check(gaps[0] > 0 and gaps[0] < gaps[1], "a punch that lands chains sooner than one that misses (%s ticks, hit-stop aside)" % [gaps])
+	# The finisher sends it reeling much further than a jab, and staggers it longer.
+	var pushed := []
+	var stuns := []
+	for n in ["punch1", "kick3"]:
+		got = _facing_zombie(0.9)
+		sim = got[0]
+		e = got[1]
+		z0 = e.z
+		sim._begin(n, 0)
+		var stun := 0
+		for i in 90:
+			sim.step([0])
+			stun = maxi(stun, e.stun)
+		pushed.append(z0 - e.z)
+		stuns.append(stun)
+	check(pushed[0] > 0.05 and pushed[1] > pushed[0] * 4.0 and stuns[1] > stuns[0], "a jab nudges it (%.2f m), the last kick sends it reeling (%.2f m)" % pushed)
+	# The step in: a punch at a zombie just past her fist carries her to it; one within reach doesn't.
+	got = _facing_zombie(1.2)
+	sim = got[0]
+	e = got[1]
+	var from: float = sim.z
+	sim._begin("punch1", 0)
+	for i in RoomSim.ATTACKS.punch1.start:
+		sim.step([0])
+	var stepped: float = from - sim.z
+	check(stepped > 0.25 and stepped <= RoomSim.STEP_IN + 0.001, "a punch from just out of arm's reach steps in (%.2f m)" % stepped)
+	got = _facing_zombie(0.8)
+	sim = got[0]
+	from = sim.z
+	sim._begin("punch1", 0)
+	for i in RoomSim.ATTACKS.punch1.start:
+		sim.step([0])
+	check(absf(from - sim.z) < 0.001, "a punch within arm's reach stands its ground")
+	# Walking breaks off the end of a recovery; standing still plays it out.
+	var lens := []
+	for walk in [false, true]:
+		var s2 := RoomSim.new("office", "from_hall")
+		s2.x = 0.0
+		s2.z = 0.8
+		var n := 0
+		s2.step([Buttons.SPECIAL])
+		while s2.action != "" and n < 120:
+			s2.step([Buttons.RIGHT if walk else 0])
+			n += 1
+		lens.append(n)
+	var k1: Dictionary = RoomSim.ATTACKS.kick1
+	check(lens[0] == k1.start + k1.active + k1.rec and lens[1] == k1.start + k1.active + k1.free, "holding a direction breaks off a kick's recovery (%s ticks)" % [lens])
+	# Mashing one button: at the end of its chain the press is kept and starts the chain again.
+	var s3 := RoomSim.new("office", "from_hall")
+	s3.x = 0.0
+	s3.z = 0.8
+	var order := []
+	for i in 80:
+		s3.step([Buttons.ATTACK if i % 6 == 0 else 0])
+		if s3.action != "" and (order.is_empty() or order[-1] != s3.action):
+			order.append(s3.action)
+	check(order.size() >= 4 and order.slice(0, 4) == ["punch1", "punch2", "punch3", "punch1"], "mashing Square keeps punching: the three punches, then again (%s)" % [order])
+	# A press in the last ticks of a stagger strikes as soon as she can.
+	got = _swiped_at()
+	sim = got[0]
+	for i in Z.ATTACK_HIT + RoomSim.HURT_STOP + 2:
+		sim.step([0])
+	while sim.hurt > 4:
+		sim.step([0])
+	sim.step([Buttons.ATTACK])
+	check(sim.hurt > 0 and sim.action == "", "still staggered, she can't strike")
+	for i in 5:
+		sim.step([0])
+	check(sim.action == "punch1", "but the press is kept: she strikes the moment the stagger ends")
+	# The recorded blows and door sounds are in place (D-128, D-129).
+	var RoomMainT = load("res://game/rooms/room_main.gd")
+	var n_hits := 0
+	while ResourceLoader.exists(RoomMainT.HIT_FILES % (n_hits + 1)):
+		n_hits += 1
+	check(n_hits == 5 and RoomMainT.HIT_LIGHT < n_hits, "five recorded blows, the lighter ones for the string and the heaviest for finishers")
+	var doors_ok := true
+	for i in RoomMainT.DOOR_PEAK.size():
+		doors_ok = doors_ok and ResourceLoader.exists(RoomMainT.DOOR_FILES % (i + 1))
+	check(doors_ok and RoomMainT.DOOR_PEAK.size() == 2, "two heavy door sounds")
+	var n_beeps := 0
+	while ResourceLoader.exists(RoomMainT.BEEP_FILES % (n_beeps + 1)):
+		n_beeps += 1
+	check(n_beeps == 9, "nine datapad beeps (D-130)")
+	var n_enders := 0
+	while ResourceLoader.exists(RoomMainT.ENDER_FILES % (n_enders + 1)):
+		n_enders += 1
+	var n_floor := 0
+	while ResourceLoader.exists(RoomMainT.FLOOR_FILES % (n_floor + 1)):
+		n_floor += 1
+	check(n_enders == 7 and n_floor == 4, "seven loud impacts for finishers and four for bodies landing (D-132)")
+	check(ResourceLoader.exists(RoomMainT.GRUNT_FILES % 3) and not ResourceLoader.exists(RoomMainT.GRUNT_FILES % 4), "three zombie grunts (D-133)")
+	check(ResourceLoader.exists(RoomMainT.HER_GRUNT_FILES % 3) and not ResourceLoader.exists(RoomMainT.HER_GRUNT_FILES % 4), "three grunts of her own (D-134)")
+	var seer := RoomSim.new("hall", "start")
+	seer.x = 4.5
+	seer.z = 0.5
+	var roars := 0
+	for i in 200:
+		seer.step([0])
+		for ev in seer.events:
+			if ev.type == "enemy_roar":
+				roars += 1
+	check(roars == 1 and ResourceLoader.exists(RoomMainT.SCREAM_FILE), "the zombie tells the view once when it first sees her, for its scream (D-135)")
+
+
+## The hall's zombie knocked down and landed, her standing `gap` metres from
+## where it stood, on the side it fell to, facing it. Returns [sim, zombie].
+func _downed(gap: float) -> Array:
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	var Z = RoomSim.Zombie
+	sim.x = e.x
+	sim.z = e.z + 2.5
+	for i in Z.HP:
+		e.take_hit(sim.x, sim.z, 0.0)   # it falls away from her
+	for i in Z.FALL_TICKS + 1:
+		sim.step([0])
+	sim.x = e.x - e.fx * gap
+	sim.z = e.z - e.fz * gap
+	sim.fx = e.fx
+	sim.fz = e.fz
+	return [sim, e]
+
+
+func test_leg_sweep() -> void:
+	# D-138: with an enemy on the floor in range and none standing in range, a strike press is the leg sweep.
+	var Z = RoomSim.Zombie
+	var moves: AnimationLibrary = load("res://game/view/fighter_view.gd")._moves()
+	check(moves.has_animation("sweep"), "the leg sweep clip is baked")
+	for b in [Buttons.ATTACK, Buttons.SPECIAL]:
+		var got := _downed(0.3)
+		var sim = got[0]
+		var e = got[1]
+		check(e.grounded() and e.lying() and not e.dead, "(the zombie lies on the floor)")
+		sim.step([b])
+		check(sim.action == "sweep", "a strike button by a body on the floor is the leg sweep (%s)" % sim.action)
+	# The body is hit; the second sweep finishes it for good.
+	var got2 := _downed(0.3)
+	var sim2 = got2[0]
+	var e2 = got2[1]
+	var floor_before: int = e2.floor_t
+	var hits := 0
+	sim2.step([Buttons.SPECIAL])
+	for i in 60:
+		sim2.step([0])
+		for ev in sim2.events:
+			if ev.type == "hit" and ev.get("low", false):
+				hits += 1
+	check(hits == 1 and e2.ground_hp == Z.GROUND_HP - 1 and not e2.dead and sim2.action == "", "the sweep lands once on the body, which is not yet finished")
+	check(e2.floor_t > floor_before - 61, "and it stays down longer for it")
+	sim2.step([Buttons.ATTACK])
+	check(sim2.action == "sweep", "(a second sweep)")
+	for i in 60:
+		sim2.step([0])
+	check(not e2.dead and e2.grounded() and Z.GROUND_HP == 3, "it survives two sweeps on the floor (D-140)")
+	sim2.step([Buttons.SPECIAL])
+	check(sim2.action == "sweep", "(a third sweep, still in time)")
+	for i in 60:
+		sim2.step([0])
+	check(e2.dead, "the third sweep finishes it")
+	for i in Z.DOWN + Z.RISE + 60:
+		sim2.step([0])
+	check(e2.dead and e2.lying() and not e2.rising(), "and it never gets up")
+	sim2.step([Buttons.ATTACK])
+	check(sim2.action == "punch1", "a dead body is not swept: the press is a punch")
+	# Not while it is still falling, not when it is too far, and not with a standing enemy in reach.
+	var s3 := RoomSim.new("hall", "start")
+	var e3 = s3.enemies[0]
+	s3.x = e3.x
+	s3.z = e3.z + 2.5
+	for i in Z.HP:
+		e3.take_hit(s3.x, s3.z, 0.0)
+	s3.x = e3.x - e3.fx * 0.3
+	s3.z = e3.z - e3.fz * 0.3
+	s3.fx = e3.fx
+	s3.fz = e3.fz
+	s3.step([Buttons.ATTACK])
+	check(not e3.grounded() and s3.action == "punch1", "while the body is still falling the press is a punch")
+	var far := _downed(-1.2)   # 1.2 m on the far side of where it stood, its body a good 1.5 m away
+	far[0].fx = -far[1].fx
+	far[0].fz = -far[1].fz
+	far[0].step([Buttons.ATTACK])
+	check(far[0].action == "punch1", "out of the sweep's range the press is a punch")
+	var both := _downed(0.3)
+	var s5 = both[0]
+	var up = Z.new({"kind": "zombie", "pos": [s5.x + s5.fx * 0.9, s5.z + s5.fz * 0.9], "yaw": 0})
+	up.index = 9
+	s5.enemies.append(up)
+	s5.step([Buttons.ATTACK])
+	check(s5.action == "punch1", "with a standing enemy in reach the press is a punch at it, not a sweep")
+	# While it rises it can't be swept.
+	var rise := _downed(0.3)
+	rise[1].floor_t = Z.RISE
+	rise[0].step([Buttons.SPECIAL])
+	check(rise[0].action == "kick1", "once it starts to get up the press is a kick again")
+
+
+## The hall with the handgun in her hand, facing the zombie from `gap` metres. Returns [sim, zombie].
+func _armed(gap: float) -> Array:
+	var sim := RoomSim.new("hall", "start")
+	sim._store("handgun")
+	sim.equipped = "handgun"
+	var e = sim.enemies[0]
+	sim.x = e.x - e.fx * 0.0
+	sim.z = e.z + gap
+	sim.fx = 1.0   # looking away: aiming turns her
+	sim.fz = 0.0
+	return [sim, e]
+
+
+func test_handgun() -> void:
+	# D-141: the gun lies on the lab desk, loaded with ten rounds.
+	var Z = RoomSim.Zombie
+	var lab := RoomSim.new("start", "start")
+	var guns: Array = lab.items.filter(func(it): return it.kind == "handgun")
+	check(guns.size() == 1 and ItemKindsT.rounds("handgun") == 10 and ItemKindsT.slot("handgun") == "handgun", "a handgun lies in the starting room, ten rounds in it")
+	check(ResourceLoader.exists(ItemKindsT.model("handgun")), "its model is in the game")
+	var at: Array = guns[0].pos
+	lab.x = at[0]
+	lab.z = at[2] + 0.6
+	lab.fx = 0.0
+	lab.fz = -1.0
+	lab.step([RoomSim.INTERACT])
+	check(lab.pickup >= 0, "she can reach it from in front of the desk (the pickup window opens)")
+	lab.step([0])
+	lab.step([RoomSim.INTERACT])
+	check(lab.gear.handgun == "handgun" and lab.ammo == 10 and lab.spare == 0, "taken, it is in the handgun slot with its ten rounds")
+	var moves: AnimationLibrary = load("res://game/view/fighter_view.gd")._moves()
+	check(moves.has_animation("gun_aim") and moves.has_animation("gun_walk") and moves.has_animation("gun_back"), "the gun clips are baked")
+	check(ResourceLoader.exists("res://assets/sfx/swing/whoosh.wav"), "the whoosh for her punches and kicks (D-147)")
+	for f in ["shot_01", "shot_02", "casing_01", "casing_02"]:
+		check(ResourceLoader.exists("res://assets/sfx/gun/%s.wav" % f), "gun sound %s" % f)
+	# Not equipped, L1 does nothing; equipped, it aims at the zombie.
+	var got := _armed(3.0)
+	var sim = got[0]
+	var e = got[1]
+	sim.equipped = ""
+	sim.step([RoomSim.AIM])
+	check(not sim.aiming, "L1 without the gun equipped does not aim")
+	sim.equipped = "handgun"
+	for i in 20:
+		sim.step([RoomSim.AIM])
+	var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+	check(sim.aiming and sim.aim_at == e.index and Vector2(sim.fx, sim.fz).dot(to) > 0.99, "L1 with it equipped aims: she turns to the nearest enemy in sight")
+	sim.step([RoomSim.AIM | Buttons.ATTACK])
+	var shots := 0
+	for ev in sim.events:
+		if ev.type == "shot" and ev.hit:
+			shots += 1
+	check(shots == 1 and sim.ammo == 9 and e.hp == Z.HP - RoomSim.SHOT_DAMAGE and sim.action == "", "Square while aiming fires: the shot lands at once and no punch starts")
+	sim.step([RoomSim.AIM])
+	sim.step([RoomSim.AIM | Buttons.ATTACK])
+	check(sim.ammo == 9, "shots can't follow closer than SHOT_TICKS")
+	# Three shots drop it, three more (once it is up again) kill it.
+	var fired := 1
+	for i in 2 * RoomSim.SHOT_TICKS + 4:
+		var press: bool = sim.shot_cool == 0 and fired < 3
+		if press:
+			fired += 1
+		sim.step([RoomSim.AIM | (Buttons.ATTACK if press else 0)])
+	check(fired == 3 and e.lying() and not e.dead, "three shots drop the zombie, not for good")
+	sim.step([RoomSim.AIM])
+	check(sim.aim_at == -1, "a zombie on the floor is not aimed at")
+	e.floor_t = 1
+	sim.step([RoomSim.AIM])
+	check(not e.lying() and e.hp == Z.HP, "(it gets up)")
+	for i in 3 * RoomSim.SHOT_TICKS + 8:
+		var press2: bool = sim.shot_cool == 0 and fired < 6 and sim.aim_at >= 0
+		if press2:
+			fired += 1
+		sim.step([RoomSim.AIM | (Buttons.ATTACK if press2 else 0)])
+	check(fired == 6 and e.dead and sim.ammo == 4, "six shots kill it")
+	# No line of sight: no target, and a shot the way she faces hits nothing behind a wall.
+	var blind := _armed(3.0)
+	var s2 = blind[0]
+	var e2 = blind[1]
+	s2.sight_walls.append([[e2.x - 2.0, e2.z + 1.4], [e2.x + 2.0, e2.z + 1.4], [e2.x + 2.0, e2.z + 1.6], [e2.x - 2.0, e2.z + 1.6]])
+	s2.fx = 0.0
+	s2.fz = -1.0
+	for i in 12:
+		s2.step([RoomSim.AIM])
+	s2.step([RoomSim.AIM | Buttons.ATTACK])
+	check(s2.aim_at == -1 and s2.ammo == 9 and e2.hp == Z.HP, "behind a wall it is not aimed at, and the bullet does not reach it")
+	# Empty: no shot. Triangle reloads from the spare rounds, and only with some.
+	var s3 = _armed(3.0)[0]
+	s3.ammo = 0
+	for i in 12:
+		s3.step([RoomSim.AIM])
+	s3.step([RoomSim.AIM | Buttons.ATTACK])
+	check(s3.shot_n == 0 and s3.events.any(func(ev): return ev.type == "gun_empty"), "an empty gun does not fire")
+	s3.step([RoomSim.AIM])
+	s3.step([RoomSim.AIM | Buttons.SPECIAL])
+	check(s3.reload_t == 0 and s3.action == "", "Triangle with no spare rounds does nothing (and no kick starts)")
+	s3.spare = 14
+	s3.step([RoomSim.AIM])
+	s3.step([RoomSim.AIM | Buttons.SPECIAL])
+	check(s3.reload_t > 0, "Triangle while aiming, with spare rounds, reloads")
+	for i in RoomSim.RELOAD_TICKS:
+		s3.step([RoomSim.AIM])
+	check(s3.ammo == 10 and s3.spare == 4, "the reload fills the magazine from the spare rounds")
+	# Letting go of L1 lowers the gun: Square punches again.
+	s3.step([0])
+	s3.step([Buttons.ATTACK])
+	check(not s3.aiming and s3.action == "punch1", "with L1 let go Square punches as before")
+	# Without her armor she does not aim.
+	var s4 = _armed(3.0)[0]
+	s4.armored = false
+	s4.step([RoomSim.AIM])
+	check(not s4.aiming, "without her armor she does not aim")
+
+
+func test_run_kick_needs_target() -> void:
+	# D-142: the running kick only with a standing enemy or a wall close ahead.
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	sim.enemies.clear()
+	sim.sight_walls = []
+	sim.run_t = RoomSim.RUN_KICK_AFTER
+	sim.step([Buttons.SPECIAL])
+	check(sim.action == "kick1", "running with nothing ahead, Triangle starts the kicks (%s)" % sim.action)
+	var s2 := RoomSim.new("hall", "start")
+	var z2 = s2.enemies[0]
+	s2.sight_walls = []
+	s2.x = z2.x
+	s2.z = z2.z + 2.0
+	s2.fx = 0.0
+	s2.fz = -1.0
+	s2.run_t = RoomSim.RUN_KICK_AFTER
+	s2.step([Buttons.SPECIAL])
+	check(s2.action == "run_kick", "with an enemy close ahead it is the running kick (%s)" % s2.action)
+	var s3 := RoomSim.new("hall", "start")
+	s3.enemies.clear()
+	s3.sight_walls = [[[s3.x - 1.0, s3.z + 1.5], [s3.x + 1.0, s3.z + 1.5], [s3.x + 1.0, s3.z + 1.7], [s3.x - 1.0, s3.z + 1.7]]]
+	s3.fx = 0.0
+	s3.fz = 1.0
+	s3.run_t = RoomSim.RUN_KICK_AFTER
+	s3.step([Buttons.SPECIAL])
+	check(s3.action == "run_kick", "with a wall close ahead it is the running kick (%s)" % s3.action)
+
+
+func test_reload_room() -> void:
+	# Dev (F5, D-137): the room again as it was when she last came in.
+	var sim := RoomSim.new("hall", "start")
+	var e = sim.enemies[0]
+	var spawn := Vector2(sim.x, sim.z)
+	var zombie_at := Vector2(e.x, e.z)
+	var n_items: int = sim.items.size()
+	sim._store("blodex")
+	sim.mark_entry()   # she came in carrying one injector
+	for i in RoomSim.Zombie.HP * 2:   # the zombie is killed for good
+		e.take_hit(sim.x, sim.z, 0.0)
+		e.floor_t = 0
+	sim.hp = 40
+	sim._store("blodex")
+	sim.flags.append("later")
+	if n_items > 0:
+		sim.taken[sim.room_id] = [sim.items[0].index]
+		sim.items.remove_at(0)
+	for i in 90:
+		sim.step([Buttons.RIGHT])
+	check(e.dead and Vector2(sim.x, sim.z).distance_to(spawn) > 0.5, "(she has walked off and the zombie is dead)")
+	sim.reload_room()
+	var back = sim.enemies[0]
+	check(sim.room_id == "hall" and Vector2(sim.x, sim.z).distance_to(spawn) < 0.001, "the reload puts her back at the spawn she came in by")
+	check(sim.enemies.size() == 1 and not back.dead and back.hp == RoomSim.Zombie.HP and Vector2(back.x, back.z).distance_to(zombie_at) < 0.001, "the zombie is back at its place, at full life")
+	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 1 and not sim.flags.has("later") and sim.items.size() == n_items, "her life, what she carries and the room's items are as they were when she came in")
+	check(sim.action == "" and sim.dead_t == 0 and sim.hurt == 0, "and nothing is under way")
+	# Through a door and reloaded there: back at that door's spawn, in that room.
+	sim.enter("office", "from_hall")
+	var came := Vector2(sim.x, sim.z)
+	for i in 60:
+		sim.step([Buttons.UP])
+	sim.reload_room()
+	check(sim.room_id == "office" and Vector2(sim.x, sim.z).distance_to(came) < 0.001, "in another room the reload uses the spawn she came in by there")
+
+
 func test_glass() -> void:
 	# The office's holo screen is see-through glass (D-042) in both views; the hall has none.
 	var RoomData = load("res://game/rooms/room_data.gd")
@@ -1170,6 +1787,38 @@ func test_glass() -> void:
 	check(bd.get_code().contains("mirror_tex") and bd.get_code().contains("reflect_mask") and pi.contains("_reflect.png"), "the backdrop shader takes the reflection mask and the mirror view")
 	var rm = load("res://game/rooms/room_main.gd")
 	check(rm.LIGHT_LAYER & rm.FIGHTER_LAYER == 0 and rm.LIGHT_LAYER & rm.CATCHER_LAYER == 0, "the lights have a layer of their own for the mirror camera")
+	# Reflective surfaces (D-104): the hall's floor has a mask for every camera, with the default values.
+	var layers: Array = RoomData.reflect_layers("hall", "a")
+	check(layers.size() == 1 and layers[0].id == "floor" and layers[0].mask.ends_with("cam_a_reflect.png"), "the hall's camera a has the floor as its one reflective surface")
+	check(layers.size() == 1 and is_equal_approx(layers[0].a.x, RoomData.REFLECT_DEFAULTS.strength) and is_equal_approx(layers[0].b.w, RoomData.REFLECT_DEFAULTS.cover), "with the default values")
+	RoomData._specs["hall"] = {"reflect": [{"id": "floor", "strength": 0.5}, {"id": "nomask", "blur": 9.0}]}
+	layers = RoomData.reflect_layers("hall", "a")
+	check(layers.size() == 1 and is_equal_approx(layers[0].a.x, 0.5) and is_equal_approx(layers[0].a.y, RoomData.REFLECT_DEFAULTS.blur), "the spec's values are used; a surface with no mask for the camera is left out")
+	RoomData._specs.erase("hall")
+	check(RoomData.reflect_layers("lab_storage", "a").is_empty(), "a camera with no mask reflects nothing")
+	# The office's desk top is a surface of its own, for testing (D-106): no floor mask, one for the desk.
+	var desk: Array = RoomData.reflect_layers("office", "a")
+	check(desk.size() == 1 and desk[0].id == "desk" and desk[0].mask.ends_with("cam_a_reflect_desk.png"), "the office's desk top is a reflective surface with its own mask")
+	check(not FileAccess.file_exists("res://assets/rooms/hall/cam_a_reflect.png.import.import"), "import settings are only made for the pictures themselves")
+	# The flat surfaces under the masks (D-105), found from the depth image.
+	var Planes = load("res://game/rooms/reflect_planes.gd")
+	var hall: Dictionary = RoomData.load_room("hall")
+	var hd: Image = (load(RoomData.image("hall", "a", true)) as Texture2D).get_image()
+	var hm: Image = (load(RoomData.reflect("hall", "a")) as Texture2D).get_image()
+	var found: Array = Planes.find(hd, [hm], hall.cameras[0], hall.get("depth_far", 64.0))
+	check(found.size() == 1 and found[0] == Vector4(0, 1, 0, 0), "the hall's floor mask lies on one plane, the floor (%s)" % [found])
+	var all := Image.create(hd.get_width(), hd.get_height(), false, Image.FORMAT_RGB8)
+	all.fill(Color.WHITE)
+	found = Planes.find(hd, [all], hall.cameras[0], hall.get("depth_far", 64.0))
+	var upright := 0
+	for p in found:
+		if absf(p.y) < 0.01 and is_equal_approx(Vector3(p.x, p.y, p.z).length(), 1.0):
+			upright += 1
+	check(found.size() == 3 and found.has(Vector4(0, 1, 0, 0)) and upright >= 1, "a mask over the whole view finds the floor and walls, three at most (%s)" % [found])
+	var none := Image.create(hd.get_width(), hd.get_height(), false, Image.FORMAT_RGB8)
+	check(Planes.find(hd, [none], hall.cameras[0], 64.0).is_empty(), "a black mask finds nothing")
+	var clip: Shader = load("res://game/view/shaders/mirror_clip.gdshader")
+	check(clip != null and clip.get_code().contains("blend_sub") and rm.MIRROR_LAYER & (rm.LIGHT_LAYER | rm.FIGHTER_LAYER | rm.CATCHER_LAYER | 1) == 0, "the mirror views' clearing sheet loads, on layers of its own")
 
 
 func test_dead_stay_dead() -> void:
@@ -1198,3 +1847,199 @@ func test_cloth() -> void:
 	check(b.cloth != null and b.cloth.get_setting_count() == 3, "the kunoichi has 3 cloth chains")
 	check(b.skeleton.find_bone("Band0_0") >= 0 and b.skeleton.find_bone("Sash_3") >= 0, "cloth bones are on the skeleton")
 	b.free()
+
+
+## Without her armor (D-121): she walks, runs and reads but does not strike or
+## leave; the case's code opens it, and taking the armor puts it on.
+func test_armor() -> void:
+	var room := _lock_room()
+	room.doors = [{"id": "out", "zone": [[1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5]], "to": "armroom", "spawn": "mid", "needs": [{"kind": "armor", "say": "Not like this."}]}]
+	room.items.append({"kind": "armor_case", "pos": [0.0, 0.0, 1.0], "yaw": 0, "mode": "interact", "holds": "armor", "lock": {"kind": "pin", "code": "7193"}})
+	RoomData.fixtures["armroom"] = room
+	check(RoomSim.new("armroom", "mid").armored, "a sim has her armor unless told otherwise")
+	var wall := RoomSim.new("armroom", "mid")
+	wall.fz = 1.0
+	for i in 200:
+		wall.step([Buttons.DOWN])
+	check(wall.z < 1.0 - 0.39 and wall.z > -0.1, "the case stands in her way (stopped at z %.2f)" % wall.z)
+	var sim := RoomSim.new("armroom", "mid")
+	sim.armored = false
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	for b in [Buttons.ATTACK, Buttons.SPECIAL]:
+		press.call(b)
+		check(sim.action == "", "without her armor a strike button does nothing")
+	var x0: float = sim.x
+	for i in 60:
+		sim.step([Buttons.RIGHT])
+	check(absf(absf(sim.x - x0) - RoomSim.WALK_BARE) < 0.15, "she walks at that body's stride (%.2f m in a second)" % absf(sim.x - x0))
+	var h0 = sim.state_hash()
+	sim.armored = true
+	check(sim.state_hash() != h0, "the armor is in the state hash")
+	sim.armored = false
+	# The phone still reads.
+	sim.x = 0.0
+	sim.z = 0.0
+	sim.fx = 0.0
+	sim.fz = -1.0
+	press.call(RoomSim.INTERACT)
+	check(sim.reading >= 0, "she can still read the phone")
+	press.call(RoomSim.INTERACT)
+	# The door: she won't go.
+	sim.x = 2.0
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "Not like this." and sim.door_t == 0, "a door that needs her armor says its own line, and she stays")
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "", "X closes the message")
+	# The case: its keypad, a wrong code, the right one, then the armor.
+	sim.x = 0.0
+	sim.fz = 1.0
+	press.call(RoomSim.INTERACT)
+	check(sim.keypad_item >= 0 and sim.pad_at == 4, "X at the case brings up its keypad")
+	var key := func(digit: String) -> void:
+		var want: int = RoomSim.PAD_KEYS.find(digit)
+		while sim.pad_at != want:
+			press.call(Buttons.DOWN if sim.pad_at / 3 != want / 3 else Buttons.RIGHT)
+		press.call(RoomSim.INTERACT)
+	for d in "1234":
+		key.call(d)
+	key.call("ok")
+	check(sim.keypad_item >= 0 and sim.pickup == -1 and not sim.armored, "a wrong code leaves it shut")
+	for d in "7193":
+		key.call(d)
+	sim.step([RoomSim.INTERACT]) if sim.pad_at == RoomSim.PAD_KEYS.find("ok") else key.call("ok")
+	check(sim.keypad_item == -1 and sim.pickup >= 0 and sim.opened.get("armroom", []).size() == 1, "the right code opens it and offers what it holds")
+	sim.step([0])
+	press.call(Buttons.RIGHT)   # to NO
+	press.call(RoomSim.INTERACT)
+	check(sim.pickup == -1 and not sim.armored, "NO leaves the armor in the case")
+	press.call(RoomSim.INTERACT)
+	check(sim.keypad_item == -1 and sim.pickup >= 0, "once open it needs no code again")
+	sim.step([0])
+	press.call(RoomSim.INTERACT)   # YES
+	check(sim.armored and sim.pickup == -1 and sim.belt.is_empty(), "YES puts it on; it is not carried")
+	check(sim.items.size() == 2, "the case stays where it stands")
+	press.call(RoomSim.INTERACT)
+	check(sim.reading >= 0 and not sim.armored == false, "the emptied case says it is empty")
+	press.call(RoomSim.INTERACT)
+	sim.fz = -1.0
+	sim.z = 2.0   # away from the phone and the case
+	press.call(Buttons.ATTACK)
+	check(sim.action == "punch1", "armored, she strikes")
+	for i in 120:
+		sim.step([0])
+	sim.x = 2.0
+	sim.z = 0.0
+	press.call(RoomSim.INTERACT)
+	check(sim.door_t > 0 and sim.message == "", "and the door opens for her")
+	# The lab: the case holds the armor behind the phone's code; the hall door has no lock.
+	var lab: Dictionary = RoomData.load_room("start")
+	var cases: Array = lab.items.filter(func(it): return it.get("holds", "") == "armor")
+	check(cases.size() == 1 and cases[0].lock.code == "2142", "the lab's case holds her armor behind code 2142")
+	check(lab.items.any(func(it): return "2142" in str(it.get("read", ""))), "the phone on the table gives that code")
+	check(not lab.doors.filter(func(d): return d.to == "hall")[0].has("lock"), "the lab's hall door has no lock of its own")
+	check(lab.doors.all(func(d): return d.get("needs", []).any(func(n): return n.kind == "armor" and "armor" in n.say)), "both lab doors need her armor, in the room's data (D-124)")
+	check(not RoomData.start().armored, "the world file starts her without armor")
+	check(cases[0].get("effects", []).any(func(e): return e.kind == "picture" and ResourceLoader.exists("res://assets/scenes/%s.png" % e.image)), "taking the armor shows a picture that exists (D-125)")
+	test_mechanics()
+	check(ResourceLoader.exists("res://assets/models/characters/kuno_bare/kuno_bare.glb"), "the unarmored model is built")
+	RoomData.fixtures.erase("armroom")
+
+
+## Room mechanics as data (D-124): conditions on doors and items, effects of
+## items, flags, a key-locked box, a switch.
+func test_mechanics() -> void:
+	var room := _lock_room()
+	room.doors = [
+		{"id": "gate", "zone": [[1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5]], "to": "mechroom", "spawn": "mid",
+			"needs": [{"kind": "flag", "flag": "power", "say": "No power."}, {"kind": "item", "item": "keycard"}]},
+		{"id": "vault", "zone": [[-2.5, -0.5], [-1.5, -0.5], [-1.5, 0.5], [-2.5, 0.5]], "to": "mechroom", "spawn": "mid", "lock": {"kind": "pin", "code": "999"}}]
+	room.items = [
+		{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "mode": "interact", "read": "A switch.", "effects": [{"kind": "flag", "flag": "power"}, {"kind": "unlock", "door": "vault"}]},
+		{"kind": "glass_phone", "pos": [0.0, 0.8, 0.5], "mode": "interact", "holds": "blodex", "lock": {"kind": "item", "item": "keycard"}, "effects": [{"kind": "armor", "on": false}, {"kind": "say", "text": "It bites."}]},
+		{"kind": "keycard", "pos": [0.0, 0.0, 3.0], "needs": [{"kind": "flag", "flag": "power", "say": "It is stuck."}]}]
+	RoomData.fixtures["mechroom"] = room
+	var sim := RoomSim.new("mechroom", "mid")
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	var at := func(px: float, pz: float, face: float) -> void:
+		sim.x = px
+		sim.z = pz
+		sim.fx = 0.0
+		sim.fz = face
+	at.call(2.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "No power." and sim.door_t == 0, "a door's first unmet condition speaks its line")
+	press.call(RoomSim.INTERACT)
+	at.call(0.0, 2.3, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "It is stuck." and sim.pickup == -1, "an item's condition keeps her from taking it")
+	press.call(RoomSim.INTERACT)
+	at.call(0.0, 0.0, -1.0)
+	var h0 = sim.state_hash()
+	press.call(RoomSim.INTERACT)
+	check(sim.reading >= 0 and sim.flags == ["power"] and sim.unlocked.get("mechroom", []).has("vault"), "using the switch sets its flag and unlocks the door it names")
+	check(sim.state_hash() != h0, "flags are in the state hash")
+	press.call(RoomSim.INTERACT)
+	at.call(-2.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.door_t > 0 and sim.keypad == -1, "the unlocked PIN door opens without its code")
+	var s2 := RoomSim.new("mechroom", "mid")   # (the helpers above hold the first sim)
+	s2.flags.append("power")
+	sim = s2
+	press = func(b: int) -> void:
+		s2.step([b])
+		s2.step([0])
+	at = func(px: float, pz: float, face: float) -> void:
+		s2.x = px
+		s2.z = pz
+		s2.fx = 0.0
+		s2.fz = face
+	at.call(2.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "NEEDS_DEFAULT", "a condition with no line of its own uses the stock one")
+	press.call(RoomSim.INTERACT)
+	at.call(0.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "LOCK_NEEDS_BOX" and sim.opened.is_empty(), "a key-locked box says what it needs")
+	press.call(RoomSim.INTERACT)
+	at.call(0.0, 2.3, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.pickup >= 0, "the flag set, the keycard can be taken")
+	press.call(RoomSim.INTERACT)
+	check(sim.carries("keycard"), "and is")
+	at.call(0.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.message == "LOCK_USED_BOX" and sim.opened.get("mechroom", []).size() == 1 and sim.carries("keycard"), "with the key the box opens; the key is kept")
+	press.call(RoomSim.INTERACT)
+	press.call(RoomSim.INTERACT)
+	check(sim.pickup >= 0, "open, it offers what it holds")
+	press.call(RoomSim.INTERACT)
+	check(sim.carries("blodex") and not sim.armored and sim.message == "It bites.", "taking it fires its effects: armor off, and a line")
+	press.call(RoomSim.INTERACT)
+	at.call(2.0, 0.0, 1.0)
+	press.call(RoomSim.INTERACT)
+	check(sim.door_t > 0, "flag set and keycard carried: the gate opens")
+	var csv := FileAccess.get_file_as_string("res://core/locale/strings.csv")
+	# A picture scene (D-125): the room waits; X jumps to the end of the pan, then closes it.
+	room.items = [{"kind": "glass_phone", "pos": [0.0, 0.8, -0.5], "mode": "interact", "effects": [{"kind": "picture", "image": "armor_on"}]}]
+	var s3 := RoomSim.new("mechroom", "mid")
+	s3.fz = -1.0
+	s3.step([RoomSim.INTERACT])
+	s3.step([0])
+	check(s3.picture == "armor_on" and s3.reading >= 0, "an effect shows a picture")
+	var x3: float = s3.x
+	for i in 30:
+		s3.step([Buttons.RIGHT])
+	check(s3.x == x3 and s3.picture_t == 31, "the room waits behind it, and the pan counts on")
+	s3.step([0])
+	s3.step([RoomSim.INTERACT])
+	check(s3.picture == "armor_on" and s3.picture_t == RoomSim.PICTURE_TICKS, "X during the pan jumps to its top")
+	s3.step([0])
+	s3.step([RoomSim.INTERACT])
+	check(s3.picture == "", "X at the top closes it")
+	for key in ["NEEDS_DEFAULT", "LOCK_NEEDS_BOX", "LOCK_USED_BOX", "CONTAINER_EMPTY"]:
+		check(("\n" + key + ",") in csv, "text key %s exists" % key)
+	RoomData.fixtures.erase("mechroom")

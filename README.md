@@ -22,3 +22,11 @@ scripts\test.ps1     # tests
 - Attack: X / Square
 - Jump: A / Cross
 - Special: Y / Triangle
+
+## Browser build (D-146)
+
+```powershell
+scripts\deploy_web.ps1
+```
+
+Exports the "Web" preset to `builds\web` and mirrors it to the NAS web server: <https://web.phoenixfox.net/ghostrelay/> (LAN and Tailscale only). The server rules for `/ghostrelay/` are in `K:\web\conf\sites\web.conf` on the NAS. Needs Godot 4.7.2 and its web export templates.

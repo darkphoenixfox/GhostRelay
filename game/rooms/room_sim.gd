@@ -43,6 +43,10 @@ const EASE_SIN := 0.2079117
 const CUT_COOLDOWN := 60
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
+const WALK_BARE := 1.201     # m/s without her armor (D-121): that body's walk clip's stride
+const RUN_BARE := 2.864      # m/s: its slow run's stride
+const WALK_HURT := 1.015     # m/s when her status is DANGER: the injured walk's stride (D-112)
+const RUN_HURT := 2.3        # m/s: the injured run's stride
 const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
 const PILL_FRONT := 0.25     # ...running from this far ahead of her centre
 const PILL_BACK := 0.1       # to this far behind (her kicks and punches lean forward)
@@ -50,17 +54,25 @@ const TURN := 0.22           # how much of the way to its heading the body turns
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
 const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
-const CANCEL := 4            # ticks after a strike before a queued move may start
-## start / active / rec in ticks (the clips are timed to land on the first
-## active tick, scripts/tools/make_anims.py: the kicks' timings follow their
-## clips at KICK_SPEED, D-027).
+const CANCEL := 2            # ticks after a missed strike before a queued move may start
+const CANCEL_HIT := 2        # ticks after a strike lands (and its hit-stop) before a queued move may start (D-127)
+## start / active / rec in ticks, as the game plays them (D-127).
+## `clip`: the same three as the clip was baked (make_anims.py), measured: the
+## wind-up ends where the limb is all but out, the strike where it starts
+## back. The game plays each part of the clip at the pace that fits its ticks
+## (clip_pos), so wind-ups and recoveries are quick and the strike itself keeps
+## the clip's pace.
+## `free`: ticks into the recovery from which walking breaks it off.
+## `hits`: the ticks at which each of a move's blows starts (default: `start`).
 const ATTACKS := {
-	"punch1": {"start": 6, "active": 4, "rec": 10},
-	"punch2": {"start": 12, "active": 4, "rec": 14},   # wound up (D-026)
-	"kick1": {"start": 14, "active": 7, "rec": 28},
-	"kick2": {"start": 17, "active": 16, "rec": 26},   # a right kick, then a jumping left
-	"kick3": {"start": 21, "active": 5, "rec": 28},    # a crouch, then a jumping left kick (D-028)
-	"run_kick": {"start": 36, "active": 9, "rec": 42},  # a leaping kick out of a run
+	"punch1": {"start": 5, "active": 4, "rec": 8, "free": 4, "clip": [6, 4, 10]},
+	"punch2": {"start": 8, "active": 4, "rec": 10, "free": 5, "clip": [12, 4, 14]},   # wound up (D-026)
+	"punch3": {"start": 9, "active": 4, "rec": 14, "free": 8, "clip": [17, 4, 16]},    # the right hook that ends the punches (D-139)
+	"kick1": {"start": 10, "active": 5, "rec": 18, "free": 10, "clip": [17, 5, 27]},
+	"kick2": {"start": 12, "active": 12, "rec": 18, "free": 11, "clip": [21, 12, 26], "hits": [12, 21]},   # a right kick, then a jumping left: two blows
+	"kick3": {"start": 14, "active": 4, "rec": 20, "free": 13, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
+	"run_kick": {"start": 22, "active": 9, "rec": 28, "free": 18, "clip": [36, 9, 42]},  # a leaping kick out of a run
+	"sweep": {"start": 12, "active": 6, "rec": 18, "free": 12, "clip": [22, 6, 27]},   # a low spinning kick at an enemy on the floor (D-138)
 }
 ## Hits (D-038): how far each strike reaches (centre to centre), how hard it
 ## pushes the enemy back, and whether it lands heavy (sound, sparks).
@@ -68,22 +80,43 @@ const ATTACKS := {
 ## `width` to each side, both grown by the enemy's own radius, so a body that
 ## overlaps the box at all is hit. Combo hits only nudge, so the whole string
 ## stays in reach; finishers shove.
+## `push` (m) and `stun` (ticks) are what the blow does to the enemy (D-127):
+## each blow of the string shoves it a little further and the finishers send
+## it reeling. `limb`: how far the fist or foot really gets from her centre
+## (measured from the clips), for the step in.
 const STRIKE := {
-	"punch1": {"reach": 1.1, "width": 0.45, "push": 0.05, "heavy": false},
-	"punch2": {"reach": 1.15, "width": 0.45, "push": 0.05, "heavy": false},
-	"kick1": {"reach": 1.3, "width": 0.55, "push": 0.08, "heavy": false},
-	"kick2": {"reach": 1.3, "width": 0.55, "push": 0.1, "heavy": false},
-	"kick3": {"reach": 1.35, "width": 0.6, "push": 0.45, "heavy": true},
-	"run_kick": {"reach": 1.35, "width": 0.6, "push": 0.5, "heavy": true},
+	"punch1": {"reach": 1.1, "width": 0.45, "push": 0.1, "stun": 28, "limb": 0.69, "heavy": false},
+	"punch2": {"reach": 1.15, "width": 0.45, "push": 0.16, "stun": 32, "limb": 0.79, "heavy": false},
+	"punch3": {"reach": 1.15, "width": 0.5, "push": 0.4, "stun": 44, "limb": 0.8, "heavy": false},
+	"kick1": {"reach": 1.3, "width": 0.55, "push": 0.22, "stun": 36, "limb": 1.21, "heavy": false},
+	"kick2": {"reach": 1.3, "width": 0.55, "push": 0.12, "stun": 36, "limb": 0.96, "heavy": false},
+	"kick3": {"reach": 1.35, "width": 0.6, "push": 0.9, "stun": 56, "limb": 1.13, "heavy": true},
+	"run_kick": {"reach": 1.35, "width": 0.6, "push": 1.1, "stun": 60, "limb": 0.99, "heavy": true},
+	"sweep": {"reach": 1.25, "width": 0.0, "push": 0.0, "stun": 0, "limb": 1.17, "heavy": false},   # reach: to the nearest part of the lying body
 }
+## The step in (D-127): a strike aimed at an enemy its limb would fall short of
+## carries her up to STEP_IN metres toward it during the wind-up, so the fist or
+## foot meets the body (STEP_GAP from its centre) instead of the air before it.
+const STEP_IN := 0.3
+const STEP_GAP := 0.15
 ## The jumping kicks carry her forward while her feet are off the floor
 ## (D-052): [first tick, last tick, metres], eased in and out. The windows are
 ## measured from the clips (both feet above their standing height).
+## (The windows are in the baked clip's ticks.)
 const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## Hit-stop (D-056): ticks she and the zombie she hit both hold still when a
-## strike lands, longer for heavier blows and longest for a knockdown.
-const HIT_STOP := {"punch1": 4, "punch2": 4, "kick1": 5, "kick2": 5, "kick3": 6, "run_kick": 6}
-const HIT_STOP_KO := 9
+## strike lands, longer for heavier blows and longest for a knockdown (D-127).
+const HIT_STOP := {"punch1": 5, "punch2": 6, "punch3": 8, "kick1": 7, "kick2": 6, "kick3": 10, "run_kick": 10, "sweep": 7}
+const HIT_STOP_KO := 12
+## A press that can't act yet is kept this many ticks (D-127): the same button
+## at the end of its chain starts the chain again, and a press in the last
+## ticks of a stagger strikes as soon as she can.
+const BUFFER := 10
+## The leg sweep (D-138): either strike button is the sweep instead of its
+## chain's first move when an enemy lies on the floor within SWEEP_RANGE of her
+## (to the nearest part of its body, roughly ahead) and no standing enemy is
+## where that first move would aim (its reach plus AIM_RANGE, within AIM_CONE).
+const SWEEP_RANGE := 1.3
 ## Items (D-057): pressing INTERACT this close to one, roughly facing it,
 ## opens the pickup window; the room waits while it is open.
 const PICK_RANGE := 0.85      # m from her centre to the item's spot on the floor
@@ -100,11 +133,23 @@ const AIM_CONE := -0.2        # ...and no further round than this (cos: about 10
 const IDLE_ROOM := 0.65       # m clear all round she needs to relax into idle, which sways (D-051)
 const IDLE_RELAX := 60        # ticks standing still before idle0 gives way to idle (D-029, 1 s D-030)
 const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
+const RUN_KICK_NEAR := 2.5    # ...and only with a standing enemy or a wall this close ahead (director, D-142)
+const RUN_KICK_CONE := 0.7    # how squarely ahead that enemy must be (cos: about 45 degrees either side)
+const MAX_HP := 100          # her life points (D-109)
+const HURT_TICKS := 40       # ticks a blow staggers her: no moves, no steering
+## Her stagger clip (react_high, 60 ticks) starts slowly; a blow should snap
+## her back (D-127): its first HURT_CLIP[1] ticks play in HURT_CLIP[0] of hers,
+## the rest to HURT_CLIP[2] in what is left.
+const HURT_CLIP := [10, 22, 56]
+const HURT_STOP := 8         # hit-stop ticks when a blow lands on her
+const KNOCK := 0.3           # m a blow shoves her back at once, eased out, on top of the stagger's steps (D-127)
+const DEAD_TICKS := 300      # ticks from her fall to the game starting over
+const HEAL := {"blodex": 50} # life points an item gives back when used
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
-const CHAINS := {Buttons.ATTACK: ["punch1", "punch2"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
+const CHAINS := {Buttons.ATTACK: ["punch1", "punch2", "punch3"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 ## The one way across chains (D-036): the end of the punches into the kicks.
-const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}}
+const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL: "kick1"}}   # (after the second punch or the third, D-139)
 
 var room: Dictionary
 var room_id := ""
@@ -135,18 +180,64 @@ var action_n := 0            # counts attacks begun, so the view restarts a repe
 var queued := ""             # the next move, pressed during this one
 var prev_mask := 0
 var run_t := 0               # ticks running without a break
-var landed := 0              # action_n of the last attack that hit, so each strike hits once
+var hit_win := -1            # the last of this move's blows that landed (index into its `hits`), so each lands once
+var hit_t := 0               # action_t when it landed
+var lunge := 0.0             # m of the step in still to go (D-127)
+var lunge_step := 0.0        # m of it a tick
+var buf := 0                 # a strike button pressed too early, kept for buf_t ticks (D-127)
+var buf_t := 0
+var knock := 0.0             # m still to be shoved back by a blow (D-127)
 var enemies: Array = []      # this room's enemies (D-037), from room.json, back at their places each visit
 var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
 var relaxed := false          # standing long enough, with room, for the swaying idle
 var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
+var hp := MAX_HP              # life points (D-109)
+var hurt := 0                 # ticks of stagger left after a blow
+var hurt_n := 0               # blows taken, so the view restarts the reaction
+var dead_t := 0               # ticks since her life ran out, 0 while she lives
+var god := false              # dev (--gr-god): blows take no life
+# Her armor (D-121): the game starts without it. Without it she can walk, run,
+# read, type codes and use the terminal, but not strike, and not leave the room.
+var armored := true           # (RoomMain starts a new game with it off)
+var opened := {}              # room id -> indices of its locked containers opened for good
+var emptied := {}             # room id -> indices of its containers whose contents she took
+var keypad_item := -1         # index into `items` while a container's keypad is up, else -1
+# Room mechanics as data (D-124). A door or item can carry `needs`, conditions
+# checked in order before anything else: {kind: "armor"} (she wears it),
+# {kind: "flag", flag}, {kind: "item", item} (she carries it; it is kept), each
+# with `say`, what she says when it is not met. An item can carry `effects`,
+# which happen when she takes it, takes what it holds, or uses it:
+# {kind: "armor", on}, {kind: "flag", flag}, {kind: "unlock", door[, room]},
+# {kind: "say", text}, {kind: "picture", image} (D-125).
+var flags: Array = []         # the named flags set so far, in the order they were set
+# A picture scene (D-125), the effect {kind: "picture", image}: a tall picture
+# fills the screen, pans from its foot to its top over PICTURE_TICKS, and waits
+# there for the interact button. The room waits behind it. Pressed during the
+# pan, the button jumps to the top.
+const PICTURE_TICKS := 420
+var picture := ""             # the picture on show (a file in assets/scenes, without .png), or ""
+var picture_t := 0            # ticks it has been up, held at PICTURE_TICKS
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
 var taken := {}               # room id -> indices of its items picked up (they don't come back)
 # What she carries (D-086): the belt holds BELT_UNITS units of stacks
 # {kind, count}, each stack 1 or 2 units by its kind; the gear slots hold one
 # item kind each, "" when empty.
 const BELT_UNITS := 5
+## The handgun (D-141). Holding AIM (L1) with it equipped raises it: she turns
+## to the nearest standing enemy she has a clear line to, ATTACK fires, SPECIAL
+## reloads from her spare rounds. Shots are hitscan: the first standing enemy
+## on the line is hit at once.
+const AIM := Buttons.TAB_L
+const AIM_READY := 10         # ticks the gun takes to come up before it can fire
+const AIM_TURN := 0.3         # how much of the way to her target she turns each tick
+const SHOT_TICKS := 16        # ticks from one shot to the next
+const SHOT_DAMAGE := 3        # life a shot takes off a zombie: three drop it (Zombie.HP 7), three more kill it (director)
+const SHOT_PUSH := 0.12       # m a shot shoves it back
+const SHOT_STUN := 30         # ticks it staggers
+const RELOAD_TICKS := 70      # ticks a reload takes
+const GUN_WALK := 1.25        # m/s walking forward while aiming: the gun walk clip's stride
+const GUN_BACK := 0.96        # m/s backing away: its clip's stride
 var belt: Array = []
 var gear := {"handgun": "", "melee": "", "utility": ""}
 ## The terminal screen (D-089): START opens it on the inventory; LB / RB
@@ -172,6 +263,16 @@ var pad_at := 4               # the keypad's highlighted key (PAD_KEYS index)
 var reading := -1             # index into `items` while one is being read, else -1
 var message := ""             # translation key of the message shown, "" when none
 var message_arg := ""         # its %s
+var aiming := false           # the gun is up (D-141)
+var aim_t := 0                # ticks it has been up
+var aim_move := 0             # walking while aiming: 1 forward, -1 back, 0 standing
+var aim_at := -1              # the index of the enemy she aims at, -1 for none
+var shot_cool := 0            # ticks until the next shot may go
+var shot_n := 0               # shots fired, so the view kicks the gun each time
+var reload_t := 0             # ticks of a reload left
+var ammo := 0                 # rounds in the gun
+var spare := 0                # spare rounds she carries
+var entry := {}               # how things stood when she last came into this room, for the dev reload (D-137)
 const AREA_TRIES := 40        # random spots tried for each zombie in an enemy area
 const AREA_GAP := 0.9         # m kept between zombies placed in an area...
 const AREA_CLEAR := 2.5       # ...and from where she comes in
@@ -183,6 +284,7 @@ func _init(start_room: String = "hall", spawn: String = "start") -> void:
 
 ## Puts the player in `id` at spawn point `spawn`.
 func enter(id: String, spawn: String) -> void:
+	_lower_gun()
 	for e in enemies:   # leaving: remember who is dead for good
 		if e.dead:
 			if not killed.has(room_id):
@@ -205,6 +307,7 @@ func enter(id: String, spawn: String) -> void:
 	queued = ""
 	pickup = -1
 	keypad = -1
+	keypad_item = -1
 	pin = ""
 	reading = -1
 	message = ""
@@ -216,6 +319,16 @@ func enter(id: String, spawn: String) -> void:
 			var it: Dictionary = its[i].duplicate()
 			it["index"] = i
 			items.append(it)
+	# Items that stand in the way (D-121): their footprints join the room's obstacles.
+	var blocks: Array = []
+	for it in items:
+		var half := _half_block(it)
+		if half.x > 0.0:
+			var p: Array = it.pos
+			blocks.append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
+	if not blocks.is_empty():
+		room = room.duplicate()
+		room.obstacles = room.obstacles + blocks
 	enemies.clear()
 	var specs: Array = room.get("enemies", [])
 	for i in specs.size():
@@ -241,6 +354,57 @@ func enter(id: String, spawn: String) -> void:
 	ease = false
 	walk_tick = -9
 	events.append({"type": "room", "id": id})
+	mark_entry(spawn)
+
+
+## Notes how things stand as she comes into a room (D-137): where she came in,
+## what she carries, her life, and what has been taken, opened and unlocked.
+func mark_entry(spawn: String = "") -> void:
+	entry = {"spawn": spawn if spawn != "" else entry.get("spawn", "start"),
+		"taken": taken.duplicate(true), "opened": opened.duplicate(true), "emptied": emptied.duplicate(true),
+		"unlocked": unlocked.duplicate(true), "flags": flags.duplicate(), "belt": belt.duplicate(true),
+		"gear": gear.duplicate(), "equipped": equipped, "notes": notes.duplicate(true), "hp": hp, "armored": armored, "ammo": ammo, "spare": spare}
+
+
+## Dev (F5, D-137): the room again as it was when she last came in. She is back
+## at that spawn with what she carried and the life she had, the room's items,
+## containers and locks are as they were, and every enemy of the room is back
+## at full life, those killed on earlier visits too.
+func reload_room() -> void:
+	enemies.clear()   # so that leaving records no deaths
+	killed.erase(room_id)
+	taken = entry.taken.duplicate(true)
+	opened = entry.opened.duplicate(true)
+	emptied = entry.emptied.duplicate(true)
+	unlocked = entry.unlocked.duplicate(true)
+	flags = entry.flags.duplicate()
+	belt = entry.belt.duplicate(true)
+	gear = entry.gear.duplicate()
+	equipped = entry.equipped
+	notes = entry.notes.duplicate(true)
+	hp = entry.hp
+	armored = entry.armored
+	ammo = entry.ammo
+	spare = entry.spare
+	_lower_gun()
+	shot_cool = 0
+	dead_t = 0
+	hurt = 0
+	freeze = 0
+	knock = 0.0
+	lunge = 0.0
+	buf = 0
+	buf_t = 0
+	run_t = 0
+	door_t = 0
+	door = {}
+	menu = false
+	examine = false
+	picture = ""
+	picture_t = 0
+	still_t = IDLE_RELAX
+	visits[room_id] = int(visits.get(room_id, 1)) - 1   # the same visit again: enemy areas place the same
+	enter(room_id, entry.spawn)
 
 
 func step(inputs: Array) -> void:
@@ -258,13 +422,23 @@ func step(inputs: Array) -> void:
 		return
 	var pressed := m & ~prev_mask
 	prev_mask = m
+	if picture != "":   # a picture scene (D-125): the room waits
+		if pressed & INTERACT:
+			if picture_t < PICTURE_TICKS:
+				picture_t = PICTURE_TICKS
+			else:
+				picture = ""
+				events.append({"type": "picture_close"})
+				return
+		picture_t = mini(picture_t + 1, PICTURE_TICKS)
+		return
 	if pickup >= 0:   # the pickup window: the room waits
 		_pickup_tick(pressed)
 		return
 	if menu:   # the terminal screen (D-089)
 		_menu_tick(pressed)
 		return
-	if keypad >= 0:   # the keypad (D-085)
+	if keypad >= 0 or keypad_item >= 0:   # the keypad (D-085), a door's or a container's (D-121)
 		_keypad_tick(pressed)
 		return
 	if reading >= 0 or message != "":   # reading something, or a message: INTERACT (or a strike button) closes it
@@ -277,9 +451,33 @@ func step(inputs: Array) -> void:
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
 		_queue(pressed)
+		_buffer(pressed)
 		for e in enemies:
 			e.step(self, DT)
 		return
+	if dead_t > 0:   # her life ran out (D-109): she falls, then the game starts over
+		_reel("fall", dead_t - 1, dead_t)
+		dead_t += 1
+		for e in enemies:
+			e.step(self, DT)
+		if dead_t == DEAD_TICKS:
+			events.append({"type": "game_over"})
+		return
+	if buf_t > 0:
+		buf_t -= 1
+	if hurt > 0:   # staggered by a blow: the buttons and the stick do nothing
+		var ht := HURT_TICKS - hurt + 1
+		_reel("react_high", hurt_pos(ht - 1), hurt_pos(ht))
+		if knock > 0.0:   # the blow's own shove, most of it at once
+			var part := minf(knock, maxf(knock / 3.0, 0.01))
+			_try_move(-fx * part, -fz * part)
+			knock -= part
+		hurt -= 1
+		queued = ""
+		if hurt < BUFFER:   # a press as it ends is kept (D-127)
+			_buffer(pressed)
+		m = 0
+		pressed = 0
 	if action == "" and pressed & Buttons.START:
 		menu = true
 		menu_tab = 2
@@ -299,12 +497,20 @@ func step(inputs: Array) -> void:
 				fz = to.y
 			moving = false
 			running = false
+			var no := _unmet(items[near].get("needs", []))
+			if no != "":
+				_say(no)
+				return
+			if items[near].has("holds") or items[near].has("lock"):   # a container (D-121)
+				_open_container(near)
+				return
 			if items[near].get("mode", "collect") == "interact":   # it stays where it is: she looks at it, reads what it shows (D-085, D-087)
 				reading = near
 				var note := {"room": room_id, "item": items[near].index}
 				if items[near].get("read", "") != "" and not notes.has(note):
 					notes.append(note)
 				events.append({"type": "read_open", "kind": items[near].kind, "text": items[near].get("read", ""), "index": items[near].index})
+				_fire(items[near])
 			elif not room_for(items[near].kind):   # no room for it (D-086): she looks at it, says so, and leaves it (D-090)
 				reading = near
 				events.append({"type": "read_open", "kind": items[near].kind, "text": "", "index": items[near].index,
@@ -317,19 +523,28 @@ func step(inputs: Array) -> void:
 		var what := _interactable_in_reach()
 		if what != "":
 			events.append({"type": "interact", "id": what})
+	aiming = action == "" and hurt == 0 and armored and equipped == "handgun" and gear.handgun != "" and m & AIM != 0
+	if not aiming:
+		_lower_gun()
+	if shot_cool > 0:
+		shot_cool -= 1
 	if action != "":
 		_attack_tick(m, pressed)
-	else:
-		if pressed & Buttons.SPECIAL and run_t >= RUN_KICK_AFTER:
+	elif aiming:   # the gun is up (D-141): no strikes, and she moves as _aim_tick says
+		_aim_tick(m, pressed)
+	elif armored and hurt == 0:   # without her armor she does not fight (D-121)
+		var go := pressed | (buf if buf_t > 0 else 0)
+		if go & Buttons.SPECIAL and run_t >= RUN_KICK_AFTER and _run_kick_ok():
 			_begin("run_kick", m)
 		else:
 			for b in CHAINS:
-				if pressed & b:
-					_begin(CHAINS[b][0], m)
+				if go & b:
+					var first: String = CHAINS[b][0]
+					_begin("sweep" if _sweep_ok(first, m) else first, m)
 					break
-	if action == "":
+	if action == "" and not aiming:
 		_move(m)
-	still_t = still_t + 1 if action == "" and not moving else 0
+	still_t = still_t + 1 if action == "" and not moving and not aiming else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = still_t >= IDLE_RELAX and _room_all_round()
 	for e in enemies:
@@ -344,6 +559,10 @@ func step(inputs: Array) -> void:
 		events.append({"type": "cut", "cam": c})
 	for d in room.doors:   # a door takes her through only when she presses the interact button (D-052)
 		if pressed & INTERACT and Geom.inside(d.zone, x, z):
+			var refused := _unmet(d.get("needs", []))   # the door's conditions first (D-124)
+			if refused != "":
+				_say(refused)
+				break
 			if _locked(d):   # the lock first (D-085)
 				_try_lock(room.doors.find(d))
 				break
@@ -416,6 +635,16 @@ func _interactable_in_reach() -> String:
 
 
 ## The nearest item within PICK_RANGE that she roughly faces, or -1.
+## Half the floor an item blocks, along x and z (D-121), or zero. No trig:
+## quarter turns swap its sides.
+func _half_block(it: Dictionary) -> Vector2:
+	var b: Array = ItemKinds.block(it.kind)
+	if b.is_empty():
+		return Vector2.ZERO
+	var side: bool = absi(int(it.get("yaw", 0))) % 180 == 90
+	return Vector2(b[1] if side else b[0], b[0] if side else b[1]) / 2.0
+
+
 func _item_in_reach() -> int:
 	var best := -1
 	var bd := PICK_RANGE
@@ -423,8 +652,11 @@ func _item_in_reach() -> int:
 		var p: Array = items[i].pos
 		var dx: float = p[0] - x
 		var dz: float = p[2] - z
-		var d := sqrt(dx * dx + dz * dz)
-		if d >= bd or (d > 0.001 and (fx * dx + fz * dz) / d < PICK_CONE):
+		var half := _half_block(items[i])   # a thing that blocks is reached from its faces, not its middle
+		var gx := dx - clampf(dx, -half.x, half.x)
+		var gz := dz - clampf(dz, -half.y, half.y)
+		var d := sqrt(gx * gx + gz * gz)
+		if d >= bd or (sqrt(dx * dx + dz * dz) > 0.001 and (fx * dx + fz * dz) / sqrt(dx * dx + dz * dz) < PICK_CONE):
 			continue
 		best = i
 		bd = d
@@ -474,6 +706,8 @@ func _store(kind: String) -> void:
 	var where := ItemKinds.slot(kind)
 	if where != "belt":
 		gear[where] = kind
+		if ItemKinds.rounds(kind) > 0:   # a gun is found loaded (D-141)
+			ammo = ItemKinds.rounds(kind)
 		return
 	for s in belt:
 		if s.kind == kind and s.count < ItemKinds.stack(kind):
@@ -547,10 +781,155 @@ func _menu_tick(pressed: int) -> void:
 		if slot == "handgun" or slot == "melee":
 			equipped = "" if equipped == slot else slot
 			events.append({"type": "menu_say", "key": "INV_EQUIPPED" if equipped != "" else "INV_UNEQUIPPED", "arg": kind})
+		elif HEAL.has(kind):   # a healing item (D-109): used up, unless she is at full life
+			if hp >= MAX_HP:
+				events.append({"type": "menu_say", "key": "INV_NO_NEED", "arg": kind})
+			else:
+				hp = mini(hp + int(HEAL[kind]), MAX_HP)
+				var cell: Dictionary = belt_cells()[menu_at - n_gear]
+				belt[cell.stack].count -= 1
+				if belt[cell.stack].count <= 0:
+					belt.remove_at(cell.stack)
+				events.append({"type": "menu_say", "key": "INV_USED", "arg": kind})
 		else:
 			events.append({"type": "menu_say", "key": "INV_CANT_USE", "arg": kind})
 	elif pressed & Buttons.ATTACK and kind != "":
 		events.append({"type": "menu_say", "key": "INV_NO_COMBINE", "arg": kind})
+
+
+## Whether there is something for the running kick to fly at (D-142): a
+## standing enemy, or a wall or tall prop, within RUN_KICK_NEAR ahead of her.
+func _run_kick_ok() -> bool:
+	for e in enemies:
+		if e.lying():
+			continue
+		var d := Vector2(e.x - x, e.z - z)
+		var l := d.length()
+		if l < RUN_KICK_NEAR and l > 0.001 and (fx * d.x + fz * d.y) / l >= RUN_KICK_CONE:
+			return true
+	return not Geom.clear_line(sight_walls, x, z, x + fx * RUN_KICK_NEAR, z + fz * RUN_KICK_NEAR)
+
+
+func _lower_gun() -> void:
+	aiming = false
+	aim_t = 0
+	aim_move = 0
+	aim_at = -1
+	reload_t = 0
+
+
+## The nearest standing enemy she has a clear line to (walls and tall props
+## block it), or null (D-141).
+func _shot_target():
+	var best = null
+	var near := INF
+	for e in enemies:
+		if e.lying():
+			continue
+		var d := Vector2(e.x - x, e.z - z).length()
+		if d < near and Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			near = d
+			best = e
+	return best
+
+
+func _turn_toward(wx: float, wz: float, rate: float) -> void:
+	if fx * wx + fz * wz < -0.9:   # straight behind: round through the side
+		var t := fx
+		fx = -fz
+		fz = t
+	fx += (wx - fx) * rate
+	fz += (wz - fz) * rate
+	var l := sqrt(fx * fx + fz * fz)
+	fx /= l
+	fz /= l
+
+
+## A tick with the gun up (D-141). She turns to her target; with none, the
+## stick turns her. The stick toward where she faces walks her forward, away
+## from it backs her off, gun still up. ATTACK fires, SPECIAL reloads.
+func _aim_tick(m: int, pressed: int) -> void:
+	moving = false
+	running = false
+	run_t = 0
+	aim_t += 1
+	var t = _shot_target()
+	aim_at = t.index if t != null else -1
+	var w := _stick(m)
+	if t != null:
+		var to := Vector2(t.x - x, t.z - z)
+		if to.length() > 0.001:
+			to = to.normalized()
+			_turn_toward(to.x, to.y, AIM_TURN)
+	elif not w.is_empty():
+		_turn_toward(w[0], w[1], TURN)
+	aim_move = 0
+	if not w.is_empty():
+		var along: float = fx * w[0] + fz * w[1]
+		if along > (0.5 if t != null else 0.9):
+			aim_move = 1
+			_try_move(fx * GUN_WALK * DT, fz * GUN_WALK * DT)
+		elif along < -0.5 and t != null:
+			aim_move = -1
+			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
+	if reload_t > 0:
+		reload_t -= 1
+		if reload_t == 0:
+			var n := mini(ItemKinds.rounds(gear.handgun) - ammo, spare)
+			ammo += n
+			spare -= n
+			events.append({"type": "reload_done"})
+		return
+	if pressed & Buttons.SPECIAL and ammo < ItemKinds.rounds(gear.handgun) and spare > 0:
+		reload_t = RELOAD_TICKS
+		events.append({"type": "reload"})
+		return
+	if pressed & Buttons.ATTACK and aim_t >= AIM_READY and shot_cool == 0:
+		if ammo <= 0:
+			shot_cool = SHOT_TICKS
+			events.append({"type": "gun_empty"})
+		else:
+			_shoot(t)
+
+
+## One shot (D-141), hitscan: straight at her target if she has one, else the
+## way she faces. The first standing enemy on that line, with nothing in
+## between, takes it.
+func _shoot(t) -> void:
+	ammo -= 1
+	shot_n += 1
+	shot_cool = SHOT_TICKS
+	if t != null:
+		var to := Vector2(t.x - x, t.z - z)
+		if to.length() > 0.001:
+			to = to.normalized()
+			fx = to.x
+			fz = to.y
+	var struck = null
+	var near := INF
+	for e in enemies:
+		if e.lying():
+			continue
+		var dx: float = e.x - x
+		var dz: float = e.z - z
+		var ahead: float = fx * dx + fz * dz
+		if ahead <= 0.0 or ahead >= near or absf(fx * dz - fz * dx) > e.RADIUS:
+			continue
+		if Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			near = ahead
+			struck = e
+	events.append({"type": "shot", "x": x, "z": z, "fx": fx, "fz": fz, "hit": struck != null})
+	if struck == null:
+		return
+	var hx: float = struck.x
+	var hz: float = struck.z
+	struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, SHOT_DAMAGE)
+	if struck.lying():
+		struck.make_room(self)
+	var body: Vector2 = struck.body_at()
+	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying(), "dead": struck.dead, "shot": true,
+		"body_x": body.x, "body_z": body.y,
+		"organic": struck.ORGANIC, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
 
 ## Whether a door's lock still holds (D-085).
@@ -570,6 +949,91 @@ func _say(key: String, arg := "") -> void:
 	moving = false
 	running = false
 	events.append({"type": "message", "key": key, "arg": arg})
+
+
+## Interact at a container (D-121): an item that `holds` another, perhaps
+## behind a PIN `lock`. Locked, its keypad comes up; open, the pickup window
+## offers what it holds; emptied, she says so. The container itself stays.
+func _open_container(i: int) -> void:
+	var it: Dictionary = items[i]
+	if it.has("lock") and not opened.get(room_id, []).has(it.index):
+		if it.lock.get("kind", "pin") == "item":   # a key she carries opens it (D-124)
+			moving = false
+			if carries(it.lock.get("item", "")):
+				_mark(opened, it.index)
+				_say("LOCK_USED_BOX", it.lock.item)
+			else:
+				_say("LOCK_NEEDS_BOX", it.lock.get("item", ""))
+			return
+		keypad_item = i
+		pin = ""
+		pad_at = 4
+		events.append({"type": "keypad_open", "length": str(it.lock.code).length()})
+	elif it.has("holds") and not emptied.get(room_id, []).has(it.index):
+		pickup = i
+		pick_yes = true
+		events.append({"type": "pickup_open", "kind": it.holds})
+	elif it.has("holds"):
+		reading = i
+		events.append({"type": "read_open", "kind": it.kind, "text": "", "index": it.index, "key": "CONTAINER_EMPTY"})
+	else:   # nothing inside: a thing she uses (a switch, a panel). It shows its text and its effects happen.
+		reading = i
+		events.append({"type": "read_open", "kind": it.kind, "text": it.get("read", ""), "index": it.index})
+		_fire(it)
+
+
+## The first of `needs` that is not met: what she says about it, or "" if all are.
+func _unmet(needs: Array) -> String:
+	for n in needs:
+		var ok := true
+		match n.get("kind", ""):
+			"armor":
+				ok = armored
+			"flag":
+				ok = flags.has(n.get("flag", ""))
+			"item":
+				ok = carries(n.get("item", ""))
+		if not ok:
+			return str(n.get("say", "")) if str(n.get("say", "")) != "" else "NEEDS_DEFAULT"
+	return ""
+
+
+## An item's effects happen (D-124).
+func _fire(it: Dictionary) -> void:
+	for e in it.get("effects", []):
+		match e.get("kind", ""):
+			"armor":
+				var on: bool = e.get("on", true)
+				if armored != on:
+					armored = on
+					events.append({"type": "armor_on" if on else "armor_off"})
+			"flag":
+				if not flags.has(e.get("flag", "")):
+					flags.append(e.get("flag", ""))
+			"unlock":
+				var where: String = e.get("room", room_id)
+				if not unlocked.has(where):
+					unlocked[where] = []
+				if not unlocked[where].has(e.get("door", "")):
+					unlocked[where].append(e.get("door", ""))
+			"picture":
+				if picture == "" and str(e.get("image", "")) != "":
+					picture = str(e.image)
+					picture_t = 0
+					moving = false
+					running = false
+					events.append({"type": "picture_open", "image": picture})
+			"say":
+				if message == "" and str(e.get("text", "")) != "":
+					reading = -1
+					_say(str(e.text))
+
+
+func _mark(book: Dictionary, index: int) -> void:
+	if not book.has(room_id):
+		book[room_id] = []
+	if not book[room_id].has(index):
+		book[room_id].append(index)
 
 
 ## Interact at a locked door: a keycard lock opens if she carries the item
@@ -619,6 +1083,19 @@ func _keypad_tick(pressed: int) -> void:
 				pin = ""
 				events.append({"type": "keypad_key"})
 			"ok":
+				if keypad_item >= 0:   # a container's code (D-121): right, it opens and shows what it holds
+					var box: Dictionary = items[keypad_item]
+					if pin == str(box.lock.code):
+						_mark(opened, box.index)
+						var at := keypad_item
+						keypad_item = -1
+						pin = ""
+						events.append({"type": "keypad_ok"})
+						_open_container(at)
+						return
+					pin = ""
+					events.append({"type": "keypad_wrong"})
+					return
 				var d: Dictionary = room.doors[keypad]
 				if pin == str(d.lock.code):
 					_unlock(d)
@@ -635,6 +1112,7 @@ func _keypad_tick(pressed: int) -> void:
 				events.append({"type": "keypad_key"})
 	if leave:
 		keypad = -1
+		keypad_item = -1
 		pin = ""
 		events.append({"type": "keypad_close"})
 
@@ -648,6 +1126,21 @@ func _pickup_tick(pressed: int) -> void:
 	if not pressed & INTERACT:
 		return
 	var it: Dictionary = items[pickup]
+	if it.has("holds"):   # out of a container (D-121): it stays, its contents go
+		if pick_yes:
+			if ItemKinds.worn(it.holds):   # her armor: put on, not carried
+				if not armored:
+					armored = true
+					events.append({"type": "armor_on"})
+			else:
+				_store(it.holds)
+			_mark(emptied, it.index)
+			events.append({"type": "pickup_take", "kind": it.holds})
+			_fire(it)
+		else:
+			events.append({"type": "pickup_leave", "kind": it.holds})
+		pickup = -1
+		return
 	if pick_yes:
 		_store(it.kind)
 		if not taken.has(room_id):
@@ -655,6 +1148,7 @@ func _pickup_tick(pressed: int) -> void:
 		taken[room_id].append(it.index)
 		items.remove_at(pickup)
 		events.append({"type": "pickup_take", "kind": it.kind})
+		_fire(it)
 	else:
 		events.append({"type": "pickup_leave", "kind": it.kind})
 	pickup = -1
@@ -664,6 +1158,10 @@ func _begin(name: String, m: int) -> void:
 	action = name
 	action_t = 0
 	action_n += 1
+	hit_win = -1
+	hit_t = 0
+	buf = 0
+	buf_t = 0
 	queued = ""
 	run_t = 0
 	moving = false
@@ -673,13 +1171,41 @@ func _begin(name: String, m: int) -> void:
 	if w.size() > 0:   # strike where the stick points
 		fx = w[0]
 		fz = w[1]
-	_aim(STRIKE[name].reach + AIM_RANGE)
+	lunge = 0.0
+	if name == "sweep":   # at the body on the floor (D-138): she turns to its nearest part and steps in if the foot would fall short
+		var g := _ground_target(Vector2(fx, fz))
+		if not g.is_empty():
+			var to: Vector2 = g[2] - Vector2(x, z)
+			if to.length() > 0.001:
+				to = to.normalized()
+				fx = to.x
+				fz = to.y
+			lunge = clampf(g[1] - STRIKE[name].limb + 0.1, 0.0, STEP_IN)
+	else:
+		var gap := _aim(STRIKE[name].reach + AIM_RANGE)
+		# The step in (D-127): only at an enemy she aimed at, and only as far as
+		# the limb would fall short. The running kick has its own travel.
+		if gap > 0.0 and name != "run_kick":
+			lunge = clampf(gap - STRIKE[name].limb - STEP_GAP, 0.0, STEP_IN)
+	lunge_step = lunge / float(ATTACKS[name].start)
 	events.append({"type": "swing", "move": name})
 
 
 ## Turns her straight at the nearest standing enemy roughly ahead and within
-## `r`, so strikes go where the player means them (D-051).
-func _aim(r: float) -> void:
+## `r`, so strikes go where the player means them (D-051). Returns how far
+## it is, or 0 when there is none.
+func _aim(r: float) -> float:
+	var t := _target(r, Vector2(fx, fz))
+	if t.is_empty():
+		return 0.0
+	fx = t[1].x
+	fz = t[1].y
+	return t[0]
+
+
+## The nearest standing enemy within `r` and no further round from `face` than
+## AIM_CONE: [how far, the way to it], or [] when there is none.
+func _target(r: float, face: Vector2) -> Array:
 	var best := r
 	var to := Vector2.ZERO
 	for e in enemies:
@@ -687,39 +1213,122 @@ func _aim(r: float) -> void:
 			continue
 		var d := Vector2(e.x - x, e.z - z)
 		var l := d.length()
-		if l < 0.001 or l >= best or (fx * d.x + fz * d.y) / l < AIM_CONE:
+		if l < 0.001 or l >= best or face.dot(d) / l < AIM_CONE:
 			continue
 		best = l
 		to = d / l
-	if to != Vector2.ZERO:
-		fx = to.x
-		fz = to.y
+	return [best, to] if to != Vector2.ZERO else []
+
+
+## The nearest enemy lying on the floor (Zombie.grounded) within SWEEP_RANGE,
+## measured to the nearest part of its body, and no further round from `face`
+## than AIM_CONE (a body under her feet counts whichever way she faces):
+## [the enemy, how far, that point], or [] when there is none (D-138).
+func _ground_target(face: Vector2) -> Array:
+	var best := SWEEP_RANGE
+	var out := []
+	for e in enemies:
+		if not e.grounded():
+			continue
+		var p: Vector2 = e.body_near(x, z)
+		var d := p - Vector2(x, z)
+		var l := d.length()
+		if l > best or (l > 0.3 and face.dot(d) / l < AIM_CONE):
+			continue
+		best = l
+		out = [e, l, p]
+	return out
+
+
+## Whether a strike press is the leg sweep (D-138): an enemy on the floor in
+## range, and no standing one where `first` (the chain's first move) would aim.
+func _sweep_ok(first: String, m: int) -> bool:
+	var w := _stick(m)
+	var face := Vector2(w[0], w[1]) if w.size() > 0 else Vector2(fx, fz)
+	return not _ground_target(face).is_empty() and _target(STRIKE[first].reach + AIM_RANGE, face).is_empty()
+
+
+## How far into its baked clip a move is on tick `t`, in the clip's own ticks
+## (D-127): each part (wind-up, strike, recovery) at its own even pace.
+static func clip_pos(name: String, t: float) -> float:
+	var a: Dictionary = ATTACKS[name]
+	var c: Array = a.clip
+	if t <= a.start:
+		return t * c[0] / float(a.start)
+	if t <= a.start + a.active:
+		return c[0] + (t - a.start) * c[1] / float(a.active)
+	return c[0] + c[1] + (t - a.start - a.active) * c[2] / float(a.rec)
+
+
+## The same for her stagger, tick `t` of HURT_TICKS (HURT_CLIP).
+static func hurt_pos(t: float) -> float:
+	if t <= HURT_CLIP[0]:
+		return t * HURT_CLIP[1] / float(HURT_CLIP[0])
+	return HURT_CLIP[1] + (t - HURT_CLIP[0]) * (HURT_CLIP[2] - HURT_CLIP[1]) / float(HURT_TICKS - HURT_CLIP[0])
+
+
+## A travelling clip's forward metres `at` ticks into it (between its ticks too).
+static func _root_at(tr: Array, at: float) -> float:
+	if tr.is_empty():
+		return 0.0
+	var i := clampi(int(at), 0, tr.size() - 1)
+	var j := mini(i + 1, tr.size() - 1)
+	return lerpf(tr[i], tr[j], clampf(at - i, 0.0, 1.0))
+
+
+## Which of a move's blows tick `t` is in (index into its `hits`), or -1.
+static func blow_at(name: String, t: int) -> int:
+	var a: Dictionary = ATTACKS[name]
+	if t <= a.start or t > a.start + a.active:
+		return -1
+	var hits: Array = a.get("hits", [a.start])
+	var w := 0
+	for i in hits.size():
+		if t > hits[i]:
+			w = i
+	return w
 
 
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = ATTACKS[action]
 	action_t += 1
 	_queue(pressed)
-	if action_t > a.start and action_t <= a.start + a.active and landed != action_n:
-		_strike_enemies()
+	_buffer(pressed)
+	var blow := blow_at(action, action_t)
+	if blow >= 0 and blow > hit_win:
+		if action == "sweep":
+			_strike_ground(blow)
+		else:
+			_strike_enemies(blow)
+	if action_t <= a.start and lunge > 0.0:   # the step in (D-127)
+		var st := minf(lunge, lunge_step)
+		_try_move(fx * st, fz * st)
+		lunge -= st
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
+	var c0 := clip_pos(action, action_t - 1)
+	var c1 := clip_pos(action, action_t)
 	var tr: Array = root_motion().get(action, [])
-	if action_t < tr.size():
-		var d: float = tr[action_t] - tr[action_t - 1]
+	if not tr.is_empty():
+		var d: float = _root_at(tr, c1) - _root_at(tr, c0)
 		_try_move(fx * d, fz * d)
 	if AIR_SLIDE.has(action):
 		var w: Array = AIR_SLIDE[action]
-		if action_t > w[0] and action_t <= w[1]:
+		if c1 > w[0] and c0 < w[1]:
 			var n: float = w[1] - w[0]
 			# The share of the slide this tick: a sine bump (slow at take-off and landing).
-			var u0: float = (action_t - 1 - w[0]) / n
-			var u1: float = (action_t - w[0]) / n
+			var u0: float = clampf((c0 - w[0]) / n, 0.0, 1.0)
+			var u1: float = clampf((c1 - w[0]) / n, 0.0, 1.0)
 			var dd: float = w[2] * ((u1 - sin(TAU * u1) / TAU) - (u0 - sin(TAU * u0) / TAU))
 			_try_move(fx * dd, fz * dd)
-	if queued != "" and action_t >= span + CANCEL:
+	# A queued move starts once the strike is over, or sooner when it landed:
+	# CANCEL_HIT ticks after the hit-stop of its last blow (D-127).
+	var last: int = a.get("hits", [a.start]).size() - 1
+	if queued != "" and (action_t >= span + CANCEL or (hit_win == last and action_t >= hit_t + CANCEL_HIT)):
 		_begin(queued, m)
 	elif action_t >= span + a.rec:
+		action = ""
+	elif action_t >= span + a.free and m & DIRS != 0:   # walking breaks off the end of the recovery
 		action = ""
 
 
@@ -739,9 +1348,25 @@ func _queue(pressed: int) -> void:
 				queued = LINKS[action][b]
 
 
+## Keeps a strike press that can't act yet (D-127): in a stagger either button,
+## in a move only its own button when the chain has nothing more to queue (the
+## other button stays ignored, D-035). It starts that button's chain when she
+## is free, if that is within BUFFER ticks.
+func _buffer(pressed: int) -> void:
+	for b in CHAINS:
+		if not pressed & b:
+			continue
+		if action != "" and action != "sweep":   # (after a sweep either button is kept)
+			var chain: Array = CHAINS[b]
+			if action != chain[-1]:
+				continue
+		buf = b
+		buf_t = BUFFER
+
+
 ## This tick of a strike's active window: the first enemy in reach and in
-## front takes the hit (one per strike).
-func _strike_enemies() -> void:
+## front takes the hit (one per blow; `blow` is which of the move's blows).
+func _strike_enemies(blow: int) -> void:
 	var s: Dictionary = STRIKE[action]
 	for e in enemies:
 		if e.lying():
@@ -753,8 +1378,9 @@ func _strike_enemies() -> void:
 		var side: float = absf(fx * dz - fz * dx)
 		if d < 0.001 or ahead < -HIT_BACK or ahead > s.reach + e.RADIUS or side > s.width + e.RADIUS:
 			continue
-		landed = action_n
-		e.take_hit(x, z, s.push)
+		hit_win = blow
+		hit_t = action_t
+		e.take_hit(x, z, s.push, s.stun)
 		if e.lying():
 			e.make_room(self)   # room behind for the fall (D-050)
 		freeze = HIT_STOP_KO if e.lying() else HIT_STOP[action]
@@ -762,7 +1388,32 @@ func _strike_enemies() -> void:
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
 			"body_x": body.x, "body_z": body.y,
-			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze})
+			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+		return
+
+
+## The leg sweep's active ticks (D-138): the first enemy lying on the floor
+## whose body is within the sweep's reach, and not behind her, takes it.
+func _strike_ground(blow: int) -> void:
+	var s: Dictionary = STRIKE[action]
+	for e in enemies:
+		if not e.grounded():
+			continue
+		var p: Vector2 = e.body_near(x, z)
+		var d := p - Vector2(x, z)
+		var l := d.length()
+		if l > s.reach or (l > 0.3 and fx * d.x + fz * d.y < 0.0):
+			continue
+		hit_win = blow
+		hit_t = action_t
+		e.take_ground_hit()
+		freeze = HIT_STOP_KO if e.dead else HIT_STOP[action]
+		e.freeze = freeze + 1
+		var dir := d / l if l > 0.001 else Vector2(fx, fz)
+		var body: Vector2 = e.body_at()
+		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true,
+			"body_x": body.x, "body_z": body.y,
+			"organic": e.ORGANIC, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 		return
 
 
@@ -858,6 +1509,10 @@ func _move(m: int) -> void:
 	fx /= fl
 	fz /= fl
 	var speed := RUN if running else WALK
+	if not armored:
+		speed = RUN_BARE if running else WALK_BARE
+	elif injured():   # she limps (D-112)
+		speed = RUN_HURT if running else WALK_HURT
 	_try_move(wx * speed * DT, wz * speed * DT)
 
 
@@ -920,7 +1575,73 @@ func _camera_at(current: int) -> int:
 	return maxi(current, 0)
 
 
+## A blow from enemy `e` lands on her (D-109): it takes `damage` life points,
+## turns her to face it, breaks off her move and staggers her; at no life she
+## falls. The enemy holds for the hit-stop too.
+func take_hit(e, damage: int) -> void:
+	if dead_t > 0 or door_t > 0:
+		return
+	if not god:
+		hp = maxi(hp - damage, 0)
+	var to := Vector2(e.x - x, e.z - z)
+	if to.length() > 0.001:
+		to = to.normalized()
+		fx = to.x
+		fz = to.y
+	action = ""
+	queued = ""
+	buf = 0
+	buf_t = 0
+	lunge = 0.0
+	knock = KNOCK
+	moving = false
+	running = false
+	run_t = 0
+	ease = false
+	hurt_n += 1
+	freeze = HURT_STOP
+	e.freeze = HURT_STOP
+	if hp <= 0:
+		hurt = 0
+		dead_t = 1
+	else:
+		hurt = HURT_TICKS
+	events.append({"type": "hurt", "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0})
+
+
+## Her reaction clip's own steps (it staggers her back), from `from` to `to`
+## ticks into `clip`.
+func _reel(clip: String, from: float, to: float) -> void:
+	var tr: Array = root_motion().get(clip, [])
+	if not tr.is_empty() and to > from:
+		var d: float = _root_at(tr, to) - _root_at(tr, from)
+		_try_move(fx * d, fz * d)
+
+
+## How she is, for the terminal: "FINE", "CAUTION" or "DANGER".
+func status() -> String:
+	return "FINE" if hp * 2 > MAX_HP else ("CAUTION" if hp * 4 > MAX_HP else "DANGER")
+
+
+## Badly hurt (D-112): her status is DANGER, so she limps and stands hurt.
+func injured() -> bool:
+	return status() == "DANGER"
+
+
+## Her pulse for the terminal: 72 at full life, rising as it drains.
+func pulse() -> int:
+	return 72 + (MAX_HP - hp) * 60 / MAX_HP
+
+
+## A living enemy here is hunting her (D-107): the view fades the music out.
+func in_combat() -> bool:
+	for e in enemies:
+		if e.aggro and not e.dead:
+			return true
+	return false
+
+
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, landed, freeze, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, action, action_t, action_n, queued, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, spare, flags, picture, picture_t, opened, emptied, keypad_item, pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, unlocked, keypad, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])
