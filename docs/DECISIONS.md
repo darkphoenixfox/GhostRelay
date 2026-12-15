@@ -2085,3 +2085,14 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 
 - Director found the running kick hard to trigger and connect. Run for 12 ticks (0.2 s) and kick toward a standing enemy up to four metres away. Keep the 2.5 m wall trigger. Training exposes both run-up and enemy range.
 - Choose one visible target ahead at takeoff. Ease extra travel into the baked leap to bring the foot to contact. Shorten it for an approaching opponent. Preserve strike reach, collision checks and a fixed heading.
+
+## D-220 - Keep close opponents in front for dodges (2026-12-15)
+
+- Director reported that walking turned intended dodges into unsupported forward dodges. Armoured modern movement faces a visible aggressive enemy within 2.5 m, keeping it until 3.3 m, cover or a fall. Hitting or being hit can change focus. Running keeps free steering.
+- Resolve side and back dodges relative to the opponent even after the 14-tick direction window. Accept diagonal sidesteps in combat. Preserve D-161 outside combat, tank controls and the rule against forward dodging.
+
+## D-221 - Smooth crowd movement and impact displacement (2026-12-15)
+
+- Investigating visible jumps in three-enemy training showed crowd separation rotating a whole collision radius per step and knockback moving a third of a heavy shove at once.
+- Move around neighbours by a stride. Limit scenery corrections and ease enemy knockback at up to 8.5 cm per tick. Ease the player's own shove and turn enemies through rear headings gradually.
+- Apply the existing stand animation origin offset over its 30-tick blend, keeping the final position. The running kick keeps its authored travel and extra leap.

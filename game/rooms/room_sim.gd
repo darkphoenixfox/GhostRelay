@@ -203,6 +203,10 @@ var action := ""             # the attack under way, or ""
 var action_t := 0
 var action_n := 0            # counts attacks begun, so the view restarts a repeated move
 var queued := ""             # the next move, pressed during this one
+const GUARD_FORWARD := 0.82  # diagonals count as sidesteps, straight ahead never does
+const GUARD_ENTER := 2.5     # automatic close combat facing for modern controls
+const GUARD_LEAVE := 3.3     # a wider release radius prevents switching at the edge
+var guard_index := -1
 var opening_kick := false
 var melee_target := -1       # enemy spawn index, retained within a string
 const EVADE_BUFFER := 7      # action ticks, paused during hit-stop
@@ -449,6 +453,7 @@ func enter(id: String, spawn: String) -> void:
 	queued = ""
 	evade_t = 0
 	melee_target = -1
+	guard_index = -1
 	opening_kick = false
 	pickup = -1
 	offer = ""
@@ -764,7 +769,7 @@ func step(inputs: Array) -> void:
 		var ht := HURT_TICKS - hurt + 1
 		_reel("react_high", hurt_pos(ht - 1), hurt_pos(ht))
 		if knock > 0.0:   # the blow's own shove, most of it at once
-			var part := minf(knock, maxf(knock / 3.0, 0.01))
+			var part := minf(0.055, minf(knock, maxf(knock / 3.0, 0.01)))
 			_try_move(-fx * part, -fz * part)
 			knock -= part
 		hurt -= 1
@@ -793,10 +798,15 @@ func step(inputs: Array) -> void:
 			running = false
 			_use(t)
 			return
+	var guard := Vector2.ZERO
+	if not armored or tank or aiming or reload_t > 0 or not control:
+		guard_index = -1
+	elif action == "" and dodge == "" and hurt == 0:
+		guard = _guard_heading()
 	if dodge_cool > 0:
 		dodge_cool -= 1
 	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and pressed & DODGE:
-		_begin_dodge(m)
+		_begin_dodge(m, -1, guard)
 	if dodge != "":
 		# Keep a counterattack tapped just before her feet settle.
 		if dodge_ticks(dodge) - dodge_t <= EVADE_BUFFER:
@@ -823,10 +833,10 @@ func step(inputs: Array) -> void:
 					_begin("sweep" if _sweep_ok(first, m) else first, m)
 					break
 	if action == "" and not aiming and dodge == "":
-		_move(m)
+		_move(m, guard)
 	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
-	relaxed = still_t >= IDLE_RELAX and _room_all_round()
+	relaxed = guard == Vector2.ZERO and still_t >= IDLE_RELAX and _room_all_round()
 	for e in enemies:
 		e.step(self, DT)
 	var c := _camera_at(cam)
@@ -1994,7 +2004,9 @@ func _strike_things(blow: int) -> void:
 
 func _begin(name: String, m: int, kick_target = null) -> void:
 	opening_kick = name == "kick1" and action == ""
-	if action == "" or (not tank and m & DIRS):
+	if action == "":
+		melee_target = guard_index if not tank else -1
+	if not tank and m & DIRS:
 		melee_target = -1
 	evade_t = 0
 	action = name
@@ -2300,6 +2312,7 @@ func _strike_enemies(blow: int) -> void:
 		return
 	var e = victim
 	melee_target = e.index
+	guard_index = e.index
 	var dx: float = e.x - x
 	var dz: float = e.z - z
 	var d := sqrt(dx * dx + dz * dz)
@@ -2472,7 +2485,32 @@ func _move_tank(m: int) -> void:
 	_try_move(walk_x * speed * DT, walk_z * speed * DT)
 
 
-func _move(m: int) -> void:
+## Keep the last opponent in a crowd until it falls, breaks line of sight
+## or moves out of range. Movement still follows the camera, including cuts.
+func _guard_heading() -> Vector2:
+	var chosen := -1
+	var best := GUARD_ENTER
+	var heading := Vector2.ZERO
+	for e in enemies:
+		if not e.aggro or e.lying() or not e.open():
+			continue
+		var delta := Vector2(e.x - x, e.z - z)
+		var distance := delta.length()
+		var keep: bool = e.index == guard_index
+		if distance < 0.001 or distance > (GUARD_LEAVE if keep else best):
+			continue
+		if not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			continue
+		chosen = e.index
+		heading = delta / distance
+		best = distance
+		if keep:
+			break
+	guard_index = chosen
+	return heading
+
+
+func _move(m: int, guard := Vector2.ZERO) -> void:
 	running = false
 	back = false
 	if tank:
@@ -2480,6 +2518,14 @@ func _move(m: int) -> void:
 		return
 	turning = 0
 	var w := _stick(m)
+	var tracking := guard != Vector2.ZERO and (w.is_empty() or not (m & Buttons.RUN))
+	if tracking:
+		# Approach a rear target through the side instead of flipping in a tick.
+		var face := Vector2(fx, fz)
+		if face.dot(guard) < -0.5:
+			var side := Vector2(-fz, fx)
+			guard = side if side.dot(guard) >= 0.0 else -side
+		_turn_toward(guard.x, guard.y, turn_rate)
 	if w.is_empty():
 		moving = false
 		run_t = 0
@@ -2507,29 +2553,29 @@ func _move(m: int) -> void:
 	moving = true
 	running = (m & Buttons.RUN) != 0
 	run_t = run_t + 1 if running else 0
-	# Turn toward the heading; straight behind turns through the side first.
-	if fx * wx + fz * wz < -0.9:
-		var t := fx
-		fx = -fz
-		fz = t
-	fx += (wx - fx) * turn_rate
-	fz += (wz - fz) * turn_rate
-	var fl := sqrt(fx * fx + fz * fz)
-	fx /= fl
-	fz /= fl
+	if tracking:
+		back = fx * wx + fz * wz < -0.5
+	else:
+		_turn_toward(wx, wz, turn_rate)
 	var speed := run_speed if running else walk_speed
 	if not armored:
 		speed = RUN_BARE if running else WALK_BARE
 	elif injured():   # she limps (D-112)
 		speed = RUN_HURT if running else WALK_HURT
+	if back:
+		speed = WALK_BACK_HURT if injured() else WALK_BACK
 	_try_move(wx * speed * DT, wz * speed * DT)
 
 
 ## Moves the body by (dx, dz), kept on the floor and out of obstacles.
 func _try_move(dx: float, dz: float) -> void:
-	var p: Array = _clear_of_scenery(x + dx, z + dz)
-	var nx: float = p[0]
-	var nz: float = p[1]
+	# Limit only the correction from rotating the collision pill. Authored
+	# movement (including the leap and dodge) keeps its full travel.
+	var desired := Vector2(x + dx, z + dz)
+	var p: Array = _clear_of_scenery(desired.x, desired.y)
+	var corrected := desired + (Vector2(p[0], p[1]) - desired).limit_length(0.035)
+	var nx := corrected.x
+	var nz := corrected.y
 	var blocked := not Geom.inside(room.floor, nx, nz)
 	for o in room.obstacles:
 		if Geom.inside(o, nx, nz):
@@ -2590,6 +2636,7 @@ func _camera_at(current: int) -> int:
 func take_hit(e, damage: int) -> void:
 	if dead_t > 0 or door_t > 0:
 		return
+	guard_index = e.index
 	if not god:
 		hp = maxi(hp - damage, 0)
 	var to := Vector2(e.x - x, e.z - z)
@@ -2622,12 +2669,15 @@ func take_hit(e, damage: int) -> void:
 
 ## CANCEL with a direction: which dodge, if any. The direction is the stick's
 ## on the floor (or, with tank controls, her own left / right / back).
-func _begin_dodge(m: int, attack_cam := -1) -> void:
+func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 	var along := 0.0   # how much of the direction is ahead of her, and to her left
 	var left := 0.0
 	var was_fx := fx
 	var was_fz := fz
-	if attack_cam < 0 and not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
+	if guard != Vector2.ZERO:
+		fx = guard.x
+		fz = guard.y
+	elif attack_cam < 0 and not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
 		fx = dir_fx
 		fz = dir_fz
 	if tank:
@@ -2642,7 +2692,10 @@ func _begin_dodge(m: int, attack_cam := -1) -> void:
 		along = fx * wx + fz * wz
 		left = fz * wx - fx * wz
 	var ln := sqrt(along * along + left * left)
-	if ln < 0.001 or along / ln > DODGE_AHEAD:
+	# In combat accept diagonal sidesteps, but never invent a forward dodge.
+	var locked := guard != Vector2.ZERO or (attack_cam >= 0 and not tank and melee_target >= 0)
+	var ahead := GUARD_FORWARD if locked else DODGE_AHEAD
+	if ln < 0.001 or along / ln > ahead:
 		fx = was_fx
 		fz = was_fz
 		return
@@ -2720,7 +2773,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

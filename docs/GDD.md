@@ -14,6 +14,8 @@ Players can chain punches into kicks, use a running kick, dodge and use ranged a
 
 The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in.
 
+With modern controls, an armoured fighter automatically faces a nearby hostile opponent while walking or standing. Hold a side or backward direction, then press dodge. The direction is relative to that opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Running allows free steering and tank controls retain manual facing.
+
 A side or back dodge can interrupt recovery. Grounded hits allow an earlier exit than misses. Jumping kicks must reach their landing phase. A strike tapped near the end of a dodge comes out as the dodge finishes. Enemy hesitation, attack timing, stagger and recovery shape the opportunities to strike or retreat.
 
 At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. How a mind transfers to another body remains undecided.

@@ -49,7 +49,8 @@ const CRUMB := 0.35         # m between the crumbs of her trail it follows out o
 const CRUMBS := 64          # crumbs kept (the oldest drop off)
 const RADIUS := 0.3         # its footprint: a pill this wide (D-050), PILL_FRONT ahead to PILL_BACK behind
 const PILL_FRONT := 0.2
-const ROUND := 0.5          # how hard one that is blocked by another edges round it
+const PUSH_STEP := 0.085    # maximum knockback travel per tick
+const CORRECTION := 0.025   # maximum extra separation or wall correction per tick
 const APART := 0.6          # m: two enemies on their feet keep at least this far apart, centre to centre (D-163)
 const PILL_BACK := 0.1
 const FALL_LEN := 1.45 * SCALE   # its fall carries the body this far back: kept clear of scenery
@@ -88,6 +89,7 @@ const RISE := 221           # ticks to get up: it is on its feet 6.5 s into the 
 # Where the fallen body lies, in its own frame (x its left... as the model's x, z ahead),
 # measured from the clips (D-046), scaled:
 const RISE_OPEN := 110      # for its last ticks of getting up (half of RISE) it can be hit again (director, D-165)
+const RISE_BLEND := 30        # ticks matching the half-second fall-to-stand blend
 const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
 const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying body (for its blood pool)
 
@@ -287,7 +289,7 @@ func step(sim, dt: float) -> void:
 		freeze -= 1
 		return
 	if settle.length() > 0.0005:   # eases out of the way before it lands
-		var part := settle * SETTLE if settle.length() > 0.01 else settle
+		var part := (settle * SETTLE).limit_length(PUSH_STEP) if settle.length() > 0.01 else settle
 		x += part.x
 		z += part.y
 		settle -= part
@@ -299,8 +301,10 @@ func step(sim, dt: float) -> void:
 		return
 	if floor_t > 0:
 		floor_t -= 1
-		if floor_t == RISE:   # starts up from where the body lies (the death clip carried it back)
-			var p := local_to_world(RISE_SHIFT)
+		if floor_t <= RISE and floor_t > RISE - RISE_BLEND:
+			# The two clips have different hip origins. Move the root by the
+			# same fraction as the animation blend instead of jumping to it.
+			var p := local_to_world(RISE_SHIFT / RISE_BLEND)
 			x = p.x
 			z = p.y
 		if floor_t == 0:
@@ -308,7 +312,7 @@ func step(sim, dt: float) -> void:
 			ground_hp = ground_max
 		return
 	if push > 0.0:
-		var part := minf(push, maxf(push / 3.0, 0.01))   # eased out over a few ticks
+		var part := minf(PUSH_STEP, minf(push, maxf(push / 3.0, 0.01)))   # eased out over a few ticks
 		_slide(sim, push_x * part, push_z * part)
 		push -= part
 	if stun > 0:
@@ -426,14 +430,13 @@ func _turn_to(tx: float, tz: float) -> float:
 		return -2.0
 	var wx := dx / d
 	var wz := dz / d
-	# Straight behind it turns through the side first (blending into the exact
-	# opposite never turns).
-	if fx * wx + fz * wz < -0.9:
-		var t := fx
-		fx = -fz
-		fz = t
-	fx += (wx - fx) * TURN
-	fz += (wz - fz) * TURN
+	# Approach a rear heading through the side without a one-frame quarter turn.
+	var goal := Vector2(wx, wz)
+	if fx * wx + fz * wz < -0.5:
+		var side := Vector2(-fz, fx)
+		goal = side if side.dot(goal) >= 0.0 else -side
+	fx += (goal.x - fx) * TURN
+	fz += (goal.y - fz) * TURN
 	var fl := sqrt(fx * fx + fz * fz)
 	fx /= fl
 	fz /= fl
@@ -512,34 +515,35 @@ func body_at() -> Vector2:
 
 ## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
 func _slide(sim, dx: float, dz: float) -> bool:
-	# Not through another enemy on its feet (D-163): where it would overlap one
-	# it is put beside it instead, so two heading the same way go round each other.
-	var tx := x + dx
-	var tz := z + dz
+	# Slide tangentially by one stride, never rotate the entire separation
+	# radius in one tick. Resolve pre-existing overlaps over several ticks.
+	var origin := Vector2(x, z)
+	var stride := Vector2(dx, dz)
+	var dest := origin + stride
 	for o in sim.enemies:
 		if o == self or o.lying():
 			continue
-		var ox: float = tx - o.x
-		var oz: float = tz - o.z
-		var d := sqrt(ox * ox + oz * oz)
-		if d >= APART:
+		var centre := Vector2(o.x, o.z)
+		if dest.distance_squared_to(centre) >= APART * APART:
 			continue
-		if d < 0.001:   # on the very same spot: each steps its own way
-			ox = 1.0 if index % 2 == 0 else -1.0
-			oz = 0.0
-			d = 1.0
-		# Beside it, and a little round it (each enemy keeps to its own side), so
-		# one stuck behind another works its way past instead of queueing.
-		var side := ROUND if index % 2 == 0 else -ROUND
-		var rx: float = ox / d - oz / d * side
-		var rz: float = oz / d + ox / d * side
-		var rl := sqrt(rx * rx + rz * rz)
-		tx = o.x + rx / rl * APART
-		tz = o.z + rz / rl * APART
-	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, tx, tz,
+		var away := origin - centre
+		var dist := away.length()
+		var normal := away / dist if dist > 0.001 else (Vector2.RIGHT if index < o.index else Vector2.LEFT)
+		var tangent := Vector2(-normal.y, normal.x)
+		var side := 1.0 if index % 2 == 0 else -1.0
+		var lateral := stride.dot(tangent)
+		if absf(lateral) > 0.25 * stride.length():
+			side = signf(lateral)
+		var offset := normal * minf(APART, dist + CORRECTION) + tangent * side * stride.length()
+		dest = centre + offset.limit_length(APART)
+	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, dest.x, dest.y,
 		-fx * PILL_BACK, -fz * PILL_BACK, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
-	var nx: float = p[0]
-	var nz: float = p[1]
+	var bounded := origin + (Vector2(p[0], p[1]) - origin).limit_length(stride.length() + CORRECTION)
+	var nx := bounded.x
+	var nz := bounded.y
+	for obstacle in sim.room.obstacles:
+		if Geom.inside(obstacle, nx, nz):
+			return false
 	for o in sim.enemies:   # (a wall may have pushed it back into one: then it stays where it is)
 		if o != self and not o.lying() and Vector2(nx - o.x, nz - o.z).length() < APART - 0.02 \
 				and Vector2(nx - o.x, nz - o.z).length() < Vector2(x - o.x, z - o.z).length():

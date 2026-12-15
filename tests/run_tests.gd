@@ -84,6 +84,7 @@ func _initialize() -> void:
 	test_tank_controls()
 	test_enemy_timing()
 	test_dodge()
+	test_guard_dodge()
 	test_enemies_apart()
 	test_magazine()
 	test_hit_rising()
@@ -2814,6 +2815,52 @@ func test_dodge() -> void:
 	check(spin.turning == 0 and spin.moving, "tank: walking while turning is a walk")
 
 
+func test_guard_dodge() -> void:
+	for held in [Buttons.LEFT, Buttons.RIGHT, Buttons.DOWN, Buttons.UP, Buttons.UP | Buttons.RIGHT]:
+		var sim := RoomSim.new("hall", "start")
+		var basis := sim.camera_basis(sim.cam)
+		var up := Vector2(basis[2], basis[3])
+		var e = sim.enemies[0]
+		e.x = sim.x + up.x * 1.65
+		e.z = sim.z + up.y * 1.65
+		e.aggro = true
+		e.freeze = 100
+		sim.fx = up.x
+		sim.fz = up.y
+		for i in 26:
+			sim.step([held])
+		var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+		check(sim.guard_index == e.index and Vector2(sim.fx, sim.fz).dot(to) > 0.96, "walk stays oriented to the threat after 26 ticks (%d)" % held)
+		sim.step([held | Buttons.CANCEL])
+		var expected := "dodge_left" if held == Buttons.LEFT else "dodge_right"
+		if held == Buttons.UP:
+			expected = ""
+		elif held == Buttons.DOWN:
+			expected = "dodge_back"
+		check(sim.dodge == expected, "held combat direction %d gives '%s' (got '%s')" % [held, expected, sim.dodge])
+	var crowd := RoomSim.new("hall", "start")
+	var first = crowd.enemies[0]
+	first.x = crowd.x + 1.5
+	first.z = crowd.z
+	first.aggro = true
+	first.freeze = 100
+	crowd.step([0])
+	var other = RoomSim.Zombie.new({"pos": [crowd.x, crowd.z - 1.0]})
+	other.index = 9
+	other.aggro = true
+	other.freeze = 100
+	crowd.enemies.append(other)
+	first.x = crowd.x + 2.8
+	crowd.step([0])
+	check(crowd.guard_index == first.index, "a nearer enemy cannot steal an established guard")
+	first.floor_t = 300
+	crowd.step([0])
+	check(crowd.guard_index == other.index, "a knocked-down opponent releases the guard")
+	crowd.sight_walls = [[[crowd.x - 1, crowd.z - 0.4], [crowd.x + 1, crowd.z - 0.4], [crowd.x, crowd.z - 0.5]]]
+	crowd.step([0])
+	check(crowd.guard_index == -1, "a blocked sight line releases the guard")
+
+
 ## Enemies do not pass through each other (D-163).
 func test_enemies_apart() -> void:
 	var sim = RoomSim.new("hall", "start")
@@ -2830,11 +2877,18 @@ func test_enemies_apart() -> void:
 	sim.x = 0.5
 	sim.z = 0.0
 	var closest := INF
+	var peak := 0.0
 	for t in 600:
+		var before := []
+		for e in sim.enemies:
+			before.append(Vector2(e.x, e.z))
 		sim.step([0])
+		for e in sim.enemies:
+			peak = maxf(peak, Vector2(e.x, e.z).distance_to(before[e.index]))
 		for i in 3:
 			for j in range(i + 1, 3):
 				closest = minf(closest, Vector2(sim.enemies[i].x - sim.enemies[j].x, sim.enemies[i].z - sim.enemies[j].z).length())
+	check(peak < 0.05, "crowd corrections stay below 5 cm in a walking tick (%.3f)" % peak)
 	check(closest >= Z.APART - 0.03, "three enemies after her never overlap (closest %.2f m)" % closest)
 	# One standing in another's way: the other goes round it.
 	var two = RoomSim.new("hall", "start")
@@ -2866,6 +2920,30 @@ func test_enemies_apart() -> void:
 	e2.x = sim.enemies[0].x - 0.3
 	e2.z = sim.enemies[0].z
 	check(e2._slide(sim, 0.1, 0.0), "an enemy on the floor is not in another's way")
+
+
+	var test := _facing_zombie(1.0)
+	var solo = test[0]
+	var victim = test[1]
+	var start := Vector2(victim.x, victim.z)
+	var last := start
+	victim.take_hit(solo.x, solo.z, 1.1, 60)
+	peak = 0.0
+	for i in 35:
+		victim.step(solo, RoomSim.DT)
+		var pos := Vector2(victim.x, victim.z)
+		peak = maxf(peak, pos.distance_to(last))
+		last = pos
+	check(peak < 0.09 and start.distance_to(last) > 1.08, "the running kick spreads its full shove across ticks (peak %.3f)" % peak)
+	victim.floor_t = Z.RISE + 1
+	var end: Vector2 = victim.local_to_world(Z.RISE_SHIFT)
+	peak = 0.0
+	for i in Z.RISE_BLEND:
+		victim.step(solo, RoomSim.DT)
+		var pos := Vector2(victim.x, victim.z)
+		peak = maxf(peak, pos.distance_to(last))
+		last = pos
+	check(peak < 0.01 and last.distance_to(end) < 0.001, "the get-up blend preserves the hip alignment without a root jump")
 
 
 ## The pickup window takes no answer for its first second (D-173).

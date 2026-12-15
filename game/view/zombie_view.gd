@@ -71,7 +71,7 @@ func show_enemy(e) -> void:
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
-			_play("stand", 0.5, Zombie.STAND_SPEED)
+			_play("stand", Zombie.RISE_BLEND / 60.0, Zombie.STAND_SPEED)
 			_player.seek(Zombie.STAND_FROM, true)
 		return
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
