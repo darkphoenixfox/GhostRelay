@@ -1,9 +1,11 @@
 // The game's files the editor reads and writes (D-058), under DATA_ROOT (a
 // GhostRelay checkout). Every write is checked, then written atomically;
 // whatever it replaces or deletes is kept in editor-backup/ first.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, type WorldMap } from "../../shared/schema.ts";
+import { renameInEvents } from "../../shared/events.ts";
 import { emptyLibrary, sanitizeLibrary, SCENE_RE, type Library } from "../../shared/library.ts";
 
 export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
@@ -11,6 +13,7 @@ export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassm
 // D-075: listed so the editor can show them, never written.
 const OLD_DOOR_RE = /^[a-z][a-z0-9_]{0,31}_door_\d+(_frame)?\.png$/;
 export const MODEL_RE = /^[a-z0-9_]{1,40}\.glb$/;
+export const MODEL_FOLDERS = ["props", "items"];
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 // Godot import settings for room images: lossless, no mipmaps, never
@@ -83,6 +86,55 @@ export class Store {
     fs.mkdirSync(this.backup, { recursive: true });
     fs.cpSync(dir, to, { recursive: true });
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  /** Renames a room (D-198): its folder and its PSD sources move, its images'
+   *  Godot import files follow (Godot imports them again on its next run), and
+   *  every door, event and world-map entry that names it is changed. The old
+   *  files go to the backup folder first. */
+  renameRoom(from: string, to: string): void {
+    const src = this.roomDir(from), dst = this.roomDir(to);
+    if (!fs.existsSync(path.join(src, "spec.json"))) throw new Error("no such room");
+    if (fs.existsSync(dst)) throw new Error(`there is already a room called ${to}`);
+    fs.cpSync(src, path.join(this.backup, `${from}-${Date.now()}`), { recursive: true });
+    fs.renameSync(src, dst);
+    const sources = path.join(this.root, "assets", "source", "rooms");
+    if (fs.existsSync(path.join(sources, from)) && !fs.existsSync(path.join(sources, to))) fs.renameSync(path.join(sources, from), path.join(sources, to));
+    // Each image's .import names its file and where Godot keeps the import (file-md5 of its path).
+    const oldRes = `res://assets/rooms/${from}/`, newRes = `res://assets/rooms/${to}/`;
+    for (const f of fs.readdirSync(dst)) {
+      if (!f.endsWith(".import")) continue;
+      const file = path.join(dst, f);
+      const name = f.slice(0, -".import".length);
+      const hash = (r: string) => crypto.createHash("md5").update(r).digest("hex");
+      const t = fs.readFileSync(file, "utf8")
+        .split(`${name}-${hash(oldRes + name)}`).join(`${name}-${hash(newRes + name)}`)
+        .split(oldRes).join(newRes);
+      fs.writeFileSync(file, t);
+    }
+    // The room itself, then every room and the Library's events that name it.
+    const spec = this.readSpec(to);
+    spec.id = to;
+    if (spec.events) spec.events = renameInEvents(spec.events, "room", from, to);
+    this.writeSpec(to, spec);
+    for (const id of this.listRooms()) {
+      if (id === to) continue;
+      const s = this.readSpec(id);
+      const before = JSON.stringify(s);
+      for (const d of s.doors ?? []) if (d.to === from) d.to = to;
+      if (s.events) s.events = renameInEvents(s.events, "room", from, to);
+      if (JSON.stringify(s) !== before) this.writeSpec(id, s);
+    }
+    const lib = this.readLibrary();
+    if (lib.events.length) {
+      const ev = renameInEvents(lib.events, "room", from, to);
+      if (JSON.stringify(ev) !== JSON.stringify(lib.events)) this.writeLibrary({ ...lib, events: ev });
+    }
+    const w = this.readWorld();
+    if (w.rooms[from]) {
+      w.rooms = Object.fromEntries(Object.entries(w.rooms).map(([k, v]) => [k === from ? to : k, v]));
+      this.writeWorld(w);
+    }
   }
 
   readWorld(): WorldMap {
@@ -180,13 +232,15 @@ export class Store {
     return out.sort();
   }
 
-  writeModel(name: string, data: Buffer): string {
+  /** Writes an uploaded .glb into assets/models/props, or items (D-194). */
+  writeModel(name: string, data: Buffer, folder = "props"): string {
     if (!MODEL_RE.test(name)) throw new Error("model names: lower case, digits, _ and .glb");
+    if (!MODEL_FOLDERS.includes(folder)) throw new Error(`models go in ${MODEL_FOLDERS.join(" or ")}`);
     if (data.length < 12 || data.toString("latin1", 0, 4) !== "glTF") throw new Error("not a .glb");
-    const dir = path.join(this.root, "assets", "models", "props");
+    const dir = path.join(this.root, "assets", "models", folder);
     fs.mkdirSync(dir, { recursive: true });
     this.atomic(path.join(dir, name), data);
-    return `assets/models/props/${name}`;
+    return `assets/models/${folder}/${name}`;
   }
 
   /** A file under assets/ for the client to show (backdrops, models). */

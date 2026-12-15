@@ -42,6 +42,8 @@ func setup(it: Dictionary) -> void:
 	mesh_id = str(it.get("id", "")) if is_mesh else ""
 	position = Vector3(it.pos[0], it.pos[1], it.pos[2])
 	rotation.y = deg_to_rad(float(it.get("yaw", 0)))
+	if it.has("scale"):   # a placed mesh's size (D-195): its model, its floor shadow and its block alike
+		scale = Vector3(it.scale[0], it.scale[1], it.scale[2])
 	var path := ItemKinds.model(kind)
 	var block: Array = ItemKinds.block(kind)
 	if path != "" and ResourceLoader.exists(path):

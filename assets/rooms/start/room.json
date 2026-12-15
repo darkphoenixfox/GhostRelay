@@ -650,11 +650,16 @@
    "id": "glass_phone",
    "type": "glass_phone",
    "pos": [
-    2.12,
+    2.25,
     0.757,
-    -0.9
+    -0.8
    ],
-   "yaw": 70
+   "yaw": 70,
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ]
   },
   {
    "id": "armor_case",
@@ -666,6 +671,22 @@
    ],
    "yaw": 90,
    "state": "closed"
+  }
+ ],
+ "emitters": [
+  {
+   "id": "fx1",
+   "preset": "fire",
+   "pos": [
+    -0.79,
+    0,
+    -4.62
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ]
   }
  ],
  "events": [

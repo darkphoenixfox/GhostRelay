@@ -12,7 +12,7 @@ export interface Field {
   /** An id that may be left empty ("any", "this room", "none"). */
   optional?: boolean;
   options?: { v: string; label: string }[];
-  ref?: "item" | "door" | "mesh" | "prop" | "area" | "enemy" | "panel" | "cinematic" | "room" | "spawn" | "camera" | "var" | "timer" | "state" | "target" | "sound" | "music";
+  ref?: "item" | "door" | "mesh" | "prop" | "area" | "enemy" | "emitter" | "panel" | "cinematic" | "room" | "spawn" | "camera" | "var" | "timer" | "state" | "target" | "sound" | "music";
   def?: string | number | boolean;
   min?: number;
   max?: number;
@@ -73,13 +73,17 @@ export const ACTIONS: Kind[] = [
   { v: "music", label: "Change the music", group: "Show", fields: [{ k: "track", label: "Track", t: "file", optional: true, ref: "music", tip: "Empty = back to the usual music" }] },
   { v: "camera", label: "Hold the picture on a camera", group: "Show", fields: [{ k: "cam", label: "Camera", t: "id", optional: true, ref: "camera", tip: "Empty = let go. It also lets go when the player leaves the room" }] },
   { v: "backdrop", label: "Switch the room's paintings", group: "Show", fields: [{ k: "set", label: "Painting set", t: "id", optional: true, tip: "Its pictures are cam_<camera>_paint_<set>.png. Empty = the usual paintings" }] },
+  { v: "ask", label: "Ask a question (YES / NO)", group: "Show", fields: [{ k: "text", label: "Question", t: "long", tip: "_between underscores_ = in cyan" }, { k: "no_var", label: "NO sets variable", t: "id", optional: true, ref: "var", tip: "Set to 1 when the player answers NO (empty = none)" }], tip: "YES goes on with this event's next actions; NO ends the event there. The thing it is about turns beside the question" },
   { v: "offer", label: "Offer an item (YES / NO)", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }], tip: "NO ends the event there: what follows only happens if the player takes it" },
   { v: "give", label: "Give an item", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
   { v: "take", label: "Take an item away", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
   { v: "unlock", label: "Unlock a door", group: "World", fields: [{ k: "door", label: "Door", t: "id", ref: "door" }, room] },
   { v: "lock", label: "Lock a door", group: "World", fields: [{ k: "door", label: "Door", t: "id", ref: "door" }, room] },
+  { v: "emitter_on", label: "Switch a particle emitter on", group: "World", fields: [{ k: "emitter", label: "Emitter", t: "id", ref: "emitter" }, room] },
+  { v: "emitter_off", label: "Switch a particle emitter off", group: "World", fields: [{ k: "emitter", label: "Emitter", t: "id", ref: "emitter" }, room], tip: "The particles in the air finish their lives" },
   { v: "state", label: "Put a mesh in a state", group: "World", fields: [{ k: "mesh", label: "Mesh", t: "id", ref: "mesh" }, { k: "state", label: "State", t: "id", ref: "state" }, room] },
   { v: "spawn", label: "Switch an enemy spawn on", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }] },
+  { v: "wake", label: "Wake an enemy lying in wait", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy", tip: "One whose spawn starts lying down: it gets up and hunts" }] },
   { v: "remove", label: "Switch an enemy spawn off", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }] },
   { v: "move", label: "Move the player to a room", group: "Player", fields: [{ k: "room", label: "Room", t: "id", ref: "room" }, { k: "spawn", label: "Spawn", t: "id", ref: "spawn" }] },
   { v: "heal", label: "Give the player life", group: "Player", fields: [value(25, "Life points")] },
@@ -99,6 +103,14 @@ export interface Action { do: string; [k: string]: unknown }
 export interface GameEvent { name?: string; when: Trigger; if?: Condition[]; do: Action[]; once?: boolean }
 
 export const kindOf = (table: Kind[], v: string) => table.find((k) => k.v === v);
+
+/** Fields of a trigger or an action that may name several things (D-203): a list
+ *  instead of one name. A trigger with a list goes off for any of them; an action
+ *  is done to each, in order. Conditions name one thing. */
+const MANY_REFS: ReadonlySet<string> = new Set(["item", "door", "mesh", "prop", "area", "enemy", "emitter", "panel", "cinematic", "timer", "target"]);
+export const many = (f: Field, key: "on" | "is" | "do"): boolean => key !== "is" && !!f.ref && MANY_REFS.has(f.ref);
+/** A field's value as a list of names (one name is a list of one). */
+export const namesIn = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v === undefined || v === "" ? [] : [String(v)]);
 
 const FILE_RE = /^[A-Za-z0-9_\-/]{1,80}\.(wav|ogg|mp3)$/;
 
@@ -140,7 +152,14 @@ function entry<T>(table: Kind[], key: "on" | "is" | "do", raw: unknown, path: st
   const kind = kindOf(table, String(o[key]));
   if (!kind) return fail(`${path}.${key}`, `expected one of ${table.map((k) => k.v).join(", ")}`);
   const out: Record<string, unknown> = { [key]: kind.v };
-  for (const f of kind.fields) out[f.k] = field(f, o[f.k], `${path}.${f.k}`);
+  for (const f of kind.fields) {
+    const v = o[f.k];
+    if (many(f, key) && Array.isArray(v)) {
+      if (v.length > 32) fail(`${path}.${f.k}`, "at most 32 names");
+      const list = [...new Set(v.map((x, i) => field({ ...f, optional: false }, x, `${path}.${f.k}[${i}]`) as string))];
+      out[f.k] = list.length === 0 ? field(f, undefined, `${path}.${f.k}`) : list.length === 1 ? list[0] : list;
+    } else out[f.k] = field(f, v, `${path}.${f.k}`);
+  }
   if (key === "is" && o.not === true) out.not = true;
   return out as T;
 }
@@ -177,7 +196,7 @@ export function describe(e: GameEvent): string {
   const part = (table: Kind[], key: string, o: Record<string, unknown>) => {
     const kind = kindOf(table, String(o[key]));
     if (!kind) return String(o[key]);
-    const vals = kind.fields.map((f) => o[f.k]).filter((v) => v !== "" && v !== undefined && typeof v !== "boolean").map((v) => (typeof v === "string" && v.length > 24 ? `${v.slice(0, 24)}…` : String(v)));
+    const vals = kind.fields.map((f) => o[f.k]).filter((v) => v !== "" && v !== undefined && typeof v !== "boolean").map((v) => (Array.isArray(v) ? v.join(key === "on" ? " or " : " and ") : v)).map((v) => (typeof v === "string" && v.length > 24 ? `${v.slice(0, 24)}…` : String(v)));
     return `${kind.label.replace(/…$/, "")}${vals.length ? ` ${vals.join(" ")}` : ""}`;
   };
   const conds = (e.if ?? []).map((c) => (c.not ? "not " : "") + part(CONDITIONS, "is", c));
@@ -190,11 +209,11 @@ const rows = (e: GameEvent): [Kind[], "on" | "is" | "do", Record<string, unknown
 
 /** Whether a row's field names the thing `id` of `kind` (a door, a mesh, a prop, a placed item, an area…). */
 function names(f: Field, row: Record<string, unknown>, kind: RefKind, id: string): boolean {
-  if (row[f.k] !== id) return false;
+  if (!namesIn(row[f.k]).includes(id)) return false;
   if (f.ref === "target") return row.what === kind;
   if (f.ref === "state") return false;
   // An action on another room's door or mesh is not about this room's.
-  if ((kind === "door" || kind === "mesh") && typeof row.room === "string" && row.room !== "") return false;
+  if ((kind === "door" || kind === "mesh" || kind === "emitter") && typeof row.room === "string" && row.room !== "") return false;
   return f.ref === kind;
 }
 
@@ -208,7 +227,10 @@ export function renameInEvents(events: GameEvent[], kind: RefKind, from: string,
   const out: GameEvent[] = structuredClone(events);
   for (const e of out) {
     for (const [table, key, row] of rows(e)) {
-      for (const f of kindOf(table, String(row[key]))?.fields ?? []) if (names(f, row, kind, from)) row[f.k] = to;
+      for (const f of kindOf(table, String(row[key]))?.fields ?? []) if (names(f, row, kind, from)) {
+          const list = [...new Set(namesIn(row[f.k]).map((x) => (x === from ? to : x)))];
+          row[f.k] = Array.isArray(row[f.k]) && list.length > 1 ? list : list[0];
+        }
     }
   }
   return out;

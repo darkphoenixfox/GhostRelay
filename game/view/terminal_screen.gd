@@ -229,7 +229,7 @@ func _build_inventory(page: Control) -> void:
 	var eq := _panel(Vector2(843, 182), Vector2(997, 190))
 	page.add_child(eq)
 	eq.add_child(_label(tr("INV_EQUIPPED_WEAPON"), 24, TEXT, Vector2(20, 10), Vector2(400, 36), HORIZONTAL_ALIGNMENT_LEFT))
-	_equip_icon = _icon(Vector2(30, 40), Vector2(400, 140), eq)
+	_equip_icon = _icon(Vector2(20, 0), Vector2(420, 190), eq)   # the panel, top to bottom (D-181)
 	_equip_name = _label("", 24, TEXT, Vector2(450, 50), Vector2(530, 40), HORIZONTAL_ALIGNMENT_LEFT)
 	eq.add_child(_equip_name)
 	_equip_desc = _label("", 24, Color(0.7, 0.8, 0.86), Vector2(450, 96), Vector2(530, 80), HORIZONTAL_ALIGNMENT_LEFT)
@@ -244,7 +244,7 @@ func _build_inventory(page: Control) -> void:
 		var cell := _cell(Vector2(x, 54), Vector2(300, 190))
 		slots.add_child(cell)
 		_gear_cells.append(cell)
-		_gear_icons.append(_icon(Vector2(20, 40), Vector2(260, 120), cell))
+		_gear_icons.append(_icon(Vector2.ZERO, Vector2(300, 190), cell))   # the whole card (D-181)
 		var nm := _label("", 12, TEXT, Vector2(14, 10), Vector2(272, 26), HORIZONTAL_ALIGNMENT_LEFT)
 		cell.add_child(nm)
 		_gear_names.append(nm)
@@ -383,7 +383,7 @@ func _lay_out() -> void:
 		var box := _cell(Vector2(x, 0), Vector2(w, 184))
 		_belt_box.add_child(box)
 		var kind: String = _sim.belt[c.stack].kind if c.stack >= 0 else ""
-		var icon := _icon(Vector2(10, 30), Vector2(w - 20, 110), box)
+		var icon := _icon(Vector2.ZERO, Vector2(w, 184), box)
 		_set_model(icon, kind)
 		var name := _label(tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY"), 12, TEXT if kind != "" else LINE_DIM, Vector2(6, 148), Vector2(w - 12, 28))
 		name.clip_text = true
@@ -478,6 +478,9 @@ func _icon(at: Vector2, size: Vector2, parent: Control) -> Dictionary:
 	return {"vp": vp, "pivot": pivot, "kind": "", "yaw": 0.6}
 
 
+const FIT := 0.8   # of the icon camera's view, top to bottom, a model fills at most
+
+
 func _set_model(icon: Dictionary, kind: String) -> void:
 	if icon.kind == kind:
 		return
@@ -493,10 +496,15 @@ func _set_model(icon: Dictionary, kind: String) -> void:
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = Blueprint.source_material(mi)
 	var box: AABB = PickupWindow._bounds(m)
-	var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
-	var k := 1.0 / maxf(longest, 0.001)
+	# Sized by its corner-to-corner length, so no turn of it reaches past the picture's edge (D-181).
+	var k := FIT / maxf(box.size.length(), 0.001)
 	m.scale = Vector3.ONE * k
 	m.position = -box.get_center() * k
+	var shw: Dictionary = ItemKinds.show(kind, "inventory")   # the director's own framing (D-196)
+	if str(shw.get("flat", "auto")) == "stand":   # a flat thing stood up, its top to the viewer
+		var up := Basis(Vector3.RIGHT, PI * 0.5)
+		m.transform = Transform3D(up.scaled(Vector3.ONE * k), -(up * box.get_center()) * k)
+	m.transform = Transform3D(ItemKinds.show_basis(shw), Vector3.ZERO) * m.transform
 	pivot.rotation = Vector3(0.0, icon.yaw, 0.0)
 
 

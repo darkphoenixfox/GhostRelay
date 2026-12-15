@@ -20,6 +20,20 @@ static func _k(kind: String) -> Dictionary:
 	return Library.thing(kind)
 
 
+## How its model is shown in a window (D-196): "dialog" (pickup, examine,
+## read) or "inventory". {turn, tilt, roll (degrees), zoom, flat}; {} = as fitted.
+static func show(kind: String, where: String) -> Dictionary:
+	var s = _k(kind).get("show", {})
+	return s.get(where, {}) if s is Dictionary else {}
+
+
+## That setting as a turn and size, applied over the fitted model: tilt about
+## x, turn about y, roll about z (Godot's YXZ order, as the editor's preview).
+static func show_basis(shw: Dictionary) -> Basis:
+	var e := Vector3(deg_to_rad(float(shw.get("tilt", 0.0))), deg_to_rad(float(shw.get("turn", 0.0))), deg_to_rad(float(shw.get("roll", 0.0))))
+	return Basis.from_euler(e).scaled(Vector3.ONE * float(shw.get("zoom", 1.0)))
+
+
 static func type(kind: String) -> String:
 	return str(_k(kind).get("type", ""))
 

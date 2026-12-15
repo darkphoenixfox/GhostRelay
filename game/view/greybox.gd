@@ -24,19 +24,6 @@ static func build(room: Dictionary, spec: Dictionary) -> Node3D:
 	for pr in spec.get("props", []):
 		if pr.has("model"):
 			continue
-		var mesh: Mesh
-		if pr.get("shape", "box") == "cylinder":
-			var cm := CylinderMesh.new()
-			cm.top_radius = pr.size[0] / 2.0
-			cm.bottom_radius = pr.size[0] / 2.0
-			cm.height = pr.size[1]
-			cm.radial_segments = CYL_SIDES
-			cm.rings = 1
-			mesh = cm
-		else:
-			var bm := BoxMesh.new()
-			bm.size = Vector3(pr.size[0], pr.size[1], pr.size[2])
-			mesh = bm
 		var mat: Material
 		if pr.get("glass", false):
 			var g := StandardMaterial3D.new()
@@ -46,11 +33,73 @@ static func build(room: Dictionary, spec: Dictionary) -> Node3D:
 			mat = g
 		else:
 			mat = _mat(pr.get("color", [0.3, 0.3, 0.3]), float(pr.get("emit", 0.0)), false)
-		var mi := _mi(mesh, mat)
-		mi.position = Vector3(pr.pos[0], pr.pos[1] + pr.size[1] / 2.0, pr.pos[2])
-		mi.rotation.y = deg_to_rad(float(pr.get("rot", 0.0)))
-		root.add_child(mi)
+		for sd in solids(pr):   # itself, or its joined parts (D-188)
+			var mi := _mi(prim(sd.shape, sd.size, CYL_SIDES), mat)
+			mi.position = sd.pos + Vector3(0.0, sd.size.y / 2.0, 0.0)
+			mi.rotation.y = deg_to_rad(sd.rot)
+			root.add_child(mi)
 	return root
+
+
+## A prop as the primitives it is made of, in the room's frame (D-188): itself,
+## or each of its parts turned and moved by the prop. Each is {shape, pos (its
+## base centre), size, rot (yaw degrees)}. As the editor's schema.ts solids().
+static func solids(pr: Dictionary) -> Array:
+	var rot := float(pr.get("rot", 0.0))
+	var pos := Vector3(pr.pos[0], pr.pos[1], pr.pos[2])
+	if not pr.has("parts"):
+		return [{"shape": str(pr.get("shape", "box")), "pos": pos, "size": Vector3(pr.size[0], pr.size[1], pr.size[2]), "rot": rot}]
+	var out := []
+	var basis := Basis(Vector3.UP, deg_to_rad(rot))
+	for q in pr.parts:
+		out.append({"shape": str(q.get("shape", "box")), "size": Vector3(q.size[0], q.size[1], q.size[2]),
+			"pos": pos + basis * Vector3(q.pos[0], q.pos[1], q.pos[2]), "rot": rot + float(q.get("rot", 0.0))})
+	return out
+
+
+## A primitive's mesh, centred on its middle (D-058, D-188). Round shapes: w is
+## the diameter. A wedge is a ramp, full height at its back (-z), none at its front.
+static func prim(shape: String, size: Vector3, segs := 64) -> Mesh:
+	match shape:
+		"cylinder", "cone":
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.0 if shape == "cone" else size.x / 2.0
+			cm.bottom_radius = size.x / 2.0
+			cm.height = size.y
+			cm.radial_segments = segs
+			cm.rings = 1
+			return cm
+		"sphere":
+			var sm := SphereMesh.new()
+			sm.radius = size.x / 2.0
+			sm.height = size.y
+			sm.radial_segments = maxi(segs, 16)
+			sm.rings = maxi(int(segs / 2.0), 8)
+			return sm
+		"wedge":
+			var h := size / 2.0
+			var v := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, -h.y, h.z), Vector3(-h.x, -h.y, h.z),
+				Vector3(-h.x, h.y, -h.z), Vector3(h.x, h.y, -h.z)]
+			var mid := Vector3(0.0, -h.y / 3.0, -h.z / 3.0)   # inside it
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for t in [[0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [3, 4, 5], [3, 5, 2], [0, 4, 3], [1, 2, 5]]:
+				var a: Vector3 = v[t[0]]
+				var b: Vector3 = v[t[1]]
+				var c: Vector3 = v[t[2]]
+				var n := (b - a).cross(c - a)
+				if n.dot((a + b + c) / 3.0 - mid) < 0.0:
+					n = -n
+					var x := b
+					b = c
+					c = x
+				st.set_normal(n.normalized())
+				for p in [a, c, b]:   # Godot's front faces wind clockwise
+					st.add_vertex(p)
+			return st.commit()
+	var bm := BoxMesh.new()
+	bm.size = size
+	return bm
 
 
 ## Gradient shading for the camera at `cam_pos` (D-081): every surface's

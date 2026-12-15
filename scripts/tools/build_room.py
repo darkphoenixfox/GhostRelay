@@ -27,7 +27,10 @@ Blender's are x, -z, y. Spec fields:
              "color": [r, g, b], "emit": strength (glows), "block": true
              (characters can't walk through its footprint), "glass": true
              (see-through: characters behind it show, blurred, D-042),
-             "shape": "box" | "cylinder" (w = diameter), "rot": yaw degrees,
+             "shape": "box" | "cylinder" | "sphere" | "cone" (round: w =
+             diameter) | "wedge" (a ramp, tall at its back, -z), "rot": yaw degrees,
+             "parts": [{"shape", "pos", "size", "rot"}] (a joined prop, D-188:
+             its primitives, in its own frame),
              "model": a .glb the game draws live (not in the backdrop),
              "interact": an event id (D-058)}]
   lights   [{"pos", "color", "power" (Blender W), "energy" (Godot), "range"}]
@@ -81,30 +84,63 @@ def mesh_object(name, verts, faces, mat):
     return ob
 
 
-def box(name, center_base, size, mat, rot=0.0):
-    """A box: center_base is the middle of its bottom face (Godot coords),
-    turned `rot` degrees about y (D-058)."""
-    cx, cy, cz = center_base
-    w, h, d = size
-    y0, y1 = cy, cy + h
-    foot = _footprint({"pos": center_base, "size": size, "rot": rot})
-    g = [(x, y0, z) for x, z in foot] + [(x, y1, z) for x, z in foot]
-    verts = [b(p) for p in g]
-    faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
-    if signed_area(foot) < 0:   # keep the faces pointing out whichever way the corners run
-        faces = [tuple(reversed(f)) for f in faces]
-    return mesh_object(name, verts, faces, mat)
+def solid_geometry(sd):
+    """A primitive's vertices (Godot coords) and faces (D-058, D-188): its base
+    centre at sd["pos"], turned sd["rot"] degrees about y. Faces may be wound
+    either way: prop() points them out."""
+    shape = sd.get("shape", "box")
+    cx, cy, cz = sd["pos"]
+    w, h, d = sd["size"]
+    if shape in ("cylinder", "cone"):
+        foot = _footprint({"pos": sd["pos"], "size": sd["size"], "shape": "cylinder"})
+        n = len(foot)
+        if shape == "cone":
+            return [(x, cy, z) for x, z in foot] + [(cx, cy + h, cz)], \
+                [tuple(range(n))] + [(i, (i + 1) % n, n) for i in range(n)]
+        return [(x, cy, z) for x, z in foot] + [(x, cy + h, z) for x, z in foot], \
+            [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
+    if shape == "sphere":   # w across, h tall
+        segs, rings = CYL_SIDES * 2, CYL_SIDES
+        verts = [(cx, cy, cz)]
+        for r in range(1, rings):
+            t = math.pi * r / rings
+            for k in range(segs):
+                u = 2 * math.pi * k / segs
+                verts.append((cx + w / 2 * math.sin(t) * math.cos(u), cy + h / 2 * (1 - math.cos(t)), cz + w / 2 * math.sin(t) * math.sin(u)))
+        verts.append((cx, cy + h, cz))
+        top = len(verts) - 1
+        ring = lambda r, k: 1 + (r - 1) * segs + k % segs
+        faces = [(0, ring(1, k + 1), ring(1, k)) for k in range(segs)]
+        for r in range(1, rings - 1):
+            faces += [(ring(r, k), ring(r, k + 1), ring(r + 1, k + 1), ring(r + 1, k)) for k in range(segs)]
+        faces += [(top, ring(rings - 1, k), ring(rings - 1, k + 1)) for k in range(segs)]
+        return verts, faces
+    foot = _footprint({"pos": sd["pos"], "size": sd["size"], "rot": sd.get("rot", 0.0)})
+    if shape == "wedge":   # corners 0, 1 at the back (-z): full height there, none at the front
+        return [(x, cy, z) for x, z in foot] + [(foot[0][0], cy + h, foot[0][1]), (foot[1][0], cy + h, foot[1][1])], \
+            [(0, 1, 2, 3), (0, 4, 5, 1), (3, 2, 5, 4), (0, 3, 4), (1, 5, 2)]
+    return [(x, cy, z) for x, z in foot] + [(x, cy + h, z) for x, z in foot], \
+        [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
 
 
-def cylinder(name, center_base, size, mat):
-    """An upright cylinder (D-058): w is its diameter, h its height."""
-    cx, cy, cz = center_base
-    foot = _footprint({"pos": center_base, "size": size, "shape": "cylinder"})
-    n = len(foot)
-    verts = [b((x, cy, z)) for x, z in foot] + [b((x, cy + size[1], z)) for x, z in foot]
-    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]   # wound like box()
-    faces += [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
-    return mesh_object(name, verts, faces, mat)
+def prop(name, pr, mat):
+    """A prop as one mesh object: its primitive, or all its joined parts (D-188)."""
+    verts, faces, smooth = [], [], []
+    for sd in _solids(pr):
+        v, f = solid_geometry(sd)
+        faces += [tuple(len(verts) + i for i in fc) for fc in f]
+        # Round sides shade smooth; flat caps (the n-gons) and boxes stay flat.
+        smooth += [sd.get("shape") in ("sphere", "cylinder", "cone") and len(fc) <= 4 for fc in f]
+        verts += v
+    ob = mesh_object(name, [b(p) for p in verts], faces, mat)
+    bm = bmesh.new()   # every face pointing out
+    bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    for poly, sm in zip(ob.data.polygons, smooth):
+        poly.use_smooth = sm
+    return ob
 
 
 def signed_area(poly):
@@ -146,10 +182,7 @@ def build(spec):
                      rough=pr.get("rough", 0.6))
         if pr.get("model"):
             continue   # drawn live by the game, not painted into the room (D-058)
-        if pr.get("shape") == "cylinder":
-            cylinder(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m)
-        else:
-            box(pr.get("name", "prop%d" % i), pr["pos"], pr["size"], m, pr.get("rot", 0.0))
+        prop(pr.get("name", "prop%d" % i), pr, m)
     for i, li in enumerate(spec.get("lights", [])):
         ld = bpy.data.lights.new("light%d" % i, "POINT")
         ld.color = li.get("color", (1, 1, 1))
@@ -387,7 +420,7 @@ def main():
     bvh, owner, names = tree()
     src = os.path.join(folder, "..", "..", "source", "rooms", spec["id"])
     os.makedirs(src, exist_ok=True)
-    obstacles = [_footprint(pr) for pr in spec.get("props", []) if pr.get("block", False)]
+    obstacles = [_footprint(sd) for pr in spec.get("props", []) if pr.get("block", False) for sd in _solids(pr)]
 
     def walkable(x, z):
         return _inside(spec["floor"], x, z) and not any(_inside(o, x, z) for o in obstacles)
@@ -415,8 +448,9 @@ def main():
         "doors": spec.get("doors", []),
         "enemies": spec.get("enemies", []),
         "items": spec.get("items", []),   # pickups (D-057): kind, pos [x, y, z], yaw
-        # D-152: 3D meshes, areas, events and the room's own panels, as the editor wrote them
-        **{k: spec[k] for k in ("meshes", "areas", "events", "panels") if spec.get(k)},
+        # D-152: 3D meshes, areas, events and the room's own panels, as the editor wrote them;
+        # D-202: particle emitters
+        **{k: spec[k] for k in ("meshes", "areas", "emitters", "events", "panels") if spec.get(k)},
         "spawns": spec.get("spawns", {}),
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
@@ -424,7 +458,7 @@ def main():
         # The room as boxes, for the shadow catcher (D-033).
         "wall_h": spec.get("wall_h", 3.2),
         "props": [dict({"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]},
-                       **{k: pr[k] for k in ("shape", "rot", "model")
+                       **{k: pr[k] for k in ("shape", "rot", "model", "parts")
                           if pr.get(k) and pr.get(k) != "box"})
                   for i, pr in enumerate(spec.get("props", []))],
         "size": [W, H],
@@ -447,12 +481,25 @@ def main():
 CYL_SIDES = 12
 
 
+def _solids(pr):
+    """A prop as the primitives it is made of, in the room's frame (D-188):
+    itself, or each of its parts turned and moved by the prop (schema.ts matches)."""
+    if pr.get("parts") is None:
+        return [{"shape": pr.get("shape"), "pos": pr["pos"], "size": pr["size"], "rot": pr.get("rot")}]
+    a = math.radians(pr.get("rot", 0) or 0)
+    c, s = math.cos(a), math.sin(a)
+    x, y, z = pr["pos"]
+    return [{"shape": q.get("shape"), "size": q["size"], "rot": (pr.get("rot", 0) or 0) + (q.get("rot", 0) or 0),
+             "pos": [x + q["pos"][0] * c + q["pos"][2] * s, y + q["pos"][1], z - q["pos"][0] * s + q["pos"][2] * c]}
+            for q in pr["parts"]]
+
+
 def _footprint(pr):
-    """Its outline on the floor (x, z): a box's 4 corners turned by its yaw,
-    or a cylinder's CYL_SIDES (D-058; editor/shared/schema.ts matches)."""
+    """Its outline on the floor (x, z): a box's or wedge's 4 corners turned by
+    its yaw, or a round shape's CYL_SIDES (D-058; editor/shared/schema.ts matches)."""
     x, _, z = pr["pos"]
     w, _, d = pr["size"]
-    if pr.get("shape") == "cylinder":
+    if pr.get("shape") in ("cylinder", "sphere", "cone"):
         r = w / 2
         return [[x + r * math.cos(2 * math.pi * i / CYL_SIDES), z + r * math.sin(2 * math.pi * i / CYL_SIDES)]
                 for i in range(CYL_SIDES)]

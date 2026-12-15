@@ -47,6 +47,8 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
   const [corner, setCorner] = useState<number | null>(null);
   const [view, setView] = useState({ x: -15, y: -10, w: 40 });
   const [newId, setNewId] = useState("");
+  const [renameTo, setRenameTo] = useState("");
+  useEffect(() => setRenameTo(sel ?? ""), [sel]);
   const [error, setError] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
   const [undo, setUndo] = useState<Snapshot[]>([]);
@@ -300,6 +302,23 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
       setError((e as Error).message);
     }
   };
+  /** Renames the selected room (D-198): the server moves its files and changes every door and event that names it. */
+  const renameRoom = async () => {
+    const to = renameTo.trim();
+    if (!sel || to === sel) return;
+    if (!ID_RE.test(to)) return setError("Room ids: lower case letters, digits and _, starting with a letter.");
+    if (specs[to]) return setError(`There is already a room ${to}.`);
+    if (!(await savedFirst())) return;
+    try {
+      await api.renameRoom(sel, to);
+      setError("");
+      await load();
+      setSel(to);
+      onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const deleteRoom = async () => {
     if (!sel) return;
     if (!(await savedFirst())) return;
@@ -464,6 +483,12 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
                   <ToolButton icon={Trash2} label={`Delete ${sel}`} tip="Delete it for real (its files go to the backup folder)" warn onClick={deleteRoom} />
                 )}
               </div>
+              <div className="flex gap-1 items-center">
+                <input className="field flex-1" aria-label="Room name" value={renameTo} onChange={(e) => setRenameTo(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && renameRoom()} />
+                <button className="btn h-7" disabled={!renameTo.trim() || renameTo.trim() === sel} onClick={renameRoom}>Rename</button>
+              </div>
+              <Hint>Renaming moves its files and changes every door and event that leads to it.</Hint>
             </Section>
             <Section icon={Ruler} title="Shape">
               <VecField icon={Ruler} label="Size (stretches the floor)" axes={["w", "d"]} step={0.1} min={1} unit=" m" value={bounds}

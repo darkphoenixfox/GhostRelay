@@ -5,13 +5,14 @@
 ##   enemies     enemy types: {base, hp, damage, getups, ground_hp, speed}
 ##   cinematics  pictures and videos shown by events: {kind, file, ...}
 ##   panels      puzzle screens opened by events: {type: "keypad", code}
+##   particles   particle presets for the rooms' emitters (D-202): {sprite, blend, amount, ...}
 ##   events      events that hold in every room
 ## Names and descriptions are translation keys, or plain text written in the
 ## editor (tr() gives an unknown text back as it is).
 extends RefCounted
 
 const FILE := "res://assets/library.json"
-const SECTIONS := ["items", "meshes", "enemies", "cinematics", "panels"]
+const SECTIONS := ["items", "meshes", "enemies", "cinematics", "panels", "particles"]
 ## Where each item type is carried (D-086): a gear slot, the belt, or nowhere
 ## ("": armor is worn, ammo joins her spare rounds, a document goes to NOTES).
 const TYPE_SLOT := {"ranged": "handgun", "melee": "melee", "armor": "", "single_use": "belt", "key": "belt", "ammo": "", "document": ""}
@@ -72,6 +73,10 @@ static func cinematic(id: String) -> Dictionary:
 
 static func panel(id: String) -> Dictionary:
 	return entry("panels", id)
+
+
+static func particles(id: String) -> Dictionary:
+	return entry("particles", id)
 
 
 ## The events that hold in every room.

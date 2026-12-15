@@ -77,7 +77,9 @@ func show_enemy(e) -> void:
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != "death":
-			_play("death", 0.06)
+			_play("death", 0.0 if e.asleep else 0.06)
+			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
+				_player.seek(_player.current_animation_length, true)
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits

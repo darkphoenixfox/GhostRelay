@@ -42,6 +42,13 @@ func _initialize() -> void:
 	test_terminal()
 	test_cut_cooldown()
 	test_greybox_gradient()
+	test_greybox_shapes()
+	test_mesh_size()
+	test_show_framing()
+	test_lying_in_wait()
+	test_ask()
+	test_several_names()
+	test_emitters()
 	test_door_types()
 	test_room_determinism()
 	test_run()
@@ -531,6 +538,172 @@ func test_door_types() -> void:
 	sw.free()
 	sl.free()
 	check(is_equal_approx(sizes[1], sizes[0] * 0.5) and turns[3] > 1.0, "a door at half size is half as wide, and still hinged right (%s)" % [sizes])
+
+
+func test_greybox_shapes() -> void:
+	# D-188: every primitive fills its size; a joined prop's parts land where the editor puts them.
+	var Greybox = load("res://game/view/greybox.gd")
+	for shape in ["box", "cylinder", "sphere", "cone", "wedge"]:
+		var a: AABB = Greybox.prim(shape, Vector3(0.8, 1.2, 0.8), 12).get_aabb()
+		check(a.size.distance_to(Vector3(0.8, 1.2, 0.8)) < 0.02 and a.get_center().length() < 0.02, "a %s fills its size, centred (%s)" % [shape, a])
+	var w: ArrayMesh = Greybox.prim("wedge", Vector3(1, 1, 1))
+	var tris: PackedVector3Array = w.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var out := true
+	for i in range(0, tris.size(), 3):   # clockwise seen from outside: Godot's front faces
+		var n := (tris[i + 2] - tris[i]).cross(tris[i + 1] - tris[i])
+		out = out and n.dot((tris[i] + tris[i + 1] + tris[i + 2]) / 3.0 - Vector3(0, -1.0 / 6.0, -1.0 / 6.0)) > 0.0
+	check(out, "the wedge's faces all face out")
+	var sd: Array = Greybox.solids({"pos": [1, 0, 2], "size": [1, 1, 1], "rot": 90, "parts": [{"pos": [1, 0.5, 0], "size": [0.2, 0.2, 0.2], "shape": "sphere", "rot": 10}]})
+	check(sd.size() == 1 and sd[0].pos.distance_to(Vector3(1, 0.5, 1)) < 1e-5 and is_equal_approx(sd[0].rot, 100.0) and sd[0].shape == "sphere",
+		"a part turns and moves with its prop (%s)" % [sd])
+
+
+func test_mesh_size() -> void:
+	# D-195: a placed mesh's size scales the floor it blocks, its sides swapped by a quarter turn.
+	var sim := RoomSim.new("office", "from_hall")
+	var b: Array = ItemKindsT.block("armor_case")
+	var h: Vector2 = sim._half_block({"kind": "armor_case", "yaw": 90, "scale": [2, 1, 0.5]})
+	check(not b.is_empty() and h.is_equal_approx(Vector2(b[1] * 0.5, b[0] * 2.0) / 2.0), "a sized, turned mesh blocks its scaled footprint (%s)" % [h])
+	check(sim._half_block({"kind": "armor_case", "yaw": 0}).is_equal_approx(Vector2(b[0], b[1]) / 2.0), "an unsized one blocks as before")
+	var v = load("res://game/view/item_view.gd").new()
+	v.setup({"index": 0, "kind": "armor_case", "type": "armor_case", "id": "x", "pos": [0, 0, 0], "scale": [2, 1, 0.5]})
+	check(v.scale.is_equal_approx(Vector3(2, 1, 0.5)), "the mesh is drawn at its size")
+	v.free()
+
+
+func test_lying_in_wait() -> void:
+	# D-197: a spawn that starts lying down lies still, even in her sight, until
+	# an event wakes it; then it gets up and hunts. A blow wakes it too.
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	var room := _lock_room()
+	room.areas = [{"id": "trip", "poly": sq.call(3.0, 3.0, 0.6)}]
+	room.enemies = [{"id": "sleeper", "kind": "zombie", "pos": [-3.0, -3.0], "yaw": 0, "down": true}]
+	room.events = [{"when": {"on": "enter_area", "area": "trip"}, "do": [{"do": "wake", "enemy": "sleeper"}]}]
+	RoomData.fixtures["sleeproom"] = room
+	var sim := RoomSim.new("sleeproom", "mid")
+	var z = sim.enemies[0]
+	check(z.asleep and z.lying() and z.grounded(), "it starts lying on the floor")
+	var at := Vector2(z.x, z.z)
+	_at(sim, 0.0, 0.0, 1.0)
+	for i in 120:
+		sim.step([0])
+	check(z.asleep and Vector2(z.x, z.z) == at and not z.aggro, "it lies still, though she is in sight")
+	_at(sim, 3.0, 3.0, 1.0)
+	sim.step([0])
+	check(not z.asleep and z.lying() and z.aggro, "she walks into the area: it wakes, to get up")
+	for i in RoomSim.Zombie.RISE + 5:
+		sim.step([0])
+	check(not z.lying(), "and is on its feet")
+	var w = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0], "down": true, "wake_sees": true})
+	w.take_hit(1.0, 0.0, 0.3)
+	check(not w.asleep and w.lying() and w.aggro, "a blow at it as it lies wakes it")
+	RoomData.fixtures.erase("sleeproom")
+
+
+func test_ask() -> void:
+	# D-201: an event asks YES / NO. YES goes on with the event; NO ends it there and sets its variable.
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	var room := _lock_room()
+	room.areas = [{"id": "console", "poly": sq.call(3.0, 3.0, 0.6)}]
+	room.events = [{"when": {"on": "enter_area", "area": "console"}, "do": [
+		{"do": "ask", "text": "Activate the system?", "no_var": "refused"}, {"do": "set", "var": "system_on", "value": 1}]}]
+	RoomData.fixtures["askroom"] = room
+	var sim := RoomSim.new("askroom", "mid")
+	_at(sim, 3.0, 3.0, 1.0)
+	sim.step([0])
+	check(sim.ask == "Activate the system?" and sim.waiting(), "walking in asks the question, and the room waits")
+	_press(sim, Buttons.RIGHT)
+	_press(sim, RoomSim.INTERACT)
+	check(sim.ask == "" and int(sim.vars.get("system_on", 0)) == 0 and int(sim.vars.get("refused", 0)) == 1, "NO: the event ends there, and NO's variable is set")
+	_at(sim, 0.0, 0.0, 1.0)
+	sim.step([0])
+	_at(sim, 3.0, 3.0, 1.0)
+	sim.step([0])
+	_press(sim, RoomSim.INTERACT)
+	sim.step([0])
+	check(sim.ask == "" and int(sim.vars.get("system_on", 0)) == 1, "YES: the event goes on")
+	RoomData.fixtures.erase("askroom")
+
+
+func test_several_names() -> void:
+	# D-203: a trigger naming several areas goes off in any of them; an action naming several
+	# emitters switches each; a modal action for several things comes one after the other.
+	var sq := func(cx: float, cz: float, r: float) -> Array:
+		return [[cx - r, cz - r], [cx + r, cz - r], [cx + r, cz + r], [cx - r, cz + r]]
+	var room := _lock_room()
+	room.areas = [{"id": "a1", "poly": sq.call(3.0, 3.0, 0.6)}, {"id": "a2", "poly": sq.call(-3.0, 3.0, 0.6)}]
+	room.emitters = [{"id": "fx1", "preset": "smoke", "pos": [0, 0, 0], "normal": [0, 1, 0], "off": true},
+		{"id": "fx2", "preset": "gas", "pos": [1, 0, 0], "normal": [0, 1, 0], "off": true}]
+	room.events = [
+		{"when": {"on": "enter_area", "area": ["a1", "a2"]}, "do": [{"do": "add", "var": "n", "value": 1},
+			{"do": "emitter_on", "emitter": ["fx1", "fx2"], "room": ""}]},
+		# (the editor lists only things; the game splits any list, so a question stands in for a modal)
+		{"when": {"on": "var", "var": "n"}, "do": [{"do": "ask", "text": ["q1", "q2"], "no_var": ""}]}]
+	RoomData.fixtures["manyroom"] = room
+	var sim := RoomSim.new("manyroom", "mid")
+	_at(sim, -3.0, 3.0, 1.0)
+	sim.step([0])
+	check(int(sim.vars.get("n", 0)) == 1, "walking into the second area named sets it off")
+	check(sim.emitter_lit(room.emitters[0]) and sim.emitter_lit(room.emitters[1]), "both emitters named are switched on")
+	check(sim.ask == "q1", "a list of questions: the first is asked")
+	_press(sim, RoomSim.INTERACT)
+	sim.step([0])
+	check(sim.ask == "q2", "then the next, after the first is answered")
+	_press(sim, RoomSim.INTERACT)
+	sim.step([0])
+	_at(sim, 0.0, 0.0, 1.0)
+	sim.step([0])
+	_at(sim, 3.0, 3.0, 1.0)
+	sim.step([0])
+	check(int(sim.vars.get("n", 0)) == 2, "and the first area named sets it off too")
+	RoomData.fixtures.erase("manyroom")
+
+
+func test_emitters() -> void:
+	# D-202: an emitter is built from its Library preset (fire comes with its smoke and a light);
+	# events switch it off and on, and that holds when she comes back.
+	var EmitterView = load("res://game/view/emitter_view.gd")
+	for id in ["smoke", "gas", "fire"]:
+		check(not Library.particles(id).is_empty(), "the Library has the %s preset" % id)
+	var ev = EmitterView.new()
+	ev.setup({"preset": "fire", "pos": [1.0, 0.0, 2.0], "normal": [0.0, 0.0, 1.0]})
+	var systems: Array = ev.find_children("*", "CPUParticles3D", true, false)
+	check(systems.size() == 2 and ev.find_children("*", "OmniLight3D", true, false).size() == 1, "fire: its flames, its smoke and its light")
+	check((systems[0] as CPUParticles3D).direction.is_equal_approx(Vector3(0, 0, 1)) and ev.position == Vector3(1, 0, 2), "it leaves the surface along its normal")
+	check(((systems[0] as CPUParticles3D).mesh.material as StandardMaterial3D).billboard_keep_scale, "billboards keep their scale")
+	check((systems[0] as CPUParticles3D).preprocess > 0.0, "lit as she comes in, it is already going")
+	ev.set_lit(false)
+	check(not (systems[0] as CPUParticles3D).emitting, "switched off, it stops emitting")
+	ev.free()
+	for cold_spec in [{"preset": "gas", "pos": [0, 0, 0], "normal": [0, 1, 0], "cold": true}, {"preset": "gas", "pos": [0, 0, 0], "normal": [0, 1, 0], "off": true}]:
+		var cv = EmitterView.new()
+		cv.lit = not cold_spec.has("off")
+		cv.setup(cold_spec)
+		check((cv.find_children("*", "CPUParticles3D", true, false)[0] as CPUParticles3D).preprocess == 0.0,
+			"an emitter that %s starts from nothing" % ("is “cold”" if cold_spec.has("cold") else "starts switched off"))
+		cv.free()
+	var room := _lock_room()
+	room.emitters = [{"id": "vent", "preset": "gas", "pos": [0.0, 0.0, 0.0], "normal": [0.0, 1.0, 0.0]}, {"id": "pipe", "preset": "smoke", "pos": [1.0, 2.0, 0.0], "normal": [0.0, -1.0, 0.0], "off": true}]
+	room.areas = [{"id": "valve", "poly": [[2.4, 2.4], [3.6, 2.4], [3.6, 3.6], [2.4, 3.6]]}]
+	room.events = [{"when": {"on": "enter_area", "area": "valve"}, "do": [{"do": "emitter_off", "emitter": "vent", "room": ""}, {"do": "emitter_on", "emitter": "pipe", "room": ""}]}]
+	RoomData.fixtures["fxroom"] = room
+	var sim := RoomSim.new("fxroom", "mid")
+	check(sim.emitter_lit(room.emitters[0]) and not sim.emitter_lit(room.emitters[1]), "emitters start on, unless off")
+	_at(sim, 3.0, 3.0, 1.0)
+	sim.step([0])
+	check(not sim.emitter_lit(room.emitters[0]) and sim.emitter_lit(room.emitters[1]), "an event switches one off and another on")
+	check(RoomSim.KEPT.has("emitter_on"), "and that is kept like the rest of what events change")
+	RoomData.fixtures.erase("fxroom")
+
+
+func test_show_framing() -> void:
+	# D-196: the Library's framing turns and zooms the fitted model in the windows.
+	var b: Basis = ItemKindsT.show_basis({"turn": 90, "zoom": 2})
+	check((b * Vector3(1, 0, 0)).is_equal_approx(Vector3(0, 0, -2)), "turn 90° and zoom 2 (%s)" % [b * Vector3(1, 0, 0)])
+	check(ItemKindsT.show_basis({}).is_equal_approx(Basis.IDENTITY), "no framing: as fitted")
+	check(ItemKindsT.show("blodex", "dialog") is Dictionary, "a kind without framing has none")
 
 
 func test_greybox_gradient() -> void:

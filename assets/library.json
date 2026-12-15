@@ -1,1 +1,261 @@
-{"items": {"blodex": {"type": "single_use", "name": "ITEM_BLODEX", "desc": "DESC_BLODEX", "model": "assets/models/items/blodex.glb", "size": 1, "stack": 3, "heal": 50}, "keycard": {"type": "key", "name": "ITEM_KEYCARD", "desc": "DESC_KEYCARD", "model": "assets/models/items/keycard.glb", "size": 1, "stack": 1}, "handgun": {"type": "ranged", "name": "ITEM_HANDGUN", "desc": "DESC_HANDGUN", "found": "PICKUP_HANDGUN", "model": "assets/models/items/handgun.glb", "lay": true, "rounds": 10, "damage": 3}, "armor": {"type": "armor", "name": "ITEM_ARMOR", "desc": "DESC_ARMOR", "found": "PICKUP_ARMOR", "model": "assets/models/items/armor_case.glb"}, "magazine": {"type": "ammo", "name": "ITEM_MAGAZINE", "desc": "DESC_MAGAZINE", "found": "PICKUP_MAGAZINE", "model": "assets/models/items/magazine.glb", "rounds": 10, "lay": true}}, "meshes": {"glass_phone": {"name": "ITEM_GLASS_PHONE", "model": "assets/models/items/glass_phone.glb", "desc": "DESC_GLASS_PHONE"}, "armor_case": {"name": "ITEM_ARMOR_CASE", "model": "assets/models/items/armor_case.glb", "desc": "DESC_ARMOR_CASE", "block": [1.23, 0.78], "states": [{"id": "closed"}, {"id": "open"}, {"id": "empty", "look": "dark_glass"}]}}, "enemies": {"zombie": {"base": "zombie", "name": "Cyber zombie", "hp": 7, "damage": 20, "getups": 1, "ground_hp": 3, "speed": 1}}, "cinematics": {"armor_on": {"kind": "scroll", "file": "armor_on.png", "seconds": 7}}, "panels": {}, "events": []}
+{
+ "items": {
+  "blodex": {
+   "type": "single_use",
+   "name": "ITEM_BLODEX",
+   "desc": "DESC_BLODEX",
+   "model": "assets/models/items/blodex.glb",
+   "size": 1,
+   "stack": 3,
+   "heal": 50
+  },
+  "keycard": {
+   "type": "key",
+   "name": "ITEM_KEYCARD",
+   "desc": "DESC_KEYCARD",
+   "model": "assets/models/items/keycard.glb",
+   "size": 1,
+   "stack": 1
+  },
+  "handgun": {
+   "type": "ranged",
+   "name": "ITEM_HANDGUN",
+   "desc": "DESC_HANDGUN",
+   "found": "PICKUP_HANDGUN",
+   "model": "assets/models/items/handgun.glb",
+   "lay": true,
+   "rounds": 10,
+   "damage": 3
+  },
+  "armor": {
+   "type": "armor",
+   "name": "ITEM_ARMOR",
+   "desc": "DESC_ARMOR",
+   "found": "PICKUP_ARMOR",
+   "model": "assets/models/items/armor_case.glb"
+  },
+  "magazine": {
+   "type": "ammo",
+   "name": "ITEM_MAGAZINE",
+   "desc": "DESC_MAGAZINE",
+   "found": "PICKUP_MAGAZINE",
+   "model": "assets/models/items/magazine.glb",
+   "lay": true,
+   "rounds": 10
+  }
+ },
+ "meshes": {
+  "glass_phone": {
+   "name": "ITEM_GLASS_PHONE",
+   "model": "assets/models/props/tablet.glb",
+   "desc": "DESC_GLASS_PHONE",
+   "show": {
+    "dialog": {
+     "roll": 90,
+     "flat": "stand"
+    }
+   }
+  },
+  "armor_case": {
+   "name": "ITEM_ARMOR_CASE",
+   "model": "assets/models/items/armor_case.glb",
+   "desc": "DESC_ARMOR_CASE",
+   "block": [
+    1.23,
+    0.78
+   ],
+   "states": [
+    {
+     "id": "closed"
+    },
+    {
+     "id": "open"
+    },
+    {
+     "id": "empty",
+     "look": "dark_glass"
+    }
+   ]
+  }
+ },
+ "enemies": {
+  "zombie": {
+   "base": "zombie",
+   "name": "Cyber zombie",
+   "hp": 7,
+   "damage": 20,
+   "getups": 1,
+   "ground_hp": 3,
+   "speed": 1
+  }
+ },
+ "cinematics": {
+  "armor_on": {
+   "kind": "scroll",
+   "file": "armor_on.png",
+   "seconds": 7
+  }
+ },
+ "panels": {},
+ "particles": {
+  "smoke": {
+   "name": "Smoke",
+   "sprite": "smoke",
+   "amount": 40,
+   "lifetime": 6,
+   "size": [
+    0.3,
+    1.7
+   ],
+   "colors": [
+    [
+     0.45,
+     0.45,
+     0.47,
+     0
+    ],
+    [
+     0.5,
+     0.5,
+     0.52,
+     0.5
+    ],
+    [
+     0.58,
+     0.58,
+     0.6,
+     0
+    ]
+   ],
+   "speed": 0.25,
+   "spread": 14,
+   "rise": 0.12,
+   "drag": 0.35,
+   "turn": 25,
+   "area": 0.08
+  },
+  "gas": {
+   "name": "Gas",
+   "sprite": "smoke",
+   "amount": 64,
+   "lifetime": 7,
+   "size": [
+    0.35,
+    2.2
+   ],
+   "colors": [
+    [
+     0.5,
+     0.54,
+     0.42,
+     0
+    ],
+    [
+     0.5,
+     0.54,
+     0.42,
+     0.3
+    ],
+    [
+     0.48,
+     0.5,
+     0.4,
+     0
+    ]
+   ],
+   "speed": 1.38,
+   "spread": 75,
+   "rise": 0,
+   "drag": 0.55,
+   "turn": 12,
+   "area": 0.31
+  },
+  "fire": {
+   "name": "Fire",
+   "sprite": "flame",
+   "amount": 80,
+   "lifetime": 1,
+   "size": [
+    0.5,
+    0.12
+   ],
+   "colors": [
+    [
+     1,
+     0.8,
+     0.45,
+     0
+    ],
+    [
+     1,
+     0.55,
+     0.18,
+     0.95
+    ],
+    [
+     0.85,
+     0.25,
+     0.06,
+     0.65
+    ],
+    [
+     0.3,
+     0.05,
+     0.02,
+     0
+    ]
+   ],
+   "blend": "add",
+   "speed": 0.55,
+   "spread": 10,
+   "rise": 1.8,
+   "drag": 1.2,
+   "turn": 40,
+   "area": 0.16,
+   "light": 1.6,
+   "light_color": [
+    1,
+    0.55,
+    0.22
+   ],
+   "with": "fire_smoke"
+  },
+  "fire_smoke": {
+   "name": "Fire's smoke",
+   "sprite": "smoke",
+   "amount": 30,
+   "lifetime": 4,
+   "size": [
+    0.35,
+    1.6
+   ],
+   "colors": [
+    [
+     0.06,
+     0.055,
+     0.055,
+     0
+    ],
+    [
+     0.08,
+     0.075,
+     0.075,
+     0.65
+    ],
+    [
+     0.16,
+     0.16,
+     0.17,
+     0
+    ]
+   ],
+   "speed": 0.7,
+   "spread": 12,
+   "rise": 0.5,
+   "drag": 0.6,
+   "turn": 25,
+   "area": 0.14
+  }
+ },
+ "events": []
+}

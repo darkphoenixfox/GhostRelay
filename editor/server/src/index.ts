@@ -91,6 +91,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
       return send(res, 200, { ok: true });
     }
   }
+  if (parts[0] === "rooms" && parts[2] === "rename" && parts.length === 3 && m === "POST") {
+    const { to } = (await json(req)) as { to?: unknown };
+    if (typeof to !== "string") return send(res, 400, { error: "expected the new name" });
+    store.renameRoom(parts[1], to);
+    return send(res, 200, { ok: true });
+  }
   if (parts[0] === "rooms" && parts[2] === "files" && parts.length === 4) {
     if (m === "PUT") {
       store.writePng(parts[1], parts[3], await readBody(req));
@@ -116,6 +122,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   if (route === "models" && m === "GET") return send(res, 200, store.listModels());
   if (parts[0] === "models" && parts.length === 2 && m === "PUT") {
     return send(res, 200, { path: store.writeModel(parts[1], await readBody(req)) });
+  }
+  if (parts[0] === "models" && parts.length === 3 && m === "PUT") {   // into a folder (D-194): props or items
+    return send(res, 200, { path: store.writeModel(parts[2], await readBody(req), parts[1]) });
   }
   if (route === "asset" && m === "GET") {
     const url = new URL(req.url ?? "", "http://x");

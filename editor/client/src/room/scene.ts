@@ -4,10 +4,11 @@
 // editing helpers (cameras, zones, spawns, enemies, items, lights, handles).
 import * as THREE from "three";
 import { libraryStore } from "../lib";
+import { particleEmitter } from "../particles";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { assetFileUrl, assetUrl } from "../api";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import type { Poly, Prop, RoomSpec, Vec3 } from "../../../shared/schema.ts";
+import type { Poly, Prop, RoomSpec, Shape, Vec3 } from "../../../shared/schema.ts";
 import { centroid, type Sel } from "./model";
 
 export type Shading = "clay" | "lit" | "flat";
@@ -148,18 +149,48 @@ export function propObject(p: Prop, shading: Shading, onLoad: () => void, forExp
     return g;
   }
   const color = linearColor(p.color, [0.3, 0.3, 0.3]);
-  const geo = p.shape === "cylinder"
-    ? new THREE.CylinderGeometry(p.size[0] / 2, p.size[0] / 2, p.size[1], 24)
-    : new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]);
   const mat = p.glass && !forExport && shading !== "lit"
     ? new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.45 })
     : material(color, shading, { emit: p.emit, rough: p.rough });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.y = p.size[1] / 2;
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.userData.glass = !!p.glass;
-  g.add(mesh);
+  // Its primitives (D-188): itself, or each joined part where it sits in the prop.
+  for (const q of p.parts ?? [{ shape: p.shape, pos: [0, 0, 0] as Vec3, size: p.size }]) {
+    const mesh = new THREE.Mesh(primGeometry(q.shape, q.size), mat);
+    mesh.position.set(q.pos[0], q.pos[1] + q.size[1] / 2, q.pos[2]);
+    mesh.rotation.y = ("rot" in q ? q.rot ?? 0 : 0) * DEG;
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.glass = !!p.glass;
+    g.add(mesh);
+  }
   return g;
+}
+
+/** A primitive's geometry, centred on its middle (D-188). Round shapes: w is the diameter. */
+export function primGeometry(shape: Shape | undefined, size: Vec3): THREE.BufferGeometry {
+  const [w, h, d] = size;
+  switch (shape) {
+    case "cylinder": return new THREE.CylinderGeometry(w / 2, w / 2, h, 24);
+    case "cone": return new THREE.ConeGeometry(w / 2, h, 24);
+    case "sphere": return new THREE.SphereGeometry(w / 2, 24, 16).scale(1, w > 1e-6 ? h / w : 1, 1);
+    case "wedge": {
+      // A ramp: full height at its back (-z), down to nothing at its front (+z).
+      const [x, y, z] = [w / 2, h / 2, d / 2];
+      const v = [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z], [-x, y, -z], [x, y, -z]];
+      const tris = [[0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [3, 4, 5], [3, 5, 2], [0, 4, 3], [1, 2, 5]];
+      const pos: number[] = [];
+      for (const t of tris) {
+        // Wound to face out, whichever way the list runs.
+        const [a, b, c] = t.map((k) => new THREE.Vector3(...v[k]));
+        const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+        const out = new THREE.Vector3().add(a).add(b).add(c).divideScalar(3).sub(new THREE.Vector3(0, -y / 3, -z / 3));
+        for (const q of n.dot(out) < 0 ? [a, c, b] : [a, b, c]) pos.push(q.x, q.y, q.z);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+    default: return new THREE.BoxGeometry(w, h, d);
+  }
 }
 
 export interface RoomOptions {
@@ -217,7 +248,7 @@ export const LIGHT_SCALE = 0.06;   // Blender watts to three.js candela, by eye
 
 const HELPER = {
   zone: 0x38bdf8, door: 0x22c55e, area: 0xa855f7, patrol: 0xef4444, mesh: 0xfb923c, floorEdge: 0xa1a1aa, spawn: 0xfacc15, enemy: 0xdc2626,
-  item: 0xf472b6, light: 0xfde68a, camera: 0x38bdf8, sel: 0xffffff, glass: 0x67e8f9,
+  item: 0xf472b6, light: 0xfde68a, camera: 0x38bdf8, sel: 0xffffff, glass: 0x67e8f9, emitter: 0xf97316,
 };
 
 function flat(color: number, opacity = 1): THREE.MeshBasicMaterial {
@@ -279,7 +310,7 @@ export interface Helpers {
 }
 
 /** Which kinds of things the views show (D-064). The selected thing is always shown. */
-export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "figure", "enemies", "areas", "items", "meshes", "glass"] as const;
+export const SHOW_KINDS = ["props", "cameras", "camZones", "lights", "doors", "spawns", "figure", "enemies", "areas", "items", "meshes", "emitters", "glass"] as const;
 export type ShowKind = (typeof SHOW_KINDS)[number];
 export type Show = Record<ShowKind, boolean>;
 export const SHOW_ALL: Show = Object.fromEntries(SHOW_KINDS.map((k) => [k, true])) as Show;
@@ -321,6 +352,19 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
   if (is("floor")) {
     zone(spec.floor, 0.006, HELPER.sel, { k: "floor" }, true, picks, group);
     handle = vertexHandle(spec.floor, 0.006);
+  } else {
+    // Each wall has its bar at all times (D-186): drag it to move the wall in or out, no selecting the floor first.
+    spec.floor.forEach(([x, z], v) => {
+      const [bx, bz] = spec.floor[(v + 1) % spec.floor.length];
+      const len = Math.hypot(bx - x, bz - z);
+      if (len < 0.3) return;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.6, len * 0.4), 0.06, 0.12), flat(HELPER.floorEdge));
+      bar.position.set((x + bx) / 2, 0.03, (z + bz) / 2);
+      bar.rotation.y = -Math.atan2(bz - z, bx - x);
+      bar.userData.sel = { k: "floor", e: v } as Sel;
+      group.add(bar);
+      picks.push(bar);
+    });
   }
 
   spec.cameras.forEach((c, i) => {
@@ -348,6 +392,19 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
       new THREE.LineDashedMaterial({ color: HELPER.camera, dashSize: 0.1, gapSize: 0.08 }));
     line.computeLineDistances();
     group.add(line);
+    // While its body or look-at dot is dragged, the whole marker follows (D-184).
+    const live = () => {
+      cam.position.copy(body.position);
+      cam.lookAt(look.position);
+      cam.updateMatrixWorld();
+      helper.update();
+      body.quaternion.copy(cam.quaternion);
+      line.geometry.setFromPoints([body.position, look.position]);
+      line.computeLineDistances();
+    };
+    body.userData.live = live;
+    body.userData.cam = cam;   // its pose, for the small view through it (D-185)
+    look.userData.live = live;
     if (active && sel && "part" in sel) {
       // Locked (D-077): only its zone still changes.
       if (sel.part === "pos" && !c.locked) handle = body;
@@ -430,14 +487,19 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
         });
       }
       if (def?.lay) m.rotation.z = Math.PI / 2;
-      g.add(m);
+      const body = new THREE.Group();   // its size (D-195)
+      body.scale.set(...(ms.scale ?? [1, 1, 1]));
+      body.add(m);
+      g.add(body);
     }
     if (def?.block) {   // the floor it blocks
       const side = Math.abs(Math.round(ms.yaw ?? 0)) % 180 === 90;
-      const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(def.block[0], 0.02, def.block[1])), new THREE.LineBasicMaterial({ color: HELPER.mesh }));
+      const [sx, , sz] = ms.scale ?? [1, 1, 1];
+      // The game's block follows quarter turns only, sized with the mesh (D-195): shown as the game has it.
+      const ex = side ? def.block[1] * sz : def.block[0] * sx, ez = side ? def.block[0] * sx : def.block[1] * sz;
+      const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(ex, 0.02, ez)), new THREE.LineBasicMaterial({ color: HELPER.mesh }));
       box.position.y = 0.01;
-      // The game's block follows quarter turns only: shown as the game has it.
-      box.rotation.y = (side ? Math.PI / 2 : 0) - (ms.yaw ?? 0) * DEG;
+      box.rotation.y = -(ms.yaw ?? 0) * DEG;
       g.add(box);
     }
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), flat(is("mesh", i) ? HELPER.sel : HELPER.mesh, 0.6));
@@ -447,6 +509,35 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     group.add(g);
     picks.push(g);
     if (is("mesh", i)) handle = g;
+  });
+
+  // Particle emitters (D-202): a disc on the surface and an arrow out along its
+  // normal, with the particles themselves, live (switched-off ones faint).
+  (spec.emitters ?? []).forEach((em, i) => {
+    if (!show.emitters && !is("emitter", i)) return;
+    const g = new THREE.Group();
+    g.position.set(...em.pos);
+    const n = new THREE.Vector3(...em.normal).normalize();
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    const col = is("emitter", i) ? HELPER.sel : HELPER.emitter;
+    const r = Math.max(0.06, (libraryStore.value.particles[em.preset]?.area ?? 0.1) * (em.size ?? 1));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), flat(col, 0.45));
+    disc.position.copy(n.clone().multiplyScalar(0.012));
+    disc.quaternion.copy(turn);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 32).rotateX(Math.PI / 2), flat(col));
+    ring.position.copy(disc.position);
+    ring.quaternion.copy(turn);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6).translate(0, 0.15, 0), flat(col));
+    stick.quaternion.copy(turn);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.09, 10).translate(0, 0.34, 0), flat(col));
+    tip.quaternion.copy(turn);
+    g.add(disc, ring, stick, tip);
+    if (libraryStore.value.particles[em.preset] && !em.off) g.add(particleEmitter(libraryStore.value, em.preset, em.normal, { rate: em.rate, size: em.size, warm: !em.cold }));
+    g.userData.sel = { k: "emitter", i };
+    group.add(g);
+    picks.push(disc, ring, stick, tip);
+    for (const o of [disc, ring, stick, tip]) o.userData.sel = { k: "emitter", i };
+    // (No gizmo: it is dragged over the surfaces, D-202.)
   });
 
   (spec.items ?? []).forEach((it, i) => {

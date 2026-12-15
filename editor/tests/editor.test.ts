@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +34,7 @@ test("bad specs are refused", () => {
     { ...spec, id: "../x" },
     { ...spec, floor: [[0, 0], [1, 1]] },
     { ...spec, cameras: [] },
-    { ...spec, props: [{ name: "x", pos: [0, 0, 0], size: [1, 1, 1], shape: "cone" }] },
+    { ...spec, props: [{ name: "x", pos: [0, 0, 0], size: [1, 1, 1], shape: "pyramid" }] },
     { ...spec, props: [{ name: "x", pos: [0, 0, 0], size: [1, 1, 1], model: "../../evil.glb" }] },
     { ...spec, lights: [{ pos: [0, "a", 0] }] },
   ]) assert.throws(() => sanitizeSpec(bad), SpecError);
@@ -161,6 +162,8 @@ test("duplicate works for every kind, with free names", async () => {
   const [s4] = duplicate(s3, { k: "prop", i: 0 });
   const names = s4.props.map((p: { name: string }) => p.name);
   assert.equal(new Set(names).size, names.length, "prop names stay unique");
+  assert.deepEqual(s3.props.at(-1).pos, spec.props[0].pos, "the copy is on the original's exact spot (D-189)");
+  assert.deepEqual(s1.cameras.at(-1).zone, spec.cameras[0].zone, "a camera's copy has the same zone");
   for (const k of ["light", "door", "item"] as const) {
     const [s] = duplicate(spec, { k, i: 0 });
     assert.ok(JSON.stringify(s) !== JSON.stringify(spec), `${k} duplicates`);
@@ -344,6 +347,20 @@ test("events: every kind is checked, filled in and described (D-152)", async () 
   for (const t of TRIGGERS) assert.ok(sim.includes(`"on": "${t.v}"`), `the game sets off the trigger ${t.v}`);
 });
 
+test("events may name several things in a trigger or an action, never in a condition (D-203)", async () => {
+  const { describe, isAbout, renameInEvents, sanitizeEvent } = await import("../shared/events.ts");
+  const ev = sanitizeEvent({ when: { on: "enter_area", area: ["a1", "a2", "a1"] }, do: [{ do: "emitter_on", emitter: ["fx1", "fx2"], room: "" }, { do: "emitter_off", emitter: ["fx3"], room: "" }] }, "e");
+  assert.deepEqual(ev.when.area, ["a1", "a2"], "a repeated name is dropped");
+  assert.equal(ev.do[1].emitter, "fx3", "a list of one is kept as one name");
+  assert.ok(isAbout(ev, "area", "a2") && isAbout(ev, "emitter", "fx2") && !isAbout(ev, "emitter", "fx9"));
+  assert.match(describe(ev), /a1 or a2.*fx1 and fx2/);
+  const renamed = renameInEvents([ev], "emitter", "fx1", "fx2")[0];
+  assert.equal(renamed.do[0].emitter, "fx2", "renamed onto a name already in the list: once");
+  assert.throws(() => sanitizeEvent({ when: { on: "enter_area", area: ["a1", "Bad name"] }, do: [] }, "e"), SpecError);
+  assert.throws(() => sanitizeEvent({ when: { on: "start" }, if: [{ is: "has", item: ["fuse", "key"], count: 1 }], do: [] }, "e"), SpecError);
+  assert.throws(() => sanitizeEvent({ when: { on: "start" }, do: [{ do: "set", var: ["a", "b"], value: 1 }] }, "e"), SpecError, "a variable is one name");
+});
+
 test("the new room lists are checked: meshes, areas, enemy spawns, panels (D-152)", () => {
   const base = read("assets/rooms/hall/spec.json");
   const s = sanitizeSpec({
@@ -377,12 +394,15 @@ test("the new room lists are checked: meshes, areas, enemy spawns, panels (D-152
 });
 
 test("the Library is checked, and the game's own passes unchanged (D-152)", async () => {
-  const { sanitizeLibrary, ITEM_TYPES } = await import("../shared/library.ts");
+  const { sanitizeLibrary, ITEM_TYPES, PARTICLE_PRESETS } = await import("../shared/library.ts");
   const lib = read("assets/library.json");
   const ok = sanitizeLibrary(lib);
   assert.deepEqual(ok, lib);
-  assert.deepEqual(Object.keys(ok), ["items", "meshes", "enemies", "cinematics", "panels", "events"]);
-  assert.deepEqual(sanitizeLibrary({}), { items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, events: [] });
+  assert.deepEqual(Object.keys(ok), ["items", "meshes", "enemies", "cinematics", "panels", "particles", "events"]);
+  // A Library without particle presets starts with smoke, gas and fire (D-202).
+  assert.deepEqual(sanitizeLibrary({}), { items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, particles: PARTICLE_PRESETS, events: [] });
+  assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, with: "a" } } }), /with/);
+  assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, colors: [[1, 1, 1, 1]] } } }), /colours/);
   // The item types are the game's (library.gd TYPE_SLOT).
   const gd = fs.readFileSync(path.join(ROOT, "game/rooms/library.gd"), "utf8");
   for (const t of ITEM_TYPES) assert.ok(new RegExp(`"${t.v}":`).test(gd.slice(gd.indexOf("TYPE_SLOT"))), `the game knows the item type ${t.v}`);
@@ -465,4 +485,121 @@ test("reflective surfaces: names, values and mask files (D-104)", () => {
   const m = /const REFLECT_DEFAULTS := (\{.*\})/.exec(gd);
   assert.ok(m, "REFLECT_DEFAULTS is in room_data.gd");
   assert.deepEqual(JSON.parse(m![1]), Object.fromEntries(REFLECT_FIELDS.map((f) => [f.k, f.def])));
+});
+
+test("joined props (D-188): join keeps parts in place, split gives them back, room.json blocks each part", async () => {
+  const { joinProps, splitProp, resizeProp } = await import("../client/src/room/model.ts");
+  const { solids } = await import("../shared/schema.ts");
+  const base = sanitizeSpec(read("assets/rooms/office/spec.json"));
+  const spec = {
+    ...base, events: undefined,
+    props: [
+      { name: "desk", pos: [1, 0, 2], size: [2, 0.8, 1], rot: 90, block: true, color: [0.5, 0.1, 0.1] },
+      { name: "lamp", pos: [1.2, 0.8, 2.3], size: [0.3, 0.5, 0.3], shape: "cone" },
+      { name: "ramp", pos: [-3, 0, 0], size: [1, 0.5, 2], shape: "wedge", rot: 30 },
+    ],
+  } as unknown as Parameters<typeof joinProps>[0];
+  const world = (s: typeof spec) => s.props!.flatMap((p) => solids(p)).map((w) => [w.shape ?? "box", ...w.pos.map((v) => Math.round(v * 1000) / 1000)]);
+  const before = world(spec).slice(0, 2);
+  const [joined, at] = joinProps(spec, 1, 0);   // the desk into the lamp
+  assert.equal(at, 0, "the lamp moved up one");
+  assert.equal(joined.props!.length, 2);
+  const j = joined.props![0];
+  assert.equal(j.name, "lamp");
+  assert.equal(j.parts!.length, 2);
+  assert.deepEqual(j.size, [1, 1.3, 2], "its bounds: the turned desk, with the lamp on it");
+  assert.deepEqual(world(joined).slice(0, 2).sort(), before.sort(), "nothing moved in the room");
+  // Sanitised as it is saved; each part blocks (the lamp has no block flag, so the joined prop doesn't).
+  const again = sanitizeSpec(JSON.parse(JSON.stringify(joined)));
+  assert.deepEqual(again.props![0].parts, j.parts);
+  const [j2] = joinProps(spec, 0, 1);   // the lamp into the desk: blocks
+  const room = deriveRoom(j2) as { obstacles: Poly[]; props: { parts?: unknown[] }[] };
+  assert.equal(room.obstacles.length, 2, "the desk's box and the lamp's circle");
+  assert.ok(room.props[0].parts, "room.json keeps the parts for the shadow catcher");
+  // Split: two props again, where they were.
+  const split = splitProp(j2, 0);
+  assert.deepEqual(split.props!.map((p) => p.name), ["desk", "desk_2", "ramp"]);
+  assert.deepEqual(world(split).slice(0, 2).sort(), before.sort());
+  assert.equal(split.props![1].shape, "cone");
+  // Resize scales the parts to the new bounds.
+  const p = structuredClone(j2.props![0]);
+  resizeProp(p, [p.size[0] * 2, p.size[1], p.size[2] * 2]);
+  assert.deepEqual(p.size.map((v) => Math.round(v * 100) / 100), [j2.props![0].size[0] * 2, j2.props![0].size[1], j2.props![0].size[2] * 2].map((v) => Math.round(v * 100) / 100));
+});
+
+test("footprints: round shapes are circles, a wedge is a box", () => {
+  for (const shape of ["sphere", "cone"] as const) {
+    const f = footprint({ pos: [0, 0, 0], size: [2, 1, 1], shape, rot: 40 });
+    assert.equal(f.length, 12);
+    for (const [x, z] of f) assert.ok(Math.abs(Math.hypot(x, z) - 1) < 1e-9);
+  }
+  assert.equal(footprint({ pos: [0, 0, 0], size: [2, 1, 1], shape: "wedge" }).length, 4);
+});
+
+test("several selected (D-191): moved, duplicated, deleted and joined together", async () => {
+  const { moveBy, removeMany, duplicateMany, joinMany, sameItem } = await import("../client/src/room/model.ts");
+  const spec = sanitizeSpec(read("assets/rooms/office/spec.json"));
+  const s = structuredClone(spec);
+  moveBy(s, { k: "camera", i: 0, part: "zone" }, [1, 0, 2]);
+  assert.deepEqual(s.cameras[0].pos, spec.cameras[0].pos.map((v, k) => Math.round((v + [1, 0, 2][k]) * 1000) / 1000));
+  assert.equal(s.cameras[0].zone[0][1], Math.round((spec.cameras[0].zone[0][1] + 2) * 1000) / 1000, "its zone goes with it");
+  assert.ok(sameItem({ k: "camera", i: 0, part: "zone" }, { k: "camera", i: 0, part: "pos" }), "a camera's zone is the camera");
+  const n = spec.props!.length;
+  const del = removeMany(spec, [{ k: "prop", i: 0 }, { k: "prop", i: 2 }, { k: "light", i: 0 }]);
+  assert.equal(del.props!.length, n - 2);
+  assert.deepEqual(del.props!.map((p) => p.name), spec.props!.filter((_, i) => i !== 0 && i !== 2).map((p) => p.name), "the right ones go");
+  const [dup, sels] = duplicateMany(spec, [{ k: "prop", i: 0 }, { k: "prop", i: 1 }]);
+  assert.equal(dup.props!.length, n + 2);
+  assert.deepEqual(sels, [{ k: "prop", i: n }, { k: "prop", i: n + 1 }]);
+  const free = { ...spec, props: spec.props!.map((p) => ({ ...p, model: undefined, locked: undefined })) };
+  const [joined, at] = joinMany(free, 2, [0, 4]);
+  assert.equal(joined.props!.length, n - 2);
+  assert.equal(joined.props![at].name, spec.props![2].name);
+  assert.equal(joined.props![at].parts!.length, 3);
+});
+
+test("align (D-193): sides, middles, floor and even spreads", async () => {
+  const { alignMany } = await import("../client/src/room/model.ts");
+  const spec = sanitizeSpec(read("assets/rooms/office/spec.json"));
+  const P = (s: typeof spec) => Object.fromEntries(s.props!.map((p) => [p.name, p]));
+  const sel = ["desk", "couch", "shelf"].map((n) => ({ k: "prop" as const, i: spec.props!.findIndex((p) => p.name === n) }));
+  const left = P(alignMany(spec, sel, "x-min"));
+  assert.ok(Math.abs((left.desk.pos[0] - 1) - (left.couch.pos[0] - 0.9)) < 1e-9, "left sides meet");
+  assert.equal(left.couch.pos[0], -2.8, "the leftmost stays");
+  const spread = P(alignMany(spec, sel, "x-spread"));
+  assert.ok(Math.abs(spread.desk.pos[0] - (-2.8 + 3.65) / 2) < 1e-3, "the middle one goes halfway");
+  const floor = P(alignMany(spec, [{ k: "prop", i: spec.props!.findIndex((p) => p.name === "neon_sign") }], "floor"));
+  assert.equal(floor.neon_sign.pos[1], 0);
+});
+
+test("the Library keeps how a model is shown (D-196), and drops what is as fitted", async () => {
+  const { sanitizeLibrary } = await import("../shared/library.ts");
+  const lib = read("assets/library.json");
+  lib.items.keycard.show = { dialog: { turn: 30, zoom: 1.5, flat: "keep", roll: 0 }, inventory: { zoom: 1, flat: "auto" } };
+  const out = sanitizeLibrary(lib);
+  assert.deepEqual(out.items.keycard.show, { dialog: { turn: 30, zoom: 1.5, flat: "keep" } });
+  lib.items.keycard.show = { dialog: { flat: "sideways" } };
+  assert.throws(() => sanitizeLibrary(lib));
+});
+
+test("renaming a room moves it and changes every door and event that names it (D-198)", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gr-editor-"));
+  for (const r of ["office", "hall"]) fs.cpSync(path.join(ROOT, "assets", "rooms", r), path.join(tmp, "assets", "rooms", r), {
+    recursive: true, filter: (f) => !f.endsWith(".png") || f.endsWith("cam_a.png"),
+  });
+  fs.writeFileSync(path.join(tmp, "assets", "rooms", "world.json"), JSON.stringify({ rooms: { office: { pos: [1, 2] }, hall: { pos: [0, 0] } } }));
+  const store = new Store(tmp, path.join(tmp, "backup"));
+  const hall = store.readSpec("hall");
+  hall.events = [{ when: { on: "enter_room", room: "office" }, do: [{ do: "move", room: "office", spawn: "start" }] }] as typeof hall.events;
+  store.writeSpec("hall", hall);
+  store.renameRoom("office", "bureau");
+  assert.ok(!fs.existsSync(path.join(tmp, "assets/rooms/office")), "the old folder is gone");
+  assert.equal(store.readSpec("bureau").id, "bureau");
+  const h = store.readSpec("hall");
+  assert.ok(h.doors!.some((d) => d.to === "bureau") && !h.doors!.some((d) => d.to === "office"), "doors lead to the new name");
+  assert.equal(JSON.stringify(h.events).includes("office"), false, "events name the new name");
+  assert.deepEqual(Object.keys(store.readWorld().rooms).sort(), ["bureau", "hall"]);
+  const imp = fs.readFileSync(path.join(tmp, "assets/rooms/bureau/cam_a.png.import"), "utf8");
+  assert.ok(imp.includes('source_file="res://assets/rooms/bureau/cam_a.png"') && imp.includes("cam_a.png-" + crypto.createHash("md5").update("res://assets/rooms/bureau/cam_a.png").digest("hex")), "its images' imports follow");
+  assert.throws(() => store.renameRoom("bureau", "hall"), /already/);
 });

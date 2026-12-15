@@ -4,7 +4,7 @@
 // plays without Blender. Coordinates are Godot's: x right, y up, z toward the
 // viewer, metres. Yaw in degrees about +y (Godot's and three.js's sense).
 
-import { arr, bool, fail, ID_RE, int, num, obj, opt, poly, SpecError, str, vec, type Poly, type Vec2, type Vec3 } from "./check.ts";
+import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, poly, SpecError, str, vec, type Poly, type Vec2, type Vec3 } from "./check.ts";
 import { sanitizeEvents, type GameEvent } from "./events.ts";
 import { sanitizePanel, type PanelDef } from "./library.ts";
 import { migrateSpec } from "./migrate.ts";
@@ -12,17 +12,28 @@ import { migrateSpec } from "./migrate.ts";
 export { ID_RE, SpecError };
 export type { Poly, Vec2, Vec3 };
 
+/** The primitives a prop is made of (D-188). Round ones (cylinder, sphere,
+ *  cone) stand upright: w is their diameter, d is ignored and they don't turn.
+ *  A wedge is a ramp: full height at its back (-z), nothing at its front (+z). */
+export const SHAPES = ["box", "cylinder", "sphere", "cone", "wedge"] as const;
+export type Shape = (typeof SHAPES)[number];
+export const isRound = (shape?: string) => shape === "cylinder" || shape === "sphere" || shape === "cone";
+
+/** One primitive of a joined prop (D-188): its base centre and yaw in the prop's own frame. */
+export interface Part { shape?: Shape; pos: Vec3; size: Vec3; rot?: number }
+
 export interface Prop {
   name: string;
   pos: Vec3;            // centre of the base
-  size: Vec3;           // w, h, d (a cylinder: w = diameter, d ignored)
+  size: Vec3;           // w, h, d (a round shape: w = diameter, d ignored); with parts, their bounds
   color?: Vec3;
   emit?: number;
   rough?: number;
   block?: boolean;
   glass?: boolean;
-  shape?: "box" | "cylinder";
+  shape?: Shape;
   rot?: number;         // yaw, degrees
+  parts?: Part[];       // joined primitives (D-188): then shape is unused
   model?: string;       // res-relative .glb, drawn live in the game
   locked?: boolean;     // editor only (D-068): painted into a backdrop, so it can't be moved
 }
@@ -72,12 +83,21 @@ export interface DoorLook {
 /** An enemy spawn (D-152): where it starts and which way it faces. With a
  *  `patrol` area it walks about inside it until it sees her; without, it waits.
  *  `respawn`: killed, it is back once she has left the room that many times
- *  (0 or absent: the dead stay dead). `off`: it waits for an event to switch it on. */
-export interface Enemy { id?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; respawn?: number; off?: boolean }
+ *  (0 or absent: the dead stay dead). `off`: it waits for an event to switch it on.
+ *  `down` (D-197): it starts lying on the floor until woken (an event, a blow, or with
+ *  `wake_sees` the moment it sees her), then gets up. */
+export interface Enemy { id?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; respawn?: number; off?: boolean; down?: boolean; wake_sees?: boolean }
 /** An item lying in the room, to pick up (D-057): a Library item type. */
 export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
 /** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
-export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string }
+/** `scale` (D-195): its size against the model's own, along its own x, y and z; absent = 1, 1, 1. */
+export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string; scale?: Vec3 }
+/** A particle emitter (D-202) on a surface: the floor, a wall, the ceiling or a
+ *  prop's face. `normal` is the way the surface faces (unit); particles leave
+ *  along it. `preset` is a Library particle preset; `rate` and `size` scale
+ *  its amount and its particles' size. `off`: it starts switched off, for an
+ *  event to switch on. */
+export interface Emitter { id?: string; preset: string; pos: Vec3; normal: Vec3; rate?: number; size?: number; off?: boolean; cold?: boolean }
 /** An area of the floor that only sets events off (D-152). */
 export interface Area { id: string; poly: Poly }
 
@@ -95,6 +115,7 @@ export interface RoomSpec {
   items?: Item[];
   meshes?: Mesh[];
   areas?: Area[];
+  emitters?: Emitter[];
   events?: GameEvent[];
   panels?: Record<string, PanelDef>;   // this room's own puzzle panels (the Library has the shared ones)
   glass_areas?: { pos: Vec3; size: Vec3; rot?: number }[];
@@ -143,7 +164,7 @@ export const CYL_SIDES = 12;
 // --- sanitising: every write passes through here ------------------------
 
 const SPEC_KEYS = ["id", "floor", "wall_h", "colors", "props", "lights", "cameras", "doors", "spawns",
-  "enemies", "items", "meshes", "areas", "events", "panels", "glass_areas", "reflect"];
+  "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "reflect"];
 
 const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
 /** Checks a room's spec. One saved before D-152 is brought to the new structure first (migrate.ts). */
@@ -170,12 +191,23 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, p, "rough", (x) => num(x, `${path}.rough`, 0, 1));
     opt(o, p, "block", bool(`${path}.block`));
     opt(o, p, "glass", bool(`${path}.glass`));
-    opt(o, p, "shape", (x) => {
-      if (x !== "box" && x !== "cylinder") fail(`${path}.shape`, "box or cylinder");
-      return x;
-    });
+    opt(o, p, "shape", (x) => oneOf(x, `${path}.shape`, SHAPES));
     opt(o, p, "rot", (x) => num(x, `${path}.rot`, -360, 360));
     opt(o, p, "model", (x) => str(x, `${path}.model`, /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/));
+    opt(o, p, "parts", (x) => {
+      const parts = arr(x, `${path}.parts`).map((v, j) => {
+        const q = obj(v, `${path}.parts[${j}]`);
+        const pp = `${path}.parts[${j}]`;
+        const out: Part = {} as Part;
+        opt(out, q, "shape", (y) => oneOf(y, `${pp}.shape`, SHAPES));
+        out.pos = vec(q.pos, 3, `${pp}.pos`);
+        out.size = vec(q.size, 3, `${pp}.size`, 0, 1e3);
+        opt(out, q, "rot", (y) => num(y, `${pp}.rot`, -360, 360));
+        return out;
+      });
+      if (parts.length < 1 || parts.length > 64) fail(`${path}.parts`, "1 to 64 parts");
+      return parts;
+    });
     opt(o, p, "locked", bool(`${path}.locked`));
     return o;
   });
@@ -241,8 +273,10 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       opt(o, e, "patrol", (x) => poly(x, `enemies[${i}].patrol`));
       if (e.respawn !== undefined && e.respawn !== 0) o.respawn = int(e.respawn, `enemies[${i}].respawn`, 0, 99);
       if (e.off === true) o.off = true;
-      // key order: id, kind, pos, yaw, patrol, respawn, off
-      return { ...(o.id ? { id: o.id } : {}), kind: o.kind, pos: o.pos, ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), ...(o.patrol ? { patrol: o.patrol } : {}), ...(o.respawn ? { respawn: o.respawn } : {}), ...(o.off ? { off: true } : {}) };
+      if (e.down === true) o.down = true;
+      if (o.down && e.wake_sees === true) o.wake_sees = true;
+      // key order: id, kind, pos, yaw, patrol, respawn, off, down, wake_sees
+      return { ...(o.id ? { id: o.id } : {}), kind: o.kind, pos: o.pos, ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), ...(o.patrol ? { patrol: o.patrol } : {}), ...(o.respawn ? { respawn: o.respawn } : {}), ...(o.off ? { off: true } : {}), ...(o.down ? { down: true } : {}), ...(o.wake_sees ? { wake_sees: true } : {}) };
     });
     unique(out.enemies, "enemies");
   }
@@ -260,6 +294,8 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       const m = obj(v, `meshes[${i}]`);
       const o: Mesh = { id: str(m.id, `meshes[${i}].id`, ID_RE), type: str(m.type, `meshes[${i}].type`, ID_RE), pos: vec(m.pos, 3, `meshes[${i}].pos`) };
       opt(o, m, "yaw", (x) => num(x, `meshes[${i}].yaw`, -360, 360));
+      opt(o, m, "scale", (x) => vec(x, 3, `meshes[${i}].scale`, 0.05, 20));
+      if (o.scale && o.scale.every((v) => v === 1)) delete o.scale;
       if (typeof m.state === "string" && m.state !== "") o.state = str(m.state, `meshes[${i}].state`, ID_RE);
       return o;
     });
@@ -272,12 +308,31 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     });
     unique(out.areas, "areas");
   }
+  if (s.emitters !== undefined) {
+    out.emitters = arr(s.emitters, "emitters").map((v, i) => {
+      const e = obj(v, `emitters[${i}]`);
+      const n = vec(e.normal ?? [0, 1, 0], 3, `emitters[${i}].normal`, -1, 1);
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 0.5) fail(`emitters[${i}].normal`, "expected a direction");
+      const o: Emitter = { preset: str(e.preset, `emitters[${i}].preset`, ID_RE), pos: vec(e.pos, 3, `emitters[${i}].pos`),
+        normal: n.map((x) => Math.round((x / len) * 1e4) / 1e4) as Vec3 };
+      if (typeof e.id === "string" && e.id !== "") o.id = str(e.id, `emitters[${i}].id`, ID_RE);
+      opt(o, e, "rate", (x) => num(x, `emitters[${i}].rate`, 0.05, 10));
+      opt(o, e, "size", (x) => num(x, `emitters[${i}].size`, 0.05, 10));
+      if (o.rate === 1) delete o.rate;
+      if (o.size === 1) delete o.size;
+      if (e.off === true) o.off = true;
+      if (e.cold === true) o.cold = true;
+      return { ...(o.id ? { id: o.id } : {}), preset: o.preset, pos: o.pos, normal: o.normal, ...(o.rate ? { rate: o.rate } : {}), ...(o.size ? { size: o.size } : {}), ...(o.off ? { off: true } : {}), ...(o.cold ? { cold: true } : {}) };
+    });
+    unique(out.emitters.filter((e) => e.id), "emitters");
+  }
   if (s.events !== undefined) out.events = sanitizeEvents(s.events, "events");
   if (s.panels !== undefined) {
     out.panels = {};
     for (const [id, v] of Object.entries(obj(s.panels, "panels"))) out.panels[str(id, "panels key", ID_RE)] = sanitizePanel(v, `panels.${id}`);
   }
-  for (const k of ["meshes", "areas", "events"] as const) if (out[k]?.length === 0) delete out[k];
+  for (const k of ["meshes", "areas", "emitters", "events"] as const) if (out[k]?.length === 0) delete out[k];
   if (out.panels && Object.keys(out.panels).length === 0) delete out.panels;
   if (s.glass_areas !== undefined) {
     out.glass_areas = arr(s.glass_areas, "glass_areas").map((v, i) => {
@@ -324,8 +379,8 @@ export function sanitizeWorld(raw: unknown): WorldMap {
 
 // --- geometry ---------------------------------------------------------------
 
-/** A prop's footprint on the floor (x, z): 4 corners for a box (turned by its
- *  yaw), CYL_SIDES for a cylinder. Matches build_room.py's _footprint. */
+/** A prop's footprint on the floor (x, z): 4 corners for a box or wedge (turned
+ *  by its yaw), CYL_SIDES for a round shape. Matches build_room.py's _footprint. */
 export function footprint(p: Pick<Prop, "pos" | "size" | "shape" | "rot">): Poly {
   const [x, , z] = p.pos;
   const [w, , d] = p.size;
@@ -334,7 +389,7 @@ export function footprint(p: Pick<Prop, "pos" | "size" | "shape" | "rot">): Poly
   const s = Math.sin(a);
   // Godot / three.js yaw: x' = x cos + z sin, z' = -x sin + z cos.
   const turn = (lx: number, lz: number): Vec2 => [x + lx * c + lz * s, z - lx * s + lz * c];
-  if (p.shape === "cylinder") {
+  if (isRound(p.shape)) {
     const r = w / 2;
     const out: Poly = [];
     for (let i = 0; i < CYL_SIDES; i++) {
@@ -345,6 +400,20 @@ export function footprint(p: Pick<Prop, "pos" | "size" | "shape" | "rot">): Poly
   }
   if (!p.rot) return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
   return [turn(-w / 2, -d / 2), turn(w / 2, -d / 2), turn(w / 2, d / 2), turn(-w / 2, d / 2)];
+}
+
+/** A prop as the primitives it is made of, in the room's frame (D-188): itself,
+ *  or each of its parts turned and moved by the prop. Matches build_room.py's _solids. */
+export function solids(p: Pick<Prop, "pos" | "size" | "shape" | "rot" | "parts">): Part[] {
+  if (!p.parts) return [{ shape: p.shape, pos: p.pos, size: p.size, rot: p.rot }];
+  const a = ((p.rot ?? 0) * Math.PI) / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  return p.parts.map((q) => ({
+    shape: q.shape,
+    pos: [p.pos[0] + q.pos[0] * c + q.pos[2] * s, p.pos[1] + q.pos[1], p.pos[2] - q.pos[0] * s + q.pos[2] * c] as Vec3,
+    size: q.size,
+    rot: (p.rot ?? 0) + (q.rot ?? 0),
+  }));
 }
 
 export function inside(poly: Poly, x: number, z: number): boolean {
@@ -365,13 +434,14 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
   return {
     id: spec.id,
     floor: spec.floor,
-    obstacles: props.filter((p) => p.block).map(footprint),
+    obstacles: props.filter((p) => p.block).flatMap((p) => solids(p).map(footprint)),
     cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone })),
     doors: spec.doors ?? [],
     enemies: spec.enemies ?? [],
     items: spec.items ?? [],
     ...(spec.meshes ? { meshes: spec.meshes } : {}),
     ...(spec.areas ? { areas: spec.areas } : {}),
+    ...(spec.emitters ? { emitters: spec.emitters } : {}),
     ...(spec.events ? { events: spec.events } : {}),
     ...(spec.panels ? { panels: spec.panels } : {}),
     spawns: spec.spawns ?? {},
@@ -385,6 +455,7 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
       ...(p.shape && p.shape !== "box" ? { shape: p.shape } : {}),
       ...(p.rot ? { rot: p.rot } : {}),
       ...(p.model ? { model: p.model } : {}),
+      ...(p.parts ? { parts: p.parts } : {}),
     })),
     size: [W, H],
   };

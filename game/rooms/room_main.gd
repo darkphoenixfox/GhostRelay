@@ -71,6 +71,7 @@ const BEEP_MOVE_DB := -15.0
 const MUSIC_COMBAT := "res://assets/music/combat.ogg"
 const MUSIC_COMBAT_DB := -8.9   # the file is 3 dB quieter than the exploration theme
 const ItemView = preload("res://game/view/item_view.gd")
+const EmitterView = preload("res://game/view/emitter_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
 const KeypadWindow = preload("res://game/view/keypad_window.gd")
 const CinematicWindow = preload("res://game/view/cinematic_window.gd")
@@ -164,6 +165,7 @@ var _ammo: Control              # rounds in the gun / spare, while it is equippe
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _item_views: Array = []   # the room's items lying about (D-057)
 var _mesh_views: Array = []   # the room's 3D meshes (D-152)
+var _emitters: Array = []     # [spec, view]: the room's particle emitters (D-202)
 var _sfx := {}                # sounds events have played, by file
 var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
 var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
@@ -492,7 +494,9 @@ func _on_events() -> void:
 		match ev.type:
 			"pickup_open":
 				_pickup.open(ev.kind)
-			"pickup_take", "pickup_leave", "read_close":
+			"ask_open":   # an event's YES / NO question (D-201)
+				_pickup.open_ask(ev.kind, tr(ev.text), ev.get("look", "same"))
+			"pickup_take", "pickup_leave", "read_close", "ask_close":
 				_pickup.close()
 			"read_open":
 				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"))
@@ -674,6 +678,8 @@ func _draw() -> void:
 		_make_enemy_views()
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
+	for e in _emitters:   # switched on or off by events (D-202)
+		e[1].set_lit(sim.emitter_lit(e[0]) and not _off("particles"))
 	var lying: Array = sim.items.map(func(it): return it.index)
 	for v in _item_views:
 		v.visible = lying.has(v.index)
@@ -878,6 +884,15 @@ func _show_camera() -> void:
 			_world.add_child(mv)
 			mv.setup(m)
 			_mesh_views.append(mv)
+		for e in _emitters:
+			e[1].queue_free()
+		_emitters.clear()
+		for es in room.get("emitters", []) + _dev_emitters():
+			var ev := EmitterView.new()
+			ev.lit = sim.emitter_lit(es)
+			_world.add_child(ev)
+			ev.setup(es)
+			_emitters.append([es, ev])
 		_apply_looks(false)   # coming into a room nothing fades or plays: it is as she left it
 		_make_room_lights(room)
 		_build_catcher(room)
@@ -897,8 +912,23 @@ func _make_enemy_views() -> void:
 	_enemies_shown = sim.enemies.size()
 
 
-## Dev: --gr-off=shadows,mirrors,catcher,glass switches parts of the picture
+## Dev: --gr-off=shadows,mirrors,catcher,glass,particles switches parts of the picture
 ## off, to find which one misbehaves on some renderer (D-150).
+## Dev: --gr-fx=fire@x,y,z[@nx,ny,nz];smoke@... places particle emitters for a
+## test run (D-202), facing up unless a normal is given.
+func _dev_emitters() -> Array:
+	var out: Array = []
+	for one in str(Config.value("gr-fx", "")).split(";", false):
+		var parts := one.split("@")
+		if parts.size() < 2:
+			continue
+		var p := parts[1].split(",")
+		var n := parts[2].split(",") if parts.size() > 2 else PackedStringArray(["0", "1", "0"])
+		if p.size() == 3 and n.size() == 3:
+			out.append({"preset": parts[0], "pos": [float(p[0]), float(p[1]), float(p[2])], "normal": [float(n[0]), float(n[1]), float(n[2])]})
+	return out
+
+
 func _off(what: String) -> bool:
 	return what in str(Config.value("gr-off", "")).split(",")
 
@@ -924,10 +954,9 @@ func _make_room_lights(room: Dictionary) -> void:
 		d.directional_shadow_max_distance = 25.0
 		d.shadow_blur = 1.0
 		d.shadow_bias = 0.03
-		# The cast shadow starts right at her soles and softens with distance from what casts it (D-180):
-		# less of the bias that holds a shadow off its caster, and a light with some size.
+		# Less of the bias that holds a shadow off its caster, so it starts at her soles (D-180). Its
+		# edges stay evenly soft: a light with size made them sharp and blocky near her (D-182).
 		d.shadow_normal_bias = 0.8
-		d.light_angular_distance = 0.6
 		_lights.add_child(d)
 		_room_lights.append([d, li])
 		# The same light for things that stand still (D-123): a point light where it
@@ -1002,23 +1031,13 @@ func _build_catcher(room: Dictionary) -> void:
 			st.add_vertex(q[k])
 	_catcher_mesh(st.commit(), mat, Vector3.ZERO)
 	for pr in room.get("props", []):
-		var mesh: Mesh
-		if pr.get("shape", "box") == "cylinder":   # D-058
-			var cm := CylinderMesh.new()
-			cm.top_radius = pr.size[0] / 2.0
-			cm.bottom_radius = pr.size[0] / 2.0
-			cm.height = pr.size[1]
-			mesh = cm
-		else:
-			var bm := BoxMesh.new()
-			bm.size = Vector3(pr.size[0], pr.size[1], pr.size[2])
-			mesh = bm
-		var mi := _catcher_mesh(mesh, mat, Vector3(pr.pos[0], pr.pos[1] + pr.size[1] / 2.0, pr.pos[2]))
-		mi.rotation.y = deg_to_rad(float(pr.get("rot", 0.0)))
+		for sd in Greybox.solids(pr):   # itself, or its joined parts (D-188)
+			var mi := _catcher_mesh(Greybox.prim(sd.shape, sd.size), mat, sd.pos + Vector3(0.0, sd.size.y / 2.0, 0.0))
+			mi.rotation.y = deg_to_rad(sd.rot)
 		if pr.has("model"):   # drawn live over the backdrop (D-058), lit like the characters
 			var m: Node3D = load("res://" + pr.model).instantiate()
 			m.position = Vector3(pr.pos[0], pr.pos[1], pr.pos[2])
-			m.rotation.y = mi.rotation.y
+			m.rotation.y = deg_to_rad(float(pr.get("rot", 0.0)))
 			for n in m.find_children("*", "MeshInstance3D", true, false):
 				(n as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 			_catcher.add_child(m)

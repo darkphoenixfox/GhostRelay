@@ -238,6 +238,22 @@
    "yaw": 35
   }
  ],
+ "emitters": [
+  {
+   "id": "fx1",
+   "preset": "fire_smoke",
+   "pos": [
+    -3.3,
+    1,
+    -0.24
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
  "spawns": {
   "from_hall": [
    0,

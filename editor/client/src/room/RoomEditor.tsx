@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Box, Boxes, Camera as CamIcon, Copy, Cylinder, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
+  Box, Boxes, Camera as CamIcon, Copy, DoorOpen, Eye, EyeOff, Footprints, Gem, Grid2x2, Image as ImageIcon, Lightbulb, Magnet,
   Move, Package, Grid3x3, CopyPlus, Blend, X, PersonStanding, Lock, LockOpen, FolderOpen, ClipboardCopy, Pentagon, Plus, Redo2, Rotate3d, RotateCw, Save, Scaling, Skull, Square, Sun, Circle, Trash2, Undo2, Upload,
-  Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush,
+  Video, Map as MapIcon, Layers, Scan, CheckCircle2, CircleDashed, Paintbrush, Combine, AlignCenter, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
+  ArrowDownToLine, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, Crosshair, Ungroup,
+  Flame,
 } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
-import { aimCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec } from "../../../shared/schema.ts";
+import { aimCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound } from "../../../shared/schema.ts";
+import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
+import { alignMany, asItem, boundsOf, duplicateMany, fitParts, joinMany, joinRefusal, removeMany, sameItem, splitProp, toParts, type Align } from "./model";
 import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
 import type { GuardRef } from "../nav";
-import { Divider, Hint, Section, Segmented, Slider, ToolButton, Toggle, type Icon } from "../ui";
+import { Divider, Hint, MenuPanel, Section, Segmented, Slider, ToolButton, ToolMenu, Toggle, type Icon, type MenuItem } from "../ui";
 import { SHOW_ALL, SHOW_KINDS, previewState, type Shading, type Show, type ShowKind } from "./scene";
 import { useLibrary } from "../lib";
 import { refsFor } from "../events/EventsEditor";
@@ -51,9 +55,29 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [files, setFiles] = useState<Files>({});
   const [undo, setUndo] = useState<RoomSpec[]>([]);
   const [redo, setRedo] = useState<RoomSpec[]>([]);
-  const [rawSel, setSel] = useState<Sel>(null);
+  const [rawSel, setRawSel] = useState<Sel>(null);
+  const [rawExtra, setExtra] = useState<Sel[]>([]);   // the others selected with Shift or Ctrl (D-191)
+  /** Selects a thing; with `add` (Shift or Ctrl held) it is added to the selection, or taken out if it was in. */
+  const setSel = (next: Sel, add = false) => {
+    if (!add || !next || !rawSel) {
+      setRawSel(next);
+      setExtra([]);
+      return;
+    }
+    const all = [...rawExtra, asItem(rawSel)].filter(Boolean);   // oldest first, the shown one last
+    if (all.some((x) => sameItem(x, next))) {   // in already: out it goes
+      const rest = all.filter((x) => !sameItem(x, next));
+      setRawSel(rest.at(-1) ?? null);
+      setExtra(rest.slice(0, -1));
+    } else {   // the newest is the one the panel shows
+      setRawSel(asItem(next));
+      setExtra(all);
+    }
+  };
   const [view, setView] = useState<ViewMode>("persp");
   const [camIndex, setCamIndex] = useState(0);
+  const [ctx, setCtx] = useState<{ x: number; y: number; floor: [number, number] | null; surface?: { pos: Vec3; normal: Vec3 } | null } | null>(null);   // the right-click menu (D-193)
+  const focusRef = useRef<((p: Vec3) => void) | null>(null);
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);
@@ -204,17 +228,11 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         if (k === "z") (e.shiftKey ? doRedo : doUndo)();
         else if (k === "y") doRedo();
         else if (k === "s") save();
-        else if (k === "d" && spec) {
-          const [s, n] = duplicate(spec, sel);
-          commit(s);
-          setSel(n);
-        } else return;
+        else if (k === "d" && spec) dupSelected();
+        else return;
         e.preventDefault();
-      } else if ((k === "delete" || k === "backspace") && spec && sel) {
-        if (isLocked(spec, sel)) return setStatus("Locked: unlock it first (the backdrops were painted with it).");
-        commit(remove(spec, sel));
-        setSel(null);
-      } else if (k === "w") setGizmo("translate");
+      } else if ((k === "delete" || k === "backspace") && spec && sel) delSelected();
+      else if (k === "w") setGizmo("translate");
       else if (k === "e") setGizmo("rotate");
       else if (k === "r") setGizmo("scale");
       else if (k === "escape") setSel(null);
@@ -241,11 +259,42 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   }, []);
   if (!spec) return <div className="p-6 text-sm text-zinc-500">{status || "Loading room…"}</div>;
   const sel: Sel = exists(spec, rawSel) ? rawSel : null;   // undo can take the selected thing away
+  const extra = sel ? rawExtra.filter((x) => exists(spec, x) && !sameItem(x, sel)) : [];
+  const selected = sel ? [sel, ...extra] : [];
+  /** Duplicates or deletes everything selected (D-191). */
+  const dupSelected = () => {
+    if (!extra.length) {
+      const [s, n] = duplicate(spec, sel);
+      commit(s);
+      return setSel(n);
+    }
+    const [s, ns] = duplicateMany(spec, selected);
+    commit(s);
+    setRawSel(ns.at(0) ?? null);
+    setExtra(ns.slice(1));
+  };
+  const delSelected = () => {
+    if (!extra.length) {
+      if (isLocked(spec, sel)) return setStatus("Locked: unlock it first (the backdrops were painted with it).");
+      commit(remove(spec, sel));
+      return setSel(null);
+    }
+    const locked = selected.filter((x) => isLocked(spec, x)).length;
+    commit(removeMany(spec, selected));
+    setSel(null);
+    if (locked) setStatus(`${locked} locked thing(s) stayed: unlock them first.`);
+  };
 
   // New things go where a 1 m square fits on the floor nearest its middle:
   // an L-shaped room's centroid can lie outside it (D-063).
   const spot = fitSquare(spec.floor, 0.5);
-  const mid: [number, number] = [spot.x, spot.z];
+  let mid: [number, number] = [spot.x, spot.z];
+  /** Runs an add at a floor point instead (the right-click menu, D-193), if it is in the room. */
+  const addAt = (at: [number, number] | null, f: () => void) => () => {
+    const keep = mid;
+    if (at && inside(spec.floor, at[0], at[1])) mid = at;
+    try { f(); } finally { mid = keep; }
+  };
   const add = (k: ListKind | "spawn", thing: unknown) => {
     const s = clone(spec);
     if (k === "spawn") {
@@ -387,8 +436,12 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     }
   };
 
-  const addBox = () => add("prop", { name: nextName("box"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 1], color: [0.3, 0.3, 0.3], block: true });
-  const addCyl = () => add("prop", { name: nextName("cyl"), pos: [r3(mid[0]), 0, r3(mid[1])], size: [0.6, 1, 0.6], color: [0.3, 0.3, 0.3], block: true, shape: "cylinder" });
+  /** A new primitive prop (D-188), in the middle of the view. */
+  const addShape = (shape: Shape) => add("prop", {
+    name: nextName(shape === "cylinder" ? "cyl" : shape), pos: [r3(mid[0]), 0, r3(mid[1])], size: [...shapeInfo(shape).size],
+    color: [0.3, 0.3, 0.3], block: true, ...(shape !== "box" ? { shape } : {}),
+  });
+  const addBox = () => addShape("box");
   const addLight = () => add("light", { pos: [r3(mid[0]), r3((spec.wall_h ?? 3) - 0.4), r3(mid[1])], color: [1, 0.9, 0.8], power: 300, energy: 1, range: 8 });
   const addCam = () => add("camera", { id: nextCam(), pos: [r3(mid[0] - 2), 2.6, r3(mid[1] + 2)], look: [r3(mid[0]), 0.6, r3(mid[1])], fov: 55, zone: square(1.5), aim_zone: true });
   const addDoor = () => add("door", { id: `door${(spec.doors?.length ?? 0) + 1}`, zone: square(0.5), to: rooms.find((r) => r !== id) ?? id, spawn: "start" });
@@ -406,9 +459,121 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     add("mesh", { id: freeId(type.slice(0, 28), (spec.meshes ?? []).map((m) => m.id)), type, pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
   };
   const addGlass = () => add("glass", { pos: [r3(mid[0]), 0, r3(mid[1])], size: [1, 1, 0.1] });
+  /** A particle emitter (D-202): on the surface clicked, else on the floor in the middle of the view. */
+  const addEmitter = (surf?: { pos: Vec3; normal: Vec3 } | null) => {
+    const preset = lib.particles.smoke ? "smoke" : Object.keys(lib.particles)[0];
+    if (!preset) return setStatus("The Library has no particle presets yet: add one there first.");
+    add("emitter", { id: freeId("fx", (spec.emitters ?? []).map((e) => e.id)), preset, pos: surf?.pos ?? [r3(mid[0]), 0, r3(mid[1])], normal: surf?.normal ?? [0, 1, 0] });
+  };
+
+
+  /** What can be added (D-192); with a floor point, it goes there (D-193). */
+  const addItems = (at: [number, number] | null, surf?: { pos: Vec3; normal: Vec3 } | null): MenuItem[] => [
+          { heading: "Shapes" },
+          ...SHAPE_INFO.map((x) => ({ icon: x.icon, label: x.label, tip: `Add ${x.label.toLowerCase()}`, onClick: addAt(at, () => addShape(x.v)) })),
+          { icon: Package, label: "3D model (.glb)", tip: "Add a 3D model (upload a .glb)", onClick: () => modelInput.current?.click() },
+          { heading: "Scene" },
+          { icon: Lightbulb, label: "Light", tip: "Add light", onClick: addAt(at, addLight) },
+          { icon: CamIcon, label: "Camera", tip: "Add camera", onClick: addAt(at, addCam) },
+          { icon: DoorOpen, label: "Door", tip: "Add door", onClick: addAt(at, addDoor) },
+          { icon: Square, label: "See-through area", tip: "Add see-through area", onClick: addAt(at, addGlass) },
+          { icon: Flame, label: "Particle emitter", tip: "Add a particle emitter (smoke, gas, fire) on the surface clicked: drag it over floor, walls, ceiling and props", onClick: addAt(at, () => addEmitter(surf)) },
+          { heading: "Gameplay" },
+          { icon: Footprints, label: "Spawn point", tip: "Add spawn point", onClick: addAt(at, () => add("spawn", null)) },
+          { icon: Skull, label: "Enemy spawn", tip: "Add enemy spawn", onClick: addAt(at, addEnemy) },
+          { icon: Gem, label: "Item", tip: "Add item (to pick up)", onClick: addAt(at, addItem) },
+          { icon: Boxes, label: "3D mesh", tip: "Add 3D mesh (a model that stays: a container, a machine, a screen)", onClick: addAt(at, addMesh) },
+          { icon: Grid2x2, label: "Area (events)", tip: "Add area (walking in or out sets off events)", onClick: addAt(at, addArea) },
+        ];
+
+  /** The right-click menu's lines (D-193): what to add with nothing selected; else what to do with the selection. */
+  const contextItems = (floor: [number, number] | null, surf?: { pos: Vec3; normal: Vec3 } | null): MenuItem[] => {
+    if (!sel) return [{ heading: floor && inside(spec.floor, floor[0], floor[1]) ? "Add here" : "Add" }, ...addItems(floor, surf).filter((x) => !("heading" in x) || x.heading !== "Shapes")];
+    const lockable = selected.every((x) => x && (LOCKABLE as readonly string[]).includes(x.k));
+    const lockedAll = lockable && selected.every((x) => isLocked(spec, x));
+    const bounds = selected.map((x) => boundsOf(spec, x)).filter((b): b is NonNullable<typeof b> => !!b);
+    const frame: MenuItem = { icon: Scan, label: "Frame in view", onClick: () => {
+      if (!bounds.length) return;
+      const lo = [0, 1, 2].map((k) => Math.min(...bounds.map((b) => b.min[k]))), hi = [0, 1, 2].map((k) => Math.max(...bounds.map((b) => b.max[k])));
+      focusRef.current?.([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]);
+    } };
+    const common: MenuItem[] = [
+      frame,
+      { icon: CopyPlus, label: "Duplicate", keys: "Ctrl+D", onClick: dupSelected },
+      { icon: Trash2, label: "Delete", keys: "Del", danger: true, disabled: extra.length === 0 && isLocked(spec, sel), onClick: delSelected },
+      ...(lockable ? [{ icon: lockedAll ? LockOpen : Lock, label: lockedAll ? "Unlock" : "Lock", tip: "Locked things stay where the backdrops were painted with them",
+        onClick: () => { for (const k of LOCKABLE) { const idx = selected.filter((x) => x?.k === k).map((x) => (x as { i: number }).i); if (idx.length) setLocked(k, idx, !lockedAll); } } }] : []),
+    ];
+    const addHere: MenuItem = { icon: Plus, label: "Add here", sub: addItems(floor, surf), cols: 2 };
+    const none: MenuItem = { icon: X, label: "Select none", keys: "Esc", onClick: () => setSel(null) };
+    if (extra.length) {
+      const props = selected.every((x) => x?.k === "prop") ? selected.map((x) => (x as { i: number }).i) : null;
+      const why = props ? props.map((j) => joinRefusal(spec, props[0], j === props[0] ? props[1] : j)).find(Boolean) : null;
+      const A = (how: Align) => () => commit(alignMany(spec, selected, how));
+      return [
+        { heading: `${selected.length} selected` },
+        ...common,
+        { icon: AlignCenter, label: "Align", sub: [
+          { heading: "Across (x)" },
+          { icon: AlignStartVertical, label: "Left sides", onClick: A("x-min") },
+          { icon: AlignCenterVertical, label: "Middles", onClick: A("x-mid") },
+          { icon: AlignEndVertical, label: "Right sides", onClick: A("x-max") },
+          { heading: "In depth (z)" },
+          { icon: AlignStartHorizontal, label: "Backs", onClick: A("z-min") },
+          { icon: AlignCenterHorizontal, label: "Middles", tip: "Their middles in depth", onClick: A("z-mid") },
+          { icon: AlignEndHorizontal, label: "Fronts", onClick: A("z-max") },
+          { heading: "Height" },
+          { icon: ArrowDownToLine, label: "Bases level", tip: "Their bases at the lowest one's", onClick: A("y-min") },
+          { icon: ArrowDownToLine, label: "On the floor", onClick: A("floor") },
+          { heading: "Spread evenly" },
+          { icon: AlignHorizontalSpaceAround, label: "Across (x)", disabled: selected.length < 3, tip: "Needs 3 or more", onClick: A("x-spread") },
+          { icon: AlignVerticalSpaceAround, label: "In depth (z)", disabled: selected.length < 3, tip: "Needs 3 or more", onClick: A("z-spread") },
+        ] },
+        ...(props ? [{ icon: Combine, label: "Join into one prop", disabled: !!why, tip: why ?? `Into ${spec.props![props[0]].name} (D-188)`, onClick: () => {
+          const [s2, at] = joinMany(spec, props[0], props.slice(1));
+          commit(s2);
+          setSel({ k: "prop", i: at });
+        } }] : []),
+        addHere,
+        none,
+      ];
+    }
+    // One thing: its own actions too.
+    const own: MenuItem[] = [];
+    const edit = (f: (s: RoomSpec) => void) => () => { const s2 = clone(spec); f(s2); commit(s2); };
+    if (sel.k === "prop") {
+      const p = spec.props![sel.i];
+      const i = sel.i;
+      if (!p.model && !p.parts && !p.locked)
+        own.push({ icon: shapeInfo(p.shape).icon, label: "Shape", sub: SHAPE_INFO.map((x) => ({ icon: x.icon, label: x.label + (x.v === (p.shape ?? "box") ? " ✓" : ""), onClick: edit((s2) => {
+          const q = s2.props![i];
+          if (x.v === "box") delete q.shape; else q.shape = x.v;
+          if (isRound(x.v)) { q.size = [q.size[0], q.size[1], q.size[0]]; delete q.rot; }
+        }) })) });
+      if (!p.model && !p.locked)
+        own.push({ icon: Plus, label: "Add a part", sub: SHAPE_INFO.map((x) => ({ icon: x.icon, label: x.label, onClick: edit((s2) => {
+          const q = s2.props![i];
+          toParts(q);
+          q.parts!.push({ ...(x.v !== "box" ? { shape: x.v } : {}), pos: [0, r3(q.size[1]), 0], size: x.size.map((n) => n / 2) as Vec3 });
+          fitParts(q);
+        }) })) });
+      if (p.parts && !p.locked) own.push({ icon: Ungroup, label: "Split into separate props", onClick: () => commit(splitProp(spec, i)) });
+    }
+    if (sel.k === "camera") {
+      const c = spec.cameras[sel.i];
+      const i = sel.i;
+      own.push({ icon: Video, label: "Look through it", onClick: () => { setCamIndex(i); setView("cam"); } });
+      if (!c.locked) own.push({ icon: Crosshair, label: c.aim_zone ? "Stop aiming at its zone's middle" : "Aim at its zone's middle", onClick: edit((s2) => {
+        if (c.aim_zone) delete s2.cameras[i].aim_zone; else s2.cameras[i].aim_zone = true;
+      }) });
+    }
+    if (["prop", "item", "mesh", "glass"].includes(sel.k) && !isLocked(spec, sel) && (boundsOf(spec, sel)?.min[1] ?? 0) > 1e-6)
+      own.push({ icon: ArrowDownToLine, label: "Put on the floor", onClick: () => commit(alignMany(spec, [sel], "floor")) });
+    return [{ heading: label(spec, sel) }, ...common, ...(own.length ? [{ heading: "This one" } as MenuItem, ...own] : []), addHere, none];
+  };
 
   const visibility: { k: ShowKind; icon: Icon; tip: string }[] = [
-    { k: "props", icon: Box, tip: "props (boxes, cylinders, models)" },
+    { k: "props", icon: Box, tip: "props (shapes, joined props, models)" },
     { k: "cameras", icon: CamIcon, tip: "cameras" },
     { k: "camZones", icon: Scan, tip: "camera zones" },
     { k: "lights", icon: Lightbulb, tip: "lights" },
@@ -419,6 +584,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { k: "areas", icon: Grid2x2, tip: "areas (events) and patrol areas" },
     { k: "items", icon: Gem, tip: "items" },
     { k: "meshes", icon: Boxes, tip: "3D meshes" },
+    { k: "emitters", icon: Flame, tip: "particle emitters" },
     { k: "glass", icon: Square, tip: "see-through areas" },
   ];
   const allShown = SHOW_KINDS.every((k) => show[k]);
@@ -442,7 +608,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
 
   type Row = { label: string; sel: Sel; icon: Icon };
   const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; lockAll?: Lockable; rows: Row[] }[] = [
-    { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: "prop", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: p.model ? Package : p.shape === "cylinder" ? Cylinder : Box })) },
+    { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: "prop", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: propIcon(p) })) },
     { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", lockAll: "camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
     { title: "Lights", icon: Lightbulb, add: addLight, addTip: "Add light", lockAll: "light", rows: (spec.lights ?? []).map((l, i) => ({ label: l.name ?? `light ${i + 1}`, sel: { k: "light", i }, icon: Lightbulb })) },
     { title: "Doors", icon: DoorOpen, add: addDoor, addTip: "Add door", rows: (spec.doors ?? []).map((d, i) => ({ label: `${d.id} → ${d.to}`, sel: { k: "door", i }, icon: DoorOpen })) },
@@ -450,6 +616,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     { title: "Enemy spawns", icon: Skull, add: addEnemy, addTip: "Add enemy spawn", rows: (spec.enemies ?? []).map((e, i) => ({ label: `${e.id ?? `${e.kind} ${i + 1}`}${e.patrol ? " · patrols" : ""}${e.off ? " · off" : ""}`, sel: { k: "enemy", i }, icon: Skull })) },
     { title: "Items", icon: Gem, add: addItem, addTip: "Add item (to pick up)", rows: (spec.items ?? []).map((it, i) => ({ label: it.id ? `${it.id} (${it.kind})` : it.kind, sel: { k: "item", i }, icon: Gem })) },
     { title: "3D meshes", icon: Boxes, add: addMesh, addTip: "Add 3D mesh (a model that stays: a container, a machine, a screen)", rows: (spec.meshes ?? []).map((m, i) => ({ label: m.id === m.type ? m.id : `${m.id} (${m.type})`, sel: { k: "mesh", i }, icon: Boxes })) },
+    { title: "Particle emitters", icon: Flame, add: () => addEmitter(), addTip: "Add a particle emitter", rows: (spec.emitters ?? []).map((em, i) => ({ label: `${em.id ?? `emitter ${i + 1}`} (${em.preset})${em.off ? " · off" : ""}`, sel: { k: "emitter", i }, icon: Flame })) },
     { title: "Areas", icon: Grid2x2, add: addArea, addTip: "Add area (walking in or out sets off events)", rows: (spec.areas ?? []).map((ar, i) => ({ label: ar.id, sel: { k: "area", i }, icon: Grid2x2 })) },
     { title: "See-through areas", icon: Square, add: addGlass, addTip: "Add see-through area", rows: (spec.glass_areas ?? []).map((_, i) => ({ label: `area ${i + 1}`, sel: { k: "glass", i }, icon: Square })) },
   ];
@@ -465,18 +632,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         <ToolButton icon={Undo2} tip="Undo (Ctrl+Z)" disabled={!undo.length} onClick={doUndo} />
         <ToolButton icon={Redo2} tip="Redo (Ctrl+Y)" disabled={!redo.length} onClick={doRedo} />
         <Divider />
-        <ToolButton icon={Box} tip="Add box" onClick={addBox} />
-        <ToolButton icon={Cylinder} tip="Add cylinder" onClick={addCyl} />
-        <ToolButton icon={Package} tip="Add a 3D model (upload a .glb)" onClick={() => modelInput.current?.click()} />
-        <ToolButton icon={Lightbulb} tip="Add light" onClick={addLight} />
-        <ToolButton icon={CamIcon} tip="Add camera" onClick={addCam} />
-        <ToolButton icon={DoorOpen} tip="Add door" onClick={addDoor} />
-        <ToolButton icon={Footprints} tip="Add spawn point" onClick={() => add("spawn", null)} />
-        <ToolButton icon={Skull} tip="Add enemy spawn" onClick={addEnemy} />
-        <ToolButton icon={Gem} tip="Add item (to pick up)" onClick={addItem} />
-        <ToolButton icon={Boxes} tip="Add 3D mesh (a model that stays: a container, a machine, a screen)" onClick={addMesh} />
-        <ToolButton icon={Grid2x2} tip="Add area (walking in or out sets off events)" onClick={addArea} />
-        <ToolButton icon={Square} tip="Add see-through area" onClick={addGlass} />
+        <ToolMenu icon={Plus} label="Add" tip="Add" items={addItems(null)} />
         <Divider />
         <Segmented value={gizmo} onChange={setGizmo} options={[
           { v: "translate", icon: Move, tip: "Move (W)" }, { v: "rotate", icon: RotateCw, tip: "Turn (E)" }, { v: "scale", icon: Scaling, tip: "Resize (R)" },
@@ -532,8 +688,9 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 {g.rows.map((it, j) => {
                   const I = it.icon;
                   return (
-                    <div key={j} className={`group flex items-center pr-1 ${same(sel, it.sel) ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`}>
-                      <button className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 h-6 text-left" onClick={() => setSel(it.sel)}>
+                    <div key={j} className={`group flex items-center pr-1 ${same(sel, it.sel) ? "bg-cyan-900/70 text-white" : extra.some((x) => sameItem(x, it.sel)) ? "bg-cyan-950/80 text-cyan-100" : "hover:bg-zinc-800 text-zinc-300"}`}>
+                      <button className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 h-6 text-left" aria-selected={selected.some((x) => sameItem(x, it.sel))}
+                        onClick={(e) => setSel(it.sel, e.shiftKey || e.ctrlKey || e.metaKey)}>
                         <I size={12} className="text-zinc-500 shrink-0" /> <span className="truncate">{it.label}</span>
                       </button>
                       {it.sel && (LOCKABLE as readonly string[]).includes(it.sel.k) && (() => {
@@ -570,7 +727,16 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         </aside>
         {/* View */}
         <section className="flex-1 min-w-0 relative">
-          <Viewport spec={spec} sel={sel} setSel={setSel} commit={commit} view={view} camIndex={camIndex} shading={shading}
+          <Viewport spec={spec} sel={sel} extra={extra} setSel={setSel} focusRef={focusRef}
+            onContext={({ x, y, picked, floor, surface }) => {
+              // A camera's zone covers floor: unless that camera is selected, it counts as the floor here.
+              const zone = !!picked && "part" in picked && picked.part === "zone";
+              const it = asItem(picked);
+              if (it && !selected.some((q) => sameItem(q, it))) {
+                if (!zone) setSel(it);   // a thing not selected yet: just it
+              }
+              setCtx({ x, y, floor, surface });
+            }} commit={commit} view={view} camIndex={camIndex} shading={shading}
             gizmo={gizmo} snap={snap} snapObjects={snapObjects} gradient={gradient} show={show} backdrop={backdrop} backdropOpacity={opacity} />
           <div className="absolute left-2 top-2 text-[11px] text-zinc-300 bg-zinc-950/80 rounded px-2 py-1 pointer-events-none">
             {sel ? label(spec, sel) : "nothing selected"}
@@ -610,20 +776,36 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 setSel(n);
               }}><Plus size={12} /> point</button>
             )}
-            {sel && sel.k !== "floor" && <button className="btn !h-5 !py-0" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => {
-              const [s, n] = duplicate(spec, sel);
-              commit(s);
-              setSel(n);
-            }}><CopyPlus size={12} /> Duplicate</button>}
-            {sel && !isLocked(spec, sel) && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={() => {
-              commit(remove(spec, sel));
-              setSel(null);
-            }}><Trash2 size={13} /></button>}
+            {sel && sel.k !== "floor" && <button className="btn !h-5 !py-0" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={dupSelected}><CopyPlus size={12} /> Duplicate</button>}
+            {sel && (extra.length > 0 || !isLocked(spec, sel)) && <button className="text-zinc-400 hover:text-rose-400 p-0.5" title="Delete (Del)" aria-label="Delete" onClick={delSelected}><Trash2 size={13} /></button>}
           </div>
+          {extra.length > 0 && (() => {
+            const props = selected.every((x) => x?.k === "prop") ? selected.map((x) => (x as { i: number }).i) : null;
+            const why = props ? props.map((j) => joinRefusal(spec, props[0], j === props[0] ? props[1] : j)).find(Boolean) : null;
+            return (
+              <div className="m-2 rounded border border-cyan-800/70 bg-cyan-950/40 px-2 py-1.5 text-[11px] text-cyan-100 flex flex-col gap-1.5" aria-label="Several selected">
+                <div className="flex items-center gap-1.5">
+                  <Layers size={13} className="text-cyan-400 shrink-0" />
+                  <span className="flex-1"><b>{selected.length} selected.</b> Moving it moves them all; Duplicate and Delete take them all. Below: {label(spec, sel)}.</span>
+                  <button className="text-zinc-400 hover:text-white p-0.5" title="Select only this one" aria-label="Clear the others" onClick={() => setExtra([])}><X size={12} /></button>
+                </div>
+                {props && (
+                  <button className="btn" disabled={!!why} title={why ?? `Joins them all into ${spec.props![props[0]].name}: one prop, with its name, look and behaviour (D-188)`}
+                    onClick={() => {
+                      const [s2, at] = joinMany(spec, props[0], props.slice(1));
+                      commit(s2);
+                      setSel({ k: "prop", i: at });
+                      setStatus(`${props.length} props joined into ${spec.props![props[0]].name}.`);
+                    }}><Combine size={12} /> Join into one prop</button>
+                )}
+              </div>
+            );
+          })()}
           <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus}
             lib={lib} refs={refsFor(lib, media, rooms, spec)} setSel={setSel} />
         </aside>
       </div>
+      {ctx && <MenuPanel items={contextItems(ctx.floor, ctx.surface)} at={ctx} onClose={() => setCtx(null)} label="Context menu" cols={sel ? 1 : 2} />}
       {/* Backdrops (D-076): a floating window under its toolbar button. */}
       {backdrops && (
         <div ref={backdropsPanel} className="fixed z-40 w-[34rem] max-w-[95vw] max-h-[85vh] overflow-auto rounded-md border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/60 text-xs"

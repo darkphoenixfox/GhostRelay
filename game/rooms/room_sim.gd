@@ -249,6 +249,7 @@ var fired := {}               # the once-only events that have happened: "<room>
 var door_locks := {}          # "<room>/<door>" -> locked, where an event locked or unlocked it
 var mesh_states := {}         # "<room>/<mesh>" -> the state an event put it in
 var enemy_on := {}            # "<room>/<n>" -> whether an event switched that enemy spawn on or off
+var emitter_on := {}          # "<room>/<id>" -> whether an event switched that particle emitter on or off (D-202)
 var dead_exits := {}          # "<room>/<n>" -> times she has left the room since that enemy died (respawn)
 var areas_in: Array = []      # the ids of the areas she stands in
 var queue: Array = []         # actions still to happen, in order: [action, what the event was about, its event's number]
@@ -258,6 +259,8 @@ var _doing := 0               # the number of the event whose action is being do
 var timers := {}              # timer id -> ticks left
 var panel := ""               # the puzzle panel that is up (a keypad), "" for none
 var offer := ""               # the item kind an event offers her in the pickup window, "" for none
+var ask := ""                 # a YES / NO question an event asks her (D-201), "" for none
+var ask_no := ""              # the variable a NO sets to 1 ("" for none)
 var forced_cam := ""          # a camera an event holds the picture on, "" for none
 var control := true           # false: an event has taken the pad away
 var backdrops := {}           # room id -> the painting set an event switched it to
@@ -385,6 +388,8 @@ func enter(id: String, spawn: String) -> void:
 	queued = ""
 	pickup = -1
 	offer = ""
+	ask = ""
+	ask_no = ""
 	panel = ""
 	pin = ""
 	reading = false
@@ -467,6 +472,15 @@ func _enemy_due(id: String, i: int, spec: Dictionary) -> bool:
 	return bool(enemy_on.get(k, not bool(spec.get("off", false))))
 
 
+## Whether a particle emitter of this room is going (D-202): as it starts
+## (unless `off`), or as an event last switched it.
+func emitter_lit(spec: Dictionary) -> bool:
+	var id := str(spec.get("id", ""))
+	if id != "" and emitter_on.has("%s/%s" % [room_id, id]):
+		return bool(emitter_on["%s/%s" % [room_id, id]])
+	return not bool(spec.get("off", false))
+
+
 func _add_enemy(i: int, spec: Dictionary) -> void:
 	var e = Zombie.new(spec)
 	e.index = i
@@ -522,14 +536,16 @@ func _index_events() -> void:
 	_hittable = {}
 	for pair in _all_events():
 		var w: Dictionary = pair[1].get("when", {})
-		if w.get("on", "") == "interact":
-			_usable["%s/%s" % [w.get("what", ""), w.get("id", "")]] = true
-		elif w.get("on", "") == "hit":
-			_hittable["%s/%s" % [w.get("what", ""), w.get("id", "")]] = true
+		var ids = w.get("id", "")
+		for id in (ids if ids is Array else [ids]):   # several things (D-203)
+			if w.get("on", "") == "interact":
+				_usable["%s/%s" % [w.get("what", ""), id]] = true
+			elif w.get("on", "") == "hit":
+				_hittable["%s/%s" % [w.get("what", ""), id]] = true
 
 
 ## What a new entry into a room is measured against (D-137).
-const KEPT := ["taken", "vars", "fired", "door_locks", "mesh_states", "enemy_on", "dead_exits", "belt", "gear", "equipped",
+const KEPT := ["taken", "vars", "fired", "door_locks", "mesh_states", "enemy_on", "emitter_on", "dead_exits", "belt", "gear", "equipped",
 	"notes", "hp", "armored", "ammo", "mags", "dropped", "drop_n", "backdrops", "music", "timers", "control"]
 
 
@@ -614,7 +630,7 @@ func step(inputs: Array) -> void:
 	if cinematic != "":   # a cinematic (D-125): the room waits
 		_cinematic_tick(pressed)
 		return
-	if pickup >= 0 or offer != "":   # the pickup window: the room waits
+	if pickup >= 0 or offer != "" or ask != "":   # the pickup window: the room waits
 		_pickup_tick(pressed)
 		return
 	if menu:   # the terminal screen (D-089)
@@ -824,8 +840,11 @@ func _half_block(it: Dictionary) -> Vector2:
 	var b: Array = ItemKinds.block(it.kind)
 	if b.is_empty():
 		return Vector2.ZERO
+	var sc: Array = it.get("scale", [1, 1, 1])   # a placed mesh's size (D-195)
+	var w: float = float(b[0]) * float(sc[0])
+	var d: float = float(b[1]) * float(sc[2])
 	var side: bool = absi(int(it.get("yaw", 0))) % 180 == 90
-	return Vector2(b[1] if side else b[0], b[0] if side else b[1]) / 2.0
+	return Vector2(d if side else w, w if side else d) / 2.0
 
 
 ## How far she is from a thing at (px, pz) that reaches `half` each way: to its
@@ -1303,7 +1322,7 @@ func _say(key: String, arg := "") -> void:
 
 ## Whether something is up that the room waits behind.
 func _modal() -> bool:
-	return cinematic != "" or pickup >= 0 or offer != "" or menu or panel != "" or reading or message != ""
+	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or menu or panel != "" or reading or message != ""
 
 
 ## --- Events (D-152) ---------------------------------------------------------
@@ -1349,7 +1368,8 @@ func _trigger(sig: Dictionary, about: Dictionary) -> bool:
 			if a.get("do", "") == "stop":
 				_stopped = true
 				break
-			queue.append([a, about, ev_n])
+			for one in _each(a):
+				queue.append([one, about, ev_n])
 		if _stopped:
 			break
 	var stopped := _stopped
@@ -1357,9 +1377,31 @@ func _trigger(sig: Dictionary, about: Dictionary) -> bool:
 	return stopped or _modal() or not queue.is_empty() or warp_t > 0
 
 
+## An action naming several things (lists, D-203) as one action per thing, in order;
+## queued one by one, so a cinematic or a panel for each comes after the last.
+static func _each(a: Dictionary) -> Array:
+	for k in a:
+		if a[k] is Array:
+			var out := []
+			for v in a[k]:
+				var one := a.duplicate()
+				one[k] = v
+				out.append_array(_each(one))
+			return out
+	return [a]
+
+
 func _when(w: Dictionary, sig: Dictionary) -> bool:
 	if w.get("on", "") != sig.on:
 		return false
+	for k in w:   # several things named (D-203): it answers to any of them
+		if w[k] is Array:
+			for v in w[k]:
+				var one := w.duplicate()
+				one[k] = v
+				if _when(one, sig):
+					return true
+			return false
 	match sig.on:
 		"interact", "hit":
 			if w.get("what", "") != sig.what:
@@ -1469,13 +1511,16 @@ func _rest_of_event() -> Array:
 
 
 ## Actions (`do`). `about` is what the event was about ({what, id, kind}).
+## A field naming several things (a list, D-203) does the action to each.
 ##   message {text, arg}      a message box (text: a line, or a translation key; arg: an item kind named in it)
 ##   read {text, note}        the reading view on the thing; note: kept in NOTES
 ##   offer {item}             the pickup window offers it: YES gives it, NO ends the event there
+##   ask {text, no_var}       a YES / NO question: YES goes on, NO ends the event there (and sets no_var to 1)
 ##   give / take {item, count}
 ##   lock / unlock {door, room}
 ##   state {mesh, state, room}
 ##   spawn / remove {enemy}   switches an enemy spawn of this room on or off
+##   emitter_on / emitter_off {emitter, room}   a particle emitter (D-202)
 ##   set / add {var, value}
 ##   cinematic {cinematic}    panel {panel}
 ##   sound {file}             music {track}   ("" = the usual music)
@@ -1511,10 +1556,26 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 				moving = false
 				running = false
 				events.append({"type": "pickup_open", "kind": kind})
+		"ask":   # a YES / NO question (D-201), beside the thing the event is about
+			var kind := str(about.get("kind", ""))
+			var look := "same"
+			for m in meshes:
+				if about.get("what", "") == "mesh" and str(m.get("id", "")) == str(about.get("id", "")):
+					look = mesh_look(m)
+			ask = str(a.get("text", "")) if str(a.get("text", "")) != "" else "?"
+			ask_no = str(a.get("no_var", ""))
+			pick_yes = true
+			pick_t = 0
+			moving = false
+			running = false
+			events.append({"type": "ask_open", "kind": kind, "text": ask, "look": look})
 		"give":
 			_give(str(a.get("item", "")), maxi(int(a.get("count", 1)), 1), {})
 		"take":
 			_take(str(a.get("item", "")), maxi(int(a.get("count", 1)), 1))
+		"emitter_on", "emitter_off":   # a particle emitter (D-202), in this room or another
+			var where := str(a.get("room", ""))
+			emitter_on["%s/%s" % [where if where != "" else room_id, a.get("emitter", "")]] = a.do == "emitter_on"
 		"lock", "unlock":
 			var where := str(a.get("room", ""))
 			door_locks["%s/%s" % [where if where != "" else room_id, a.get("door", "")]] = a.do == "lock"
@@ -1525,6 +1586,10 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 				_refresh_blocks()
 		"spawn", "remove":
 			_switch_enemy(str(a.get("enemy", "")), a.do == "spawn")
+		"wake":   # an enemy lying in wait gets up (D-197)
+			for e in enemies:
+				if e.id == str(a.get("enemy", "")):
+					e.wake()
 		"set", "add":
 			var name := str(a.get("var", ""))
 			var old := int(vars.get(name, 0))
@@ -1745,7 +1810,7 @@ func _keypad_tick(pressed: int) -> void:
 ## window, the terminal, a puzzle panel, something to read or a message. The
 ## room waits, and the view holds everything in it still.
 func waiting() -> bool:
-	return cinematic != "" or pickup >= 0 or offer != "" or menu or panel != "" or reading or message != ""
+	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or menu or panel != "" or reading or message != ""
 
 
 ## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles
@@ -1759,6 +1824,15 @@ func _pickup_tick(pressed: int) -> void:
 	elif pressed & Buttons.RIGHT:
 		pick_yes = false
 	if not pressed & INTERACT:
+		return
+	if ask != "":   # an event's question (D-201): YES goes on with the event; NO ends it there, and can set a variable
+		ask = ""
+		events.append({"type": "ask_close", "yes": pick_yes})
+		if not pick_yes:
+			_rest_of_event()
+			if ask_no != "":
+				_do({"do": "set", "var": ask_no, "value": 1}, {})
+		ask_no = ""
 		return
 	if offer != "":   # an event's offer: NO ends the event there
 		var kind := offer
@@ -2475,6 +2549,6 @@ func in_combat() -> bool:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
-		vars, fired, door_locks, mesh_states, enemy_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
+		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

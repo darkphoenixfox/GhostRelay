@@ -332,6 +332,132 @@ export function ToolButton({ icon: I, label, tip, on, disabled, onClick, warn }:
   );
 }
 
+/** A toolbar button that drops down a menu (D-188). The menu is placed on the
+ *  page, so a scrolling toolbar doesn't clip it; Escape or a click elsewhere closes it. */
+/** A menu's line (D-192, D-193): an action, a submenu, or a heading. */
+export type MenuItem =
+  | { icon?: Icon; label: string; tip?: string; onClick: () => void; disabled?: boolean; danger?: boolean; keys?: string }
+  | { icon?: Icon; label: string; tip?: string; sub: MenuItem[]; cols?: 2 }
+  | { heading: string };
+
+/** A menu at a point on the page, with submenus that open to the side on hover.
+ *  Closes on a pick, Escape (which goes no further), or a press outside it. */
+export function MenuPanel({ items, at, onClose, label = "Menu", cols = 1 }: { items: MenuItem[]; at: { x: number; y: number }; onClose: () => void; label?: string; cols?: 1 | 2 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState(at);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();   // (only the menu closes: the selection stays)
+      }
+      if (e.type === "pointerdown" && (e.target as HTMLElement).closest?.("[data-toolmenu]")) return;
+      onClose();
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", close, true);
+    };
+  }, [onClose]);
+  useEffect(() => {   // kept on the screen
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const x = Math.max(4, Math.min(at.x, innerWidth - r.width - 4));
+    const y = Math.max(4, Math.min(at.y, innerHeight - r.height - 4));
+    if (x !== pos.x || y !== pos.y) setPos({ x, y });
+  }, [at.x, at.y]);
+  return (
+    <div ref={box} role="menu" aria-label={label} data-toolmenu onContextMenu={(e) => e.preventDefault()}
+      className="fixed z-50 min-w-48 max-h-[85vh] overflow-y-auto py-1 rounded border border-zinc-700 bg-zinc-900 shadow-xl shadow-black/50" style={{ left: pos.x, top: pos.y }}>
+      <MenuColumns items={items} onClose={onClose} cols={cols} />
+    </div>
+  );
+}
+
+/** A long menu in two columns, side by side: its groups (from one heading to the
+ *  next) kept whole, split where the two come out most even. */
+function MenuColumns({ items, onClose, cols }: { items: MenuItem[]; onClose: () => void; cols: 1 | 2 }) {
+  if (cols === 1) return <MenuLines items={items} onClose={onClose} />;
+  const starts = items.map((it, k) => (k > 0 && "heading" in it ? k : -1)).filter((k) => k > 0);
+  const cut = starts.length ? starts.reduce((b, k) => (Math.abs(items.length - 2 * k) < Math.abs(items.length - 2 * b) ? k : b)) : items.length;
+  return (
+    <div className="flex">
+      <div className="min-w-48"><MenuLines items={items.slice(0, cut)} onClose={onClose} /></div>
+      {cut < items.length && <div className="min-w-48 border-l border-zinc-800"><MenuLines items={items.slice(cut)} onClose={onClose} /></div>}
+    </div>
+  );
+}
+
+function MenuLines({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
+  const [open, setOpen] = useState<{ k: number; x: number; y: number } | null>(null);
+  /** Opens line k's submenu beside it, on the page (a scrolling menu would clip it). */
+  const openAt = (k: number, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setOpen({ k, x: r.right - 2, y: Math.min(r.top - 4, innerHeight - 40) });
+  };
+  const line = "w-full flex items-center gap-2 px-2.5 h-7 text-[11px] text-left disabled:opacity-35 disabled:cursor-not-allowed";
+  return (
+    <>
+      {items.map((it, k) => {
+        if ("heading" in it)
+          return <div key={`h${k}`} className={`px-2.5 pt-1.5 pb-0.5 text-[9px] uppercase tracking-wider text-zinc-500 ${k ? "mt-1 border-t border-zinc-800" : ""}`}>{it.heading}</div>;
+        if ("sub" in it)
+          return (
+            <div key={it.label} onPointerEnter={(e) => openAt(k, e.currentTarget)} onPointerLeave={() => setOpen(null)}>
+              <button role="menuitem" aria-haspopup="menu" aria-expanded={open?.k === k} title={it.tip ?? it.label}
+                className={`${line} ${open?.k === k ? "bg-cyan-800/60 text-white" : "text-zinc-200"}`}
+                onClick={(e) => (open?.k === k ? setOpen(null) : openAt(k, e.currentTarget.parentElement!))}>
+                {it.icon ? <it.icon size={14} /> : <span className="w-[14px]" />}
+                <span className="flex-1">{it.label}</span>
+                <ChevronRight size={12} className="text-zinc-500" />
+              </button>
+              {open?.k === k && (
+                <div role="menu" aria-label={it.label} className="fixed z-50 min-w-44 max-h-[85vh] overflow-y-auto py-1 rounded border border-zinc-700 bg-zinc-900 shadow-xl shadow-black/50"
+                  style={{ left: Math.min(open.x, innerWidth - 190 * (it.cols ?? 1)), top: Math.max(4, Math.min(open.y, innerHeight - (it.cols ? 350 : 440))) }}>
+                  <MenuColumns items={it.sub} onClose={onClose} cols={it.cols ?? 1} />
+                </div>
+              )}
+            </div>
+          );
+        return (
+          <button key={it.label} role="menuitem" title={it.tip ?? it.label} disabled={it.disabled} onPointerEnter={() => setOpen(null)}
+            className={`${line} ${it.danger ? "text-rose-300 hover:bg-rose-900/50" : "text-zinc-200 hover:bg-cyan-800/60"}`}
+            onClick={() => { onClose(); it.onClick(); }}>
+            {it.icon ? <it.icon size={14} /> : <span className="w-[14px]" />}
+            <span className="flex-1">{it.label}</span>
+            {it.keys && <span className="text-[10px] text-zinc-500">{it.keys}</span>}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/** A toolbar button that drops down a menu (D-188, D-192). */
+export function ToolMenu({ icon: I, label: text, tip, items }: {
+  icon: Icon; label?: string; tip: string; items: MenuItem[];
+}) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={btn} title={tip} aria-label={tip} aria-haspopup="menu" aria-expanded={!!at} data-toolmenu
+        onClick={() => {
+          const r = btn.current!.getBoundingClientRect();
+          setAt(at ? null : { x: r.left, y: r.bottom + 2 });
+        }}
+        className={`inline-flex items-center h-7 pl-1.5 pr-0.5 rounded text-[11px] shrink-0 ${at ? "bg-zinc-800 text-white" : "text-zinc-300 hover:bg-zinc-800"}`}>
+        <I size={15} />
+        {text && <span className="ml-1">{text}</span>}
+        <ChevronDown size={11} className="text-zinc-500" />
+      </button>
+      {at && <MenuPanel items={items} at={at} onClose={() => setAt(null)} label={tip} />}
+    </>
+  );
+}
+
 export const Divider = () => <span className="w-px h-5 bg-zinc-700 mx-1 shrink-0" />;
 
 /** A muted explanation under a group of fields. */

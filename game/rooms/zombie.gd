@@ -127,6 +127,10 @@ var stun := 0                # ticks of stagger left
 var hits := 0                # hits taken, so the view restarts the hit clip each time
 var dead := false
 var floor_t := 0             # ticks left down and getting up (0 when standing)
+# A spawn that starts lying down (D-197): it lies still, landed, until it is woken:
+# by an event, by a blow or shot, or (wake_sees) when it sees her. Then it gets up.
+var asleep := false
+var wake_sees := false
 var getups := GETUPS
 var ground_hp := GROUND_HP   # sweeps it can still take on the floor (D-138)
 var push := 0.0              # metres still to be pushed back
@@ -163,6 +167,10 @@ func _init(spec: Dictionary) -> void:
 	var f: Array = dirs.get((yaw + 360) % 360, [0.0, 1.0])
 	fx = f[0]
 	fz = f[1]
+	if spec.get("down", false):   # lying on the floor, landed, the moment before it would rise (D-197)
+		asleep = true
+		wake_sees = bool(spec.get("wake_sees", false))
+		floor_t = RISE + 1
 
 
 ## How far into the attack clip (s) the swipe is on tick `t` (ATTACK_CLIP).
@@ -177,6 +185,9 @@ static func attack_pos(t: float) -> float:
 ## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
 ## and `stun_t` ticks of stagger.
 func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1) -> void:
+	if asleep:   # a blow or shot at it as it lies wakes it (D-197)
+		wake()
+		return
 	if not open():
 		return
 	if floor_t > 0:   # caught getting up (D-165): it is on its feet at once, to take the blow
@@ -245,12 +256,24 @@ func body_near(px: float, pz: float) -> Vector2:
 func take_ground_hit() -> void:
 	if not grounded():
 		return
+	if asleep:   # a sweep counts, and wakes it (D-197)
+		asleep = false
+		aggro = true
 	ground_hp -= 1
 	if ground_hp <= 0:
 		dead = true
 		floor_t = 0
 	else:
 		floor_t = mini(floor_t + GROUND_HOLD, RISE + DOWN - FALL_TICKS)
+
+
+## Gets up (D-197), if it lies asleep: from the next tick it rises, then hunts her.
+func wake() -> void:
+	if not asleep:
+		return
+	asleep = false
+	aggro = true
+	floor_t = RISE + 1
 
 
 ## A point given in its own frame (model x, z ahead) on the floor.
@@ -269,6 +292,10 @@ func step(sim, dt: float) -> void:
 		z += part.y
 		settle -= part
 	if dead:
+		return
+	if asleep:   # lying still until woken (D-197)
+		if wake_sees and Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z):
+			wake()
 		return
 	if floor_t > 0:
 		floor_t -= 1
@@ -526,4 +553,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
-		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state]
+		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees]

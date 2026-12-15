@@ -2,7 +2,7 @@
 // catch on the edges and middles of the props around it, on the room's walls,
 // and on the floor or the top of a prop it stands over (stacking). Pure, so
 // the tests can run it.
-import { footprint, type RoomSpec, type Vec3 } from "./schema.ts";
+import { footprint, type RoomSpec, type Shape, type Vec3 } from "./schema.ts";
 
 export const SNAP_DIST = 0.15;   // m: how close an edge must come to catch
 
@@ -15,7 +15,7 @@ export type Moving =
   | { k: "point"; ground: boolean; skip?: { k: "prop" | "glass"; i: number } };
 
 function boxOf(pos: Vec3, size: Vec3, rot = 0, shape?: string): Box {
-  const f = footprint({ pos, size, rot, shape: shape as "box" | "cylinder" | undefined });
+  const f = footprint({ pos, size, rot, shape: shape as Shape | undefined });
   const xs = f.map((p) => p[0]), zs = f.map((p) => p[1]);
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs), minY: pos[1], maxY: pos[1] + size[1] };
 }

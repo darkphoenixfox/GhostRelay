@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import { clampDoorPoint, constrainDoorZone, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
+import { clampDoorPoint, constrainDoorZone, isRound, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
 import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, type Shading, type Show } from "./scene";
-import { clone, polyOf, r3, type Sel } from "./model";
+import { asItem, clone, moveBy, polyOf, r3, resizeProp, sameItem, type Sel } from "./model";
+import ViewCube, { type CubeRig } from "./ViewCube";
 import { snapToObjects, type Guide, type Moving } from "../../../shared/snapping.ts";
 
 /** What a selection snaps as (D-066), or null if it doesn't snap to objects. */
@@ -26,6 +27,13 @@ const sameThing = (a: Sel, b: Sel) => !!a && !!b && JSON.stringify({ ...a, v: un
 export type Gizmo = "translate" | "rotate" | "scale";
 const DEG = Math.PI / 180;
 
+/** The small view through the selected camera, in the 3D view's lower right corner (D-185): its size and margin in CSS pixels. */
+const PIP_MARGIN = 12;
+const pipSize = (w: number): [number, number] => {
+  const pw = Math.round(Math.min(360, w * 0.3));
+  return [pw, Math.round((pw * 9) / 16)];
+};
+
 /** The unit normal of a polygon's side e. */
 function edgeNormal(poly: Vec2[], e: number): [number, number] {
   const a = poly[e], b = poly[(e + 1) % poly.length];
@@ -34,7 +42,7 @@ function edgeNormal(poly: Vec2[], e: number): [number, number] {
 }
 
 /** Writes a gizmo's move back into the spec. */
-function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.Vector3): RoomSpec {
+function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.Vector3, both = false): RoomSpec {
   if (!sel) return spec;
   const s = clone(spec);
   const p: Vec3 = [r3(o.position.x), r3(o.position.y), r3(o.position.z)];
@@ -46,6 +54,15 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
       const [a, b] = [sel.e, (sel.e + 1) % poly.length];
       const [nx, nz] = edgeNormal(poly, sel.e);
       const d = (o.position.x - start.x) * nx + (o.position.z - start.z) * nz;
+      if (both) {
+        // With Alt (D-187): the far side moves as much the other way. The shape is
+        // stretched across this side, about its middle, so a rectangle grows from its centre.
+        const along = poly.map((q) => q[0] * nx + q[1] * nz);
+        const mid = (Math.min(...along) + Math.max(...along)) / 2;
+        const half = along[a] - mid;
+        if (Math.abs(half) > 1e-6 && (half + d) * Math.sign(half) > 0.02)   // (never through its own middle)
+          poly.forEach((q, k) => (poly[k] = [r3(q[0] + nx * d * ((along[k] - mid) / half)), r3(q[1] + nz * d * ((along[k] - mid) / half))]));
+      } else
       for (const k of [a, b]) poly[k] = [r3(poly[k][0] + nx * d), r3(poly[k][1] + nz * d)];
     } else if ("v" in sel && sel.v !== undefined) poly[sel.v] = [p[0], p[2]];
     else {
@@ -59,10 +76,10 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
     case "prop": {
       const pr = s.props![sel.i];
       pr.pos = p;
-      if (Math.abs(yaw) > 1e-6 || pr.rot !== undefined) pr.rot = pr.shape === "cylinder" ? undefined : yaw;
+      if (Math.abs(yaw) > 1e-6 || pr.rot !== undefined) pr.rot = !pr.parts && isRound(pr.shape) ? undefined : yaw;
       if (pr.rot === 0 || pr.rot === undefined) delete pr.rot;
       const k = o.scale;
-      if (k.x !== 1 || k.y !== 1 || k.z !== 1) pr.size = [r3(pr.size[0] * k.x), r3(pr.size[1] * k.y), r3(pr.size[2] * k.z)];
+      if (k.x !== 1 || k.y !== 1 || k.z !== 1) resizeProp(pr, [r3(pr.size[0] * k.x), r3(pr.size[1] * k.y), r3(pr.size[2] * k.z)]);
       break;
     }
     case "glass": {
@@ -81,7 +98,19 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
       break;
     case "enemy": s.enemies![sel.i].pos = [p[0], p[2]] as Vec2; s.enemies![sel.i].yaw = Math.round(yaw); break;
     case "item": s.items![sel.i].pos = p; s.items![sel.i].yaw = Math.round(yaw); break;
-    case "mesh": s.meshes![sel.i].pos = p; s.meshes![sel.i].yaw = Math.round(yaw); break;
+    case "mesh": {
+      const ms = s.meshes![sel.i];
+      ms.pos = p;
+      ms.yaw = Math.round(yaw);
+      const k = o.scale;   // the scale gizmo (D-195)
+      if (k.x !== 1 || k.y !== 1 || k.z !== 1) {
+        const c = ms.scale ?? [1, 1, 1];
+        const sc = (v: number) => Math.min(20, Math.max(0.05, r3(v)));
+        ms.scale = [sc(c[0] * k.x), sc(c[1] * k.y), sc(c[2] * k.z)];
+        if (ms.scale.every((v) => v === 1)) delete ms.scale;
+      }
+      break;
+    }
     case "spawn": s.spawns![sel.key] = [p[0], p[2], Math.round(yaw)]; break;
   }
   return s;
@@ -90,7 +119,13 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
 interface Props {
   spec: RoomSpec;
   sel: Sel;
-  setSel: (s: Sel) => void;
+  setSel: (s: Sel, add?: boolean) => void;
+  /** The other selected things (D-191): outlined, and moved along with the gizmo. */
+  extra: Sel[];
+  /** A right click that didn't drag (D-193): where, what is under it, and the floor point there. */
+  onContext?: (c: { x: number; y: number; picked: Sel; floor: [number, number] | null; surface: { pos: Vec3; normal: Vec3 } | null }) => void;
+  /** Set by the view: centres the view on a point (the menu's "Frame in view"). */
+  focusRef?: { current: ((p: Vec3) => void) | null };
   commit: (s: RoomSpec) => void;
   view: ViewMode;
   camIndex: number;
@@ -113,6 +148,7 @@ export default function Viewport(p: Props) {
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
     cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
     clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3; guides: THREE.Group;
+    pip: THREE.PerspectiveCamera; pipSrc: THREE.PerspectiveCamera | null; helpers: THREE.Group | null;
     gizmos: THREE.Scene; paint: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; paintCam: THREE.OrthographicCamera;
   } | null>(null);
   const props = useRef(p);
@@ -162,7 +198,7 @@ export default function Viewport(p: Props) {
     clay.add(key);
     const guides = new THREE.Group();   // the lines a snap caught on (D-066)
     scene.add(content, lights, clay, guides);
-    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, pip: new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200), pipSrc: null as THREE.PerspectiveCamera | null, helpers: null as THREE.Group | null, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
     const showGuides = (gs: Guide[], at: THREE.Vector3) => {
       for (const c of [...guides.children]) {
         guides.remove(c);
@@ -205,6 +241,9 @@ export default function Viewport(p: Props) {
       showGuides(r.guides, obj.position);
     });
     st.current = s;
+    // A camera's marker (its frame, its line to the look-at dot) follows its handle as it moves (D-184).
+    // (Added after the listeners above, so it draws where they let the handle go.)
+    tc.addEventListener("objectChange", () => (tc.object?.userData.live as (() => void) | undefined)?.());
 
     // Doors can't be dragged out of the room (D-059): the handle stops at the
     // floor's edge plus half a wall.
@@ -227,25 +266,60 @@ export default function Viewport(p: Props) {
         obj.position.z = s.start.z + (ok[0][1] - door.zone[0][1]);
       }
     });
+    // The other selected things (D-191): their drawn objects, and where they started.
+    let riders: { o: THREE.Object3D; at: THREE.Vector3 }[] = [];
+    const ridersOf = (extra: Sel[]) => {
+      const out: { o: THREE.Object3D; at: THREE.Vector3 }[] = [];
+      const mine = (o: THREE.Object3D) => { const v = o.userData.sel as Sel | undefined; return !!v && extra.some((x) => sameItem(v, x)); };
+      const walk = (o: THREE.Object3D) => {
+        if (mine(o)) return out.push({ o, at: o.position.clone() });   // (its children ride along)
+        o.children.forEach(walk);
+      };
+      walk(content);
+      return out;
+    };
+    tc.addEventListener("objectChange", () => {
+      const obj = tc.object;
+      if (!obj || !s.dragging || tc.mode !== "translate") return;
+      const d = obj.position.clone().sub(s.start);
+      for (const r of riders) r.o.position.copy(r.at).add(d);
+    });
     tc.addEventListener("dragging-changed", (e) => {
       const on = (e as unknown as { value: boolean }).value;
       orbit.enabled = !on;
       s.dragging = on;
       const obj = tc.object;
-      if (on && obj) s.start.copy(obj.position);
+      if (on && obj) {
+        s.start.copy(obj.position);
+        riders = tc.mode === "translate" ? ridersOf(props.current.extra) : [];
+      }
       if (!on) for (const c of [...guides.children]) { guides.remove(c); dispose(c); }
       if (!on && obj) {
         const q = props.current;
-        q.commit(applyHandle(q.spec, q.sel, obj, s.start));
+        let next = applyHandle(q.spec, q.sel, obj, s.start, alt);
+        // Moved: the others go as far (D-191). (Turning and resizing are the selected one's own.)
+        const d = obj.position.clone().sub(s.start);
+        if (tc.mode === "translate" && q.extra.length && d.lengthSq() > 1e-12) {
+          next = next === q.spec ? clone(next) : next;
+          for (const x of q.extra) moveBy(next, x, [d.x, d.y, d.z]);
+        }
+        riders = [];
+        q.commit(next);
       }
     });
+    // Alt, as last seen on a key or the pointer: a side drag then moves both sides (D-187).
+    let alt = false;
+    const seeAlt = (e: KeyboardEvent | PointerEvent) => {
+      alt = e.altKey;
+      if (s.dragging && (e as KeyboardEvent).key === "Alt") e.preventDefault();   // (or letting Alt go opens the browser's menu)
+    };
+    for (const t of ["keydown", "keyup", "pointermove", "pointerdown"] as const) window.addEventListener(t, seeAlt as EventListener, true);
 
     // Click to select (a click, not the end of an orbit drag or a gizmo drag).
     let downAt: [number, number] | null = null;
     const ray = new THREE.Raycaster();
-    renderer.domElement.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
-    renderer.domElement.addEventListener("pointerup", (e) => {
-      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || s.dragging || tc.axis) return;
+    /** Aims the ray through the pointer, as the view in use sees it. */
+    const aim = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
       const q = props.current;
       const camera = q.view === "top" ? top : q.view === "cam" ? cam : persp;
@@ -257,8 +331,209 @@ export default function Viewport(p: Props) {
         ny = -((e.clientY - r.top - f.y) / f.h) * 2 + 1;
       }
       ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-      const hit = ray.intersectObjects(s.picks, true).find((h) => (h.object as THREE.Mesh).isMesh && h.object.visible);
-      q.setSel(hit ? selOf(hit.object) : null);
+    };
+    const pickAt = (e: PointerEvent) => {
+      aim(e);
+      s.scene.updateMatrixWorld();   // a click before the first frame after a rebuild (an undo) still finds what was just built
+      return ray.intersectObjects(s.picks, true).find((h) => (h.object as THREE.Mesh).isMesh && h.object.visible) ?? null;
+    };
+
+    // The surface under the pointer (D-202): the floor, a wall, a prop's face, or
+    // (looking up from inside) the ceiling; its point and the way it faces.
+    const surfaceAt = (e: PointerEvent | MouseEvent): { pos: Vec3; normal: Vec3 } | null => {
+      aim(e as PointerEvent);
+      s.scene.updateMatrixWorld();
+      const room = s.content.children.filter((c) => c.userData.surfaces);   // the room itself: floor, walls, ceiling, props
+      const hit = ray.intersectObjects(room, true).find((h) => (h.object as THREE.Mesh).isMesh && h.object.visible && !!h.face);
+      const top = props.current.spec.wall_h ?? 3.2;
+      const d = ray.ray.direction;
+      let best = hit ? { t: hit.distance, p: hit.point.clone(), n: hit.face!.normal.clone().transformDirection(hit.object.matrixWorld) } : null;
+      if (d.y > 1e-4) {   // the ceiling, seen from below
+        const t = (top - ray.ray.origin.y) / d.y;
+        if (t > 0 && (!best || t < best.t)) best = { t, p: ray.ray.at(t, new THREE.Vector3()), n: new THREE.Vector3(0, -1, 0) };
+      }
+      if (!best) return null;
+      if (best.n.dot(d) > 0) best.n.negate();   // the side facing the viewer (walls are two-sided)
+      best.n.normalize();
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return { pos: [r2(best.p.x), r2(best.p.y), r2(best.p.z)], normal: [best.n.x, best.n.y, best.n.z].map((x) => Math.round(x * 1e4) / 1e4) as Vec3 };
+    };
+    let emDrag: { i: number; group: THREE.Object3D | null; n0: THREE.Vector3; at: { pos: Vec3; normal: Vec3 } | null } | null = null;
+    const onEmMove = (e: PointerEvent) => {
+      if (!emDrag) return;
+      const at = surfaceAt(e);
+      if (!at) return;
+      emDrag.at = at;
+      if (emDrag.group) {   // it follows live, turned to face out of the new surface
+        emDrag.group.position.set(...at.pos);
+        emDrag.group.quaternion.setFromUnitVectors(emDrag.n0, new THREE.Vector3(...at.normal));
+      }
+    };
+    const onEmUp = () => {
+      window.removeEventListener("pointermove", onEmMove);
+      window.removeEventListener("pointerup", onEmUp);
+      const d = emDrag;
+      emDrag = null;
+      orbit.enabled = props.current.view !== "cam";
+      setTimeout(() => (s.dragging = false), 0);
+      if (!d?.at) return;
+      const q = props.current;
+      const next = clone(q.spec);
+      const em = next.emitters?.[d.i];
+      if (!em) return;
+      em.pos = d.at.pos;
+      em.normal = d.at.normal;
+      q.commit(next);
+    };
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || s.dragging || e.shiftKey || e.ctrlKey || e.metaKey) return;
+      const hit = pickAt(e);
+      const sel = hit ? selOf(hit.object) : null;
+      if (!sel || sel.k !== "emitter") return;
+      const em = props.current.spec.emitters?.[sel.i];
+      if (!em) return;
+      let group: THREE.Object3D | null = hit!.object;
+      while (group && !(group.userData.sel?.k === "emitter" && group.parent === s.helpers)) group = group.parent;
+      emDrag = { i: sel.i, group, n0: new THREE.Vector3(...em.normal).normalize(), at: null };
+      e.stopImmediatePropagation();
+      orbit.enabled = false;
+      s.dragging = true;
+      props.current.setSel(sel);
+      window.addEventListener("pointermove", onEmMove);
+      window.addEventListener("pointerup", onEmUp);
+    }, { capture: true });
+
+    // A zone's corner dots and side bars are dragged straight off (D-183): press
+    // one and move, no selecting it first and then reaching for the gizmo's arrow.
+    // It slides over the floor under the pointer, with the snaps and limits a
+    // gizmo move has; the zone's new outline shows while it moves, and letting
+    // go writes it.
+    let grab: { sel: Sel; start: THREE.Vector3; at: THREE.Object3D; off: THREE.Vector3; moved: boolean; both: boolean } | null = null;
+    const preview = new THREE.Group();
+    scene.add(preview);
+    const clearPreview = () => { for (const c of [...preview.children]) { preview.remove(c); dispose(c); } };
+    // A zone moved with the gizmo (an area, a door, a camera's or patrol's zone, the floor) shows
+    // its new shape as it goes, filled and outlined, as a dragged camera does (D-199).
+    const drawZone = (poly: Vec2[], y: number) => {
+      const shape = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, y + 0.015, 0),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthTest: false, side: THREE.DoubleSide }));
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(poly.map(([x, z]) => new THREE.Vector3(x, y + 0.02, z))),
+        new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true }));
+      fill.renderOrder = line.renderOrder = 10;
+      preview.add(fill, line);
+    };
+    tc.addEventListener("objectChange", () => {
+      const q = props.current;
+      const obj = tc.object;
+      if (!s.dragging || !obj || !polyOf(q.spec, q.sel)) return;
+      clearPreview();
+      const next = polyOf(applyHandle(q.spec, q.sel, obj, s.start, alt), q.sel);
+      if (next) drawZone(next, s.start.y);
+    });
+    tc.addEventListener("dragging-changed", (e) => { if (!(e as unknown as { value: boolean }).value) clearPreview(); });
+    const floorPoint = (e: PointerEvent, y: number) => {
+      aim(e);
+      return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+    };
+    const onGrabMove = (e: PointerEvent) => {
+      if (!grab || !grab.sel) return;
+      if (!grab.moved && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) <= 4) return;
+      const q = props.current;
+      const poly = polyOf(q.spec, grab.sel);
+      const hit = floorPoint(e, grab.start.y);
+      if (!poly || !hit) return;
+      grab.moved = true;
+      const o = grab.at;
+      o.position.copy(hit).sub(grab.off);
+      o.position.y = grab.start.y;
+      const grid = (v: number) => (q.snap ? Math.round(v / 0.05) * 0.05 : v);
+      const side = "e" in grab.sel && grab.sel.e !== undefined;
+      if (side) {   // a side only slides across itself
+        const [nx, nz] = edgeNormal(poly, (grab.sel as { e: number }).e);
+        const d = grid((o.position.x - grab.start.x) * nx + (o.position.z - grab.start.z) * nz);
+        o.position.set(grab.start.x + nx * d, grab.start.y, grab.start.z + nz * d);
+      } else {
+        o.position.x = grid(o.position.x);
+        o.position.z = grid(o.position.z);
+        const m = movingOf(grab.sel);
+        if (m && q.snapObjects) {
+          const r = snapToObjects(q.spec, m, [o.position.x, o.position.y, o.position.z]);
+          o.position.set(r.pos[0], grab.start.y, r.pos[2]);
+          showGuides(r.guides, o.position);
+        }
+        if (grab.sel.k === "door") {   // a door's corner stays in the room (D-059)
+          const [x, z] = clampDoorPoint(q.spec.floor, o.position.x, o.position.z);
+          o.position.x = x;
+          o.position.z = z;
+        }
+      }
+      // The zone as it would be.
+      clearPreview();
+      grab.both = e.altKey;
+      const next = polyOf(applyHandle(q.spec, grab.sel, o, grab.start, grab.both), grab.sel);
+      if (next) {
+        const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(next.map(([x, z]) => new THREE.Vector3(x, grab!.start.y + 0.02, z))),
+          new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true }));
+        line.renderOrder = 10;
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true }));
+        dot.position.copy(o.position);
+        dot.renderOrder = 10;
+        preview.add(line, dot);
+      }
+    };
+    const onGrabUp = () => {
+      window.removeEventListener("pointermove", onGrabMove);
+      window.removeEventListener("pointerup", onGrabUp);
+      const g = grab;
+      grab = null;
+      clearPreview();
+      for (const c of [...guides.children]) { guides.remove(c); dispose(c); }
+      orbit.enabled = props.current.view !== "cam";
+      if (!g) return;
+      if (g.moved) {
+        const q = props.current;
+        q.commit(applyHandle(q.spec, g.sel, g.at, g.start, g.both));
+      }
+      setTimeout(() => (s.dragging = false), 0);   // (after this press's own click has been looked at)
+    };
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      downAt = [e.clientX, e.clientY];
+      if (e.button !== 0 || s.dragging || e.shiftKey || e.ctrlKey || e.metaKey) return;   // (with Shift or Ctrl a click adds to the selection)
+      const hit = pickAt(e);
+      const sel = hit ? selOf(hit.object) : null;
+      if (!hit || !sel || !(("v" in sel && sel.v !== undefined) || ("e" in sel && sel.e !== undefined)) || !polyOf(props.current.spec, sel)) return;
+      const start = hit.object.getWorldPosition(new THREE.Vector3());
+      const at = new THREE.Object3D();
+      at.position.copy(start);
+      const under = floorPoint(e, start.y) ?? start.clone();
+      grab = { sel, start, at, off: under.sub(start), moved: false, both: false };
+      e.stopImmediatePropagation();   // a dot or bar under the pointer wins over the gizmo's arrows and the orbit
+      orbit.enabled = false;
+      s.dragging = true;
+      props.current.setSel(sel);
+      window.addEventListener("pointermove", onGrabMove);
+      window.addEventListener("pointerup", onGrabUp);
+    }, { capture: true });   // (before the gizmo's and the orbit's own listeners on the canvas)
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (e.button !== 0) return;   // (a right click opens the menu instead, D-193)
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || (s.dragging && !grab) || tc.axis) return;
+      if (grab) return;   // a press on a dot or bar has selected it already
+      const q = props.current;
+      const hit = pickAt(e);
+      const add = e.shiftKey || e.ctrlKey || e.metaKey;
+      const picked = hit ? selOf(hit.object) : null;
+      if (add && !picked) return;   // Shift or Ctrl on empty space keeps the selection
+      q.setSel(add ? asItem(picked) : picked, add);
+    });
+
+    // Right click (D-193): a menu, unless it was a drag (which pans).
+    renderer.domElement.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || s.dragging) return;
+      const hit = pickAt(e as PointerEvent);
+      const f = floorPoint(e as PointerEvent, 0);
+      props.current.onContext?.({ x: e.clientX, y: e.clientY, picked: hit ? selOf(hit.object) : null, floor: f ? [r3(f.x), r3(f.z)] : null, surface: surfaceAt(e) });
     });
 
     const resize = () => {
@@ -278,9 +553,14 @@ export default function Viewport(p: Props) {
     resize();
 
     let raf = 0;
+    let last = performance.now();
     const loop = () => {
       raf = requestAnimationFrame(loop);
       const q = props.current;
+      const now = performance.now();
+      const dt = (now - last) / 1000;
+      last = now;
+      s.content.traverse((o) => (o.userData.tick as ((dt: number) => void) | undefined)?.(dt));   // particle emitters (D-202)
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (q.view === "cam") {
@@ -318,6 +598,25 @@ export default function Viewport(p: Props) {
         renderer.clearDepth();
         renderer.render(gizmos, q.view === "top" ? top : persp);
         renderer.autoClear = true;
+        // The selected camera's own view, small, in the corner (D-185). It follows a drag of its body or look-at dot.
+        if (q.view === "persp" && s.pipSrc) {
+          const [pw, ph] = pipSize(w);
+          s.pip.fov = s.pipSrc.fov;
+          s.pip.position.copy(s.pipSrc.position);
+          s.pip.quaternion.copy(s.pipSrc.quaternion);
+          s.pip.updateProjectionMatrix();
+          const hid = s.helpers?.visible;
+          if (s.helpers) s.helpers.visible = false;   // the room as the camera sees it: no zones or markers
+          preview.visible = false;
+          renderer.setScissorTest(true);
+          renderer.setViewport(w - pw - PIP_MARGIN, PIP_MARGIN, pw, ph);
+          renderer.setScissor(w - pw - PIP_MARGIN, PIP_MARGIN, pw, ph);
+          renderer.render(scene, s.pip);
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, w, h);
+          if (s.helpers) s.helpers.visible = !!hid;
+          preview.visible = true;
+        }
       }
     };
     loop();
@@ -353,6 +652,7 @@ export default function Viewport(p: Props) {
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
+      for (const t of ["keydown", "keyup", "pointermove", "pointerdown"] as const) window.removeEventListener(t, seeAlt as EventListener, true);
       cancelAnimationFrame(raf);
       ro.disconnect();
       tc.detach();
@@ -386,8 +686,10 @@ export default function Viewport(p: Props) {
     return () => { live = false; };
   }, [p.backdrop]);
 
-  // Frame the room once, when it first arrives.
+  // Frame the room once, when it first arrives. That framing is the view cube's home (D-190).
   const framed = useRef(false);
+  const home = useRef<CubeRig["home"]>(null);
+  const cubeRig = useCallback((): CubeRig | null => (st.current ? { cam: st.current.persp, orbit: st.current.orbit, home: home.current } : null), []);
   useEffect(() => {
     const s = st.current;
     if (!s || framed.current) return;
@@ -400,10 +702,25 @@ export default function Viewport(p: Props) {
     s.orbit.target.set(cx, 0.5, cz);
     s.persp.position.set(cx + size * 0.6, size * 1.1, cz + size * 1.0);
     s.persp.lookAt(cx, 0.5, cz);
+    home.current = { pos: s.persp.position.clone(), target: s.orbit.target.clone() };
     s.top.position.set(cx, 50, cz);
     s.top.userData.half = size * 0.65;
     s.orbit.update();
   }, [p.spec]);
+
+  useEffect(() => {
+    if (!p.focusRef) return;
+    p.focusRef.current = (at) => {
+      const s = st.current;
+      if (!s) return;
+      const d = new THREE.Vector3(...at).sub(s.orbit.target);
+      s.orbit.target.add(d);
+      s.persp.position.add(d);
+      s.top.position.x = at[0];
+      s.top.position.z = at[2];
+      s.orbit.update();
+    };
+  }, [p.focusRef]);
 
   // Rebuild the scene from the spec.
   useEffect(() => {
@@ -415,6 +732,7 @@ export default function Viewport(p: Props) {
       }
     }
     const room = buildRoom(p.spec, { shading: p.shading, ceiling: p.view === "cam", onLoad: () => bump((n) => n + 1) });
+    room.userData.surfaces = true;   // what emitters are placed on (D-202)
     s.content.add(room);
     // Hidden props (D-064): not drawn and not clickable, unless selected. Lights still light the room.
     for (const c of room.children) {
@@ -429,9 +747,12 @@ export default function Viewport(p: Props) {
       // show, to line them up with the painting; zones and markers stay hidden.
       for (const c of [...helpers.group.children]) {
         const cs = c.userData.sel as Sel | undefined;
-        if (cs && cs.k !== "camera" && (cs.k === "item" || cs.k === "mesh" || sameThing(cs, p.sel))) s.content.add(c);
+        if (cs && cs.k !== "camera" && (cs.k === "item" || cs.k === "mesh" || cs.k === "emitter" || sameThing(cs, p.sel))) s.content.add(c);
       }
     }
+    s.helpers = helpers.group;
+    const selCam = p.sel?.k === "camera" ? p.sel.i : -1;
+    s.pipSrc = (helpers.picks.find((o) => { const c = o.userData.sel as { k?: string; i?: number; part?: string } | undefined; return c?.k === "camera" && c.i === selCam && c.part === "pos"; })?.userData.cam as THREE.PerspectiveCamera | undefined) ?? null;
     s.content.add(helpers.figures);   // her figure frames shots in the camera view too
     const inScene = (o: THREE.Object3D | null): boolean => !!o && (o === s.scene || inScene(o.parent));
     s.picks = helpers.picks.filter((o) => p.view !== "cam" || inScene(o));
@@ -445,8 +766,8 @@ export default function Viewport(p: Props) {
     if (h && !(p.view === "cam" && p.sel?.k === "camera")) {   // not the camera you look through
       if (!h.parent || !inScene(h)) s.content.add(h);
       s.tc.camera = p.view === "top" ? s.top : p.view === "cam" ? s.cam : s.persp;
-      const rotatable = p.sel && ["prop", "glass", "enemy", "item", "mesh", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && p.spec.props?.[p.sel.i]?.shape === "cylinder");
-      const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass");
+      const rotatable = p.sel && ["prop", "glass", "enemy", "item", "mesh", "spawn"].includes(p.sel.k) && !(p.sel.k === "prop" && !p.spec.props?.[p.sel.i]?.parts && isRound(p.spec.props?.[p.sel.i]?.shape));
+      const scalable = p.sel && (p.sel.k === "prop" || p.sel.k === "glass" || p.sel.k === "mesh");
       const mode = p.gizmo === "rotate" && rotatable ? "rotate" : p.gizmo === "scale" && scalable ? "scale" : "translate";
       s.tc.setMode(mode);
       // A camera aimed at its zone (D-069): its look-at dot only goes up and down.
@@ -459,6 +780,28 @@ export default function Viewport(p: Props) {
       s.tc.setRotationSnap(p.snap ? 15 * DEG : null);
       s.tc.setScaleSnap(p.snap ? 0.05 : null);
       s.tc.attach(h);
+    }
+    // Several selected (D-191): each gets a box around it.
+    if (p.extra.length) {
+      const all = [p.sel, ...p.extra];
+      const boxes: THREE.Object3D[] = [];
+      const walk = (o: THREE.Object3D) => {
+        const v = o.userData.sel as Sel | undefined;
+        if (v && all.some((x) => sameItem(v, x)) && o.visible) {
+          const b = new THREE.Box3().setFromObject(o);
+          if (!b.isEmpty()) {
+            b.expandByScalar(0.04);
+            const helper = new THREE.Box3Helper(b, sameItem(v, p.sel) ? 0x22d3ee : 0x67e8f9);
+            (helper.material as THREE.LineBasicMaterial).depthTest = false;
+            helper.renderOrder = 5;
+            boxes.push(helper);
+          }
+          return;
+        }
+        o.children.forEach(walk);
+      };
+      walk(s.content);
+      for (const b of boxes) s.content.add(b);
     }
     // The camera view looks through the chosen camera.
     const c = p.spec.cameras[p.camIndex] ?? p.spec.cameras[0];
@@ -481,6 +824,13 @@ export default function Viewport(p: Props) {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <div ref={host} className="absolute inset-0" />
+      {p.view === "persp" && <ViewCube rig={cubeRig} />}
+      {p.view === "persp" && p.sel?.k === "camera" && p.spec.cameras[p.sel.i] && (
+        <div className="absolute pointer-events-none border border-sky-400/80 rounded-sm shadow-lg" aria-label="Camera view"
+          style={{ right: PIP_MARGIN - 1, bottom: PIP_MARGIN - 1, width: pipSize(host.current?.clientWidth ?? 1200)[0] + 2, height: pipSize(host.current?.clientWidth ?? 1200)[1] + 2 }}>
+          <span className="absolute left-1.5 top-1 text-[10px] text-sky-200 bg-black/60 px-1 rounded-sm">camera {p.spec.cameras[p.sel.i].id}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Clapperboard, Gem, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
+import { Boxes, Clapperboard, Eye, Flame, Gem, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
+import ParticlePreview from "./ParticlePreview";
+import ShowPreview from "./ShowPreview";
 import { api, assetUrl } from "./api";
-import { CINEMATIC_KINDS, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState } from "../../shared/library.ts";
+import { CINEMATIC_KINDS, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
 import { ID_RE, type RoomSpec } from "../../shared/schema.ts";
 import { isAbout } from "../../shared/events.ts";
-import EventsEditor, { refsFor } from "./events/EventsEditor";
+import EventsEditor, { listen, refsFor } from "./events/EventsEditor";
 import { useLibrary } from "./lib";
 import type { GuardRef } from "./nav";
-import { Hint, Section, Select, Slider, TextField, Toggle, type Icon } from "./ui";
+import { ColorField, Hint, Section, Select, Slider, TextField, Toggle, type Icon } from "./ui";
 
-type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "events";
+type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "particles" | "events";
 const TABS: { k: Tab; label: string; icon: Icon; one: string; about: string }[] = [
   { k: "items", label: "Items", icon: Gem, one: "item type", about: "What the player can pick up. An item's type says what it is for: a weapon goes in its slot, a single-use or key item on the player's belt, armor is worn, ammo adds spare rounds, a document goes to NOTES. A key is anything that is a precondition for something: events ask whether the player has it." },
   { k: "meshes", label: "3D meshes", icon: Boxes, one: "mesh type", about: "Models that stand in a room and are drawn live: containers, machines, screens. A type can have states (closed, open, empty…), each with a look and an animation; events change the state and ask about it." },
   { k: "enemies", label: "Enemies", icon: Skull, one: "enemy type", about: "A type is a body with its behaviour (its base, which is code) and its own numbers. Rooms place enemy spawns of a type." },
   { k: "cinematics", label: "Cinematics", icon: Clapperboard, one: "cinematic", about: "A picture or a video an event shows over the room, while the room waits: a tall picture that scrolls, a still, or a video." },
   { k: "panels", label: "Panels", icon: Hash, one: "panel", about: "Puzzle screens an event opens. A panel ends solved, failed or cancelled, and each of those can set off events. Panels used in one room only can also be made in that room." },
+  { k: "particles", label: "Particles", icon: Flame, one: "particle preset", about: "How a room's particle emitters look and move: smoke, gas, fire. Rooms place emitters on surfaces and pick a preset; the preview draws it as the game does." },
   { k: "events", label: "Global events", icon: Zap, one: "event", about: "Events for the whole game: they are tried in every room, after the room's own. Use them for rules that hold everywhere (what an item does when used, what happens when the player dies or a new game starts)." },
 ];
 
@@ -29,10 +32,12 @@ function usedBy(tab: Tab, id: string, lib: Library, specs: RoomSpec[]): string[]
   for (const s of specs) {
     const placed = tab === "items" ? (s.items ?? []).some((i) => i.kind === id)
       : tab === "meshes" ? (s.meshes ?? []).some((m) => m.type === id)
-        : tab === "enemies" ? (s.enemies ?? []).some((e) => e.kind === id) : false;
+        : tab === "enemies" ? (s.enemies ?? []).some((e) => e.kind === id)
+          : tab === "particles" ? (s.emitters ?? []).some((e) => e.preset === id) : false;
     if (placed || (kind && (s.events ?? []).some((e) => isAbout(e, kind, id)))) out.push(`room ${s.id}`);
   }
   if (kind && lib.events.some((e) => isAbout(e, kind, id))) out.push("a global event");
+  if (tab === "particles" && Object.entries(lib.particles).some(([k, d]) => k !== id && d.with === id)) out.push("another preset's “with”");
   if (tab === "meshes" && Object.entries(lib.meshes).some(([k, m]) => k !== id && (m.states ?? []).some((q) => q.look === id))) out.push("another mesh type's look");
   return out;
 }
@@ -44,7 +49,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
   const [lib, setLib] = useState<Library | null>(null);
   const [saved, setSaved] = useState<Library | null>(null);
   const [tab, setTab] = useState<Tab>("items");
-  const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", events: "" });
+  const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", particles: "", events: "" });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [models, setModels] = useState<string[]>([]);
@@ -52,6 +57,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
   const [specs, setSpecs] = useState<RoomSpec[]>([]);
   const [newId, setNewId] = useState("");
   const upload = useRef<HTMLInputElement>(null);
+  const glb = useRef<HTMLInputElement>(null);   // a model upload (D-194)
 
   useEffect(() => {
     api.library().then((l) => {
@@ -126,6 +132,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
       if (!file) return setStatus("Upload a picture first.");
       l.cinematics[id] = { kind: "still", file, seconds: 4, x: 0.5, y: 0.5, w: 1, back: 1, skip: true };
     } else if (tab === "panels") l.panels[id] = { type: "keypad", code: "0000" };
+    else if (tab === "particles") l.particles[id] = { ...structuredClone(PARTICLE_PRESETS.smoke), name: id };
     setLib(l);
     setAt({ ...at, [tab]: id });
     setNewId("");
@@ -149,6 +156,63 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
       setStatus((e as Error).message);
     }
   };
+  /** Uploads a .glb (D-194) and makes it this type's model: items go in assets/models/items, meshes in props. */
+  const uploadModel = async (f: File) => {
+    const name = f.name.toLowerCase().replace(/[^a-z0-9_.]/g, "_").replace(/^(.{0,36}).*?\.glb$/, "$1.glb");
+    try {
+      const r = await api.putModel(name, f, tab === "items" ? "items" : "props");
+      setModels(await api.models());
+      if (tab === "items" && cur) put<ItemDef>((d) => { d.model = r.path; });
+      if (tab === "meshes" && cur) put<MeshDef>((d) => { d.model = r.path; });
+      setStatus(`Uploaded ${r.path}. Save to keep it as this type's model; the game imports it on its next run.`);
+    } catch (e) {
+      setStatus((e as Error).message);
+    }
+  };
+  const modelField = (value: string | undefined, none: boolean, set: (v: string) => void) => (
+    <div className="flex items-end gap-1">
+      <div className="flex-1"><Select label="3D model" value={value ?? ""} options={modelOptions(value, none)} onChange={set} /></div>
+      <button className="btn !h-[26px]" title="Upload a .glb from this PC and use it" aria-label="Upload a .glb" onClick={() => glb.current?.click()}><Upload size={12} /> .glb</button>
+    </div>
+  );
+  /** How the model is shown in the game's windows (D-196): a live preview of each, and its framing. */
+  const showSection = (modelPath: string | undefined, show: Show | undefined, wheres: readonly ("dialog" | "inventory")[]) => {
+    const setShow = (w: "dialog" | "inventory", f: (q: ShowSet) => void) => put<ItemDef | MeshDef>((d) => {
+      const sh: Show = structuredClone(d.show ?? {});
+      const q: ShowSet = sh[w] ?? {};
+      f(q);
+      for (const k of ["turn", "tilt", "roll"] as const) if (!q[k]) delete q[k];
+      if (q.zoom === 1) delete q.zoom;
+      if (q.flat === "auto") delete q.flat;
+      if (Object.keys(q).length) sh[w] = q; else delete sh[w];
+      if (Object.keys(sh).length) d.show = sh; else delete d.show;
+    });
+    const NAMES = { dialog: "In the pickup and examine window", inventory: "In the inventory" } as const;
+    return (
+      <Section key="show" icon={Eye} title="How it is shown">
+        {!modelPath ? <Hint>Give it a 3D model to see it here.</Hint> : (
+          <div className="flex flex-wrap gap-4">
+            {wheres.map((w) => {
+              const q = show?.[w] ?? {};
+              return (
+                <div key={w} className="flex flex-col gap-1.5 w-[260px]" aria-label={NAMES[w]}>
+                  <ShowPreview path={modelPath} where={w} show={q} label={NAMES[w]} />
+                  <Slider label="Turn" min={-180} max={180} step={5} unit="°" value={q.turn ?? 0} onChange={(v) => setShow(w, (x) => (x.turn = v))} onPreview={(v) => setShow(w, (x) => (x.turn = v))} />
+                  <Slider label="Tilt toward you" min={-90} max={90} step={5} unit="°" value={q.tilt ?? 0} onChange={(v) => setShow(w, (x) => (x.tilt = v))} onPreview={(v) => setShow(w, (x) => (x.tilt = v))} />
+                  <Slider label="Roll" min={-180} max={180} step={5} unit="°" value={q.roll ?? 0} onChange={(v) => setShow(w, (x) => (x.roll = v))} onPreview={(v) => setShow(w, (x) => (x.roll = v))} />
+                  <Slider label="Zoom" min={0.3} max={3} step={0.05} unit="×" value={q.zoom ?? 1} onChange={(v) => setShow(w, (x) => (x.zoom = v))} onPreview={(v) => setShow(w, (x) => (x.zoom = v))} />
+                  <Select label="A flat thing lying down" value={q.flat ?? "auto"} onChange={(v) => setShow(w, (x) => (x.flat = v as ShowSet["flat"]))}
+                    options={[{ v: "auto", label: w === "dialog" ? "auto: stood up if it is flat" : "auto: as modelled" }, { v: "stand", label: "always stood up, top to you" }, { v: "keep", label: "as modelled" }]} />
+                  {Object.keys(q).length > 0 && <button className="btn self-start" onClick={() => setShow(w, (x) => { for (const k of Object.keys(x)) delete (x as Record<string, unknown>)[k]; })}>Back to the automatic fit</button>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <Hint>The game fits the model to the window first; these turn and zoom it from there. Drag a preview to look around it: only the look, nothing is saved.</Hint>
+      </Section>
+    );
+  };
   const num = <T,>(label: string, get: number | undefined, def: number, min: number, max: number, step: number, set: (d: T, v: number) => void, tip?: string, unit = "") => (
     <Slider label={label} tip={tip} min={min} max={max} step={step} unit={unit} value={get ?? def} onChange={(v) => put<T>((d) => set(d, v))} />
   );
@@ -171,7 +235,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <TextField label="Name" tip="A translation key from core/locale/strings.csv, or the name itself" value={it.name} onChange={P((d, v) => (d.name = v))} />
             <TextField label="Description" tip="Shown in the terminal when the player examines it: a translation key, or the text itself" value={it.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
             <TextField label="Line when found" tip="The pickup window's line for it. Empty = “You found a <name>. Take it?”" value={it.found} onChange={P((d, v) => (v ? (d.found = v) : delete d.found))} />
-            <Select label="3D model" value={it.model ?? ""} options={modelOptions(it.model, true)} onChange={P((d, v) => (v ? (d.model = v) : delete d.model))} />
+            {modelField(it.model, true, P((d, v) => (v ? (d.model = v) : delete d.model)))}
             <Select label="Picture (assets/scenes)" tip="Shown in its pickup and examine window when it has no 3D model, such as the armor" value={it.picture ?? ""}
               options={[{ v: "", label: "none" }, ...(it.picture && !media.scenes.includes(it.picture) ? [{ v: it.picture, label: `${it.picture} (missing)` }] : []), ...media.scenes.filter((f) => !f.endsWith(".ogv")).map((f) => ({ v: f }))]}
               onChange={P((d, v) => (v ? (d.picture = v) : delete d.picture))} />
@@ -180,6 +244,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             {it.model && it.picture && <Hint>The window shows the 3D model; the picture is only used without one.</Hint>}
             <Toggle label="Lies on its side in a room" tip="For a model built standing up, such as a gun" value={it.lay} onChange={(v) => put<ItemDef>((d) => (v ? (d.lay = true) : delete d.lay))} />
           </Section>
+          {showSection(it.model, it.show, it.type === "armor" || it.type === "ammo" ? ["dialog"] : ["dialog", "inventory"])}
           <Section icon={Hash} title="Numbers">
             {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Belt units it takes", it.size, 1, 1, 2, 1, (d, v) => (d.size = v))}
             {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Most in one stack", it.stack, 1, 1, 20, 1, (d, v) => (d.stack = v))}
@@ -221,12 +286,13 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <Section icon={Boxes} title={`Mesh type ${cur}`}>
             <TextField label="Name" tip="Shown when the player looks at it: a translation key, or the name itself" value={m.name} onChange={P((d, v) => (d.name = v))} />
             <TextField label="Description" value={m.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
-            <Select label="3D model" value={m.model} options={modelOptions(m.model, false)} onChange={P((d, v) => (d.model = v))} />
+            {modelField(m.model, false, P((d, v) => (d.model = v)))}
             <Toggle label="Blocks the floor it stands on" value={!!m.block} onChange={(v) => put<MeshDef>((d) => (v ? (d.block = [1, 1]) : delete d.block))} />
             {m.block && num<MeshDef>("Blocks: width", m.block[0], 1, 0.05, 10, 0.01, (d, v) => (d.block = [v, d.block![1]]), undefined, " m")}
             {m.block && num<MeshDef>("Blocks: depth", m.block[1], 1, 0.05, 10, 0.01, (d, v) => (d.block = [d.block![0], v]), undefined, " m")}
             <Hint>One that blocks is lit as fixed scenery and casts its own shadow on the floor.</Hint>
           </Section>
+          {showSection(m.model, m.show, ["dialog"])}
           <Section icon={Zap} title="States" count={states.length}>
             {states.map((q, i) => (
               <div key={i} className="flex flex-col gap-1 rounded border border-zinc-800 p-1.5">
@@ -244,6 +310,52 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             ))}
             <button className="btn self-start" onClick={() => setStates((l) => [...l, { id: ["closed", "open", "empty"].find((n) => !l.some((q) => q.id === n)) ?? `state${l.length + 1}` }])}><Plus size={12} /> Add a state</button>
             <Hint>A mesh with no states always looks the same. To animate one all the time, give it one state with a looping animation. When a state's look differs from the one before, the picture goes briefly to black for the change (a cinematic hides it instead).</Hint>
+          </Section>
+        </>
+      );
+    }
+    if (tab === "particles") {   // D-202
+      const d = lib.particles[cur];
+      const P = (f: (q: ParticleDef) => void) => put<ParticleDef>(f);
+      const others = Object.keys(lib.particles).filter((k) => k !== cur && !lib.particles[k].with);
+      const stop = (i: number, f: (c: [number, number, number, number]) => void) => P((q) => f(q.colors[i]));
+      return (
+        <>
+          <Section icon={Flame} title={`Particle preset ${cur}`}>
+            <ParticlePreview lib={lib} preset={cur} />
+            <TextField label="Name" value={d.name} onChange={(v) => P((q) => (q.name = v))} />
+            <Select label="Sprite" tip="The soft texture each particle is drawn with" value={d.sprite} options={SPRITES.map((x) => ({ v: x.v, label: x.label }))} onChange={(v) => P((q) => (q.sprite = v as ParticleDef["sprite"]))} />
+            <Select label="Blend" tip="Glowing adds its light to what is behind (fire); mixed covers it (smoke, gas)" value={d.blend ?? "mix"}
+              options={[{ v: "mix", label: "Mixed (smoke, gas)" }, { v: "add", label: "Glowing (fire, sparks)" }]} onChange={(v) => P((q) => (v === "add" ? (q.blend = "add") : delete q.blend))} />
+            {num<ParticleDef>("Particles at once", d.amount, 30, 1, 300, 1, (q, v) => (q.amount = v))}
+            {num<ParticleDef>("Life of a particle", d.lifetime, 3, 0.1, 15, 0.1, (q, v) => (q.lifetime = v), undefined, " s")}
+            {num<ParticleDef>("Speed out of the surface", d.speed, 0.3, 0, 5, 0.01, (q, v) => (q.speed = v), undefined, " m/s")}
+            {num<ParticleDef>("Spread", d.spread, 15, 0, 180, 1, (q, v) => (q.spread = v), "How far from straight out they may leave", "°")}
+            {num<ParticleDef>("Rise", d.rise, 0, -3, 5, 0.01, (q, v) => (q.rise = v), "Up (hot smoke, flames) or, below 0, sinking (heavy gas)", " m/s²")}
+            {num<ParticleDef>("Drag", d.drag, 0, 0, 5, 0.01, (q, v) => (q.drag = v), "How quickly they slow down", " m/s²")}
+            {num<ParticleDef>("Size at the start", d.size[0], 0.3, 0.01, 5, 0.01, (q, v) => (q.size = [v, q.size[1]]), undefined, " m")}
+            {num<ParticleDef>("Size at the end", d.size[1], 1, 0.01, 5, 0.01, (q, v) => (q.size = [q.size[0], v]), undefined, " m")}
+            {num<ParticleDef>("Spin", d.turn, 0, 0, 360, 1, (q, v) => (q.turn = v), "At most, either way", "°/s")}
+            {num<ParticleDef>("Width of the source", d.area, 0.1, 0, 2, 0.01, (q, v) => (q.area = v), "The radius of the disc they leave from", " m")}
+          </Section>
+          <Section icon={Flame} title="Colour over its life" count={d.colors.length}>
+            {d.colors.map((c, i) => (
+              <div key={i} className="flex items-end gap-1" aria-label={`Colour ${i + 1}`}>
+                <div className="flex-1"><ColorField label={i === 0 ? "At the start" : i === d.colors.length - 1 ? "At the end" : `Then (${i + 1})`} value={[c[0], c[1], c[2]]}
+                  onChange={(v) => stop(i, (x) => { x[0] = v[0]; x[1] = v[1]; x[2] = v[2]; })} /></div>
+                <div className="w-40"><Slider label="Opacity" min={0} max={1} step={0.01} value={c[3]} onChange={(v) => stop(i, (x) => (x[3] = v))} /></div>
+                {d.colors.length > 2 && <button className="btn !h-[26px]" aria-label={`Remove colour ${i + 1}`} onClick={() => P((q) => q.colors.splice(i, 1))}><Trash2 size={12} /></button>}
+              </div>
+            ))}
+            {d.colors.length < 4 && <button className="btn self-start" onClick={() => P((q) => q.colors.splice(q.colors.length - 1, 0, [...q.colors[q.colors.length - 1]] as [number, number, number, number]))}>Add a colour</button>}
+            <Hint>Spread evenly over a particle's life. An opacity of 0 at the start fades each one in; at the end, out.</Hint>
+          </Section>
+          <Section icon={Flame} title="Light and company">
+            {num<ParticleDef>("Light", d.light, 0, 0, 6, 0.05, (q, v) => { if (v > 0) { q.light = v; q.light_color ??= [1, 0.55, 0.22]; } else { delete q.light; delete q.light_color; } }, "A flickering light that lights the characters (fire). 0 = none")}
+            {(d.light ?? 0) > 0 && <ColorField label="Its colour" value={d.light_color ?? [1, 0.55, 0.22]} onChange={(v) => P((q) => (q.light_color = v))} />}
+            <Select label="Comes with" tip="Another preset that comes out of the same spot (a fire's smoke)" value={d.with ?? ""}
+              options={[{ v: "", label: "nothing" }, ...others.map((k) => ({ v: k, label: lib.particles[k].name || k }))]} onChange={(v) => P((q) => (v ? (q.with = v) : delete q.with))} />
+            {PARTICLE_PRESETS[cur] && <button className="btn self-start" onClick={() => P((q) => { const fresh = structuredClone(PARTICLE_PRESETS[cur]); for (const k of Object.keys(q)) delete (q as unknown as Record<string, unknown>)[k]; Object.assign(q, fresh); })}>Back to the built-in {cur}</button>}
           </Section>
         </>
       );
@@ -294,7 +406,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <Toggle label="X closes it" tip={c.kind === "scroll" ? "During the pan X jumps to its top; there X closes it" : "Off: it can't be skipped (a looping one can always be closed)"} value={c.skip ?? true}
               onChange={(v) => put<CinematicDef>((d) => (d.skip = v))} />
             <Select label="Sound as it opens (assets/sfx)" value={c.sound ?? ""} options={[{ v: "", label: "none" }, ...media.sounds.map((f) => ({ v: f }))]}
-              onChange={(v) => put<CinematicDef>((d) => (v ? (d.sound = v) : delete d.sound))} />
+              onChange={(v) => { put<CinematicDef>((d) => (v ? (d.sound = v) : delete d.sound)); if (v) listen(`assets/sfx/${v}`); }} />
             <Hint>Whether it plays once or every time is the event's choice (“Only once in a game”).</Hint>
           </Section>
         </>
@@ -327,6 +439,11 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
         <span className="flex-1" />
         <span className="text-[11px] text-zinc-400 truncate" role="status">{status}</span>
       </div>
+      <input ref={glb} type="file" accept=".glb" className="hidden" aria-label="glb file" onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) uploadModel(f);
+      }} />
       <input ref={upload} type="file" accept=".png,.jpg,.jpeg,.ogv" className="hidden" onChange={(e) => {
         const f = e.target.files?.[0];
         e.target.value = "";

@@ -1826,3 +1826,163 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
   - **Taken:** on the room lights, `shadow_normal_bias` 0.8 (default 2.0, which held the shadow off her feet) and `light_angular_distance` 0.6, so the cast shadow is sharp where she touches the floor and softer further from her. No shadow acne seen on her or the floor in the hall.
   - **Already there in another form:** the foot decal is what `contact_shadow.gd` does (D-174 to D-179), per body part and fading with height. A Decal node cannot be used: it projects on meshes, and the floor here is a painting with a depth image, not a mesh.
   - **Not possible here:** SSAO darkens the ambient light of shaded surfaces. The room is one unshaded painting, so it would darken nothing on the floor.
+
+## D-181 — Inventory models use the whole card and are never cut
+- Director: the turning gun was cut off at the top and bottom of its slot. A slot's model was drawn in a strip smaller than its card and sized by its longest side, so turned end-on to the camera it reached past the strip.
+- A model is now drawn over the whole card (gear slots, belt slots, the equipped-weapon panel top to bottom), under the card's text, and sized by its corner-to-corner length (`FIT` 0.8 of the view), so no turn of it reaches the picture's edge.
+
+## D-182 — Cast shadows keep their soft edges
+- Director: with D-180 the shadows had a harsh, pixelated shape; the soft ones were better. The light's angular size (contact hardening) is taken out again: near the body it showed the shadow map's own pixels. The lower normal bias stays, so the soft shadow still starts at her soles. Supersedes that part of D-180.
+
+## D-183 — Editor: a zone's corner dots and side bars are dragged straight off
+- Director: sizing a zone took a click on the side, then a drag on the gizmo's arrow. Now a press on a corner dot or a side bar of the selected zone (floor, camera zone, door, area, patrol) drags it at once, over the floor under the pointer; a plain click still only selects it, and the gizmo is still there.
+- The drag keeps what a gizmo move has: a side only slides across itself, the 5 cm grid, snapping to objects, a door's corner stays in the room. The zone's new outline shows in white while it moves; letting go writes it (one undo step).
+- A dot or bar under the pointer wins over the gizmo's arrows, which often lie right over a side bar.
+- The e2e checks now start from a copy of the rooms with what they assume (no camera locks in the office, default reflections in the hall), since the director edits the rooms.
+
+## D-184 — Editor: a camera's marker follows while it is dragged
+- Director: the camera's frame should draw and update while its controls are moved. Dragging the body or the look-at dot with the gizmo now redraws its frame, its turn and the dashed line on every move, not only on letting go. (The Properties fields already previewed live.)
+
+## D-185 — Editor: a selected camera shows its view in the 3D view's corner
+- Director: with a camera selected in the 3D view, a small view through it shows in the lower right corner (16:9, up to 360 px wide), labelled with the camera's id. It is the room and her figure as the camera sees them, without zones and markers, and it follows a drag of the camera's body or look-at dot (D-184) and the Properties fields.
+- Only in the 3D view: the top view stays clear, and the Camera view is that picture already. It shows the 3D room, not the painting.
+
+## D-186 — Editor: the room is sized in its own 3D and top views
+- Director: change the room's size from the room's 3D view, not only on the map (D-060). Each wall now has a grey bar at its foot at all times; dragging it moves that wall in or out (D-183's direct drag), with nothing selected first. Selecting the floor still shows its corner dots.
+- The room's panel (nothing selected) and the Floor panel have the map's Size field (w, d), which stretches the floor about its middle. Doors still follow their wall in (D-059).
+
+## D-187 — Editor: Alt moves both sides at once
+- Director: with Alt held while a side is dragged, the opposite side moves as much the other way, so the shape grows or shrinks from its centre. It holds for every zone's side bar and the walls' bars, dragged directly or with the gizmo's arrow. The shape is stretched across the dragged side about its middle (a rectangle's far side moves exactly opposite; an odd shape keeps its proportions), and never through its own middle.
+- A prop's or a glass area's scale gizmo already sizes it about its centre (its height from its base), so Alt changes nothing there.
+
+## D-188 — Props: five primitives, and joined props
+- Director: the toolbar's "Add box" becomes a dropdown of primitives, and primitives can be joined into a single prop.
+- Shapes: box, cylinder, sphere, cone and wedge. Round ones (cylinder, sphere, cone) stand upright: w is their diameter and they don't turn, as the cylinder already worked (D-058). The sphere is w across and h tall. A wedge is a ramp: full height at its back (-z), nothing at its front (+z). A round shape's footprint is the cylinder's 12-gon; a wedge's is its box. The prop panel's Box/Cylinder switch is now a Shape list.
+- A joined prop has `parts`: primitives with their base centre and yaw in the prop's own frame. The prop keeps one name, look and behaviour (colour, glow, blocks, glass, events). Its `pos` is the middle of its parts' base and its `size` is their bounds, kept in step by the editor, so moving, turning and the scale gizmo work as for any prop. Resizing scales the parts.
+- Joining: the prop panel's "Join with…" lists the other props, nearest first, and joins the picked one into the selected one. Its primitives stay where they were in the room. Its own name, look and events go, and the status line says when events still name it. "Add a part" puts a new shape on top and joins it in. Each part can be edited, or removed, in the Parts list. "Split into separate props" gives every part back as a prop of its own (name, name_2, …). 3D models and locked props can't be joined. Setting a 3D model on a joined prop drops its parts.
+- Everything that draws or blocks reads a prop as its "solids" (itself or its parts, moved and turned by the prop): `solids()` in schema.ts, `_solids` in build_room.py and `Greybox.solids` in Godot all agree. A blocking joined prop gives one obstacle per part. room.json keeps `parts`, so the shadow catcher and the greybox draw each part. The sim's sight walls, interaction reach and bullet targets use the prop's bounds, which keeps trig out of the sim (D-005).
+- Blender builds a joined prop as one mesh object, so it is one layer in the room PSD (D-032).
+
+## D-189 — Editor: a duplicate lands on the original's exact spot
+- Director: Ctrl+D puts the copy at the same exact spot. This covers the panel's Duplicate button and the outliner's too, since they share one function. It used to be 0.5 m off (D-066).
+- The copy is selected, so the gizmo moves it off the original. Everything else stays as before: a free name or id, and the copy of a locked prop is unlocked (D-068).
+
+## D-190 — Editor: a view cube in the 3D view's corner
+- Director: a cube in the 3D view's bottom-left corner that turns with the view. Its faces read TOP, BOTTOM, FRONT (+z, toward the viewer), BACK, LEFT and RIGHT, and x, y and z axes stick out of it in the move gizmo's colours.
+- Clicking a face, edge or corner turns the view to look from that side, with a short ease. The part under the pointer lights up. Dragging the cube orbits the view around its target, as dragging in the view does. The house button above it goes back to the view the room first opened with.
+- Bottom-left, because the bottom-right corner holds the selected camera's small view (D-185). It shows in the 3D view only: the top and camera views have fixed directions. It has its own small renderer, so the room's render loop doesn't change.
+
+## D-191 — Editor: select several things with Shift or Ctrl
+- Director: Shift-click or Ctrl-click, in the view or the outliner, adds a thing to the selection, or takes it out if it was already in. The last one clicked is the one the Properties panel shows. A plain click or Escape selects just one again. Things are added whole: a corner or side counts as its zone, and a camera's zone counts as the camera.
+- A bar over the panel says how many are selected, and its × keeps only the one shown. The others are outlined in the view and lit in the outliner.
+- With several selected, the move gizmo moves them all by the same amount, and they follow live while it is dragged. A camera's aim and zone, and an enemy's patrol area, go with it. Turning and resizing still act on the shown one only. Duplicate (Ctrl+D) copies them all, each onto its own spot (D-189), and selects the copies. Delete deletes all but the locked ones, and the status line says how many stayed.
+- When all of them are props, the bar has "Join into one prop" (D-188): the rest join into the one shown.
+
+## D-192 — Editor: the toolbar's add buttons are one Add menu
+- Director: the row of add icons becomes a single "Add" dropdown with icons and labels. It is grouped as Shapes (box, cylinder, sphere, cone, wedge, and a 3D model upload), Scene (light, camera, door, see-through area) and Gameplay (spawn point, enemy spawn, item, 3D mesh, area). It replaces D-188's separate shape menu. The outliner's + buttons stay.
+
+## D-193 — Editor: a right-click menu in the view
+- Director: right-click in the 3D, top or camera view opens a menu. A right-button drag still pans the view; only a click opens the menu. Right-clicking a thing that isn't selected selects just it first. Right-clicking one of several selected keeps them all. A camera's zone covers the floor, so right-clicking it counts as right-clicking the floor unless that camera is selected.
+- **Nothing selected:** the Add menu (D-192). The new thing goes where the click was, if that is on the floor.
+- **One thing:** Frame in view, Duplicate, Delete and Lock/Unlock, then its own actions. A prop has Shape ▸, Add a part ▸ and Split (D-188). A camera has Look through it and Aim at its zone's middle (D-069). A prop, item, 3D mesh or see-through area off the floor has Put on the floor.
+- **Several:** Frame in view, Duplicate, Delete and Lock/Unlock all, plus Align ▸:
+  - across (x): left sides, middles or right sides;
+  - in depth (z): backs, middles or fronts;
+  - height: bases level, or all on the floor;
+  - spread evenly across x or in depth, which needs three or more.
+- Sides and middles line up on the selection's own outer edge or middle. Spreading evenly keeps the outermost two where they are. Each thing is lined up by its box: a prop's footprint and height, a zone's outline, otherwise its point. Locked things stay put. When all of them are props there is also Join into one prop (D-188).
+- Every menu ends with Add here ▸ and Select none. The menus share one panel with the toolbar's Add menu, and their submenus open on hover.
+
+## D-194 — Library: upload a .glb for an item or mesh type
+- Director: the Library's 3D model fields take a .glb from the PC, not only the ones already listed. Each one has an "Upload a .glb" button beside it. The file becomes that type's model at once, and is kept when the Library is saved.
+- Item types' models go in `assets/models/items`; 3D mesh types', like the room editor's uploads, in `assets/models/props` (both are in the editor's commit paths). Names are made safe (lower case, digits and _, at most 40 characters) and the file must really be a .glb. The server takes `PUT models/<folder>/<name>`, with the folder props or items only.
+- Godot imports a new model the next time it runs (scripts\test.ps1 or run.ps1) before the game can use it.
+
+## D-195 — Placed 3D meshes have a size
+- Director: a 3D mesh placed in a room can be sized. It has `scale` [x, y, z] against its model's own size (0.05 to 20; absent = as modelled). Its panel has a Size slider that scales all three at once, and the three axes can be set separately. The scale gizmo (R) sizes it too.
+- In the game the model, its floor shadow and the floor it blocks are all scaled. The block is its type's [width, depth] times the x and z scale, swapped by a quarter turn as before (D-121). The editor's orange outline shows the same.
+
+## D-196 — Library: a preview of each model, and how it is shown in the windows
+- Director: an item or mesh type's page shows its model as the game shows it. One preview is the pickup, examine and read window (pickup_window.gd). Items carried on the belt or in a weapon slot also get one for the inventory icon, with its blueprint look (terminal_screen.gd). Each preview has the game's own fit and camera. Dragging it looks around (only the look, nothing is saved), and Spin turns it as the game does.
+- Each window has its own framing on top of the automatic fit, saved as the type's `show.dialog` and `show.inventory`:
+  - turn (about the vertical), tilt toward the viewer and roll, in degrees, applied in Godot's YXZ order;
+  - zoom;
+  - for a flat thing lying down, "auto", "always stood up" or "as modelled". In the window, auto stands it up when it is flat (D-165); in the inventory, auto leaves it as modelled.
+- Settings left at their defaults are not saved. "Back to the automatic fit" clears them all.
+
+## D-197 — Enemies lying in wait
+- Director: an enemy spawn can start lying on the floor (`down`). It lies still in the zombie's fallen pose, already landed, until it is woken. Then it gets up with its usual stand-up and hunts her at once, without the scream it gives on first seeing her.
+- It is woken by:
+  - the event action "Wake an enemy lying in wait" (`wake`, by the spawn's id), for example when she walks into an area;
+  - a blow or shot aimed at it;
+  - her leg sweep, which lands as on any enemy on the floor;
+  - with `wake_sees`, the moment it sees her. Without it, it lies still even in plain sight.
+- It comes back lying down each time the room is built again, as the rest of its spawn does.
+
+## D-198 — Renaming rooms
+- Director: a room can be renamed on the world map, from the selected room's panel.
+- Its id is its folder, so renaming changes these:
+  - The folder moves, and so do its PSD sources (`assets/source/rooms/<id>`).
+  - Each image's `.import` names the new path and Godot's import file for it (`<file>-<md5 of its path>`). Godot imports them again on its next run.
+  - Everything that names the room is changed: its spec's id, every door leading to it, every event in any room or in the Library that names it, and its place on the world map.
+- The old files go to the backup folder first.
+- Not changed:
+  - Saved games that were in the room under its old name.
+  - The tests' own uses of `hall` (the fallback room when no room has a "start" spawn).
+
+## D-199 — A zone moved with the gizmo shows its new shape as it goes
+- Director: dragging an area with the move gizmo draws its new shape, filled and outlined, as it moves, as a dragged camera does (D-184). The same holds for a door, a camera's zone, a patrol and the floor, and for moving one corner or side with the gizmo. Dragging a corner dot or side bar directly already did this (D-183).
+
+## D-200 — A thing's Events section keeps the event being edited
+- Any event can be set off by anything (its WHEN) and act on anything (its DO), in this room or another. A thing's Events section is a view of the room's events: those that name the thing in their trigger, a condition or an action.
+- Director: an event added or changed in a thing's section stays listed there while that thing is selected, even when it doesn't name the thing yet (for example its trigger was just changed to "Player walks into an area"). Until it does, it is marked "not about it yet".
+- A new event for an enemy spawn starts as what sets it going: for one lying in wait (D-197), "Player walks into an area → Wake it"; for one switched off, "→ Switch it on"; otherwise "It dies".
+- The view updates where things are before picking. A click in the first frame after the scene was rebuilt (just after an undo) used to miss what had just been built.
+
+## D-201 — Events can ask a YES / NO question
+- Director: a new action, "Ask a question (YES / NO)" (`ask {text, no_var}`), asks in the pickup window. The thing the event is about turns on the left, if it has a model, with the question beside it. Without a model the question goes across the window. YES / NO sit below, chosen and settled as in the item offer (D-057, D-173), and the room waits meanwhile.
+- YES goes on with the event's next actions.
+- NO ends the event there, as the item offer does. If "NO sets variable" is given, that variable is set to 1, which sets off its own "a variable changes" events.
+- An answer is used elsewhere through variables: YES's next action sets one (`set system_on 1`), and other events check it in their IF.
+
+## D-202 — Particle emitters, and particle presets in the Library
+- Director: a new room entity, the particle emitter (`emitters` in the spec, passed to room.json by both builders). It is placed on a surface: the floor, a wall, the ceiling or a prop's face. It has `pos`, the surface's `normal` (particles leave along it), a Library `preset`, `rate` and `size` (× the preset's), an optional `id` and `off`.
+- In the editor:
+  - Add › Particle emitter puts one on the surface that was right-clicked (or on the floor in the middle of the view).
+  - Dragging it slides it over the surfaces under the pointer, the ceiling when seen from below, and turns it to face out of them. It has no gizmo.
+  - Its panel sets the preset, amount, size, the way it faces, and "Starts switched off".
+  - The view draws its particles live. It has its own visibility switch and outliner section.
+- Events: "Switch a particle emitter on / off" (`emitter_on`, `emitter_off`, by id, in this room or another). The state is kept like other event state (`emitter_on`, KEPT). When an emitter is switched off, the particles already in the air finish their lives.
+- The Library has a Particles section of presets. Each preset has:
+  - its sprite and blend;
+  - amount, lifetime, speed, spread, rise, drag, start and end size, 2 to 4 RGBA colour stops over a particle's life, spin and source radius;
+  - an optional flickering light (colour and strength, lighting the characters);
+  - optionally another preset it "comes with" at the same spot.
+  A Library without the section starts with smoke, gas, fire and fire's smoke (`PARTICLE_PRESETS`), which were also written into `assets/library.json`. Each preset page has a live preview (on a floor, a wall or a ceiling, with a 1.8 m figure for scale) that follows the game's rules.
+- In the game (`game/view/emitter_view.gd`), emitters are CPUParticles3D:
+  - billboard quads that keep their scale, sorted by depth;
+  - soft (proximity fade), so they melt into the painted backdrop, which writes the room's depth;
+  - already going when she comes in (preprocess).
+  - Smoke and gas are lit per vertex by the room's character lights (on the fighter layer), so they are as bright as the painting around them. Unlit smoke looked self-lit in a dark room (no placeholder effects, D-136). Fire glows (unshaded, additive).
+  - Preset colours are sRGB in both the game and the editor.
+- Sprites: `scripts/tools/gen_particles.py` makes `assets/textures/fx/smoke.png` (ragged puffs) and `flame.png` (teardrop licks), 2 × 2 variants each, from fractal noise.
+- Dev flags: `--gr-fx=preset@x,y,z[@normal]` places emitters for a test run; `--gr-off=particles` hides them.
+
+## D-203 — An event's trigger or action can name several things
+- Director: when an event field names a thing, it can name more than one. Examples: several emitters for "Switch a particle emitter on", or several areas for "Player walks into an area".
+- Which fields: those of triggers and actions that name things (items, doors, 3D meshes, static meshes, areas, enemies, emitters, panels, cinematics, timers). Conditions, variables, rooms, spawns, cameras, states and files stay one name each.
+- In the data, one name stays a plain string, as before, so no event changes. Several are a list (2 to 32, repeats dropped, a list of one saved as one name).
+- In the game:
+  - A trigger with a list goes off for any of the things named.
+  - An action with a list is split into one action per thing when it is queued, in order. A cinematic, panel or question for each therefore comes after the one before, instead of all at once.
+  - The interact and hit index counts each thing named.
+- In the editor:
+  - The field shows one box per name, each with × to take it out, and a "+ or another …" (trigger) or "+ and another …" (action) button. The button adds the next thing not yet named.
+  - An event's summary reads "area1 or area2" and "fx1 and fx2".
+  - Renaming a thing renames it inside lists. A thing's Events section lists events that name it anywhere in a list.
+
+## D-204 — Particle emitters build up when switched on; "Already going when she comes in"
+- Director: an emitter switched on by an event starts from no particles and builds up at its rate. Before this, it was already full, because the prefill (Godot's preprocess) ran again whenever it was switched on.
+- Bug fixed: an emitter that starts switched off was still built with the prefill. On room entry and on F5 this showed a room full of gas that blew away in a second or two (lab_storage). An emitter is now switched off before it is added to the room, and gets no prefill unless it is on as she comes in.
+- A new emitter setting, "Already going when she comes in", is on by default. Off (`cold: true` in the spec), the emitter starts from nothing on room entry as well. It is only shown for emitters that don't start switched off.
+- The editor's view follows `cold`. The Library preview has a "Switch on" button that shows the build-up.

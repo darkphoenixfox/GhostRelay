@@ -169,12 +169,15 @@ func open(kind: String, look: String = "same") -> void:
 		m.scale = Vector3.ONE * k
 		m.position = -box.get_center() * k
 		_side = PI * 0.5 if box.size.z > box.size.x else 0.0
-		if box.size.y < FLAT * minf(box.size.x, box.size.z):
+		var shw: Dictionary = ItemKinds.show(kind, "dialog")   # the director's own framing (D-196)
+		var flat := str(shw.get("flat", "auto"))
+		if flat == "stand" or (flat == "auto" and box.size.y < FLAT * minf(box.size.x, box.size.z)):
 			# A flat thing lying down (a card, a phone): stood up with its top to
 			# the viewer and its long side across, not seen edge on (director, D-165).
 			var up := Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, _side)
 			m.transform = Transform3D(up.scaled(Vector3.ONE * k), -(up * box.get_center()) * k)
 			_side = 0.0
+		m.transform = Transform3D(ItemKinds.show_basis(shw), Vector3.ZERO) * m.transform
 	_yaw = _side    # level with the floor, its long side to the viewer (director); it turns from there
 	_pitch = 0.0
 	_yaw_v = 0.0
@@ -192,6 +195,22 @@ func open_read(kind: String, text: String, look: String = "same") -> void:
 	_mode(true)
 
 
+## Asks a YES / NO question (D-201): the thing the event is about turns on the
+## left (if it has a model) and the question stands beside it, YES / NO below.
+func open_ask(kind: String, text: String, look: String = "same") -> void:
+	open(kind, look)
+	_read.text = markup(text)
+	_mode(true)
+	var bare := ItemKinds.model(kind) == "" and ItemKinds.picture(kind) == "" and (look in ["same", "dark_glass", "hidden"] or ItemKinds.model(look) == "")
+	_view.visible = not bare
+	_read.anchor_left = 0.07 if bare else 0.5   # nothing to show: the question across the window
+	_read.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if bare else HORIZONTAL_ALIGNMENT_LEFT
+	_yes.visible = true
+	_no.visible = true
+	_wait.visible = true
+	_close.visible = false
+
+
 ## The editor's text as shown (D-088): _between underscores_ is what is written
 ## on the thing itself, in cyan (the pixel font has no italics).
 static func markup(text: String) -> String:
@@ -204,6 +223,9 @@ static func markup(text: String) -> String:
 
 
 func _mode(read: bool) -> void:
+	_view.visible = true
+	_read.anchor_left = 0.5
+	_read.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_view.anchor_right = 0.5 if read else 1.0   # reading: the model on the left, its text on the right
 	_view.anchor_top = 0.12 if read else 0.08
 	_view.anchor_bottom = 0.82 if read else 0.72

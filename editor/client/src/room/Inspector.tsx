@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import {
-  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Compass, Crosshair, Cylinder, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
-  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Users, Waves, Zap,
+  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
+  Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shapes, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Ungroup, Users, Waves, Zap,
+  Flame,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { harshCuts, ID_RE, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
-import { clone, polyOf, type Sel } from "./model";
+import { harshCuts, ID_RE, isRound, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { clone, fitParts, floorSize, joinProps, joinRefusal, polyOf, r3, resizeProp, splitProp, stretchFloor, toParts, type Sel } from "./model";
+import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import { previewState } from "./scene";
 import { ColorField, Hint, Section, Segmented, Select, Slider, TextField, Toggle, VecField } from "../ui";
 import EventsEditor, { type Refs } from "../events/EventsEditor";
-import { isAbout, renameInEvents, type GameEvent } from "../../../shared/events.ts";
+import { isAbout, namesIn, renameInEvents, type GameEvent } from "../../../shared/events.ts";
 import type { Library } from "../../../shared/library.ts";
 import { shown } from "../lib";
 
@@ -81,17 +83,17 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     else delete s.events;
   };
   /** The events about the selected thing, with a button that adds one for it. */
-  const eventsOf = (kind: "door" | "mesh" | "prop" | "item" | "area" | "enemy", id: string | undefined, make: () => GameEvent, hint: string, also?: (e: GameEvent) => boolean) => (
+  const eventsOf = (kind: "door" | "mesh" | "prop" | "item" | "area" | "enemy" | "emitter", id: string | undefined, make: () => GameEvent, hint: string, also?: (e: GameEvent) => boolean) => (
     <Section key="thing-events" icon={Zap} title="Events" count={id ? events.filter((e) => isAbout(e, kind, id) || !!also?.(e)).length : 0}>
       {id ? (
-        <EventsEditor value={events} refs={refs} only={(e) => isAbout(e, kind, id) || !!also?.(e)} make={make} addLabel="Add an event for it"
+        <EventsEditor key={`${kind}:${id}`} value={events} refs={refs} only={(e) => isAbout(e, kind, id) || !!also?.(e)} make={make} addLabel="Add an event for it"
           onChange={(v) => bind<void>((s) => setEvents(s, v)).onChange()} />
       ) : <Hint>Give it an id first: events name it by its id.</Hint>}
       <Hint>{hint}</Hint>
     </Section>
   );
   /** A new id's edit: unique in its list, and the events that named the old one follow. */
-  const reId = (kind: "door" | "mesh" | "area" | "enemy" | "item" | "prop", taken: string[], from: string | undefined, to: string, put: (s: RoomSpec) => void) => {
+  const reId = (kind: "door" | "mesh" | "area" | "enemy" | "item" | "prop" | "emitter", taken: string[], from: string | undefined, to: string, put: (s: RoomSpec) => void) => {
     if (to === (from ?? "")) return;
     if (!(kind === "prop" ? to.length > 0 && to.length <= 64 : ID_RE.test(to))) return onStatus("An id is small letters, digits and _, starting with a letter.");
     if (taken.includes(to)) return onStatus(`There is already a ${kind} called ${to}.`);
@@ -126,6 +128,9 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     return (
       <>
       <Section icon={BrickWall} title={`Room ${spec.id}`}>
+        <VecField icon={Ruler} label="Size (stretches the floor)" axes={["w", "d"]} step={0.1} min={1} unit=" m" value={floorSize(spec.floor)}
+          {...bind<number[]>((s, v) => stretchFloor(s.floor, v))} />
+        <Hint>Or drag a wall's bar in the 3D or top view to move that wall in or out.</Hint>
         <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={2} max={8} step={0.1} value={spec.wall_h ?? 3.2}
           {...bind<number>((s, v) => (s.wall_h = v))} />
         <ColorField icon={Palette} label="Floor colour" value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
@@ -193,6 +198,8 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       return (
         <>
           <Section icon={Pentagon} title="Floor">
+            <VecField icon={Ruler} label="Size (stretches the floor)" axes={["w", "d"]} step={0.1} min={1} unit=" m" value={floorSize(spec.floor)}
+          {...bind<number[]>((s, v) => stretchFloor(s.floor, v))} />
             <ColorField icon={Palette} label="Floor colour" tip="A plain colour in the greybox: name the floor you want in the painting prompt"
               value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
             <Hint>Click a corner dot to move it; “+ point” adds a corner after the selected one.</Hint>
@@ -203,31 +210,110 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
     case "prop": {
       const p = spec.props![sel.i];
       const P = (f: (q: NonNullable<RoomSpec["props"]>[number], v: any) => void) => bind<any>((s, v) => f(s.props![sel.i], v));
-      const cyl = p.shape === "cylinder";
+      const round = !p.parts && isRound(p.shape);
+      const info = shapeInfo(p.shape);
       const lockNote = p.locked ? (
         <LockNote text="Locked: it's painted into a backdrop. Duplicate it to place a copy elsewhere." onUnlock={() => P((q) => delete q.locked).onChange(null)} />
       ) : null;
+      // Joining (D-188): the other props, nearest first.
+      const others = (spec.props ?? []).map((q, i) => ({ q, i, d: Math.hypot(q.pos[0] - p.pos[0], q.pos[2] - p.pos[2]) }))
+        .filter(({ q, i }) => i !== sel.i && !q.model).sort((x, y) => x.d - y.d);
+      const join = (v: string) => {
+        if (v === "") return;
+        const j = Number(v);
+        const why = joinRefusal(spec, sel.i, j);
+        if (why) return onStatus(why);
+        const gone = spec.props![j].name;
+        const [s2, at] = joinProps(spec, sel.i, j);
+        commit(s2);
+        setSel({ k: "prop", i: at });
+        const named = (s2.events ?? []).filter((e) => isAbout(e, "prop", gone)).length;
+        onStatus(`${gone} is now part of ${p.name}.${named ? ` ${named} event(s) still name ${gone}: point them at ${p.name}.` : ""}`);
+      };
+      /** An edit of one part; the prop then fits its parts again. */
+      const Q = (k: number, f: (q: Part, v: any) => void) => bind<any>((s, v) => {
+        const pr = s.props![sel.i];
+        f(pr.parts![k], v);
+        fitParts(pr);
+      });
+      const addPart = (v: string) => {
+        if (!v) return;
+        const s2 = clone(spec);
+        const pr = s2.props![sel.i];
+        toParts(pr);
+        const sz = SHAPE_INFO.find((x) => x.v === v)!.size.map((n) => n / 2) as Vec3;
+        // On top of what is there.
+        pr.parts!.push({ ...(v !== "box" ? { shape: v as Shape } : {}), pos: [0, r3(pr.size[1]), 0], size: sz });
+        fitParts(pr);
+        commit(s2);
+      };
       return (
         <>
           {lockNote}
           <div className={p.locked ? "pointer-events-none opacity-50 select-none" : ""} aria-disabled={!!p.locked}>
-          <Section icon={p.model ? Package : cyl ? Cylinder : Box} title={p.model ? "3D model" : cyl ? "Cylinder" : "Box"}>
+          <Section icon={propIcon(p)} title={p.model ? "3D model" : p.parts ? `Joined prop · ${p.parts.length} parts` : info.label}>
             <TextField icon={Tag} label="Name" tip="Events name it by this" value={p.name}
               onChange={(v) => reId("prop", spec.props!.map((q) => q.name), p.name, v, (s) => (s.props![sel.i].name = v))} />
-            {!p.model && (
-              <Segmented value={cyl ? "cylinder" : "box"} onChange={(v) => P((q) => (v === "box" ? delete q.shape : (q.shape = "cylinder"))).onChange(v)}
-                options={[{ v: "box", icon: Box, label: "Box" }, { v: "cylinder", icon: Cylinder, label: "Cylinder" }]} />
+            {!p.model && !p.parts && (
+              <Select icon={info.icon} label="Shape" value={p.shape ?? "box"} options={SHAPE_INFO.map((x) => ({ v: x.v, label: x.label }))}
+                onChange={(v) => P((q) => {
+                  if (v === "box") delete q.shape;
+                  else q.shape = v as Shape;
+                  if (isRound(v)) { q.size = [q.size[0], q.size[1], q.size[0]]; delete q.rot; }
+                }).onChange(v)} />
             )}
           </Section>
           <Section icon={Move3d} title="Transform">
             <VecField icon={MapPin} label="Position (base centre)" unit="" value={p.pos} {...P((q, v) => (q.pos = v))} />
-            <VecField icon={Ruler} label={cyl ? "Size (diameter, height)" : "Size"} axes={cyl ? ["⌀", "h"] : ["w", "h", "d"]} min={0.02}
-              value={cyl ? [p.size[0], p.size[1]] : p.size}
-              {...P((q, v) => (q.size = cyl ? [v[0], v[1], v[0]] : v))} />
-            {!cyl && <Slider icon={Compass} label="Turn" {...YAW} value={p.rot ?? 0} {...yaw((s) => s.props![sel.i], "rot")} />}
+            <VecField icon={Ruler} label={round ? "Size (diameter, height)" : p.parts ? "Size (scales its parts)" : "Size"} axes={round ? ["⌀", "h"] : ["w", "h", "d"]} min={0.02}
+              value={round ? [p.size[0], p.size[1]] : p.size}
+              {...P((q, v) => resizeProp(q, round ? [v[0], v[1], v[0]] : v))} />
+            {!round && <Slider icon={Compass} label="Turn" {...YAW} value={p.rot ?? 0} {...yaw((s) => s.props![sel.i], "rot")} />}
           </Section>
           {!p.model && (
-            <Section icon={Palette} title="Look">
+            <Section icon={Shapes} title="Parts" count={p.parts?.length}>
+              {p.parts?.map((q, k) => {
+                const qi = shapeInfo(q.shape);
+                const qr = isRound(q.shape);
+                return (
+                  <div key={k} className="flex flex-col gap-1 rounded border border-zinc-800 p-1.5" aria-label={`Part ${k + 1}`}>
+                    <div className="flex items-end gap-1">
+                      <div className="flex-1">
+                        <Select icon={qi.icon} label={`Part ${k + 1}`} value={q.shape ?? "box"} options={SHAPE_INFO.map((x) => ({ v: x.v, label: x.label }))}
+                          onChange={(v) => Q(k, (pt) => {
+                            if (v === "box") delete pt.shape;
+                            else pt.shape = v as Shape;
+                            if (isRound(v)) { pt.size = [pt.size[0], pt.size[1], pt.size[0]]; delete pt.rot; }
+                          }).onChange(v)} />
+                      </div>
+                      <button className="btn !h-[26px]" title="Remove this part" disabled={p.parts!.length < 2}
+                        onClick={() => bind<void>((s) => { s.props![sel.i].parts!.splice(k, 1); fitParts(s.props![sel.i]); }).onChange()}>
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                    <VecField icon={MapPin} label="Offset (in the prop)" unit="" value={q.pos} {...Q(k, (pt, v) => (pt.pos = v))} />
+                    <VecField icon={Ruler} label={qr ? "Size (diameter, height)" : "Size"} axes={qr ? ["⌀", "h"] : ["w", "h", "d"]} min={0.02}
+                      value={qr ? [q.size[0], q.size[1]] : q.size} {...Q(k, (pt, v) => (pt.size = qr ? [v[0], v[1], v[0]] : v))} />
+                    {!qr && <Slider icon={Compass} label="Turn (in the prop)" {...YAW} value={q.rot ?? 0}
+                      {...Q(k, (pt, v) => (v ? (pt.rot = normYaw(v)) : delete pt.rot))} />}
+                  </div>
+                );
+              })}
+              <Select icon={Plus} label="Add a part" tip="A new shape on top of this prop, joined to it" value=""
+                options={[{ v: "", label: "choose a shape…" }, ...SHAPE_INFO.map((x) => ({ v: x.v, label: x.label }))]} onChange={addPart} />
+              <Select icon={Combine} label="Join with…" tip="Joins another prop into this one: one prop, with this one's name, look and behaviour" value=""
+                options={[{ v: "", label: others.length ? "choose a prop…" : "no other props" },
+                  ...others.map(({ q, i, d }) => ({ v: String(i), label: `${q.name} (${d.toFixed(1)} m)${q.locked ? " · locked" : ""}` }))]}
+                onChange={join} />
+              {p.parts && (
+                <button className="btn" title="Turns each part back into a prop of its own"
+                  onClick={() => commit(splitProp(spec, sel.i))}><Ungroup size={12} /> Split into separate props</button>
+              )}
+              <Hint>A joined prop moves, turns, blocks and is painted as one thing. Its parts keep their places in the room when joined.</Hint>
+            </Section>
+          )}
+          {!p.model && (
+          <Section icon={Palette} title="Look">
               <ColorField icon={Palette} label="Colour" tip="Flat colour in the greybox: name it in the painting prompt" value={p.color} {...P((q, v) => (q.color = v))} />
               <Slider icon={Sparkles} label="Glow" min={0} max={20} step={0.5} value={p.emit ?? 0} lo="none" hi="lamp"
                 {...P((q, v) => (v ? (q.emit = v) : delete q.emit))} />
@@ -243,7 +329,11 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             </div>
             <Select icon={Package} label="3D model" tip="Drawn live in the game, not painted into the backdrop" value={p.model ?? ""}
               options={[{ v: "", label: "none: a painted shape" }, ...models.map((m) => ({ v: m, label: m.replace("assets/models/", "") }))]}
-              onChange={(v) => P((q) => (v ? (q.model = v) : delete q.model)).onChange(v)} />
+              onChange={(v) => P((q) => {
+                if (!v) return delete q.model;
+                q.model = v;
+                delete q.parts;   // a model is one thing: its parts' bounds stay as its blocking box (D-188)
+              }).onChange(v)} />
           </Section>
           </div>
           {eventsOf("prop", p.name, () => ({ when: { on: "interact", what: "prop", id: p.name }, do: [{ do: "message", text: "", arg: "" }] }),
@@ -420,9 +510,20 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               min={0} max={10} step={1} lo="never" unit="×" value={e.respawn ?? 0} {...E((q, v) => (v ? (q.respawn = Math.round(v)) : delete q.respawn))} />
             <Toggle icon={Eye} label="Starts switched off" tip="It is not there until an event switches this spawn on (it needs an id)" value={e.off}
               onChange={(v) => E((q) => (v ? (q.off = true) : delete q.off)).onChange(v)} />
+            <Toggle label="Starts lying down" tip="It lies still on the floor until woken: by a “Wake an enemy lying in wait” event, or by a blow or shot (it needs an id for the event)" value={e.down}
+              onChange={(v) => E((q) => (v ? (q.down = true) : (delete q.down, delete q.wake_sees))).onChange(v)} />
+            {e.down && <Toggle label="Also wakes when it sees her" value={e.wake_sees}
+              onChange={(v) => E((q) => (v ? (q.wake_sees = true) : delete q.wake_sees)).onChange(v)} />}
+            {e.down && !e.id && <Hint>Give it an id so an event can wake it.</Hint>}
           </Section>
-          {eventsOf("enemy", e.id, () => ({ when: { on: "enemy_dead", enemy: e.id! }, do: [{ do: "message", text: "", arg: "" }] }),
-            "When it sees the player, when it dies, and the events that switch it on or off.")}
+          {eventsOf("enemy", e.id, () => {
+            // One lying in wait, or switched off, starts with what sets it going: she walks into an area (D-197).
+            const area = spec.areas?.[0]?.id ?? "";
+            if (e.down) return { when: { on: "enter_area", area }, do: [{ do: "wake", enemy: e.id! }], once: true } as GameEvent;
+            if (e.off) return { when: { on: "enter_area", area }, do: [{ do: "spawn", enemy: e.id! }], once: true } as GameEvent;
+            return { when: { on: "enemy_dead", enemy: e.id! }, do: [{ do: "message", text: "", arg: "" }] };
+          },
+            "When it sees the player, when it dies, and the events that switch it on, wake it or switch it off: any event that names it, whatever sets it off.")}
           {vertex}
         </>
       );
@@ -460,7 +561,41 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
           </Section>
           {eventsOf("item", it.id ?? it.kind, () => ({ when: { on: "pickup", item: it.id ?? it.kind }, do: [{ do: "message", text: "", arg: "" }] }),
             it.id ? "Events about this one item." : `Events about every ${it.kind}: give this one an id to make events for it alone.`,
-            (e) => e.when.on === "pickup" && e.when.item === (it.id ?? it.kind))}
+            (e) => e.when.on === "pickup" && namesIn(e.when.item).includes(it.id ?? it.kind))}
+        </>
+      );
+    }
+    case "emitter": {   // a particle emitter (D-202)
+      const em = spec.emitters![sel.i];
+      const X = (f: (q: NonNullable<RoomSpec["emitters"]>[number], v: any) => void) => bind<any>((s, v) => f(s.emitters![sel.i], v));
+      const presets = Object.keys(lib.particles);
+      const FACES: { v: string; label: string; n: Vec3 }[] = [
+        { v: "up", label: "Up (floor, a top)", n: [0, 1, 0] }, { v: "down", label: "Down (ceiling)", n: [0, -1, 0] },
+        { v: "+x", label: "+x", n: [1, 0, 0] }, { v: "-x", label: "−x", n: [-1, 0, 0] }, { v: "+z", label: "+z", n: [0, 0, 1] }, { v: "-z", label: "−z", n: [0, 0, -1] },
+      ];
+      const face = FACES.find((f) => f.n.every((x, k) => Math.abs(x - em.normal[k]) < 1e-3))?.v ?? "";
+      return (
+        <>
+          <Section icon={Flame} title="Particle emitter">
+            <TextField icon={Tag} label="Id" tip="Events switch it on and off by this" value={em.id ?? ""} placeholder="none"
+              onChange={(v) => reId("emitter", (spec.emitters ?? []).map((q) => q.id ?? ""), em.id, v, (s) => (v ? (s.emitters![sel.i].id = v) : delete s.emitters![sel.i].id))} />
+            <Select icon={Flame} label="Preset" tip="Smoke, gas, fire…: the presets are in the Library's Particles tab" value={em.preset}
+              options={[...(!presets.includes(em.preset) ? [{ v: em.preset, label: `${em.preset} (missing)` }] : []), ...presets.map((k) => ({ v: k, label: shown(k, lib.particles[k].name) }))]}
+              onChange={X((q, v) => (q.preset = v)).onChange} />
+            <Slider label="Amount" min={0.1} max={4} step={0.05} unit="×" value={em.rate ?? 1} {...X((q, v) => (v === 1 ? delete q.rate : (q.rate = r3(v))))} />
+            <Slider label="Size" min={0.1} max={4} step={0.05} unit="×" value={em.size ?? 1} {...X((q, v) => (v === 1 ? delete q.size : (q.size = r3(v))))} />
+            <Toggle icon={Eye} label="Starts switched off" tip="Until an event switches it on (it needs an id)" value={em.off}
+              onChange={(v) => X((q) => (v ? (q.off = true) : delete q.off)).onChange(v)} />
+            {!em.off && <Toggle label="Already going when she comes in" tip="On: the room is already full of it as she walks in. Off: it starts from nothing then and builds up. Switched on by an event, it always starts from nothing" value={!em.cold}
+              onChange={(v) => X((q) => (v ? delete q.cold : (q.cold = true))).onChange(v)} />}
+            <VecField icon={MapPin} label="Position" value={em.pos} {...X((q, v) => (q.pos = v))} />
+            <Select icon={Compass} label="Faces" tip="The way particles leave the surface. Dragging it in the view sets this from the surface under the pointer" value={face}
+              options={[...(face ? [] : [{ v: "", label: `slanted (${em.normal.map((x) => x.toFixed(2)).join(", ")})` }]), ...FACES.map((f) => ({ v: f.v, label: f.label }))]}
+              onChange={X((q, v) => { const f = FACES.find((x) => x.v === v); if (f) q.normal = f.n; }).onChange} />
+            <Hint>Drag it in the view: it slides over the floor, walls, the ceiling (seen from inside) and props, and turns to face out of the surface under the pointer. Right-click a surface and Add › Particle emitter to place one there.</Hint>
+          </Section>
+          {eventsOf("emitter", em.id, () => ({ when: { on: "enter_area", area: spec.areas?.[0]?.id ?? "" }, do: [{ do: em.off ? "emitter_on" : "emitter_off", emitter: em.id!, room: "" }], once: true } as GameEvent),
+            "The events that switch it on or off: any event that names it.")}
         </>
       );
     }
@@ -489,7 +624,22 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               onChange={M((q, v) => { q.type = v; delete q.state; }).onChange} />
             <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
             <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(ms.yaw ?? 0)} {...yaw((s) => s.meshes![sel.i], "yaw")} />
-            {def?.block && <Hint>It blocks {def.block[0]} × {def.block[1]} m of floor (the orange outline), turned by quarter turns only.</Hint>}
+            {(() => {   // its size (D-195): all at once, or along each axis
+              const sc = ms.scale ?? [1, 1, 1];
+              const even = sc[0] === sc[1] && sc[1] === sc[2];
+              const put = (q: NonNullable<RoomSpec["meshes"]>[number], v: number[]) => {
+                const c = v.map((n) => Math.min(20, Math.max(0.05, r3(n)))) as Vec3;
+                if (c.every((n) => n === 1)) delete q.scale; else q.scale = c;
+              };
+              return (
+                <>
+                  <Slider icon={Ruler} label={even ? "Size" : "Size (scales all three)"} tip="Its size against the model's own: 1 is as modelled" min={0.1} max={4} step={0.05} unit="×"
+                    value={even ? sc[0] : Math.max(...sc)} {...M((q, v: number) => put(q, even ? [v, v, v] : sc.map((n) => (n * v) / Math.max(...sc))))} />
+                  <VecField icon={Ruler} label="Size along x, y, z" step={0.05} min={0.05} unit="×" value={sc} {...M((q, v: number[]) => put(q, v))} />
+                </>
+              );
+            })()}
+            {def?.block && <Hint>It blocks {r3(def.block[0] * (ms.scale?.[0] ?? 1))} × {r3(def.block[1] * (ms.scale?.[2] ?? 1))} m of floor (the orange outline), turned by quarter turns only.</Hint>}
           </Section>
           {states.length > 0 && (
             <Section icon={Eye} title="States">

@@ -14,6 +14,33 @@ export const ITEM_TYPES = [
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number]["v"];
 
+/** How a model is shown in one of the game's windows (D-196), on top of the
+ *  automatic fit: turned about the vertical (turn), tipped toward the viewer
+ *  (tilt), rolled (roll), in degrees; zoomed; and whether a flat thing lying
+ *  down is stood up ("auto": when it is flat, "stand": always, "keep": never). */
+export interface ShowSet { turn?: number; tilt?: number; roll?: number; zoom?: number; flat?: "auto" | "stand" | "keep" }
+/** Where a model is shown: the pickup, examine and read window, and the inventory's icon (items only). */
+export interface Show { dialog?: ShowSet; inventory?: ShowSet }
+export const SHOW_WHERE = ["dialog", "inventory"] as const;
+
+function sanitizeShow(x: unknown, p: string): Show | undefined {
+  const v = obj(x, p);
+  const out: Show = {};
+  for (const w of SHOW_WHERE) {
+    if (v[w] === undefined) continue;
+    const q = obj(v[w], `${p}.${w}`);
+    const o: ShowSet = {};
+    for (const k of ["turn", "tilt", "roll"] as const) opt(o, q, k, (y) => num(y, `${p}.${w}.${k}`, -360, 360));
+    opt(o, q, "zoom", (y) => num(y, `${p}.${w}.zoom`, 0.2, 5));
+    opt(o, q, "flat", (y) => oneOf(y, `${p}.${w}.flat`, ["auto", "stand", "keep"] as const));
+    for (const k of ["turn", "tilt", "roll"] as const) if (o[k] === 0) delete o[k];
+    if (o.zoom === 1) delete o.zoom;
+    if (o.flat === "auto") delete o.flat;
+    if (Object.keys(o).length) out[w] = o;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export interface ItemDef {
   type: ItemType;
   name: string;         // a translation key, or the name itself
@@ -28,6 +55,7 @@ export interface ItemDef {
   rounds?: number;      // ranged: its magazine; ammo: rounds a pickup gives
   damage?: number;      // ranged, melee: life a hit takes
   text?: string;        // document: what it says
+  show?: Show;          // how its model is shown in windows (D-196)
 }
 
 /** How a mesh looks in a state: as it is, its glass gone dark, hidden, or as another mesh type's model. */
@@ -40,6 +68,7 @@ export interface MeshDef {
   block?: Vec2;         // the floor it stands on and blocks: wide, deep (m)
   lay?: boolean;
   states?: MeshState[]; // the first is how it starts
+  show?: Show;          // how its model is shown when looked at (D-196)
 }
 
 export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }] as const;
@@ -71,6 +100,46 @@ export interface CinematicDef {
   sound?: string;       // in assets/sfx
 }
 
+/** A particle preset (D-202): how an emitter's particles look and move.
+ *  sprite: the soft texture each particle is drawn with; blend "mix" for smoke and
+ *  gas, "add" for fire (it glows). amount: particles alive at once; lifetime (s);
+ *  speed (m/s) out along the surface's normal, spread (degrees) about it; rise
+ *  (m/s², + up, − sinks); drag slows them; size [start, end] (m); colors: 2 to 4
+ *  RGBA stops over a particle's life (alpha 0 at the start fades it in); turn
+ *  (degrees/s, at most) spins them; area (m): the disc they leave from;
+ *  light: a flickering light of that strength and colour (fire); with: another
+ *  preset that comes out of the same spot (fire's smoke). */
+export const SPRITES = [{ v: "smoke", label: "Smoke (soft puffs)" }, { v: "flame", label: "Flame (licks)" }] as const;
+export interface ParticleDef {
+  name: string;
+  sprite: "smoke" | "flame";
+  blend?: "mix" | "add";
+  amount: number;
+  lifetime: number;
+  speed?: number;
+  spread?: number;
+  rise?: number;
+  drag?: number;
+  size: [number, number];
+  colors: [number, number, number, number][];
+  turn?: number;
+  area?: number;
+  light?: number;
+  light_color?: [number, number, number];
+  with?: string;
+}
+/** The presets a new Library starts with, and that the editor can put back (D-202). */
+export const PARTICLE_PRESETS: Record<string, ParticleDef> = {
+  smoke: { name: "Smoke", sprite: "smoke", amount: 40, lifetime: 6, speed: 0.25, spread: 14, rise: 0.12, drag: 0.35, size: [0.3, 1.7],
+    colors: [[0.45, 0.45, 0.47, 0], [0.5, 0.5, 0.52, 0.5], [0.58, 0.58, 0.6, 0]], turn: 25, area: 0.08 },
+  gas: { name: "Gas", sprite: "smoke", amount: 32, lifetime: 7, speed: 0.18, spread: 75, rise: -0.015, drag: 0.55, size: [0.35, 2.2],
+    colors: [[0.5, 0.54, 0.42, 0], [0.5, 0.54, 0.42, 0.3], [0.48, 0.5, 0.4, 0]], turn: 12, area: 0.1 },
+  fire: { name: "Fire", sprite: "flame", blend: "add", amount: 80, lifetime: 1, speed: 0.55, spread: 10, rise: 1.8, drag: 1.2, size: [0.5, 0.12],
+    colors: [[1, 0.8, 0.45, 0], [1, 0.55, 0.18, 0.95], [0.85, 0.25, 0.06, 0.65], [0.3, 0.05, 0.02, 0]], turn: 40, area: 0.16, light: 1.6, light_color: [1, 0.55, 0.22], with: "fire_smoke" },
+  fire_smoke: { name: "Fire's smoke", sprite: "smoke", amount: 30, lifetime: 4, speed: 0.7, spread: 12, rise: 0.5, drag: 0.6, size: [0.35, 1.6],
+    colors: [[0.06, 0.055, 0.055, 0], [0.08, 0.075, 0.075, 0.65], [0.16, 0.16, 0.17, 0]], turn: 25, area: 0.14 },
+};
+
 export const PANEL_TYPES = [{ v: "keypad", label: "Keypad (a code)" }] as const;
 export interface PanelDef { type: "keypad"; code: string }
 
@@ -80,10 +149,11 @@ export interface Library {
   enemies: Record<string, EnemyDef>;
   cinematics: Record<string, CinematicDef>;
   panels: Record<string, PanelDef>;
+  particles: Record<string, ParticleDef>;
   events: GameEvent[];
 }
 
-export const emptyLibrary = (): Library => ({ items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, events: [] });
+export const emptyLibrary = (): Library => ({ items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, particles: {}, events: [] });
 
 const MODEL_RE = /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/;
 export const SCENE_RE = /^[a-z0-9_]{1,40}\.(png|jpg|jpeg|ogv)$/;
@@ -132,6 +202,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "rounds", (x) => int(x, `${p}.rounds`, 0, 999));
     opt(o, v, "damage", (x) => int(x, `${p}.damage`, 0, 999));
     opt(o, v, "text", (x) => text(x, `${p}.text`, 4000));
+    if (v.show !== undefined) { const sh = sanitizeShow(v.show, `${p}.show`); if (sh) o.show = sh; }
     for (const k of ["desc", "found", "text"] as const) if (o[k] === "") delete o[k];
     if (o.lay === false) delete o.lay;
     return o;
@@ -159,6 +230,7 @@ export function sanitizeLibrary(raw: unknown): Library {
       if (new Set(states.map((s) => s.id)).size !== states.length) fail(`${p}.states`, "two states share a name");
       if (states.length) o.states = states;
     }
+    if (v.show !== undefined) { const sh = sanitizeShow(v.show, `${p}.show`); if (sh) o.show = sh; }
     if (o.desc === "") delete o.desc;
     if (o.lay === false) delete o.lay;
     return o;
@@ -194,6 +266,38 @@ export function sanitizeLibrary(raw: unknown): Library {
     return o;
   });
   out.panels = section(l.panels, "panels", (v, p) => sanitizePanel(v, p));
+  // Particle presets (D-202): a Library without any starts with smoke, gas and fire.
+  out.particles = section(l.particles ?? structuredClone(PARTICLE_PRESETS), "particles", (v, p) => {
+    const o: ParticleDef = {
+      name: text(v.name ?? "", `${p}.name`, 80), sprite: oneOf(v.sprite ?? "smoke", `${p}.sprite`, SPRITES.map((x) => x.v)),
+      amount: int(v.amount ?? 30, `${p}.amount`, 1, 500), lifetime: num(v.lifetime ?? 3, `${p}.lifetime`, 0.1, 30),
+      size: vec(v.size ?? [0.3, 1], 2, `${p}.size`, 0.005, 20) as [number, number], colors: [],
+    };
+    opt(o, v, "blend", (x) => oneOf(x, `${p}.blend`, ["mix", "add"] as const));
+    opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0, 30));
+    opt(o, v, "spread", (x) => num(x, `${p}.spread`, 0, 180));
+    opt(o, v, "rise", (x) => num(x, `${p}.rise`, -20, 20));
+    opt(o, v, "drag", (x) => num(x, `${p}.drag`, 0, 20));
+    opt(o, v, "turn", (x) => num(x, `${p}.turn`, 0, 720));
+    opt(o, v, "area", (x) => num(x, `${p}.area`, 0, 10));
+    opt(o, v, "light", (x) => num(x, `${p}.light`, 0, 16));
+    opt(o, v, "light_color", (x) => vec(x, 3, `${p}.light_color`, 0, 1) as [number, number, number]);
+    if (!Array.isArray(v.colors) || v.colors.length < 2 || v.colors.length > 4) fail(`${p}.colors`, "expected 2 to 4 colours");
+    o.colors = (v.colors as unknown[]).map((c, i) => {
+      if (!Array.isArray(c) || c.length !== 4) fail(`${p}.colors[${i}]`, "expected 4 numbers: red, green, blue, opacity");
+      return (c as unknown[]).map((x, k) => num(x, `${p}.colors[${i}][${k}]`, 0, 1)) as [number, number, number, number];
+    });
+    if (typeof v.with === "string" && v.with !== "") {
+      if (!ID_RE.test(v.with)) fail(`${p}.with`, "expected a preset's id");
+      o.with = v.with;
+    }
+    if (o.blend === "mix") delete o.blend;
+    if (!o.light) { delete o.light; delete o.light_color; }
+    return o;
+  });
+  for (const [id, d] of Object.entries(out.particles)) {
+    if (d.with && (!out.particles[d.with] || d.with === id || out.particles[d.with].with)) fail(`particles.${id}.with`, "expected another preset, itself without a “with”");
+  }
   out.events = sanitizeEvents(l.events, "events");
   return out;
 }
