@@ -183,13 +183,30 @@ func _ready() -> void:
 	var dev := Dev.new()
 	dev.world_viewport = _vp
 	add_child(dev)
+	_start_sim()
+
+
+func _training() -> bool:
+	return OS.is_debug_build() and Config.flag("gr-training") and Config.value("gr-room", "") != ""
+
+
+func _start_sim() -> void:
 	var rid: String = Config.value("gr-room", RoomData.start_room())
 	var spawn: String = Config.value("gr-spawn", "start")
+	var training: Variant = null
+	if _training():
+		RoomData.invalidate(rid)
+		training = {}
+		const FILE := "res://temp/combat.json"
+		if FileAccess.file_exists(FILE):
+			var data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+			if data is Dictionary:
+				training = data
 	var spawns: Dictionary = RoomData.load_room(rid).get("spawns", {})
 	if not spawns.has(spawn) and not spawns.is_empty():
 		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
-	sim = RoomSim.new(rid, spawn)
-	sim.god = Config.flag("gr-god")
+	sim = RoomSim.new(rid, spawn, training)
+	sim.god = Config.flag("gr-god") or (_training() and training.get("god", 0) == 1)
 	# A new game starts with or without her armor as the editor's world file says (D-124). Dev:
 	# starting in a chosen room (--gr-room) or with --gr-armor she has it; --gr-bare takes it off.
 	sim.armored = (bool(RoomData.start().armored) or Config.value("gr-room", "") != "" or Config.flag("gr-armor")) and not Config.flag("gr-bare")
@@ -634,7 +651,14 @@ func _on_events() -> void:
 ## Dev (D-137): the room as it was when she last came in. The sim puts it
 ## back; here its windows close, its blood is wiped and its views are made again.
 func _reload_room() -> void:
-	sim.reload_room()
+	if _training():
+		_start_sim()
+		if _greybox != null:
+			_greybox.queue_free()
+			_greybox = null
+		sim.tank = Settings.tank
+	else:
+		sim.reload_room()
 	_pickup.close()
 	_keypad.close()
 	_message.close()

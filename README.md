@@ -13,6 +13,10 @@ scripts\build_pc.ps1
 npm --prefix editor run dev
 ```
 
+## Combat training
+
+Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#combat). In a second PowerShell window run `scripts\training.ps1`. Apply your settings and press **F5** in the game to retry. See the [editor guide](editor/README.md#combat-training) for presets and limits.
+
 ## Default room controls
 
 | Action | Keyboard | Gamepad |

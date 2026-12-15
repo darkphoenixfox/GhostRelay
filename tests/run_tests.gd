@@ -34,6 +34,7 @@ func _initialize() -> void:
 	test_body_parts()
 	test_rooms_built()
 	_use_fixture_rooms()
+	test_training()
 	test_room_walls()
 	test_camera_hold()
 	test_door()
@@ -328,6 +329,21 @@ func _room_ids() -> Array:
 func _use_fixture_rooms() -> void:
 	for id in ["hall", "office"]:
 		RoomData.fixtures[id] = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/rooms/%s.json" % id))
+
+
+func test_training() -> void:
+	var settings := {"punch1_start": 2, "punch1_rec": 16, "kick2_active": 8, "run": 5, "enemies": 0, "walk": -1}
+	var sim := RoomSim.new("hall", "start", settings)
+	var normal := RoomSim.new("hall", "start")
+	check(sim.enemies.is_empty() and not normal.enemies.is_empty(), "training can remove the enemies without changing the source room")
+	check(sim.walk_speed == RoomSim.WALK and sim.run_speed == 5.0, "training accepts valid settings and falls back on invalid ones")
+	check(sim.attacks.punch1.free == 8 and normal.attacks.punch1.start == 5, "training scales the walk exit without altering campaign attacks")
+	check(RoomSim.clip_pos("punch1", 2, sim.attacks) == 6.0, "animation follows the adjusted startup")
+	check(RoomSim.blow_at("kick2", 19, sim.attacks) == 1 and RoomSim.blow_at("kick2", 19) == 0, "the double kick keeps both contacts when retimed")
+	sim.step([Buttons.ATTACK])
+	for i in 22:
+		sim.step([0])
+	check(sim.action == "", "the tuned attack completes")
 
 
 func test_rooms_built() -> void:

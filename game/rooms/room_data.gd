@@ -10,6 +10,11 @@ static var _cache := {}
 static var fixtures := {}
 
 
+static func invalidate(id: String) -> void:
+	_cache.erase(id)
+	_specs.erase(id)
+
+
 static func load_room(id: String) -> Dictionary:
 	if fixtures.has(id):
 		return fixtures[id]

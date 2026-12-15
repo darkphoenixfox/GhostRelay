@@ -1,5 +1,6 @@
 {
  "rooms": {
+  "training": { "pos": [14, 11] },
   "hall": {
    "pos": [
     0,

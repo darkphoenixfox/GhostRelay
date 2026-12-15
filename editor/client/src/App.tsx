@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrickWall, ChevronDown, Library as LibraryIcon, LogOut, Map as MapIcon, Save, TriangleAlert } from "lucide-react";
+import CombatView from "./CombatView";
 import LibraryView from "./LibraryView";
 import { api, type Me } from "./api";
 import Login from "./Login";
@@ -10,9 +11,10 @@ import { loadAutoSave, storeAutoSave, type Guard } from "./nav";
 import { Toggle } from "./ui";
 
 /** The Library screen's place in the room state and in the address (#library). */
+const COMBAT = "@combat";
 const LIBRARY = "@library";
-const roomInHash = () => (location.hash === "#library" ? LIBRARY : new URLSearchParams(location.hash.slice(1)).get("room"));
-const hashOf = (room: string | null) => (room === LIBRARY ? "#library" : room ? `#room=${room}` : "");
+const roomInHash = () => (location.hash === "#combat" ? COMBAT : location.hash === "#library" ? LIBRARY : new URLSearchParams(location.hash.slice(1)).get("room"));
+const hashOf = (room: string | null) => (room === COMBAT ? "#combat" : room === LIBRARY ? "#library" : room ? `#room=${room}` : "");
 
 /** The page: sign-in gate, then the world map or one room's editor. The room
  *  open is in the URL hash (#room=office) so a reload stays put. Switching
@@ -86,13 +88,14 @@ export default function App() {
         <button className={`btn ${room === LIBRARY ? "btn-on" : ""}`} disabled={busy} onClick={() => go(LIBRARY)} title="Item, mesh and enemy types, cinematics, panels and the game's global events">
           <LibraryIcon size={14} /> Library
         </button>
+        <button className={`btn ${room === COMBAT ? "btn-on" : ""}`} disabled={busy} onClick={() => go(COMBAT)}>Combat</button>
         <label className="relative flex items-center gap-1.5 h-7 pl-2 pr-6 rounded border border-zinc-700 bg-zinc-950 hover:border-zinc-500 text-xs text-zinc-300 focus-within:border-cyan-500" title="Open a room">
           <BrickWall size={13} className="text-cyan-400" />
           <span className="text-zinc-500">Room</span>
           <select aria-label="Room" disabled={busy} className="appearance-none bg-transparent font-semibold text-zinc-100 outline-none cursor-pointer pr-1"
-            value={room === LIBRARY ? "" : room ?? ""} onChange={(e) => go(e.target.value || null)}>
-            {(!room || room === LIBRARY) && <option value="">choose…</option>}
-            {room && room !== LIBRARY && !rooms.includes(room) && <option value={room}>{room}</option>}
+            value={room === COMBAT || room === LIBRARY ? "" : room ?? ""} onChange={(e) => go(e.target.value || null)}>
+            {(!room || room === COMBAT || room === LIBRARY) && <option value="">choose…</option>}
+            {room && room !== COMBAT && room !== LIBRARY && !rooms.includes(room) && <option value={room}>{room}</option>}
             {rooms.map((r) => <option key={r} value={r} className="bg-zinc-900">{r}</option>)}
           </select>
           <ChevronDown size={12} className="absolute right-1.5 text-zinc-500 pointer-events-none" />
@@ -113,7 +116,9 @@ export default function App() {
         )}
       </header>
       <main className="flex-1 min-h-0 relative">
-        {room === LIBRARY ? (
+        {room === COMBAT ? (
+          <CombatView guard={guard} />
+        ) : room === LIBRARY ? (
           <LibraryView guard={guard} onSaved={changed} />
         ) : room ? (
           <RoomEditor key={room} id={room} onSaved={changed} onOpenRoom={go} guard={guard} />

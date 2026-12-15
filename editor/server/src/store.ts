@@ -1,6 +1,7 @@
 // The game's files the editor reads and writes (D-058), under DATA_ROOT (a
 // GhostRelay checkout). Every write is checked, then written atomically;
 // whatever it replaces or deletes is kept in editor-backup/ first.
+import { tuning } from "../../shared/combat.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -38,6 +39,15 @@ process/fix_alpha_border=false
 
 export class Store {
   constructor(readonly root: string, readonly backup: string) {}
+
+  combat(raw?: unknown) {
+    const file = path.join(this.root, "temp", "combat.json");
+    if (raw === undefined) return tuning(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
+    const data = tuning(raw);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    this.atomic(file, toJson(data));
+    return data;
+  }
 
   roomsDir(): string {
     return path.join(this.root, "assets", "rooms");

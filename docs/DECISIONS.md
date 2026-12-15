@@ -2055,3 +2055,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 
 - Codex leads development on a separate branch from main and makes technical decisions within scope. The director retains creative and scope decisions.
 - AGENTS.md is the Codex entry point. CLAUDE.md holds the shared workflow and command reference.
+
+## D-215 ? Combat training and tuning (2026-12-15)
+
+- Director chose a repeatable encounter and editor tuning as the first gameplay feel task. The isolated `training` greybox uses standard room data and a `practice` spawn. The room editor owns its layout and enemy positions.
+- `scripts\training.ps1` opts into debug training with `--gr-room=training --gr-training`. F5 builds a fresh simulation from the latest room and settings. The training panel selects the first zero to three enemy entries and can suppress damage.
+- The editor validates and writes checkout-local settings to ignored `temp/combat.json`. Two browser-local presets support comparisons. Campaign defaults stay in code until the director chooses changes.
+- Attack phases, root motion and animation sampling use the same per-simulation timeline. Recovery scales the walk exit and the double kick retains its relative second hit. No new combat actions or cancel rules in this pass.

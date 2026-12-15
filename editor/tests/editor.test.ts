@@ -7,11 +7,30 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
+import { tuning } from "../shared/combat.ts";
 import { Store } from "../server/src/store.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOMS = ["hall", "office"];
+const ROOMS = ["hall", "office", "training"];
 const read = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
+
+test("combat settings reject unsafe timings and match all eight default moves", () => {
+  const values = tuning({});
+  assert.throws(() => tuning({ punch1_start: 0 }), SpecError);
+  assert.throws(() => tuning({ kick2_active: 1 }), SpecError);
+  assert.throws(() => tuning({ enemies: 4 }), SpecError);
+  assert.equal(tuning({ run: 4.5, unknown: 4 }).unknown, undefined);
+  const sim = fs.readFileSync(path.join(ROOT, "game/rooms/room_sim.gd"), "utf8");
+  const stops = JSON.parse(sim.match(/^const HIT_STOP := (.+)$/m)![1]);
+  assert.equal(Object.keys(stops).length, 8);
+  for (const [move, stop] of Object.entries(stops)) {
+    assert.equal(values[move + "_stop"], stop);
+    const line = sim.split("\n").find(s => s.includes('"' + move + '": {"start":'))!;
+    for (const key of ["start", "active", "rec"]) {
+      assert.equal(values[move + "_" + key], Number(line.split('"' + key + '": ')[1].split(",")[0]));
+    }
+  }
+});
 
 test("the real specs pass the checks unchanged", () => {
   for (const r of ROOMS) {
@@ -86,7 +105,7 @@ test("the store writes spec and room.json, refuses bad files, keeps backups", ()
 test("doors stay on the floor or halfway through a wall", () => {
   for (const r of ROOMS) {
     const spec = read(`assets/rooms/${r}/spec.json`);
-    for (const d of spec.doors) assert.ok(doorZoneOk(spec.floor, d.zone), `${r}'s own doors are valid`);
+    for (const d of spec.doors ?? []) assert.ok(doorZoneOk(spec.floor, d.zone), `${r}'s own doors are valid`);
   }
   const floor: Poly = [[-4, 3], [4, 3], [4, -3], [-4, -3]];
   const door: Poly = [[-0.6, 3], [0.6, 3], [0.6, 2.45], [-0.6, 2.45]];
@@ -111,7 +130,7 @@ test("floor shapes: simple, big enough; doors follow a smaller floor", async () 
   assert.ok(!floorOk([[0, 0], [4, 0], [4, 0], [0, 4]]), "two corners in one place");
   const spec = read("assets/rooms/office/spec.json");
   const s = withFloor(spec, [[-4, 2], [4, 2], [4, -3], [-4, -3]]);   // the door wall moves in 1 m
-  assert.ok(doorZoneOk(s.floor, s.doors[0].zone), "the door was pulled in with its wall");
+  assert.ok(doorZoneOk(s.floor, s.doors![0].zone), "the door was pulled in with its wall");
 });
 
 test("new things start as squares wholly inside the room, even an L-shaped one", async () => {
@@ -152,18 +171,18 @@ test("duplicate works for every kind, with free names", async () => {
   const spec = read("assets/rooms/office/spec.json");
   const [s1, n1] = duplicate(spec, { k: "camera", i: 0, part: "pos" });
   assert.equal(s1.cameras.length, spec.cameras.length + 1);
-  assert.ok(!spec.cameras.some((c: { id: string }) => c.id === s1.cameras.at(-1).id), "a new camera id");
+  assert.ok(!spec.cameras.some((c: { id: string }) => c.id === s1.cameras.at(-1)!.id), "a new camera id");
   assert.deepEqual(n1, { k: "camera", i: s1.cameras.length - 1, part: "pos" });
   const key = Object.keys(spec.spawns)[0];
   const [s2, n2] = duplicate(spec, { k: "spawn", key });
-  assert.equal(Object.keys(s2.spawns).length, Object.keys(spec.spawns).length + 1);
+  assert.equal(Object.keys(s2.spawns!).length, Object.keys(spec.spawns).length + 1);
   assert.ok(n2 && n2.k === "spawn" && n2.key !== key);
   const [s3] = duplicate(spec, { k: "prop", i: 0 });
   const [s4] = duplicate(s3, { k: "prop", i: 0 });
-  const names = s4.props.map((p: { name: string }) => p.name);
+  const names = s4.props!.map((p: { name: string }) => p.name);
   assert.equal(new Set(names).size, names.length, "prop names stay unique");
-  assert.deepEqual(s3.props.at(-1).pos, spec.props[0].pos, "the copy is on the original's exact spot (D-189)");
-  assert.deepEqual(s1.cameras.at(-1).zone, spec.cameras[0].zone, "a camera's copy has the same zone");
+  assert.deepEqual(s3.props!.at(-1)!.pos, spec.props[0].pos, "the copy is on the original's exact spot (D-189)");
+  assert.deepEqual(s1.cameras.at(-1)!.zone, spec.cameras[0].zone, "a camera's copy has the same zone");
   for (const k of ["light", "door", "item"] as const) {
     const [s] = duplicate(spec, { k, i: 0 });
     assert.ok(JSON.stringify(s) !== JSON.stringify(spec), `${k} duplicates`);
@@ -182,7 +201,7 @@ test("a camera aimed at its zone looks at the zone's middle, on save too", async
   const [zx, zz] = polyCentroid(s.cameras[0].zone);
   assert.ok(Math.abs(s.cameras[0].look[0] - zx) < 1e-3 && Math.abs(s.cameras[0].look[2] - zz) < 1e-3, "the server aims it");
   assert.equal(s.cameras[0].look[1], spec.cameras[0].look[1], "at the look's own height");
-  assert.ok(!("aim_zone" in deriveRoom(s).cameras[0]), "room.json doesn't carry the flag");
+  assert.ok(!("aim_zone" in (deriveRoom(s).cameras as object[])[0]), "room.json doesn't carry the flag");
   assert.equal(aimCameras(read("assets/rooms/office/spec.json")).cameras[0].look.join(), read("assets/rooms/office/spec.json").cameras[0].look.join(), "cameras without the flag are left alone");
 });
 
@@ -190,7 +209,7 @@ test("a door's look is checked and carried into room.json (D-075)", () => {
   const spec = read("assets/rooms/office/spec.json");
   spec.doors[0].look = { type: "slide_up", offset: [12, -4] };
   const s = sanitizeSpec(spec);
-  assert.deepEqual(deriveRoom(s).doors[0].look, { type: "slide_up", offset: [12, -4] });
+  assert.deepEqual((deriveRoom(s).doors as { look: unknown }[])[0].look, { type: "slide_up", offset: [12, -4] });
   spec.doors[0].look = { type: "revolving" };
   assert.throws(() => sanitizeSpec(spec), /look.type/);
 });
@@ -207,7 +226,7 @@ test("locked cameras keep their aim; locks never reach room.json (D-077)", async
   assert.deepEqual(aimCameras(s).cameras[0].look, look, "and so does the editor");
   assert.ok(s.cameras[0].locked && s.lights![0].locked, "spec.json keeps the locks");
   const room = deriveRoom(s);
-  assert.ok(!("locked" in room.cameras[0]) && !("locked" in room.lights[0]), "room.json doesn't");
+  assert.ok(!("locked" in (room.cameras as object[])[0]) && !("locked" in (room.lights as object[])[0]), "room.json doesn't");
 });
 
 test("commit & push works without a props folder, and reports git's own error (D-083)", async () => {

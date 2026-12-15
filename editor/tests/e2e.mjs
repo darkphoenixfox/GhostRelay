@@ -59,6 +59,26 @@ try {
   await page.screenshot({ path: path.join(OUT, "map.png") });
   check(await page.getByText("hall → office", { exact: true }).isVisible(), "the map shows the hall-office link");
 
+  // Training is isolated from room saves. Verify a round trip and A/B recall.
+  await page.getByRole("button", { name: "Combat", exact: true }).click();
+  await page.getByText("In sync", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Kick 2", exact: true }).click();
+  await page.locator("#kick2_start").press("ArrowRight");
+  await page.getByText("Save A", { exact: true }).click();
+  await page.getByText("Reset defaults", { exact: true }).click();
+  await page.getByText("Load A", { exact: true }).click();
+  await page.getByText("Apply to training", { exact: true }).click();
+  await page.getByText(/Applied. Press F5/).waitFor();
+  const tuning = JSON.parse(fs.readFileSync(path.join(data, "temp/combat.json"), "utf8"));
+  check(tuning.enemies === 3 && tuning.kick2_start === 13, "training preset survives reset and applies to the checkout");
+  await page.reload();
+  await page.getByText("In sync", { exact: true }).waitFor();
+  check(await page.getByRole("button", { name: "3", exact: true }).getAttribute("aria-pressed") === "true", "training persists across reload");
+  await page.screenshot({ path: path.join(OUT, "combat.png") });
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await page.getByText("Links", { exact: true }).waitFor();
+
   // Reshape a room on the map (D-060): type a width, drag a wall, undo both.
   await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().click();
   await page.getByText("48.0 m²").waitFor();

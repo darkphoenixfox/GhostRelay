@@ -188,8 +188,8 @@ func show_sim(sim) -> void:
 			_player.seek(0.0, true)
 			_strike = true
 		if sim.freeze == 0:   # each part of the clip at the pace the sim plays it (D-127)
-			var at: float = RoomSim.clip_pos(sim.action, sim.action_t)
-			_follow(at, RoomSim.clip_pos(sim.action, sim.action_t + 1) - at)
+			var at: float = RoomSim.clip_pos(sim.action, sim.action_t, sim.attacks)
+			_follow(at, RoomSim.clip_pos(sim.action, sim.action_t + 1, sim.attacks) - at)
 		return
 	var want: String
 	if sim.moving:

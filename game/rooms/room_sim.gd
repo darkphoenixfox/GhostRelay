@@ -363,7 +363,53 @@ const DROP_AHEAD := 0.4       # m in front of her it lands: under the gun
 var entry := {}               # how things stood when she last came into this room, for the dev reload (D-137)
 
 
-func _init(start_room: String = "hall", spawn: String = "start") -> void:
+# Training overrides belong to this simulation only. The view and root motion
+# use the same timeline. No file reads or live changes during a tick.
+var attacks: Dictionary = ATTACKS
+var hit_stops: Dictionary = HIT_STOP
+var walk_speed := WALK
+var run_speed := RUN
+var turn_rate := TURN
+var step_limit := STEP_IN
+var dodge_scale := DODGE_SCALE
+var dodge_cooldown := DODGE_COOL
+var training_count := -1
+
+func _setting(data: Dictionary, key: String, fallback: float, lo: float, hi: float) -> float:
+	var v = data.get(key)
+	if typeof(v) in [TYPE_FLOAT, TYPE_INT] and is_finite(v) and v >= lo and v <= hi:
+		return float(v)
+	return fallback
+
+
+func _configure_training(data: Dictionary) -> void:
+	training_count = int(_setting(data, "enemies", 1, 0, 3))
+	walk_speed = _setting(data, "walk", WALK, 0.5, 3)
+	run_speed = _setting(data, "run", RUN, 2, 7)
+	turn_rate = _setting(data, "turn", TURN, 0.05, 0.49)
+	step_limit = _setting(data, "step", STEP_IN, 0, 0.8)
+	dodge_scale = _setting(data, "dodge", DODGE_SCALE, 0.25, 1.5)
+	dodge_cooldown = int(_setting(data, "cooldown", DODGE_COOL, 0, 45))
+	attacks = ATTACKS.duplicate(true)
+	hit_stops = HIT_STOP.duplicate()
+	for move in attacks:
+		var a: Dictionary = attacks[move]
+		var prefix: String = move + "_"
+		var old_rec: int = a.rec
+		a.start = int(_setting(data, prefix + "start", a.start, 1, 40))
+		a.active = int(_setting(data, prefix + "active", a.active, 2, 24))
+		a.rec = int(_setting(data, prefix + "rec", a.rec, 2, 60))
+		a.free = maxi(1, roundi(float(a.free) * a.rec / old_rec))
+		if a.has("hits"):
+			# Preserve the second contact's relative position within the clip.
+			var second := clampi(roundi(float(a.active) * (a.hits[1] - a.hits[0]) / ATTACKS[move].active), 1, a.active - 1)
+			a.hits = [a.start, a.start + second]
+		hit_stops[move] = int(_setting(data, prefix + "stop", HIT_STOP[move], 0, 20))
+
+
+func _init(start_room: String = "hall", spawn: String = "start", training: Variant = null) -> void:
+	if training is Dictionary:
+		_configure_training(training)
 	enter(start_room, spawn)
 
 
@@ -373,6 +419,8 @@ func enter(id: String, spawn: String) -> void:
 	if room_id != "":
 		_leave()
 	room = RoomData.load_room(id).duplicate()
+	if training_count >= 0:
+		room.enemies = room.get("enemies", []).slice(0, training_count)
 	room_id = id
 	var s: Array = room.spawns[spawn]
 	x = s[0]
@@ -1203,7 +1251,7 @@ func _aim_tick(m: int, pressed: int) -> void:
 	elif tank:
 		_turn_tank(m)
 	elif not w.is_empty():
-		_turn_toward(w[0], w[1], TURN)
+		_turn_toward(w[0], w[1], turn_rate)
 	aim_move = 0
 	if tank:   # up walks her forward, down backs her off, target or not
 		if m & Buttons.UP:
@@ -1931,14 +1979,14 @@ func _begin(name: String, m: int) -> void:
 				to = to.normalized()
 				fx = to.x
 				fz = to.y
-			lunge = clampf(g[1] - STRIKE[name].limb + 0.1, 0.0, STEP_IN)
+			lunge = clampf(g[1] - STRIKE[name].limb + 0.1, 0.0, step_limit)
 	else:
 		var gap := _aim(STRIKE[name].reach + AIM_RANGE)
 		# The step in (D-127): only at an enemy she aimed at, and only as far as
 		# the limb would fall short. The running kick has its own travel.
 		if gap > 0.0 and name != "run_kick":
-			lunge = clampf(gap - STRIKE[name].limb - STEP_GAP, 0.0, STEP_IN)
-	lunge_step = lunge / float(ATTACKS[name].start)
+			lunge = clampf(gap - STRIKE[name].limb - STEP_GAP, 0.0, step_limit)
+	lunge_step = lunge / float(attacks[name].start)
 	events.append({"type": "swing", "move": name})
 
 
@@ -2001,8 +2049,8 @@ func _sweep_ok(first: String, m: int) -> bool:
 
 ## How far into its baked clip a move is on tick `t`, in the clip's own ticks
 ## (D-127): each part (wind-up, strike, recovery) at its own even pace.
-static func clip_pos(name: String, t: float) -> float:
-	var a: Dictionary = ATTACKS[name]
+static func clip_pos(name: String, t: float, moves: Dictionary = ATTACKS) -> float:
+	var a: Dictionary = moves[name]
 	var c: Array = a.clip
 	if t <= a.start:
 		return t * c[0] / float(a.start)
@@ -2028,8 +2076,8 @@ static func _root_at(tr: Array, at: float) -> float:
 
 
 ## Which of a move's blows tick `t` is in (index into its `hits`), or -1.
-static func blow_at(name: String, t: int) -> int:
-	var a: Dictionary = ATTACKS[name]
+static func blow_at(name: String, t: int, moves: Dictionary = ATTACKS) -> int:
+	var a: Dictionary = moves[name]
 	if t <= a.start or t > a.start + a.active:
 		return -1
 	var hits: Array = a.get("hits", [a.start])
@@ -2041,11 +2089,11 @@ static func blow_at(name: String, t: int) -> int:
 
 
 func _attack_tick(m: int, pressed: int) -> void:
-	var a: Dictionary = ATTACKS[action]
+	var a: Dictionary = attacks[action]
 	action_t += 1
 	_queue(pressed)
 	_buffer(pressed)
-	var blow := blow_at(action, action_t)
+	var blow := blow_at(action, action_t, attacks)
 	if blow >= 0 and blow > hit_win:
 		if action == "sweep":
 			_strike_ground(blow)
@@ -2059,8 +2107,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 		lunge -= st
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
-	var c0 := clip_pos(action, action_t - 1)
-	var c1 := clip_pos(action, action_t)
+	var c0 := clip_pos(action, action_t - 1, attacks)
+	var c1 := clip_pos(action, action_t, attacks)
 	var tr: Array = root_motion().get(action, [])
 	if not tr.is_empty():
 		var d: float = _root_at(tr, c1) - _root_at(tr, c0)
@@ -2136,7 +2184,7 @@ func _strike_enemies(blow: int) -> void:
 		e.take_hit(x, z, s.push, s.stun)
 		if e.lying():
 			e.make_room(self)   # room behind for the fall (D-050)
-		freeze = HIT_STOP_KO if e.lying() else HIT_STOP[action]
+		freeze = HIT_STOP_KO if e.lying() else hit_stops[action]
 		e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
@@ -2160,7 +2208,7 @@ func _strike_ground(blow: int) -> void:
 		hit_win = blow
 		hit_t = action_t
 		e.take_ground_hit()
-		freeze = HIT_STOP_KO if e.dead else HIT_STOP[action]
+		freeze = HIT_STOP_KO if e.dead else hit_stops[action]
 		e.freeze = freeze + 1
 		var dir := d / l if l > 0.001 else Vector2(fx, fz)
 		var body: Vector2 = e.body_at()
@@ -2288,7 +2336,7 @@ func _move_tank(m: int) -> void:
 	back = dir < 0.0
 	running = not back and (m & Buttons.RUN) != 0
 	run_t = run_t + 1 if running else 0
-	var speed := RUN if running else WALK
+	var speed := run_speed if running else walk_speed
 	if not armored:
 		speed = RUN_BARE if running else WALK_BARE
 	elif injured():
@@ -2341,12 +2389,12 @@ func _move(m: int) -> void:
 		var t := fx
 		fx = -fz
 		fz = t
-	fx += (wx - fx) * TURN
-	fz += (wz - fz) * TURN
+	fx += (wx - fx) * turn_rate
+	fz += (wz - fz) * turn_rate
 	var fl := sqrt(fx * fx + fz * fz)
 	fx /= fl
 	fz /= fl
-	var speed := RUN if running else WALK
+	var speed := run_speed if running else walk_speed
 	if not armored:
 		speed = RUN_BARE if running else WALK_BARE
 	elif injured():   # she limps (D-112)
@@ -2503,9 +2551,9 @@ func _dodge_tick() -> void:
 	dodge_t += 1
 	if dodge_t >= tr.size():
 		dodge = ""
-		dodge_cool = DODGE_COOL
+		dodge_cool = dodge_cooldown
 		return
-	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * DODGE_SCALE
+	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * dodge_scale
 	_try_move(dodge_x * d, dodge_z * d)
 
 

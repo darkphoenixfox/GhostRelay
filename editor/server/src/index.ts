@@ -107,6 +107,10 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
       return send(res, 200, { files: store.roomFiles(parts[1]) });
     }
   }
+  if (route === "combat") {
+    if (m === "GET") return send(res, 200, store.combat());
+    if (m === "PUT") return send(res, 200, store.combat(await json(req)));
+  }
   if (route === "world") {
     if (m === "GET") return send(res, 200, store.readWorld());
     if (m === "PUT") return send(res, 200, store.writeWorld(await json(req)));

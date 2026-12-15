@@ -21,7 +21,11 @@ export interface GitStatus { branch: string; ahead: number; behind: number; chan
 export type Files = Record<string, number>;
 export interface Media { scenes: string[]; sounds: string[]; music: string[] }
 
+import type { Tuning } from "../../shared/combat.ts";
+
 export const api = {
+  combat: () => call<Tuning>("GET", "combat"),
+  saveCombat: (data: Tuning) => call<Tuning>("PUT", "combat", data),
   me: () => call<Me>("GET", "me"),
   login: (credential: string) => call<{ user: string }>("POST", "login", { credential }),
   logout: () => call("POST", "logout", {}),

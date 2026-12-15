@@ -51,3 +51,15 @@ node tests/e2e.mjs   # headless Chromium on a scratch copy: map, edit, save, exp
 | `shared/schema.ts` | The room format, its checks, `room.json` derivation, footprints |
 | `server/src/` | `index.ts` (routes, static page), `auth.ts` (Google sign-in, sessions), `store.ts` (files: atomic writes, backups in `editor-backup/`), `git.ts` (pull, commit and push of `assets/rooms` and `assets/models/{props,items}` only) |
 | `client/src/` | `ui.tsx` (the controls: sections, sliders, drag fields, D-061), `WorldMap.tsx`, `room/RoomEditor.tsx` (toolbar, outliner, undo), `room/Viewport.tsx` (three.js views and gizmos), `room/Inspector.tsx`, `room/scene.ts` (the room in three.js), `room/exportBackdrops.ts` (greybox, depth, glass) |
+
+## Combat training
+
+Open **Combat** in the header. Run `scripts\training.ps1` from the project root on the same checkout as the editor server. The game starts armoured with one opponent by default. Choose zero for movement practice or up to three to practise fighting a group. **No damage** keeps the stagger reaction.
+
+- **Apply to training** writes `temp/combat.json` on the editor server. Git ignores this file. Switching views follows the editor's auto-save preference.
+- Press **F5** in the game to restart with the latest settings and room layout.
+- **Save A** and **Save B** remember the full panel in this browser. Load either preset, apply it and press F5 to compare. **Reset defaults** also needs Apply and F5.
+- The room editor controls the `training` room's camera and enemy positions. The encounter takes the first N enemy entries in list order. Keep the `practice` spawn and leave the room disconnected from the campaign.
+- Timing uses 60 ticks per second. Adjusting recovery scales the point where walking can resume. Retiming the double kick preserves the second contact within its active phase. Speed changes can cause foot sliding while experimenting.
+
+Normal launches and release builds retain the gameplay defaults.

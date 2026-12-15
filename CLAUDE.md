@@ -23,6 +23,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 
 ## Commands
 ```powershell
+scripts\training.ps1                  # Combat panel settings, debug only. F5 reloads the encounter (D-215)
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
 scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows.zip for testers (D-170)
