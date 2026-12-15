@@ -4,6 +4,8 @@
 extends Control
 
 const UI = preload("res://core/ui/ui.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
+const START_SCALE := 2.2     # the title's "(button) Start", large (D-207)
 
 const BAR_W := 480.0
 const BAR_H := 30.0
@@ -25,7 +27,7 @@ var _msg_blink := false
 var _go: Control
 var _go_left := 0.0
 var _title: Control
-var _press: Label
+var _press: Control          # the title's "(button) Start": the device's glyph and the action (D-207)
 var _play: Control
 var _lag := 1.0
 var _time := 0.0
@@ -98,12 +100,16 @@ func _ready() -> void:
 	tag.position.y = 390
 	tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_title.add_child(tag)
-	_press = UI.label(tr("GR_PRESS_START"), 72, UI.YELLOW)
-	_press.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_press.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_press.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_press.position.y += 120
-	_title.add_child(_press)
+	var at := Control.new()   # the middle of the screen, a little low; the hint is centred on it each frame
+	at.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	at.position.y += 120
+	at.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_child(at)
+	var hint := ButtonHints.new()
+	hint.setup([[["start"], tr("GR_START_GAME")]], 1, 30)
+	hint.scale = Vector2.ONE * START_SCALE
+	at.add_child(hint)
+	_press = hint
 	for i in 2:
 		var c := UI.label(tr("GR_CONTROLS_KEYS" if i == 0 else "GR_CONTROLS_PAD"), 24, UI.GREY)
 		c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -170,6 +176,7 @@ func update_player(hp: int, hp_max: int, score: int, dt: float) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_press.modulate.a = 1.0 if int(_time * 2.0) % 2 == 0 else 0.15
+	_press.position = -_press.size * START_SCALE / 2.0   # centred, whichever device's glyph it shows
 	if _msg_left > 0.0:
 		_msg_left -= delta
 		_msg.modulate.a = (1.0 if int(_time * 4.0) % 2 == 0 else 0.25) if _msg_blink else 1.0

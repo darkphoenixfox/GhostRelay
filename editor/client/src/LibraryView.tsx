@@ -327,15 +327,24 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <Select label="Sprite" tip="The soft texture each particle is drawn with" value={d.sprite} options={SPRITES.map((x) => ({ v: x.v, label: x.label }))} onChange={(v) => P((q) => (q.sprite = v as ParticleDef["sprite"]))} />
             <Select label="Blend" tip="Glowing adds its light to what is behind (fire); mixed covers it (smoke, gas)" value={d.blend ?? "mix"}
               options={[{ v: "mix", label: "Mixed (smoke, gas)" }, { v: "add", label: "Glowing (fire, sparks)" }]} onChange={(v) => P((q) => (v === "add" ? (q.blend = "add") : delete q.blend))} />
-            {num<ParticleDef>("Particles at once", d.amount, 30, 1, 300, 1, (q, v) => (q.amount = v))}
+            <Select label="Comes out" tip="A steady stream (smoke, fire) or groups at once, a random gap apart (sparks)" value={d.burst ? "burst" : "stream"}
+              options={[{ v: "stream", label: "In a steady stream" }, { v: "burst", label: "In bursts (sparks)" }]}
+              onChange={(v) => P((q) => { if (v === "burst") { q.burst = [5, 10]; q.gap = [0.25, 2.2]; } else { delete q.burst; delete q.gap; } })} />
+            {d.burst ? (<>
+              {num<ParticleDef>("Fewest in a burst", d.burst[0], 5, 1, 50, 1, (q, v) => (q.burst = [v, Math.max(v, q.burst![1])]))}
+              {num<ParticleDef>("Most in a burst", d.burst[1], 10, 1, 50, 1, (q, v) => (q.burst = [Math.min(v, q.burst![0]), v]))}
+              {num<ParticleDef>("Shortest gap", d.gap?.[0], 0.25, 0.02, 10, 0.01, (q, v) => (q.gap = [v, Math.max(v, q.gap?.[1] ?? v)]), "Between one burst and the next", " s")}
+              {num<ParticleDef>("Longest gap", d.gap?.[1], 2.2, 0.02, 10, 0.01, (q, v) => (q.gap = [Math.min(v, q.gap?.[0] ?? v), v]), undefined, " s")}
+            </>) : num<ParticleDef>("Particles at once", d.amount, 30, 1, 300, 1, (q, v) => (q.amount = v))}
             {num<ParticleDef>("Life of a particle", d.lifetime, 3, 0.1, 15, 0.1, (q, v) => (q.lifetime = v), undefined, " s")}
             {num<ParticleDef>("Speed out of the surface", d.speed, 0.3, 0, 5, 0.01, (q, v) => (q.speed = v), undefined, " m/s")}
             {num<ParticleDef>("Spread", d.spread, 15, 0, 180, 1, (q, v) => (q.spread = v), "How far from straight out they may leave", "°")}
-            {num<ParticleDef>("Rise", d.rise, 0, -3, 5, 0.01, (q, v) => (q.rise = v), "Up (hot smoke, flames) or, below 0, sinking (heavy gas)", " m/s²")}
+            {num<ParticleDef>("Rise", d.rise, 0, -10, 5, 0.01, (q, v) => (q.rise = v), "Up (hot smoke, flames) or, below 0, sinking (heavy gas); −9.8 falls as a stone (sparks)", " m/s²")}
             {num<ParticleDef>("Drag", d.drag, 0, 0, 5, 0.01, (q, v) => (q.drag = v), "How quickly they slow down", " m/s²")}
-            {num<ParticleDef>("Size at the start", d.size[0], 0.3, 0.01, 5, 0.01, (q, v) => (q.size = [v, q.size[1]]), undefined, " m")}
-            {num<ParticleDef>("Size at the end", d.size[1], 1, 0.01, 5, 0.01, (q, v) => (q.size = [q.size[0], v]), undefined, " m")}
+            {num<ParticleDef>("Size at the start", d.size[0], 0.3, 0.005, 5, 0.001, (q, v) => (q.size = [v, q.size[1]]), undefined, " m")}
+            {num<ParticleDef>("Size at the end", d.size[1], 1, 0.005, 5, 0.001, (q, v) => (q.size = [q.size[0], v]), undefined, " m")}
             {num<ParticleDef>("Spin", d.turn, 0, 0, 360, 1, (q, v) => (q.turn = v), "At most, either way", "°/s")}
+            {num<ParticleDef>("Soft edge", d.soft, 0.35, 0, 1, 0.01, (q, v) => (q.soft = v), "How far from a surface a particle melts into it. Near 0 for sparks, which are born on it", " m")}
             {num<ParticleDef>("Width of the source", d.area, 0.1, 0, 2, 0.01, (q, v) => (q.area = v), "The radius of the disc they leave from", " m")}
           </Section>
           <Section icon={Flame} title="Colour over its life" count={d.colors.length}>
@@ -371,8 +380,8 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           {num<EnemyDef>("Leg sweeps that finish it on the floor", e.ground_hp, 3, 1, 20, 1, (d, v) => (d.ground_hp = v))}
           {num<EnemyDef>("Life one of its blows takes", e.damage, 20, 0, 100, 1, (d, v) => (d.damage = v), "Of the player's 100")}
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
-          {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player, sets off walking or swipes, it waits a random time up to this. Being hit is never delayed", " s")}
-          {num<EnemyDef>("Chance it swipes at once", e.eager, 0.2, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.2 = one time in five")}
+          {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
+          {num<EnemyDef>("Chance it swipes at once", e.eager, 0.4, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.4 = two times in five")}
         </Section>
       );
     }

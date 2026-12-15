@@ -355,7 +355,7 @@ func _show_inventory(dt: float) -> void:
 		_desc.text = tr("INV_EMPTY")
 	else:
 		var d := ItemKinds.desc_key(kind)
-		_desc.text = "%s — %s" % [tr(ItemKinds.name_key(kind)).to_upper(), tr(d) if d != "" else ""]
+		_desc.text = "%s — %s" % [tr(ItemKinds.name_key(kind)).to_upper(), ButtonHints.fill(tr(d)) if d != "" else ""]
 
 
 func _lay_out() -> void:
@@ -371,7 +371,7 @@ func _lay_out() -> void:
 	var held: String = _sim.gear.get(_sim.equipped, "") if _sim.equipped != "" else ""
 	_set_model(_equip_icon, held)
 	_equip_name.text = tr("INV_EQUIPPED_NAME") % tr(ItemKinds.name_key(held)).to_upper() if held != "" else tr("INV_EQUIPPED_NONE")
-	_equip_desc.text = tr(ItemKinds.desc_key(held)) if held != "" and ItemKinds.desc_key(held) != "" else tr("INV_EQUIPPED_NONE_DESC") if held == "" else ""
+	_equip_desc.text = ButtonHints.fill(tr(ItemKinds.desc_key(held))) if held != "" and ItemKinds.desc_key(held) != "" else tr("INV_EQUIPPED_NONE_DESC") if held == "" else ""
 	for c in _belt_box.get_children():
 		c.queue_free()
 	_belt_cells.clear()

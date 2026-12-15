@@ -37,10 +37,28 @@ func setup(items: Array, cols: int, text_size: int = 18) -> void:
 	add_theme_constant_override("h_separation", 26)
 	add_theme_constant_override("v_separation", 8)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	current()
+	_build()
+
+
+## The device in use ("ps", "xbox" or "keys"): until one is touched, a pad if one is connected.
+static func current() -> String:
 	if style == "":
 		var pads := Input.get_connected_joypads()
 		style = style_of(Input.get_joy_name(pads[0])) if not pads.is_empty() else "keys"
-	_build()
+	return style
+
+
+## A text with buttons in it (D-207): each {action} (e.g. {tab_l}) becomes that
+## action's button on the device in use, in brackets: "{tab_l} Aim." reads "(L1) Aim.".
+## PlayStation shapes are spelt out ("(Cross)").
+static func fill(text: String) -> String:
+	if not "{" in text:
+		return text
+	var names: Dictionary = NAMES[current()]
+	for a in names:
+		text = text.replace("{%s}" % a, "(%s)" % str(names[a]).capitalize() if str(names[a]) in SHAPES else "(%s)" % names[a])
+	return text
 
 
 ## Which glyphs a pad of this name takes.

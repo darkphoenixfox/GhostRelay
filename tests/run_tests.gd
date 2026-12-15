@@ -677,6 +677,14 @@ func test_emitters() -> void:
 	ev.set_lit(false)
 	check(not (systems[0] as CPUParticles3D).emitting, "switched off, it stops emitting")
 	ev.free()
+	# D-205: sparks come in bursts of 5 to 10 from a pool of one-shot systems, and fall.
+	var sv = EmitterView.new()
+	sv.setup({"preset": "sparks", "pos": [0, 1, 0], "normal": [0, 0, 1]})
+	var sp: Array = sv.find_children("*", "CPUParticles3D", true, false)
+	check(sp.size() == 4 and (sp[0] as CPUParticles3D).one_shot and (sp[0] as CPUParticles3D).explosiveness == 1.0, "sparks: a pool of one-shot bursts")
+	check((sp[0] as CPUParticles3D).gravity.y < -9.0 and not (sp[0] as CPUParticles3D).emitting, "sparks fall, and wait for their first burst")
+	check(sv._burst == [5, 10] and (sp[0] as CPUParticles3D).amount == 10, "a burst throws out 5 to 10")
+	sv.free()
 	for cold_spec in [{"preset": "gas", "pos": [0, 0, 0], "normal": [0, 1, 0], "cold": true}, {"preset": "gas", "pos": [0, 0, 0], "normal": [0, 1, 0], "off": true}]:
 		var cv = EmitterView.new()
 		cv.lit = not cold_spec.has("off")
@@ -1212,7 +1220,7 @@ func test_zombie_chase() -> void:
 		sim.step([0])
 		out = out or e.z > -1.5
 	var gap := Vector2(e.x, e.z).distance_to(Vector2(sim.x, sim.z))
-	check(out and gap < 1.0, "it follows her trail out of the branch to her (%.2f m away)" % gap)
+	check(out and gap < RoomSim.Zombie.ATTACK_FROM + 0.05, "it follows her trail out of the branch to her, within a swipe (%.2f m away)" % gap)
 
 
 func test_body_pills() -> void:
@@ -2569,7 +2577,7 @@ func test_enemy_timing() -> void:
 		sim.step([0])
 		early = early or e.attack_t > 0
 	check(not early, "kept staggered by blow after blow, it cannot hit back")
-	# One swipe in five comes the moment she is in reach (D-158).
+	# Two swipes in five come the moment she is in reach (D-158, D-210).
 	var at_once := 0
 	for n in 200:
 		var z = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0]})
@@ -2577,7 +2585,7 @@ func test_enemy_timing() -> void:
 		z.delay = 60
 		if z._ready_for("attack"):
 			at_once += 1
-	check(at_once >= 30 and at_once <= 60, "about one swipe in five comes at once (%d of 200; a zero hesitation counts too)" % at_once)
+	check(at_once >= 65 and at_once <= 105, "about two swipes in five come at once (%d of 200; a zero hesitation counts too)" % at_once)
 
 
 ## The dodge (D-159): CANCEL with a direction.

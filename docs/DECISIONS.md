@@ -1986,3 +1986,52 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Bug fixed: an emitter that starts switched off was still built with the prefill. On room entry and on F5 this showed a room full of gas that blew away in a second or two (lab_storage). An emitter is now switched off before it is added to the room, and gets no prefill unless it is on as she comes in.
 - A new emitter setting, "Already going when she comes in", is on by default. Off (`cold: true` in the spec), the emitter starts from nothing on room entry as well. It is only shown for emitters that don't start switched off.
 - The editor's view follows `cold`. The Library preview has a "Switch on" button that shows the build-up.
+
+## D-205 — Sparks: particles that come in bursts
+- Director: a Library particle preset for electric sparks from broken electronics (short circuits, metal scraping metal). Tiny, nearly one pixel, white-hot dots that turn yellow, then orange, and fade over their life. They jump out in groups of 5 to 10 and fall in an arc.
+- New preset fields, edited in the Library's Particles page:
+  - `burst: [fewest, most]` and `gap: [shortest, longest]` (s): "Comes out: in bursts". Instead of a steady stream, groups of that many at once, a random gap apart. `amount` is unused then. The emitter's `rate` shortens the gaps.
+  - `soft` (m, "Soft edge"): how far from a surface a particle melts into it (0.35 m before, still the default). Sparks are born on the surface, so theirs is 0.01 m, or they would be invisible at first.
+  - A new sprite, `spark`: a hard white core with a faint glow (`gen_particles.py`, 32 px cells).
+- The "sparks" preset: additive, 0.8 s life (each 50–100 % of it), 2.4 m/s out within 70°, rise −9.8 (they fall as a stone), drag 0.4, 0.024 → 0.016 m. Colours white-hot → yellow → orange → dark red, faded out. Gaps 0.25–2.2 s. Its light (1.2, warm white) flashes with each burst and dies in about 0.1 s, instead of a fire's flicker.
+- In the game (`emitter_view.gd`), a burst preset is a pool of 4 one-shot CPUParticles3D, explosiveness 1, taking turns so a burst doesn't cut off the one before. The view picks each burst's size and gap with the engine's randomness, which is fine there (the sim never sees it). No prefill: a burst emitter looks the same at any moment.
+- The editor's preview follows the same rules. The Rise slider now goes down to −10.
+
+## D-206 — Dialogs mark the chosen answer in blue; particle emitters get a move gizmo
+- Director: in dialogs (the pickup window's "Pick it up?" and the Ask action's questions, `pickup_window.gd`), the chosen answer is no longer yellow. It is a deeper, stronger blue (`#4f9dff`) than the pale blue-grey of the other answer and the hints.
+- Director: particle emitters have the move gizmo, like the other things in a room. It supersedes D-202's "It has no gizmo".
+  - The gizmo's arrows and planes move the emitter freely (with the snaps); it keeps facing the same way.
+  - Its middle, and the emitter itself, still drag it over the surfaces and turn it to face out of them (D-202).
+  - Several selected things move together, emitters included (D-191).
+- The editor's browser test now checks the emitter it adds, not the room's first one: the office has an emitter of its own.
+
+## D-207 — Button prompts are the button's glyph and the action, not "Press X to …"
+- Director: prompts such as "Press X to exit" become the device's glyph and the action alone: "(X) Exit", as the other hints already are (D-120).
+- The reading window (`pickup_window.gd`) shows the interact button's glyph and "Exit" (`READ_EXIT`). The old text named X, which is not the button that closes it on any device: interact does (K, A, or cross).
+- Director, further: the title's "PRESS START" is the Start button's glyph and "Start" (`GR_START_GAME`, drawn large by `hud.gd`). Item descriptions can name a button as `{action}` (e.g. `{tab_l}`): `ButtonHints.fill()` writes the device's button in brackets, "(L1)", "(LB)" or "(Q)", where a description is shown (reading, the terminal). The handgun's description ends "{tab_l} Aim (hold)." instead of "Hold L1 to aim.", which was wrong on the keyboard and Xbox.
+
+## D-208 — The room's lights colour the characters; the studio light is turned down
+- Director: the room's lights did not seem to light her or the other 3D models. They did, but the neutral studio light (D-023) was about three times stronger and washed out their colour: under lab_storage's red lamps she looked grey.
+- The studio light is kept, much lower: without it, she is too dark away from the lamps. `STUDIO` 0.6 → 0.25.
+- The room lights are stronger and fall off more gently with her distance from them: `ROOM_LIGHT` 1.6 → 2.2, and the falloff (1 − distance / range)^1.5 instead of squared. Supersedes the values of D-034.
+- Checked in lab_storage (she takes the red and stays readable), the office (only the zombie under its green lamp turns green) and the hall.
+- The still models' fixed lights (D-123) are unchanged; they take the same lower studio light.
+
+## D-209 — The title: the logo, Start, then modern or tank controls
+- Director: before the level loads, a logo screen with a Start prompt. Then a question, tank or modern controls. Then the game loads.
+- `game/title.gd`, run by `boot.gd` before the loading screen (D-148). The order is: title, then loading, then the first room. `--gr-play` skips it (as it skipped the street mode's title), and so does `--gr-street`.
+  - **The logo:** the director's `logo.png` (transparent background), cropped to its content and scaled to 1366 px wide (`assets/textures/ui/logo.png`). It fades in over a dark radial background. Under it, the Start button's glyph and "Start" blink, in the button-hint style of D-207 rather than the words "PRESS START". Start or the interact button go on.
+  - **The question:** "How do you want to move?", MODERN or TANK, left and right to choose. The chosen one is marked in the dialogs' blue (D-206), with a line saying what it means. "(interact) Confirm" goes on. It opens on the setting already saved, and the choice is saved (`Settings.tank`, D-154). A note says it can be changed in the settings at any time.
+- The title's input is read outside the sim, and nothing it does reaches a run (D-005).
+- Test runs (`--press`, `--screenshot`) skip the title too, since they would wait on it forever. `--gr-title` shows it in a test run; the boot node then runs the dev presses and screenshot, which happen once a game (`Dev.ran`), so the room's own dev node doesn't replay them.
+
+## D-210 — Zombies attack sooner and connect more often
+- Director: the zombies should be more dangerous, more likely to attack and to land a hit. The biggest problem was their build-up before a swipe.
+- Before, from her coming into reach to the blow landing took about 1.2 s on average: 0 to 1 s of hesitation (none one time in five), then a 0.67 s wind-up. It also only started once it faced her within about 32°, and it turns slowly. Now it takes about 0.65 s:
+  - Before a swipe it hesitates at most half its type's `delay` (0 to 0.5 s by default). Hesitation before reacting and setting off is unchanged (D-157).
+  - `eager`, the chance it swipes at once, defaults to 0.4 (two in five) instead of 0.2 (D-158).
+  - The wind-up is shorter: the hand starts forward at tick 22 (was 30) and is furthest out at tick 30 (was 40). The recovery, her chance to punish it, keeps its length (the swipe still ends at 88).
+  - It starts a swipe from 1.05 m (was 0.95), facing her within 45° (was about 32°); it keeps turning to her through the wind-up.
+  - The blow lands within 1.15 m (was 1.05), so a step back during the wind-up no longer always escapes it.
+  - It rests 35 ticks after a swipe before the next (was 50).
+- The editor's defaults and hints follow (`eager` 0.4; "Hesitation, at most" says a swipe waits up to half of it).

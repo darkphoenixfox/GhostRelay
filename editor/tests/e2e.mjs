@@ -89,13 +89,14 @@ try {
   // dragged onto the floor it faces up. Both undone after.
   {
     const emSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).emitters ?? [];
+    const had = emSpec().length;   // the room may have emitters of its own: the new one comes after them
     await page.mouse.click(820, 255, { button: "right" });
     const cm = page.getByRole("menu", { name: "Context menu" });
     await cm.waitFor();
     await cm.getByRole("menuitem", { name: "Particle emitter" }).click();
     await page.getByTitle("Save (Ctrl+S)").click();
     await page.getByText("✓ saved", { exact: true }).waitFor();
-    const onWall = emSpec()[0];
+    const onWall = emSpec()[had];
     check(onWall && Math.abs(onWall.normal[1]) < 0.3 && onWall.pos[1] > 0.3 && onWall.preset === "smoke", `an emitter added on a wall faces out of it (${JSON.stringify(onWall)})`);
     await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, "emitter_wall.png") });
@@ -106,7 +107,7 @@ try {
     await page.mouse.up();
     await page.getByTitle("Save (Ctrl+S)").click();
     await page.getByText("✓ saved", { exact: true }).waitFor();
-    const onFloor = emSpec()[0];
+    const onFloor = emSpec()[had];
     check(onFloor && onFloor.normal[1] > 0.99 && Math.abs(onFloor.pos[1]) < 0.02, `dragged onto the floor it faces up (${JSON.stringify(onFloor)})`);
     const offRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
     check(JSON.stringify(offRoom.emitters) === JSON.stringify(emSpec()), "the emitters reach the game's room.json");

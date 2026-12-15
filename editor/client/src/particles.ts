@@ -4,7 +4,8 @@
 // its normal within the spread; rise is gravity, drag a steady slowing (as
 // Godot's damping), size goes from start to end and the colour through its
 // stops over a particle's life. Drawn as camera-facing sprites in one
-// instanced mesh, each one of the sheet's four variants.
+// instanced mesh, each one of the sheet's four variants. A preset with a burst
+// (sparks, D-205) throws out a group at once, a random gap apart.
 import * as THREE from "three";
 import { assetUrl } from "./api";
 import type { Library, ParticleDef } from "../../shared/library.ts";
@@ -40,13 +41,14 @@ void main() {
   if (gl_FragColor.a < 0.002) discard;
 }`;
 
-interface P { pos: THREE.Vector3; vel: THREE.Vector3; age: number; rot: number; spin: number; frame: number; k: number }
+interface P { pos: THREE.Vector3; vel: THREE.Vector3; age: number; life: number; rot: number; spin: number; frame: number; k: number }
 
 /** One preset's particles. `tick(dt)` moves them; the object draws them. */
 class System {
   readonly mesh: THREE.InstancedMesh;
   private ps: P[] = [];
   private due = 0;
+  private wait = 0;   // s to the next burst
   private iPos: THREE.InstancedBufferAttribute;
   private iColor: THREE.InstancedBufferAttribute;
   private iSize: THREE.InstancedBufferAttribute;
@@ -54,7 +56,8 @@ class System {
   private iFrame: THREE.InstancedBufferAttribute;
   private basis: THREE.Matrix4;
   constructor(readonly d: ParticleDef, private normal: THREE.Vector3, private rate: number, private size: number) {
-    const max = Math.max(1, Math.round(d.amount * rate));
+    // A burst preset: room for 4 bursts in the air at once (the game's pool).
+    const max = d.burst ? d.burst[1] * 4 : Math.max(1, Math.round(d.amount * rate));
     const geo = new THREE.InstancedBufferGeometry();
     geo.copy(new THREE.PlaneGeometry(1, 1) as unknown as THREE.InstancedBufferGeometry);
     const at = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n).setUsage(THREE.DynamicDrawUsage);
@@ -86,12 +89,20 @@ class System {
     const speed = (d.speed ?? 0.3) * Math.sqrt(this.size) * (0.6 + 0.4 * Math.random());
     const vel = new THREE.Vector3(Math.cos(ph) * st, Math.sin(ph) * st, ct).applyMatrix4(this.basis).multiplyScalar(speed);
     const turn = THREE.MathUtils.degToRad(d.turn ?? 0);
-    this.ps.push({ pos, vel, age: 0, rot: Math.random() * Math.PI * 2, spin: (Math.random() * 2 - 1) * turn, frame: Math.floor(Math.random() * 4), k: 0.8 + 0.2 * Math.random() });
+    const life = d.burst ? d.lifetime * (1 - 0.5 * Math.random()) : d.lifetime;   // the game's lifetime_randomness
+    this.ps.push({ pos, vel, age: 0, life, rot: Math.random() * Math.PI * 2, spin: (Math.random() * 2 - 1) * turn, frame: Math.floor(Math.random() * 4), k: 0.8 + 0.2 * Math.random() });
   }
 
   tick(dt: number, on: boolean): void {
     const d = this.d, life = d.lifetime, max = this.mesh.instanceMatrix.count;
-    if (on) {
+    if (on && d.burst) {
+      this.wait -= dt;
+      if (this.wait <= 0) {
+        const [g0, g1] = d.gap ?? [0.5, 2], [b0, b1] = d.burst;
+        this.wait = (g0 + Math.random() * (g1 - g0)) / Math.max(this.rate, 0.05);
+        for (let n = b0 + Math.floor(Math.random() * (b1 - b0 + 1)); n > 0 && this.ps.length < max; n--) this.spawn();
+      }
+    } else if (on) {
       this.due += (dt * max) / life;
       while (this.due >= 1) {
         this.due -= 1;
@@ -99,7 +110,7 @@ class System {
       }
     }
     const rise = d.rise ?? 0, drag = d.drag ?? 0;
-    this.ps = this.ps.filter((p) => (p.age += dt) < life);
+    this.ps = this.ps.filter((p) => (p.age += dt) < p.life);
     for (const p of this.ps) {
       p.vel.y += rise * dt;
       if (drag > 0) {
@@ -112,7 +123,7 @@ class System {
     }
     const [s0, s1] = d.size, cols = d.colors;
     this.ps.forEach((p, i) => {
-      const t = p.age / life;
+      const t = p.age / p.life;
       this.iPos.setXYZ(i, p.pos.x, p.pos.y, p.pos.z);
       this.iSize.setX(i, (s0 + (s1 - s0) * t) * this.size * p.k);
       this.iRot.setX(i, p.rot);

@@ -66,15 +66,15 @@ const PUSH_TICKS := 8
 # The swipe's clip (2.57 s; the hand is furthest out 1.05 s in) in three parts,
 # each at its own pace (D-127): it raises its arm slowly, swings fast, then
 # gathers itself. [ticks, seconds of clip] where each part ends.
-const ATTACK_SWING := 30     # tick the wind-up ends and the hand starts forward
-const ATTACK_HIT := 40       # the tick the hand is furthest out
+const ATTACK_SWING := 22     # tick the wind-up ends and the hand starts forward (30 before D-210: a shorter build-up)
+const ATTACK_HIT := 30       # the tick the hand is furthest out (40 before D-210)
 const ATTACK_TICKS := 88     # the whole swipe: wind-up, blow and recovery
 const ATTACK_CLIP := [0.72, 1.05, 2.3]   # s into the clip at ATTACK_SWING, ATTACK_HIT and ATTACK_TICKS
-const ATTACK_FROM := 0.95    # m: it starts a swipe with her this close...
-const ATTACK_FACE := 0.85    # ...and this squarely ahead (cos)
-const ATTACK_REACH := 1.05   # m: the blow lands on her within this (its hand gets 0.78 m out)...
+const ATTACK_FROM := 1.05    # m: it starts a swipe with her this close (0.95 before D-210)...
+const ATTACK_FACE := 0.7     # ...and this squarely ahead (cos: 45 degrees; 0.85 before D-210): it turns to her in the wind-up
+const ATTACK_REACH := 1.15   # m: the blow lands on her within this (its hand gets 0.78 m out; 1.05 before D-210)...
 const ATTACK_CONE := 0.5     # ...and no further round than this (cos: 60 degrees either side)
-const ATTACK_COOL := 50      # ticks after a swipe before the next
+const ATTACK_COOL := 35      # ticks after a swipe before the next (50 before D-210)
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
 const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
@@ -100,7 +100,7 @@ var damage := DAMAGE
 var ground_max := GROUND_HP
 var speed := 1.0             # times its walk's own pace
 var delay := 60              # ticks: the most it hesitates before an action (D-157)
-var eager := 0.2             # the chance a swipe comes with no hesitation, the moment she is in reach (D-158)
+var eager := 0.4             # the chance a swipe comes with no hesitation, the moment she is in reach (D-158; 0.2 before D-210)
 var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
 var hold := 0                # ticks of that hesitation left
 var counter := false         # its stagger just ran out: it swipes at once if she is in reach
@@ -158,7 +158,7 @@ func _init(spec: Dictionary) -> void:
 	ground_hp = ground_max
 	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
-	eager = clampf(float(def.get("eager", 0.2)), 0.0, 1.0)
+	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
 	patrol = spec.get("patrol", [])
 	x = spec.pos[0]
 	z = spec.pos[1]
@@ -386,8 +386,10 @@ func step(sim, dt: float) -> void:
 func _ready_for(what: String) -> bool:
 	if intent != what:
 		intent = what
-		hold = rng.randi_range(0, delay) if delay > 0 else 0
-		if what == "attack" and rng.randf() < eager:   # one time in five it lashes out at once
+		# Before a swipe it hesitates half as long as before anything else (D-210).
+		var most := delay / 2 if what == "attack" else delay
+		hold = rng.randi_range(0, most) if most > 0 else 0
+		if what == "attack" and rng.randf() < eager:   # two times in five it lashes out at once
 			hold = 0
 	if hold > 0:
 		hold -= 1

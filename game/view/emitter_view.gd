@@ -4,12 +4,15 @@
 ## the painted backdrop included, since it writes the room's depth.
 ## A preset's "with" adds a second system at the same spot (fire's smoke), and
 ## its "light" a flickering light that lights the characters.
+## A preset with a "burst" (sparks, D-205) throws out groups of particles at once,
+## a random gap apart, instead of a steady stream; its light flashes with each.
 extends Node3D
 
 const Library = preload("res://game/rooms/library.gd")
-const SPRITES := {"smoke": "res://assets/textures/fx/smoke.png", "flame": "res://assets/textures/fx/flame.png"}
+const SPRITES := {"smoke": "res://assets/textures/fx/smoke.png", "flame": "res://assets/textures/fx/flame.png", "spark": "res://assets/textures/fx/spark.png"}
 const FIGHTER_LAYER := 2     # the characters' layer: a fire's light lights them
-const SOFT := 0.35           # m: how far from a surface a particle fades into it
+const SOFT := 0.35           # m: how far from a surface a particle fades into it (a preset's "soft")
+const POOL := 4              # burst systems taking turns, so a burst doesn't cut off the one before
 
 var lit := true              # emitting now (an event can switch it off)
 var _warm := true            # already going when she comes in (set in setup)
@@ -17,6 +20,11 @@ var _systems: Array = []     # CPUParticles3D
 var _light: OmniLight3D
 var _light_energy := 0.0
 var _t := 0.0
+var _burst: Array = []       # [min, max] particles a burst, or empty: a steady stream
+var _gap: Array = [0.5, 2.0] # s between bursts (already ÷ the emitter's rate)
+var _next := 0.0             # s to the next burst
+var _turn := 0               # the pool's next system
+var _flash := 0.0            # a burst's light, dying away
 
 
 ## `spec`: the room's emitter {preset, pos, normal, rate, size, cold}. Set `lit` first:
@@ -31,7 +39,15 @@ func setup(spec: Dictionary) -> void:
 		return
 	var rate := float(spec.get("rate", 1.0))
 	var size := float(spec.get("size", 1.0))
-	_systems.append(_system(def, n, rate, size))
+	if def.get("burst") is Array and (def.burst as Array).size() == 2:
+		_burst = [maxi(int(def.burst[0]), 1), maxi(maxi(int(def.burst[1]), int(def.burst[0])), 1)]
+		var g: Array = def.get("gap", [0.5, 2.0])
+		_gap = [float(g[0]) / maxf(rate, 0.05), float(g[1]) / maxf(rate, 0.05)]
+		_next = randf_range(0.0, float(_gap[1]))
+		for i in POOL:
+			_systems.append(_system(def, n, rate, size))
+	else:
+		_systems.append(_system(def, n, rate, size))
 	var w := str(def.get("with", ""))
 	if w != "" and not Library.particles(w).is_empty():
 		_systems.append(_system(Library.particles(w), n, rate, size))
@@ -40,7 +56,7 @@ func setup(spec: Dictionary) -> void:
 		var c: Array = def.get("light_color", [1.0, 0.6, 0.3])
 		_light.light_color = Color(c[0], c[1], c[2])
 		_light_energy = float(def.get("light", 0.0)) * sqrt(size)
-		_light.light_energy = _light_energy
+		_light.light_energy = 0.0 if _burst else _light_energy
 		_light.omni_range = 3.5 * sqrt(size)
 		_light.light_cull_mask = FIGHTER_LAYER
 		_light.shadow_enabled = false
@@ -54,6 +70,10 @@ func set_lit(on: bool) -> void:
 	if on == lit:
 		return
 	lit = on
+	if _burst:   # bursts already in the air finish; the next comes when it is due
+		if _light:
+			_light.visible = on
+		return
 	for p in _systems:
 		if on:
 			(p as CPUParticles3D).preprocess = 0.0
@@ -63,9 +83,31 @@ func set_lit(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	if _burst:
+		_bursts(dt)
+		return
 	if _light and lit:   # a flame's light wavers: two slow waves and a quick one
 		_t += dt
 		_light.light_energy = _light_energy * (0.82 + 0.1 * sin(_t * 7.3) + 0.06 * sin(_t * 13.1 + 1.3) + 0.04 * sin(_t * 31.0))
+
+
+## Sparks: every so often the next system in the pool throws out 5 to 10 at once.
+## This is the view, so engine randomness is fine (the sim never sees it).
+func _bursts(dt: float) -> void:
+	if _light:
+		_flash = maxf(_flash - dt * 12.0, 0.0)
+		_light.light_energy = _light_energy * _flash
+	if not lit:
+		return
+	_next -= dt
+	if _next > 0.0:
+		return
+	_next = randf_range(float(_gap[0]), float(_gap[1]))
+	var p: CPUParticles3D = _systems[_turn]
+	_turn = (_turn + 1) % _systems.size()
+	p.amount = randi_range(int(_burst[0]), int(_burst[1]))
+	p.restart()
+	_flash = 1.0
 
 
 func _system(def: Dictionary, n: Vector3, rate: float, size: float) -> CPUParticles3D:
@@ -75,6 +117,12 @@ func _system(def: Dictionary, n: Vector3, rate: float, size: float) -> CPUPartic
 	p.lifetime = life
 	p.preprocess = life if _warm else 0.0   # already going when she comes in
 	p.randomness = 0.4
+	if _burst:   # one group at a time, all at once (restarted by _bursts)
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.preprocess = 0.0
+		p.lifetime_randomness = 0.5
+		p.amount = int(_burst[1])
 	p.local_coords = false
 	p.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
 	# They leave a disc on the surface, out along its normal.
@@ -137,7 +185,8 @@ func _system(def: Dictionary, n: Vector3, rate: float, size: float) -> CPUPartic
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if str(def.get("blend", "mix")) == "add" else BaseMaterial3D.BLEND_MODE_MIX
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.proximity_fade_enabled = true
-	m.proximity_fade_distance = SOFT * size
+	m.proximity_fade_distance = float(def.get("soft", SOFT)) * size
+	m.proximity_fade_enabled = m.proximity_fade_distance > 0.0
 	var sprite := str(def.get("sprite", "smoke"))
 	m.albedo_texture = load(SPRITES.get(sprite, SPRITES.smoke))
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -148,7 +197,7 @@ func _system(def: Dictionary, n: Vector3, rate: float, size: float) -> CPUPartic
 		p.layers = 1 | FIGHTER_LAYER
 	# Switched off before it is in the room: a switched-off emitter shows nothing,
 	# not a first puff that blows away (the prefill, D-204).
-	if not lit:
+	if not lit or _burst:
 		p.emitting = false
 	add_child(p)
 	return p

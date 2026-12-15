@@ -92,6 +92,7 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
       break;
     }
     case "light": s.lights![sel.i].pos = p; break;
+    case "emitter": s.emitters![sel.i].pos = p; break;   // the gizmo moves it, facing the same way (D-206)
     case "camera":
       if (sel.part === "pos") s.cameras[sel.i].pos = p;
       if (sel.part === "look") s.cameras[sel.i].look = p;
@@ -387,6 +388,8 @@ export default function Viewport(p: Props) {
     };
     renderer.domElement.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || s.dragging || e.shiftKey || e.ctrlKey || e.metaKey) return;
+      // Over the gizmo's arrows or planes, the gizmo moves it; its middle still drags it over the surfaces (D-206).
+      if (tc.axis && tc.axis !== "XYZ") return;
       const hit = pickAt(e);
       const sel = hit ? selOf(hit.object) : null;
       if (!sel || sel.k !== "emitter") return;

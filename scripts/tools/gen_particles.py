@@ -1,9 +1,10 @@
 """Particle sprites for the rooms' emitters (D-202): soft, ragged puffs of
-smoke and licks of flame, made from fractal noise so that no two look alike.
+smoke and licks of flame, made from fractal noise so that no two look alike,
+and sparks: tiny white-hot dots with a soft glow (D-205).
 Each file is a 2 x 2 sheet of four variants (a particle picks one), white
 with the density in alpha, so a preset's colours tint them.
 
-  python scripts/tools/gen_particles.py   # writes assets/textures/fx/smoke.png and flame.png
+  python scripts/tools/gen_particles.py   # writes assets/textures/fx/smoke.png, flame.png and spark.png
 """
 import os
 import numpy as np
@@ -34,8 +35,8 @@ def noise(rng, size, octaves=6, base=4):
     return out / total
 
 
-def smoke(rng):
-    yy, xx = np.mgrid[0:CELL, 0:CELL].astype(np.float32) / CELL - 0.5
+def smoke(rng, cell=CELL):
+    yy, xx = np.mgrid[0:cell, 0:cell].astype(np.float32) / cell - 0.5
     warp = noise(rng, CELL, 4, 3) - 0.5   # a ragged, uneven edge
     r = np.sqrt(xx * xx + yy * yy) * 2.0 + warp * 0.55
     fall = np.clip(1.0 - r, 0, 1) ** 1.6
@@ -45,8 +46,8 @@ def smoke(rng):
     return shade, dens
 
 
-def flame(rng):
-    yy, xx = np.mgrid[0:CELL, 0:CELL].astype(np.float32) / CELL - 0.5
+def flame(rng, cell=CELL):
+    yy, xx = np.mgrid[0:cell, 0:cell].astype(np.float32) / cell - 0.5
     h = 0.5 - yy                                   # 0 at the bottom edge .. 1 at the top
     n = noise(rng, CELL, 5, 3) - 0.5
     # A lick: a rounded base low down, widest a quarter of the way up, then
@@ -62,14 +63,24 @@ def flame(rng):
     return shade, dens
 
 
-def sheet(make, seed, name):
+def spark(rng, cell):
+    """A white-hot dot: a hard core and a faint glow around it, a little uneven."""
+    yy, xx = np.mgrid[0:cell, 0:cell].astype(np.float32) / cell - 0.5
+    sx, sy = 1.0 + 0.25 * rng.random(), 1.0 + 0.25 * rng.random()
+    r = np.sqrt((xx * sx) ** 2 + (yy * sy) ** 2) * 2.0
+    core = np.clip(1.5 - r / (0.45 + 0.1 * rng.random()), 0, 1) ** 0.5
+    glow = np.exp(-(r / 0.45) ** 2) * 0.45 * np.clip(1.0 - r, 0, 1)
+    return np.ones_like(r), np.clip(core + glow, 0, 1)
+
+
+def sheet(make, seed, name, cell=CELL):
     rng = np.random.default_rng(seed)
-    img = np.zeros((CELL * 2, CELL * 2, 4), np.float32)
+    img = np.zeros((cell * 2, cell * 2, 4), np.float32)
     for k in range(4):
-        shade, dens = make(rng)
-        y, x = (k // 2) * CELL, (k % 2) * CELL
-        img[y:y + CELL, x:x + CELL, 0:3] = shade[..., None]
-        img[y:y + CELL, x:x + CELL, 3] = dens
+        shade, dens = make(rng, cell)
+        y, x = (k // 2) * cell, (k % 2) * cell
+        img[y:y + cell, x:x + cell, 0:3] = shade[..., None]
+        img[y:y + cell, x:x + cell, 3] = dens
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
     print("wrote", name)
 
@@ -78,3 +89,4 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     sheet(smoke, 202, "smoke.png")
     sheet(flame, 203, "flame.png")
+    sheet(spark, 205, "spark.png", 32)

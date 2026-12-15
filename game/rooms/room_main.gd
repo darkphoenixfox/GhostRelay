@@ -7,6 +7,7 @@
 extends Node
 
 const DoorScene = preload("res://game/view/door_scene.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
 const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
@@ -120,12 +121,12 @@ const MIRROR_CLIP = preload("res://game/view/shaders/mirror_clip.gdshader")
 const ReflectPlanes = preload("res://game/rooms/reflect_planes.gd")
 const LIGHT_LAYER := 16        # the lights' own layer, so the mirror camera (D-101) sees them: a camera drops lights off its layers
 const PLAYER_BODY := "kunoichi"
-const ROOM_LIGHT := 1.6        # how strongly a room light lights the characters, at full strength (D-034)
+const ROOM_LIGHT := 2.2        # how strongly a room light lights the characters, at full strength (D-034)
 const FIXED_LIGHT := 2.0       # how strongly a room light lights the things that stand still (D-123)
 const SWAP_OUT := 0.18         # s to black before her body or an item's look changes (D-124)
 const SWAP_HOLD := 0.12        # s held black
 const SWAP_IN := 0.25          # s back
-const STUDIO := 0.6            # the neutral studio rig under the room lights (D-023, toned down D-034)
+const STUDIO := 0.25           # the neutral studio rig under the room lights (D-023, toned down D-034)
 const MAX_ROOM_LIGHTS := 4     # shadowed directional lights; Godot allows 8 directionals, the rig uses 3
 
 var sim: RefCounted
@@ -545,7 +546,7 @@ func _on_events() -> void:
 				Audio.play_pool("beep", BEEP_DB, 1.12)
 				_terminal.say(tr(ev.key).replace("%s", tr(ItemKinds.name_key(ev.arg))))
 			"examine_open":   # the item turns, its description beside it
-				_pickup.open_read(ev.kind, tr(ItemKinds.desc_key(ev.kind)))
+				_pickup.open_read(ev.kind, ButtonHints.fill(tr(ItemKinds.desc_key(ev.kind))))
 			"examine_close":
 				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
@@ -978,7 +979,7 @@ func _aim_room_lights(target: Vector3) -> void:
 		var from := Vector3(li.pos[0], li.pos[1], li.pos[2])
 		var dist := from.distance_to(target)
 		var k := clampf(1.0 - dist / float(li.get("range", 8.0)), 0.0, 1.0)
-		d.light_energy = float(li.get("energy", 1.0)) * k * k * ROOM_LIGHT
+		d.light_energy = float(li.get("energy", 1.0)) * pow(k, 1.5) * ROOM_LIGHT   # a gentler falloff than k² (D-208)
 		d.visible = d.light_energy > 0.001
 		if dist > 0.01:
 			d.look_at_from_position(from, target)

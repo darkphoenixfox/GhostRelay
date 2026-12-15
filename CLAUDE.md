@@ -61,7 +61,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--window-size=1280x800` checks the Steam Deck shape.
 
 **Dev flags**
-- `--gr-play`: skip the title.
+- `--gr-play`: skip the title. Test runs (`--press`, `--screenshot`) skip it too, unless `--gr-title` (D-209).
 - `--gr-wave=N`: start at camera lock N.
 - `--gr-bot`: the autopilot plays.
 - `--gr-god`: players take no damage. In the rooms a blow still staggers her (D-109).

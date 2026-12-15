@@ -537,7 +537,8 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     group.add(g);
     picks.push(disc, ring, stick, tip);
     for (const o of [disc, ring, stick, tip]) o.userData.sel = { k: "emitter", i };
-    // (No gizmo: it is dragged over the surfaces, D-202.)
+    // Dragged over the surfaces (D-202), or moved freely with the gizmo (D-206).
+    if (is("emitter", i)) handle = g;
   });
 
   (spec.items ?? []).forEach((it, i) => {

@@ -15,14 +15,19 @@ extends Node
 const Buttons = preload("res://game/sim/buttons.gd")
 const STEP_FRAMES := 12
 
+## The presses and screenshot run once a game, even when the title has its own
+## dev node before the room's (--gr-title, D-209).
+static var ran := false
+
 ## The low-res world's viewport, saved as world.png beside the window's image.
 var world_viewport: SubViewport
 
 
 func _ready() -> void:
 	_place_window()
-	if not (Config.flag("press") or Config.flag("screenshot")):
+	if not (Config.flag("press") or Config.flag("screenshot")) or ran:
 		return
+	ran = true
 	_run.call_deferred()
 
 

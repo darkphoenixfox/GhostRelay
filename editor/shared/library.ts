@@ -80,7 +80,7 @@ export interface EnemyDef {
   getups?: number;      // times it gets back up
   ground_hp?: number;   // leg sweeps on the floor that finish it
   speed?: number;       // times its walk's own pace
-  eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158)
+  eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
 }
 
@@ -108,11 +108,15 @@ export interface CinematicDef {
  *  RGBA stops over a particle's life (alpha 0 at the start fades it in); turn
  *  (degrees/s, at most) spins them; area (m): the disc they leave from;
  *  light: a flickering light of that strength and colour (fire); with: another
- *  preset that comes out of the same spot (fire's smoke). */
-export const SPRITES = [{ v: "smoke", label: "Smoke (soft puffs)" }, { v: "flame", label: "Flame (licks)" }] as const;
+ *  preset that comes out of the same spot (fire's smoke).
+ *  burst [min, max]: instead of a steady stream, groups of that many at once,
+ *  gap [min, max] seconds apart (sparks, D-205); amount is then unused and a
+ *  light flashes with each burst. soft (m): how far from a surface a particle
+ *  fades into it (0.35 unless set; sparks, which are born on it, almost 0). */
+export const SPRITES = [{ v: "smoke", label: "Smoke (soft puffs)" }, { v: "flame", label: "Flame (licks)" }, { v: "spark", label: "Spark (a hot dot)" }] as const;
 export interface ParticleDef {
   name: string;
-  sprite: "smoke" | "flame";
+  sprite: "smoke" | "flame" | "spark";
   blend?: "mix" | "add";
   amount: number;
   lifetime: number;
@@ -127,6 +131,9 @@ export interface ParticleDef {
   light?: number;
   light_color?: [number, number, number];
   with?: string;
+  burst?: [number, number];
+  gap?: [number, number];
+  soft?: number;
 }
 /** The presets a new Library starts with, and that the editor can put back (D-202). */
 export const PARTICLE_PRESETS: Record<string, ParticleDef> = {
@@ -138,6 +145,9 @@ export const PARTICLE_PRESETS: Record<string, ParticleDef> = {
     colors: [[1, 0.8, 0.45, 0], [1, 0.55, 0.18, 0.95], [0.85, 0.25, 0.06, 0.65], [0.3, 0.05, 0.02, 0]], turn: 40, area: 0.16, light: 1.6, light_color: [1, 0.55, 0.22], with: "fire_smoke" },
   fire_smoke: { name: "Fire's smoke", sprite: "smoke", amount: 30, lifetime: 4, speed: 0.7, spread: 12, rise: 0.5, drag: 0.6, size: [0.35, 1.6],
     colors: [[0.06, 0.055, 0.055, 0], [0.08, 0.075, 0.075, 0.65], [0.16, 0.16, 0.17, 0]], turn: 25, area: 0.14 },
+  sparks: { name: "Sparks", sprite: "spark", blend: "add", amount: 10, lifetime: 0.8, speed: 2.4, spread: 70, rise: -9.8, drag: 0.4, size: [0.024, 0.016],
+    colors: [[1, 1, 0.96, 1], [1, 0.9, 0.42, 1], [1, 0.5, 0.1, 0.9], [0.75, 0.16, 0.02, 0]], area: 0.03, light: 1.2, light_color: [1, 0.85, 0.6],
+    burst: [5, 10], gap: [0.25, 2.2], soft: 0.01 },
 };
 
 export const PANEL_TYPES = [{ v: "keypad", label: "Keypad (a code)" }] as const;
@@ -282,6 +292,17 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "area", (x) => num(x, `${p}.area`, 0, 10));
     opt(o, v, "light", (x) => num(x, `${p}.light`, 0, 16));
     opt(o, v, "light_color", (x) => vec(x, 3, `${p}.light_color`, 0, 1) as [number, number, number]);
+    opt(o, v, "burst", (x) => {
+      const b = vec(x, 2, `${p}.burst`, 1, 100).map(Math.round) as [number, number];
+      if (b[1] < b[0]) fail(`${p}.burst`, "expected [fewest, most]");
+      return b;
+    });
+    opt(o, v, "gap", (x) => {
+      const g = vec(x, 2, `${p}.gap`, 0.02, 30) as [number, number];
+      if (g[1] < g[0]) fail(`${p}.gap`, "expected [shortest, longest]");
+      return g;
+    });
+    opt(o, v, "soft", (x) => num(x, `${p}.soft`, 0, 2));
     if (!Array.isArray(v.colors) || v.colors.length < 2 || v.colors.length > 4) fail(`${p}.colors`, "expected 2 to 4 colours");
     o.colors = (v.colors as unknown[]).map((c, i) => {
       if (!Array.isArray(c) || c.length !== 4) fail(`${p}.colors[${i}]`, "expected 4 numbers: red, green, blue, opacity");
@@ -293,6 +314,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     }
     if (o.blend === "mix") delete o.blend;
     if (!o.light) { delete o.light; delete o.light_color; }
+    if (!o.burst) delete o.gap;
     return o;
   });
   for (const [id, d] of Object.entries(out.particles)) {

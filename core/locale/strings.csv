@@ -2,7 +2,7 @@ keys,en
 # --- Title ---
 GR_TITLE,GHOST RELAY
 GR_TAGLINE,DIE. RELAY. FIGHT ON.
-GR_PRESS_START,PRESS START
+GR_START_GAME,Start
 GR_LOADING,LOADING
 GR_DEMO,DEMO
 GR_CONTROLS_KEYS,MOVE WASD    ATTACK J    JUMP K    SPECIAL L    START ENTER
@@ -43,7 +43,7 @@ LOCK_OPEN,The lock clicks open.
 LOCK_SHUT,It's locked.
 INV_NO_ROOM,My belt is full. I'll need to make some space before picking this up.
 INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
-READ_EXIT,Press X to exit
+READ_EXIT,Exit
 INV_HEADER,%s // TERMINAL LINK_v4.2
 INV_TAB_MAP,[ MAP ]
 INV_TAB_NOTES,[ NOTES ]
@@ -83,7 +83,7 @@ INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP
 DESC_BLODEX,A BLOOD/EX Injector: a single dose of fast-acting blood regenerator.
 DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
-DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. Hold L1 to aim."
+DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. {tab_l} Aim (hold)."
 DESC_GLASS_PHONE,A glass phone left on a desk.
 KEYPAD_CANCEL,CANCEL
 KEYPAD_CLEAR,CLEAR
@@ -106,3 +106,8 @@ SET_SHINE,CLOTHES REFLECTION
 ITEM_MAGAZINE,Handgun Magazine
 PICKUP_MAGAZINE,Found a Handgun Magazine. Pick it up?
 DESC_MAGAZINE,"A loaded 9 mm magazine. Ten rounds."
+TITLE_CONTROLS_ASK,How do you want to move?
+TITLE_MODERN_ABOUT,"She runs the way you push the stick, as the screen shows it."
+TITLE_TANK_ABOUT,"Up walks her forward, down backs her up, left and right turn her: the classic survival horror controls."
+TITLE_CONFIRM,Confirm
+TITLE_CONTROLS_LATER,You can change this at any time in the settings.

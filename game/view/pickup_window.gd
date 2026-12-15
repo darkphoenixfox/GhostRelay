@@ -10,11 +10,13 @@ const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const ItemView = preload("res://game/view/item_view.gd")
 const UI = preload("res://core/ui/ui.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
+const ButtonHints = preload("res://game/view/button_hints.gd")
 const VIEW := 1.0            # the item is scaled to about this long...
 const CAM_DIST := 1.6        # ...and seen from this far
 const TURN_SPEED := 2.4      # radians a second at full stick
 const SPIN := 0.35           # slow idle spin while untouched
 const SOFT := Color(0.72, 0.82, 0.88)   # the unchosen answer and the hint, readable on the glass
+const CHOSEN := Color("4f9dff")         # the chosen answer: a deeper, stronger blue than the rest (D-206)
 
 var _vp: SubViewport
 var _pivot: Node3D
@@ -26,7 +28,7 @@ var _no: Label
 var _wait: Panel              # the bar that fills before YES / NO show (D-173)
 var _wait_fill: Panel
 var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of the model
-var _close: Label
+var _close: Control          # reading: "(glyph) Exit", the device's own button (D-120, D-207)
 var _kind := ""
 const FLAT := 0.5             # a model this much thinner top to bottom than its other sides is a flat thing lying down
 var _yaw := 0.0
@@ -128,7 +130,11 @@ func _init() -> void:
 	_read.anchor_top = 0.12
 	_read.anchor_bottom = 0.82
 	add_child(_read)
-	_close = UI.label(tr("READ_EXIT"), 36, SOFT)
+	_close = CenterContainer.new()
+	_close.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hint := ButtonHints.new()
+	hint.setup([[["interact"], tr("READ_EXIT")]], 1, 30)
+	_close.add_child(hint)
 	_close.anchor_left = 0.0
 	_close.anchor_right = 1.0
 	_close.anchor_top = 0.84
@@ -262,8 +268,8 @@ func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
 	_wait_fill.offset_right = -5.0 * clampf(ready, 0.0, 1.0)   # (inside the frame at the full end too)
 	_yes.modulate.a = 0.0 if ready < 1.0 else 1.0
 	_no.modulate.a = _yes.modulate.a
-	UI.set_color(_yes, UI.YELLOW if yes else SOFT)
-	UI.set_color(_no, SOFT if yes else UI.YELLOW)
+	UI.set_color(_yes, CHOSEN if yes else SOFT)
+	UI.set_color(_no, SOFT if yes else CHOSEN)
 	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES")
 	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO")
 	var sx := 0.0
