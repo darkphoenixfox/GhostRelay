@@ -114,6 +114,7 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
           <p>{total} ticks / {Math.round(total * 1000 / 60)} ms before hit-stop</p>
           {move === "kick2" && <p className="text-amber-300">Second hit opens on tick {wind + Math.min(active - 1, Math.round(active * .75)) + 1}</p>}
           {move === "run_kick" && <div>
+            <p className="text-amber-300">Rising hit from tick {Math.ceil(wind / 4)} to {Math.max(Math.ceil(wind / 4), Math.floor(wind * 32 / 36))}. Heavy hit from tick {wind + 1}.</p>
             {sliders(runningKick)}
             <p className="text-xs text-zinc-400">Run for {Math.round(values.runup * 1000 / 60)} ms before pressing kick. The leap adjusts to the enemy distance at takeoff.</p>
           </div>}

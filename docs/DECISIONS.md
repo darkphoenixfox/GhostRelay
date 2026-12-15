@@ -2096,3 +2096,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Investigating visible jumps in three-enemy training showed crowd separation rotating a whole collision radius per step and knockback moving a third of a heavy shove at once.
 - Move around neighbours by a stride. Limit scenery corrections and ease enemy knockback at up to 8.5 cm per tick. Ease the player's own shove and turn enemies through rear headings gradually.
 - Apply the existing stand animation origin offset over its 30-tick blend, keeping the final position. The running kick keeps its authored travel and extra leap.
+
+## D-222 - Running kick strikes twice (2026-12-15)
+
+- Director requested an extra hit as the first leg rises. The right leg can hit once during baked clip ticks 9 through 32. The heavy strike keeps its existing window and can land independently.
+- Check the rising leg after travel, with a shorter reach, a 6 cm push and up to five ticks of hit-stop. Only the heavy strike can trigger props. Training displays both windows as startup changes.

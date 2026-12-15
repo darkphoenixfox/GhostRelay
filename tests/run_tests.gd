@@ -951,13 +951,32 @@ func test_run_kick() -> void:
 		sim.run_t = 12
 		sim.step([Buttons.SPECIAL])
 		var leap := sim.action == "run_kick"
-		var landed := false
-		for i in 45:
+		var contacts := []
+		var times := []
+		var hp: int = enemy.hp
+		for i in 90:
 			sim.step([0])
-			if sim.hit_win >= 0:
-				landed = true
-				break
-		check(leap == (distance <= 4.0) and landed == leap, "running kick at %.1f m, launch %s, contact %s" % [distance, leap, landed])
+			for ev in sim.events:
+				if ev.type == "hit":
+					contacts.append(ev.heavy)
+					times.append(sim.action_t)
+		check(leap == (distance <= 4.0) and contacts == ([false, true] if leap else []), "running kick at %.1f m, light then heavy exactly once each (%s)" % [distance, contacts])
+		if leap and times.size() == 2:
+			check(times[0] >= 7 and times[0] <= 24 and times[1] == 28 and enemy.hp == hp - 2, "both legs deal damage at %.1f m, action ticks %s" % [distance, times])
+	# A target that enters only after the rising leg can still take the finisher.
+	var late := RoomSim.new("hall", "start")
+	var target = late.enemies[0]
+	target.freeze = 100
+	late._begin("run_kick", 0)
+	for i in late.attacks.run_kick.start:
+		late.step([0])
+	check(late.hit_win == -1, "the rising leg cannot hit a distant target")
+	target.x = late.x + 1.1
+	target.z = late.z
+	late.step([0])
+	check(late.hit_win == 1 and late.freeze == RoomSim.HIT_STOP.run_kick, "a missed rising leg preserves the heavy hit")
+	var fast := RoomSim.new("hall", "start", {"run_kick_start": 12})
+	check(RoomSim.blow_at("run_kick", 3, fast.attacks) == 0 and RoomSim.blow_at("run_kick", 12, fast.attacks) == -1 and RoomSim.blow_at("run_kick", 13, fast.attacks) == 1, "running kick contacts follow the retimed clip")
 	var closing := RoomSim.new("hall", "start")
 	var foe = closing.enemies[0]
 	foe.x = closing.x + 3.8
@@ -966,9 +985,9 @@ func test_run_kick() -> void:
 	closing.run_t = 12
 	closing.step([Buttons.SPECIAL])
 	foe.x -= 0.6
-	for i in RoomSim.ATTACKS.run_kick.start + 1:
+	for i in RoomSim.ATTACKS.run_kick.start + RoomSim.RISE_STOP + 1:
 		closing.step([0])
-	check(closing.hit_win == 0 and foe.x - closing.x > 1.0, "a closing opponent shortens the leap to leg distance")
+	check(closing.hit_win == 1 and foe.x - closing.x > 1.0, "a closing opponent shortens the leap to leg distance")
 	# Travelling moves follow their clip's own forward motion, to the end.
 	var sim2 := RoomSim.new("hall", "start")
 	sim2.x = -4.5

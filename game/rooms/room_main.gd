@@ -624,7 +624,7 @@ func _on_events() -> void:
 				_actor.show_sim(sim)   # (the gun where it is this tick)
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
 			"hit":
-				var at := Vector3(ev.x - ev.dx * 0.15, 1.15, ev.z - ev.dz * 0.15)   # on the body's near side
+				var at := Vector3(ev.x - ev.dx * 0.15, ev.get("height", 1.15), ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.get("low", false):   # a sweep on a body on the floor (D-138)
 					at = Vector3(ev.x, 0.2, ev.z)
 				if ev.organic:

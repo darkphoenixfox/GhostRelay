@@ -12,7 +12,7 @@ Approach and face an object to interact. Doors connect rooms through transition 
 
 Players can chain punches into kicks, use a running kick, dodge and use ranged attacks. When an opening kick connects, tap punch during impact or recovery for a hook. Leave the stick neutral to stay on the same opponent or steer toward another in modern controls.
 
-The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in.
+The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in. The rising leg can land one light hit before the heavy finishing kick. Each leg checks its own contact.
 
 With modern controls, an armoured fighter automatically faces a nearby hostile opponent while walking or standing. Hold a side or backward direction, then press dodge. The direction is relative to that opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Running allows free steering and tank controls retain manual facing.
 

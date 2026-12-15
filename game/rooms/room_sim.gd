@@ -93,7 +93,7 @@ const ATTACKS := {
 	"kick1": {"start": 13, "active": 5, "rec": 21, "free": 11, "clip": [17, 5, 27]},
 	"kick2": {"start": 16, "active": 12, "rec": 23, "free": 14, "clip": [21, 12, 26], "hits": [16, 25]},   # a right kick, then a jumping left: two blows
 	"kick3": {"start": 19, "active": 4, "rec": 25, "free": 16, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
-	"run_kick": {"start": 27, "active": 9, "rec": 34, "free": 22, "clip": [36, 9, 42]},  # a leaping kick out of a run
+	"run_kick": {"start": 27, "active": 9, "rec": 34, "free": 22, "clip": [36, 9, 42], "rise": [9, 32]},  # right leg on the way up, then the heavy flip
 	"sweep": {"start": 16, "active": 6, "rec": 22, "free": 15, "clip": [22, 6, 27]},   # a low spinning kick at an enemy on the floor (D-138)
 }
 ## Hits (D-038): how far each strike reaches (centre to centre), how hard it
@@ -130,6 +130,9 @@ const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## strike lands, longer for heavier blows and longest for a knockdown (D-127).
 const HIT_STOP := {"punch1": 8, "punch2": 9, "punch3": 11, "kick1": 10, "kick2": 8, "kick3": 12, "run_kick": 12, "sweep": 9}
 const HIT_STOP_KO := 14
+# The first leg catches the torso without launching the victim out of the flip.
+const RUN_RISE := {"reach": 1.0, "width": 0.48, "push": 0.06, "stun": 42, "heavy": false}
+const RISE_STOP := 5
 ## A press that can't act yet is kept this many ticks (D-127): the same button
 ## at the end of its chain starts the chain again, and a press in the last
 ## ticks of a stagger strikes as soon as she can.
@@ -2155,6 +2158,14 @@ static func _root_at(tr: Array, at: float) -> float:
 ## Which of a move's blows tick `t` is in (index into its `hits`), or -1.
 static func blow_at(name: String, t: int, moves: Dictionary = ATTACKS) -> int:
 	var a: Dictionary = moves[name]
+	# The early window is in baked clip frames, independent of editor speed.
+	# Keep the original heavy window at exactly the same animation phase.
+	if a.has("rise"):
+		if t > a.start:
+			return 1 if t <= a.start + a.active else -1
+		var first := ceili(float(a.start) * a.rise[0] / a.clip[0])
+		var last := maxi(first, floori(float(a.start) * a.rise[1] / a.clip[0]))
+		return 0 if t >= first and t <= last else -1
 	if t <= a.start or t > a.start + a.active:
 		return -1
 	var hits: Array = a.get("hits", [a.start])
@@ -2192,7 +2203,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = attacks[action]
 	action_t += 1
 	var blow := blow_at(action, action_t, attacks)
-	if blow >= 0 and blow > hit_win:
+	var rising := action == "run_kick" and blow == 0
+	if not rising and blow >= 0 and blow > hit_win:
 		if action == "sweep":
 			_strike_ground(blow)
 		else:
@@ -2216,6 +2228,10 @@ func _attack_tick(m: int, pressed: int) -> void:
 			_kick_travel(d, a.start)
 		else:
 			_try_move(fx * d, fz * d)
+	# Test the rising leg after the leap advances. Only the heavy contact
+	# activates props, so a single kick cannot toggle a switch twice.
+	if rising and hit_win < 0:
+		_strike_enemies(blow)
 	if AIR_SLIDE.has(action):
 		var w: Array = AIR_SLIDE[action]
 		if c1 > w[0] and c0 < w[1]:
@@ -2226,7 +2242,7 @@ func _attack_tick(m: int, pressed: int) -> void:
 			var dd: float = w[2] * ((u1 - sin(TAU * u1) / TAU) - (u0 - sin(TAU * u0) / TAU))
 			_try_move(fx * dd, fz * dd)
 	# Follow-through runs on the action clock, which pauses during hit-stop.
-	var last: int = a.get("hits", [a.start]).size() - 1
+	var last: int = 1 if a.has("rise") else a.get("hits", [a.start]).size() - 1
 	# Defensive input takes priority over an attack queued earlier. A whiff
 	# costs recovery. Travelling kicks must land before the exit opens.
 	if evade_t > 0:
@@ -2289,7 +2305,8 @@ func _buffer(pressed: int) -> void:
 ## Use the aimed opponent when hit boxes overlap. A missed target never
 ## suppresses contact with another body inside the strike.
 func _strike_enemies(blow: int) -> void:
-	var s: Dictionary = STRIKE[action]
+	var rising := action == "run_kick" and blow == 0
+	var s: Dictionary = RUN_RISE if rising else STRIKE[action]
 	var victim = null
 	var best := INF
 	for candidate in enemies:
@@ -2321,10 +2338,11 @@ func _strike_enemies(blow: int) -> void:
 	e.take_hit(x, z, s.push, s.stun)
 	if e.lying():
 		e.make_room(self)   # room behind for the fall (D-050)
-	freeze = HIT_STOP_KO if e.lying() else hit_stops[action]
+	var pause: int = mini(RISE_STOP, hit_stops[action]) if rising else hit_stops[action]
+	freeze = HIT_STOP_KO if e.lying() else pause
 	e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
 	var body: Vector2 = e.body_at()
-	events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
+	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
 		"body_x": body.x, "body_z": body.y,
 		"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 
