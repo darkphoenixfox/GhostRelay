@@ -10,7 +10,9 @@ Approach and face an object to interact. Doors connect rooms through transition 
 
 ## Combat and failure
 
-Players can chain punches into kicks, use a running kick, dodge and use ranged attacks. Enemy hesitation, attack timing, stagger and recovery shape the opportunities to strike or retreat.
+Players can chain punches into kicks, use a running kick, dodge and use ranged attacks. When an opening kick connects, tap punch during impact or recovery for a hook. Leave the stick neutral to stay on the same opponent or steer toward another in modern controls.
+
+A side or back dodge can interrupt recovery. Grounded hits allow an earlier exit than misses. Jumping kicks must reach their landing phase. A strike tapped near the end of a dodge comes out as the dodge finishes. Enemy hesitation, attack timing, stagger and recovery shape the opportunities to strike or retreat.
 
 At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. How a mind transfers to another body remains undecided.
 

@@ -63,3 +63,5 @@ Open **Combat** in the header. Run `scripts\training.ps1` from the project root 
 - Timing uses 60 ticks per second. Adjusting recovery scales the point where walking can resume. Retiming the double kick preserves the second contact within its active phase. Speed changes can cause foot sliding while experimenting.
 
 Normal launches and release builds retain the gameplay defaults.
+
+**Previous timing** and **Current timing** switch the jab pause, punch and kick timings and step-in distance changed in D-217. They keep the encounter, your other sliders and the current dodge, combo and targeting rules. Apply and press F5 after each switch. Saved presets retain their own values.

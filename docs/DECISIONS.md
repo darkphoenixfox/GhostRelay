@@ -2067,3 +2067,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 
 - The director requested a classic fighting game training grid. Camera a uses one-metre panels with 10 cm ticks, red axes, a centre ring and a dark apron beyond the playable floor.
 - The editor locks the painted camera. After changing its framing, regenerate both the matte and planar depth with `node scripts/tools/training_grid.mjs` (Node 22+), then run `scripts/training.ps1` to refresh the environment and import. The generator assumes a centred rectangular floor and an open camera side.
+
+## D-217 - Melee responsiveness pass (2026-12-15)
+
+- Director requested a combat tuning pass. The second punch starts in 6 ticks, the hook in 8 and the opening kick in 8. Shorter light hit pauses and recoveries keep the hook and finishers distinct. Step-in limit increases from 30 to 36 cm. Training can compare both timing sets.
+- A connected opening kick can link to the hook on punch from contact onward. This extends D-035 and D-036. A kick reached through a punch chain cannot link back to the hook.
+- Buffer a directional dodge for 7 attack ticks, preserving the camera at input. Pause the buffer during hit-stop. Grounded hits open after two ticks, misses after four recovery ticks or the end of recovery if shorter. Airborne moves use their walk exit. No invulnerability. A strike tapped in the last seven dodge ticks comes out on landing.
+- Neutral combo follow-ups prefer the prior eligible opponent. A directed attack weighs alignment and distance. Overlapping contacts prefer the aimed enemy, then the closest valid contact.

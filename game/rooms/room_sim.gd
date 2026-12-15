@@ -13,8 +13,8 @@
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
 ## soon as the current move's strike is over (CANCEL ticks after its active
-## ticks). The other button does nothing until the move is over (D-035),
-## except where LINKS joins chains: punch, punch, then kick, kick, kick (D-036). A move starts facing where the stick points. Moves that travel
+## ticks). LINKS joins punches into kicks. A landed opening kick can also
+## lead into the hook (D-217). A move faces the stick. Moves that travel
 ## carry the body along their clip's own forward motion, a tick at a time
 ## (fighter_root.json, written by the bake), so feet never slide (D-027).
 ## SPECIAL after RUN_KICK_AFTER ticks of running is the running kick.
@@ -88,9 +88,9 @@ const CANCEL_HIT := 2        # ticks after a strike lands (and its hit-stop) bef
 ## `hits`: the ticks at which each of a move's blows starts (default: `start`).
 const ATTACKS := {
 	"punch1": {"start": 5, "active": 4, "rec": 8, "free": 4, "clip": [6, 4, 10]},
-	"punch2": {"start": 8, "active": 4, "rec": 10, "free": 5, "clip": [12, 4, 14]},   # wound up (D-026)
-	"punch3": {"start": 9, "active": 4, "rec": 14, "free": 8, "clip": [17, 4, 16]},    # the right hook that ends the punches (D-139)
-	"kick1": {"start": 10, "active": 5, "rec": 18, "free": 10, "clip": [17, 5, 27]},
+	"punch2": {"start": 6, "active": 4, "rec": 9, "free": 4, "clip": [12, 4, 14]},   # wound up (D-026)
+	"punch3": {"start": 8, "active": 4, "rec": 13, "free": 7, "clip": [17, 4, 16]},    # the right hook that ends the punches (D-139)
+	"kick1": {"start": 8, "active": 5, "rec": 15, "free": 8, "clip": [17, 5, 27]},
 	"kick2": {"start": 12, "active": 12, "rec": 18, "free": 11, "clip": [21, 12, 26], "hits": [12, 21]},   # a right kick, then a jumping left: two blows
 	"kick3": {"start": 14, "active": 4, "rec": 20, "free": 13, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 22, "active": 9, "rec": 28, "free": 18, "clip": [36, 9, 42]},  # a leaping kick out of a run
@@ -119,7 +119,7 @@ const STRIKE := {
 ## The step in (D-127): a strike aimed at an enemy its limb would fall short of
 ## carries her up to STEP_IN metres toward it during the wind-up, so the fist or
 ## foot meets the body (STEP_GAP from its centre) instead of the air before it.
-const STEP_IN := 0.3
+const STEP_IN := 0.36
 const STEP_GAP := 0.15
 ## The jumping kicks carry her forward while her feet are off the floor
 ## (D-052): [first tick, last tick, metres], eased in and out. The windows are
@@ -128,7 +128,7 @@ const STEP_GAP := 0.15
 const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## Hit-stop (D-056): ticks she and the zombie she hit both hold still when a
 ## strike lands, longer for heavier blows and longest for a knockdown (D-127).
-const HIT_STOP := {"punch1": 5, "punch2": 6, "punch3": 8, "kick1": 7, "kick2": 6, "kick3": 10, "run_kick": 10, "sweep": 7}
+const HIT_STOP := {"punch1": 4, "punch2": 5, "punch3": 8, "kick1": 6, "kick2": 6, "kick3": 10, "run_kick": 10, "sweep": 7}
 const HIT_STOP_KO := 12
 ## A press that can't act yet is kept this many ticks (D-127): the same button
 ## at the end of its chain starts the chain again, and a press in the last
@@ -172,7 +172,7 @@ const BARE_ROOT_FILE := "res://assets/models/anims/bare_root.json"   # her other
 const BARE_SCALE := 0.889     # that body is drawn at this size (D-122), so its pivots are too
 static var _bare_turns: Dictionary = {}
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2", "punch3"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
-## The one way across chains (D-036): the end of the punches into the kicks.
+## Punch to kick routes (D-036): the end of the punches into the kicks.
 const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL: "kick1"}}   # (after the second punch or the third, D-139)
 
 var room: Dictionary
@@ -202,6 +202,12 @@ var action := ""             # the attack under way, or ""
 var action_t := 0
 var action_n := 0            # counts attacks begun, so the view restarts a repeated move
 var queued := ""             # the next move, pressed during this one
+var opening_kick := false
+var melee_target := -1       # enemy spawn index, retained within a string
+const EVADE_BUFFER := 7      # action ticks, paused during hit-stop
+var evade_t := 0
+var evade_dirs := 0
+var evade_cam := 0
 var prev_mask := 0
 var dodge := ""               # the dodge under way: "dodge_back", "dodge_left", "dodge_right"
 var dodge_t := 0              # ticks into it
@@ -434,6 +440,9 @@ func enter(id: String, spawn: String) -> void:
 	moving = false
 	action = ""
 	queued = ""
+	evade_t = 0
+	melee_target = -1
+	opening_kick = false
 	pickup = -1
 	offer = ""
 	ask = ""
@@ -719,6 +728,12 @@ func step(inputs: Array) -> void:
 	if not control:   # an event has taken the pad away
 		m = 0
 		pressed = 0
+		evade_t = 0
+	if action != "" and armored and pressed & DODGE and m & DIRS:
+		# Save the camera at the press, even if the stick is released across a cut.
+		evade_t = EVADE_BUFFER
+		evade_dirs = m & DIRS
+		evade_cam = hold_cam if hold_cam >= 0 else cam
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
 		_queue(pressed)
@@ -776,6 +791,9 @@ func step(inputs: Array) -> void:
 	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and pressed & DODGE:
 		_begin_dodge(m)
 	if dodge != "":
+		# Keep a counterattack tapped just before her feet settle.
+		if dodge_ticks(dodge) - dodge_t <= EVADE_BUFFER:
+			_buffer(pressed)
 		_dodge_tick()
 		m &= ~DIRS
 		pressed = 0
@@ -1949,11 +1967,16 @@ func _strike_things(blow: int) -> void:
 			continue
 		hit_win = blow
 		hit_t = action_t
+		opening_kick = false
 		_trigger({"on": "hit", "what": t.what, "id": t.id, "with": "strike"}, t)
 		return
 
 
 func _begin(name: String, m: int) -> void:
+	opening_kick = name == "kick1" and action == ""
+	if action == "" or (not tank and m & DIRS):
+		melee_target = -1
+	evade_t = 0
 	action = name
 	action_t = 0
 	action_n += 1
@@ -1981,7 +2004,7 @@ func _begin(name: String, m: int) -> void:
 				fz = to.y
 			lunge = clampf(g[1] - STRIKE[name].limb + 0.1, 0.0, step_limit)
 	else:
-		var gap := _aim(STRIKE[name].reach + AIM_RANGE)
+		var gap := _aim(STRIKE[name].reach + AIM_RANGE, not w.is_empty())
 		# The step in (D-127): only at an enemy she aimed at, and only as far as
 		# the limb would fall short. The running kick has its own travel.
 		if gap > 0.0 and name != "run_kick":
@@ -1993,30 +2016,42 @@ func _begin(name: String, m: int) -> void:
 ## Turns her straight at the nearest standing enemy roughly ahead and within
 ## `r`, so strikes go where the player means them (D-051). Returns how far
 ## it is, or 0 when there is none.
-func _aim(r: float) -> float:
-	var t := _target(r, Vector2(fx, fz))
+func _aim(r: float, directed: bool) -> float:
+	var t := _target(r, Vector2(fx, fz), melee_target, directed)
+	melee_target = -1
 	if t.is_empty():
 		return 0.0
+	melee_target = t[2]
 	fx = t[1].x
 	fz = t[1].y
 	return t[0]
 
 
-## The nearest standing enemy within `r` and no further round from `face` than
-## AIM_CONE: [how far, the way to it], or [] when there is none.
-func _target(r: float, face: Vector2) -> Array:
-	var best := r
+## The best standing enemy within `r` and no further round from `face` than
+## AIM_CONE: [distance, direction, index]. On neutral follow-ups prefer
+## the previous opponent while still eligible, regardless of spawn order.
+func _target(r: float, face: Vector2, preferred := -1, directed := false) -> Array:
+	var index := -1
+	var best := INF
+	var distance := 0.0
 	var to := Vector2.ZERO
 	for e in enemies:
 		if not e.open():
 			continue
 		var d := Vector2(e.x - x, e.z - z)
 		var l := d.length()
-		if l < 0.001 or l >= best or face.dot(d) / l < AIM_CONE:
+		if l < 0.001 or l >= r or face.dot(d) / l < AIM_CONE:
 			continue
-		best = l
-		to = d / l
-	return [best, to] if to != Vector2.ZERO else []
+		if e.index == preferred:
+			return [l, d / l, e.index]
+		# A stick pointing straight at one foe can beat a slightly closer flank.
+		var score := l + (0.65 * (1.0 - face.dot(d) / l) if directed else 0.0)
+		if score < best:
+			index = e.index
+			best = score
+			distance = l
+			to = d / l
+	return [distance, to, index] if index >= 0 else []
 
 
 ## The nearest enemy lying on the floor (Zombie.grounded) within SWEEP_RANGE,
@@ -2091,8 +2126,6 @@ static func blow_at(name: String, t: int, moves: Dictionary = ATTACKS) -> int:
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = attacks[action]
 	action_t += 1
-	_queue(pressed)
-	_buffer(pressed)
 	var blow := blow_at(action, action_t, attacks)
 	if blow >= 0 and blow > hit_win:
 		if action == "sweep":
@@ -2101,6 +2134,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 			_strike_enemies(blow)
 			if blow > hit_win:
 				_strike_things(blow)
+	_queue(pressed)   # include a button pressed on the contact tick
+	_buffer(pressed)
 	if action_t <= a.start and lunge > 0.0:   # the step in (D-127)
 		var st := minf(lunge, lunge_step)
 		_try_move(fx * st, fz * st)
@@ -2125,6 +2160,23 @@ func _attack_tick(m: int, pressed: int) -> void:
 	# A queued move starts once the strike is over, or sooner when it landed:
 	# CANCEL_HIT ticks after the hit-stop of its last blow (D-127).
 	var last: int = a.get("hits", [a.start]).size() - 1
+	# Defensive input takes priority over an attack queued earlier. A whiff
+	# costs recovery. Travelling kicks must land before the exit opens.
+	if evade_t > 0:
+		evade_t -= 1
+		var ready: bool = action_t >= span + mini(4, a.rec)
+		if action in ["kick2", "kick3", "run_kick"]:
+			ready = action_t >= span + a.free
+		elif hit_win == last:
+			ready = action_t >= hit_t + CANCEL_HIT
+		if ready and dodge_cool == 0 and armored:
+			evade_t = 0
+			_begin_dodge(evade_dirs, evade_cam)
+			if dodge != "":
+				action = ""
+				queued = ""
+				lunge = 0.0
+				return
 	if queued != "" and (action_t >= span + CANCEL or (hit_win == last and action_t >= hit_t + CANCEL_HIT)):
 		_begin(queued, m)
 	elif action_t >= span + a.rec:
@@ -2133,9 +2185,8 @@ func _attack_tick(m: int, pressed: int) -> void:
 		action = ""
 
 
-## A press during a move queues the next one. Only the same button carries a
-## chain on: a punch can't cut into a kick or a kick into a punch, and the last
-## move of a chain (or the running kick) takes no follow-up (D-035).
+## Cross-chain routes are explicit. Only an opening kick can branch back
+## into the hook, preventing an endless hook-kick loop.
 func _queue(pressed: int) -> void:
 	if action == "":
 		return
@@ -2145,6 +2196,8 @@ func _queue(pressed: int) -> void:
 			var at := chain.find(action)
 			if at >= 0 and at + 1 < chain.size():
 				queued = chain[at + 1]
+			elif action == "kick1" and opening_kick and b == Buttons.ATTACK and hit_win >= 0:
+				queued = "punch3"
 			elif LINKS.get(action, {}).has(b):
 				queued = LINKS[action][b]
 
@@ -2165,32 +2218,44 @@ func _buffer(pressed: int) -> void:
 		buf_t = BUFFER
 
 
-## This tick of a strike's active window: the first enemy in reach and in
-## front takes the hit (one per blow; `blow` is which of the move's blows).
+## Use the aimed opponent when hit boxes overlap. A missed target never
+## suppresses contact with another body inside the strike.
 func _strike_enemies(blow: int) -> void:
 	var s: Dictionary = STRIKE[action]
-	for e in enemies:
-		if not e.open():
+	var victim = null
+	var best := INF
+	for candidate in enemies:
+		if not candidate.open():
 			continue
-		var dx: float = e.x - x
-		var dz: float = e.z - z
-		var d := sqrt(dx * dx + dz * dz)
-		var ahead: float = fx * dx + fz * dz
-		var side: float = absf(fx * dz - fz * dx)
-		if d < 0.001 or ahead < -HIT_BACK or ahead > s.reach + e.RADIUS or side > s.width + e.RADIUS:
+		var delta := Vector2(candidate.x - x, candidate.z - z)
+		var ahead := Vector2(fx, fz).dot(delta)
+		var side := absf(Vector2(fx, fz).cross(delta))
+		if delta.length_squared() < 0.000001 or ahead < -HIT_BACK or ahead > s.reach + candidate.RADIUS or side > s.width + candidate.RADIUS:
 			continue
-		hit_win = blow
-		hit_t = action_t
-		e.take_hit(x, z, s.push, s.stun)
-		if e.lying():
-			e.make_room(self)   # room behind for the fall (D-050)
-		freeze = HIT_STOP_KO if e.lying() else hit_stops[action]
-		e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
-		var body: Vector2 = e.body_at()
-		events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
-			"body_x": body.x, "body_z": body.y,
-			"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+		if candidate.index == melee_target:
+			victim = candidate
+			break
+		if delta.length_squared() < best:
+			best = delta.length_squared()
+			victim = candidate
+	if victim == null:
 		return
+	var e = victim
+	melee_target = e.index
+	var dx: float = e.x - x
+	var dz: float = e.z - z
+	var d := sqrt(dx * dx + dz * dz)
+	hit_win = blow
+	hit_t = action_t
+	e.take_hit(x, z, s.push, s.stun)
+	if e.lying():
+		e.make_room(self)   # room behind for the fall (D-050)
+	freeze = HIT_STOP_KO if e.lying() else hit_stops[action]
+	e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
+	var body: Vector2 = e.body_at()
+	events.append({"type": "hit", "x": e.x, "z": e.z, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
+		"body_x": body.x, "body_z": body.y,
+		"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 
 
 ## The leg sweep's active ticks (D-138): the first enemy lying on the floor
@@ -2476,6 +2541,7 @@ func take_hit(e, damage: int) -> void:
 		fz = to.y
 	action = ""
 	dodge = ""
+	evade_t = 0
 	queued = ""
 	buf = 0
 	buf_t = 0
@@ -2498,19 +2564,19 @@ func take_hit(e, damage: int) -> void:
 
 ## CANCEL with a direction: which dodge, if any. The direction is the stick's
 ## on the floor (or, with tank controls, her own left / right / back).
-func _begin_dodge(m: int) -> void:
+func _begin_dodge(m: int, attack_cam := -1) -> void:
 	var along := 0.0   # how much of the direction is ahead of her, and to her left
 	var left := 0.0
 	var was_fx := fx
 	var was_fz := fz
-	if not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
+	if attack_cam < 0 and not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
 		fx = dir_fx
 		fz = dir_fz
 	if tank:
 		along = -1.0 if m & Buttons.DOWN else (1.0 if m & Buttons.UP else 0.0)
 		left = (1.0 if m & Buttons.LEFT else 0.0) - (1.0 if m & Buttons.RIGHT else 0.0)
 	else:
-		var basis := camera_basis(hold_cam if hold_cam >= 0 else cam)
+		var basis := camera_basis(attack_cam if attack_cam >= 0 else (hold_cam if hold_cam >= 0 else cam))
 		var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
 		var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
 		var wx: float = basis[0] * sx + basis[2] * sy
@@ -2596,7 +2662,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

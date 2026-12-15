@@ -63,6 +63,10 @@ try {
   await page.getByRole("button", { name: "Combat", exact: true }).click();
   await page.getByText("In sync", { exact: true }).waitFor();
   await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Previous timing", exact: true }).click();
+  check(await page.locator("#punch1_stop").inputValue() === "5", "previous timing restores the original jab pause");
+  await page.getByRole("button", { name: "Current timing", exact: true }).click();
+  check(await page.locator("#punch1_stop").inputValue() === "4", "current timing restores the faster jab");
   await page.getByRole("button", { name: "Kick 2", exact: true }).click();
   await page.locator("#kick2_start").press("ArrowRight");
   await page.getByText("Save A", { exact: true }).click();

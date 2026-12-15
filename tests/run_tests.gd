@@ -71,6 +71,7 @@ func _initialize() -> void:
 	test_editor_rooms()
 	test_zombie_hits()
 	test_combat_feel()
+	test_melee_flow()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -1472,6 +1473,95 @@ func _facing_zombie(gap: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, e]
+
+
+func test_melee_flow() -> void:
+	var sim = _facing_zombie(1.0)[0]
+	sim.tank = true
+	sim.step([Buttons.ATTACK])
+	for i in 12:
+		if sim.freeze > 0:
+			break
+		sim.step([0])
+	check(sim.freeze > 0, "the opening jab connected")
+	sim.step([Buttons.ATTACK])
+	sim.step([Buttons.CANCEL | Buttons.DOWN])
+	check(sim.dodge == "" and sim.action == "punch1", "hit-stop keeps the impact pose")
+	for i in 10:
+		if sim.dodge != "":
+			break
+		sim.step([0])
+	check(sim.dodge == "dodge_back" and sim.action == "" and sim.queued == "", "a tap in hit-stop evades instead of continuing the queued combo")
+	for i in 120:
+		if RoomSim.dodge_ticks(sim.dodge) - sim.dodge_t <= 3:
+			break
+		sim.step([0])
+	sim.step([Buttons.ATTACK])
+	for i in 4:
+		sim.step([0])
+	check(sim.action == "punch1", "a late dodge input buffers the counterattack")
+
+	var empty := RoomSim.new("office", "from_hall")
+	empty.tank = true
+	empty.step([Buttons.ATTACK])
+	empty.step([Buttons.CANCEL | Buttons.LEFT])
+	for i in 9:
+		empty.step([0])
+	check(empty.dodge == "" and empty.action == "punch1" and empty.evade_t == 0, "early dodge on a miss expires")
+	empty.step([Buttons.CANCEL | Buttons.RIGHT])
+	empty.step([0])
+	check(empty.dodge == "", "a missed jab commits through early recovery")
+	empty.step([0])
+	check(empty.dodge == "dodge_right", "late tap dodges four ticks after the missed active window")
+	var modern := RoomSim.new("hall", "start")
+	modern.enemies.clear()
+	var basis := modern.camera_basis(modern.cam)
+	modern.fx = -basis[0]
+	modern.fz = -basis[1]
+	modern._begin("punch1", 0)
+	modern.action_t = 10
+	modern.step([Buttons.RIGHT | Buttons.CANCEL])
+	modern.cam = (modern.cam + 1) % modern.room.cameras.size()
+	modern.step([0])
+	modern.step([0])
+	check(modern.dodge == "dodge_back" and Vector2(modern.dodge_x, modern.dodge_z).dot(Vector2(basis[0], basis[1])) > 0.99, "a buffered dodge remembers its camera after release and a cut")
+
+	var air := RoomSim.new("office", "from_hall")
+	air.tank = true
+	air._begin("kick3", 0)
+	air.action_t = air.attacks.kick3.start + air.attacks.kick3.active
+	air.step([Buttons.CANCEL | Buttons.LEFT])
+	check(air.dodge == "", "a jumping finisher cannot be dodged out of in midair")
+
+	var opener = _facing_zombie(1.0)[0]
+	opener.step([Buttons.SPECIAL])
+	for i in RoomSim.ATTACKS.kick1.start:
+		opener.step([0])
+	opener.step([Buttons.ATTACK])
+	check(opener.queued == "punch3", "the punch on kick contact confirms a hook")
+	for i in 12:
+		if opener.action == "punch3":
+			break
+		opener.step([0])
+	check(opener.action == "punch3", "the opening kick branches to the hook")
+	opener._begin("kick1", 0)
+	opener.hit_win = 0
+	opener._queue(Buttons.ATTACK)
+	check(opener.queued == "", "kick after hook cannot make a repeat loop")
+
+	var pair := _facing_zombie(1.0)
+	var group = pair[0]
+	var target = pair[1]
+	var flank = RoomSim.Zombie.new({"pos": [group.x + 0.4, group.z - 1.1]})
+	flank.index = 77
+	group.enemies = [flank, target]
+	group._begin("punch1", 0)
+	flank.z = group.z - 0.8
+	group._strike_enemies(0)
+	check(group.melee_target == target.index and target.freeze > 0 and flank.freeze == 0, "overlapping strikes hit the aimed enemy even when another spawned first")
+	group._begin("punch2", 0)
+	check(group.melee_target == target.index, "neutral follow-up keeps the opponent")
+	check(group._target(2.0, Vector2.RIGHT, -1, true)[2] == flank.index, "explicit steering can select a flanking opponent")
 
 
 func test_combat_feel() -> void:

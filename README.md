@@ -26,6 +26,7 @@ Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#comba
 | Interact | K or X | A / Cross |
 | Punch | J or Z | X / Square |
 | Kick | L or C | Y / Triangle |
+| Dodge sideways or back | Direction + B or Backspace | Direction + B / Circle |
 | Settings | Esc | Back |
 
 Choose camera-relative or tank controls on the title screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.

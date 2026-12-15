@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { movement, moves, phases, tuning, type Field, type Tuning } from "../../shared/combat.ts";
+import { movement, moves, phases, previousTiming, tuning, type Field, type Tuning } from "../../shared/combat.ts";
 import type { GuardRef } from "./nav";
 import { api } from "./api";
 
@@ -76,6 +76,10 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
         <h1 className="font-semibold text-xl">Combat training</h1>
         <span className="text-xs text-zinc-400">{!saved ? "Loading" : dirty ? "Unapplied changes" : "In sync"}</span>
         <div className="flex-1" />
+        <button className="btn" title="Compare the previous timing and step-in distance. Combat rules stay current."
+          onClick={() => change(previousTiming)}>Previous timing</button>
+        <button className="btn" title="Restore the new timing and step-in distance only"
+          onClick={() => change(Object.fromEntries(Object.keys(previousTiming).map(k => [k, defaults[k]])))}>Current timing</button>
         <button className="btn" onClick={() => change(defaults)}>Reset defaults</button>
         <button className="btn btn-on" onClick={apply}>Apply to training</button>
       </div>
@@ -107,7 +111,7 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
             <div className="bg-violet-500" style={{flex:recovery}} />
           </div>
           <div className="flex gap-4 text-xs"><span className="text-cyan-400">Startup</span><span className="text-amber-300">Active</span><span className="text-violet-300">Recovery</span></div>
-          <p>{total} ticks ? {Math.round(total * 1000 / 60)} ms before hit-stop</p>
+          <p>{total} ticks / {Math.round(total * 1000 / 60)} ms before hit-stop</p>
           {move === "kick2" && <p className="text-amber-300">Second hit opens on tick {wind + Math.min(active - 1, Math.round(active * .75)) + 1}</p>}
           <div>{sliders(phases(move))}</div>
           <p className="text-zinc-400 text-xs">60 ticks per second. Hit-stop pauses a landed strike. Knockdowns use a separate fixed pause. Click a default value to restore it.</p>
