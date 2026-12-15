@@ -107,7 +107,7 @@ ITEM_MAGAZINE,Handgun Magazine
 PICKUP_MAGAZINE,Found a Handgun Magazine. Pick it up?
 DESC_MAGAZINE,"A loaded 9 mm magazine. Ten rounds."
 TITLE_CONTROLS_ASK,How do you want to move?
-TITLE_MODERN_ABOUT,"She runs the way you push the stick, as the screen shows it."
-TITLE_TANK_ABOUT,"Up walks her forward, down backs her up, left and right turn her: the classic survival horror controls."
+TITLE_MODERN_ABOUT,"You run the way you push the stick, as the screen shows it."
+TITLE_TANK_ABOUT,"Up walks you forward, down backs you up, left and right turn you: the classic survival horror controls."
 TITLE_CONFIRM,Confirm
 TITLE_CONTROLS_LATER,You can change this at any time in the settings.

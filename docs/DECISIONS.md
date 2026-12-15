@@ -2035,3 +2035,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
   - The blow lands within 1.15 m (was 1.05), so a step back during the wind-up no longer always escapes it.
   - It rests 35 ticks after a swipe before the next (was 50).
 - The editor's defaults and hints follow (`eager` 0.4; "Hesitation, at most" says a swipe waits up to half of it).
+
+## D-211 — The loading screen fades out, and the game fades in
+- Director: fade out the loading screen and fade in the start of the game.
+- When loading is done, the loading screen's words and bar fade to black over 0.45 s (`loading.gd`).
+- Then the first room fades up out of black over 1 s, eased in and out (`boot.gd`): a black layer over everything (canvas layer 50, above the game's windows) that fades away. It waits 3 frames first, so the room's first, heavier frames are drawn under the black and the fade doesn't stutter on them.
+- Test runs (`--press`, `--screenshot`, without `--gr-title`) skip both fades, so screenshots aren't darkened. The street mode has neither.

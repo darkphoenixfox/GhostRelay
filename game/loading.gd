@@ -20,6 +20,7 @@ const IMAGES := ["res://assets/textures", "res://assets/scenes"]   # whole folde
 const BUDGET_MS := 12        # loading time spent a frame, so the bar keeps moving
 const WARM_FRAMES := 10      # frames the warm-up scene is drawn
 const BAR := Vector2(520.0, 6.0)
+const FADE_OUT := 0.45       # s its words and bar fade to black at the end (D-211)
 
 ## All done: the game can start.
 signal done
@@ -27,6 +28,7 @@ signal done
 static var kept: Array = []   # what was loaded here stays loaded for the whole game
 
 var _fill: ColorRect
+var _box: Control
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.add_theme_constant_override("separation", 18)
 	add_child(box)
+	_box = box
 	box.add_child(UI.label(tr("GR_LOADING"), 36, Color(0.55, 0.95, 1.0)))
 	var back := ColorRect.new()
 	back.color = Color(0.55, 0.95, 1.0, 0.18)
@@ -73,7 +76,16 @@ func _run() -> void:
 		_fill.size.x = BAR.x * (paths.size() + f + 1) / total
 		await get_tree().process_frame
 	warm.queue_free()
+	if not _test_run():   # the words and bar fade out, leaving black (D-211)
+		var tw := create_tween()
+		tw.tween_property(_box, "modulate:a", 0.0, FADE_OUT)
+		await tw.finished
 	done.emit()
+
+
+## A test run (--press, --screenshot, not --gr-title) goes straight on, with no fades.
+static func _test_run() -> bool:
+	return (Config.flag("press") or Config.flag("screenshot")) and not Config.flag("gr-title")
 
 
 ## What to load: every model and sound, the effect and scene pictures, and the
