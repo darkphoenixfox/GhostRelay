@@ -2041,3 +2041,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - When loading is done, the loading screen's words and bar fade to black over 0.45 s (`loading.gd`).
 - Then the first room fades up out of black over 1 s, eased in and out (`boot.gd`): a black layer over everything (canvas layer 50, above the game's windows) that fades away. It waits 3 frames first, so the room's first, heavier frames are drawn under the black and the fade doesn't stutter on them.
 - Test runs (`--press`, `--screenshot`, without `--gr-title`) skip both fades, so screenshots aren't darkened. The street mode has neither.
+
+
+## D-212 — Deleting a room keeps the world's start settings
+- Deleting a room in the world map saved only the room list, so it dropped `start` (`{"armored": false}`, D-124) and new games began armored. It now saves the whole world file without that room. `world.json` got its start setting back.

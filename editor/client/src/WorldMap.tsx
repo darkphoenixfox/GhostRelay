@@ -325,7 +325,7 @@ export default function WorldMapView({ onOpen, onChanged, guard, autoSave }: { o
     const rooms = { ...world.rooms };
     delete rooms[sel];
     await api.deleteRoom(sel);
-    await api.saveWorld({ rooms });
+    await api.saveWorld({ ...world, rooms });   // keeps the start settings (D-212)
     setSel(null);
     setConfirmDel(false);
     await load();
