@@ -2062,3 +2062,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - `scripts\training.ps1` opts into debug training with `--gr-room=training --gr-training`. F5 builds a fresh simulation from the latest room and settings. The training panel selects the first zero to three enemy entries and can suppress damage.
 - The editor validates and writes checkout-local settings to ignored `temp/combat.json`. Two browser-local presets support comparisons. Campaign defaults stay in code until the director chooses changes.
 - Attack phases, root motion and animation sampling use the same per-simulation timeline. Recovery scales the walk exit and the double kick retains its relative second hit. No new combat actions or cancel rules in this pass.
+
+## D-216 - Training room grid matte (2026-12-15)
+
+- The director requested a classic fighting game training grid. Camera a uses one-metre panels with 10 cm ticks, red axes, a centre ring and a dark apron beyond the playable floor.
+- The editor locks the painted camera. After changing its framing, regenerate both the matte and planar depth with `node scripts/tools/training_grid.mjs` (Node 22+), then run `scripts/training.ps1` to refresh the environment and import. The generator assumes a centred rectangular floor and an open camera side.

@@ -1,0 +1,131 @@
+/** Render the training matte and 24-bit planar depth together. Node 22+.
+ *  The open camera side continues into a dark apron beyond the playable line.
+ *  Run from the repo root with node scripts/tools/training_grid.mjs.
+ */
+import fs from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
+
+const dir = "assets/rooms/training/";
+const room = JSON.parse(fs.readFileSync(dir + "room.json"));
+const cam = room.cameras.find(c => c.id === "a");
+const [W,H] = room.size;
+const X = Math.max(...room.floor.map(p => p[0]));
+const Z = Math.max(...room.floor.map(p => p[1]));
+const [cx,cy,cz] = cam.pos;
+const [dx,dy,dz] = cam.look.map((p,i) => p - cam.pos[i]);
+const length = Math.hypot(dx,dy,dz), horizontal = Math.hypot(dx,dz);
+const rx = -dz / horizontal, rz = dx / horizontal;
+const fx = dx / length, fy = dy / length, fz = dz / length;
+const ux = -fy * rz, uy = horizontal / length, uz = fy * rx;
+const focal = H / (2 * Math.tan(cam.fov * Math.PI / 360));
+const paint = Buffer.alloc(H * (3*W+1)), depth = Buffer.alloc(paint.length);
+const {abs, min, max, exp, floor, round, hypot} = Math;
+const grid = v => abs(v - round(v));
+const sq = v => v*v;
+let red, green, blue;
+function mix(r,g,b,a) {
+  red += a*(r-red); green += a*(g-green); blue += a*(b-blue);
+}
+
+// Analytic intersections with the inward-facing walls and the mat.
+// The wall panels extend above camera framing. No ceiling or front wall.
+function sample(px,py) {
+  const i = (px-W/2)/focal, j = (H/2-py)/focal;
+  const vx = fx + rx*i + ux*j, vy = fy + uy*j, vz = fz + rz*i + uz*j;
+  const side = ((vx>0 ? X : -X)-cx)/vx;
+  const back = (-Z-cz)/vz;
+  const ground = vy < 0 ? -cy/vy : Infinity;
+  const t = min(side,back,ground);
+  const x = cx+t*vx, y = cy+t*vy, z = cz+t*vz;
+  const mat = t === ground, end = t === back;
+  const u = mat || end ? x : z, v = mat ? z : y;
+  const a = grid(u), b = grid(v), seam = min(a,b);
+  const rim = mat ? min(X-abs(x),Z+z) : y;
+  const corner = end ? X-abs(x) : Z+z;
+  const tile = Math.sin(floor(u)*31.2 + floor(v)*13.4);
+  const light = 21*exp(-.08*sq(x+1.4)-.12*sq(z+.7));
+  let tone = (mat ? 153 : end ? 158 : x<0 ? 135 : 123) + light + 2.6*tile;
+  tone += mat ? -4*z : 24*min(1,y/3);
+  tone -= 40*exp(-rim*5) + 22*exp(-rim*32);
+  if (!mat) tone -= 28*exp(-corner*4);
+  tone -= 5*(sq(2*px/W-1)+sq(2*py/H-1));
+  red=tone-9; green=tone+1; blue=tone+10;
+
+  // Recessed joints, lit bevels, panel fasteners and 10 cm subdivisions.
+  if (seam<.016) mix(232,246,255,.55);
+  if (seam<.010) mix(39,53,68,.76);
+  if (seam<.004) mix(23,39,50,.6);
+  if (a<.065 && b<.065) {
+    const d = hypot(a-.046,b-.046);
+    if (d<.011) mix(245,252,255,.75);
+    if (d<.0085) mix(53,70,80,.92);
+  }
+  if ((a<(grid(v*2) < .01 ? .055 : .023) && grid(v*10)<.043) ||
+      (b<(grid(u*2) < .01 ? .055 : .023) && grid(u*10)<.043)) mix(40,54,67,.85);
+
+  // The red datum continues up the three walls. Cross marks at each metre.
+  const axis = mat ? min(abs(x),abs(z)) : abs(u);
+  if (axis<.036) mix(239,231,219,.75);
+  if (axis<.026) mix(196,42,49,.97);
+  if (axis<.072 && max(a,b)<.072 && seam<.011) mix(120,26,38,.96);
+  if (mat) {
+    const dist = hypot(x,z);
+    if (abs(dist-.31)<.012 || abs(dist-.37)<.005) mix(189,37,44,.95);
+    if (dist<.055) mix(249,231,211,.95);
+    if (dist<.03) mix(167,27,42,1);
+    // Flat painted perimeter and dark non-playable apron.
+    const edge = min(rim,Z-z);
+    if (edge<.09) mix(28,42,56,.82);
+    if (edge<.065 && edge>.043) mix(201,230,238,1);
+    if (edge<0) mix(17,26,39,.79);
+    if (z>Z+.018 && z<Z+.075 && grid((x+z)*5)<.22) mix(152,176,187,.7);
+    if (z>Z+.13) mix(7,15,27,min(.8,(z-Z-.13)*.75));
+  } else {
+    // Skirting, inset strip lights and a narrow rail at the three-metre mark.
+    const rail = abs(y-room.wall_h);
+    if (y<.12 || rail<.105) mix(24,37,51,.93);
+    const strip = min(abs(y-.067),rail);
+    if (grid(u/2)>.045) {
+      mix(116,224,255,.32*exp(-strip*10));
+      if (strip<.019) mix(168,237,255,1);
+      if (strip<.010) mix(241,255,255,1);
+    }
+    if (y>room.wall_h+.105) mix(26,41,57,.8);
+    if (z>Z) mix(15,26,39,.75);
+  }
+  return t;
+}
+
+const samples = Array.from({length:9}, (_,n) => [(n%3+.5)/3,(floor(n/3)+.5)/3]);
+let seed = 215;
+const random = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0) / 4294967296;
+for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+  const k = y*(W*3+1)+3*x+1;
+  let r=0,g=0,b=0;
+  for (const [i,j] of samples) {
+    const t = sample(x+i,y+j);
+    if (i===.5 && j===.5) depth.writeUIntBE(round(t/room.depth_far*16777215),k,3);
+    r+=red; g+=green; b+=blue;
+  }
+  const grain = (random()+random()-1)*4;
+  paint[k]=min(255,round(r/9+grain)); paint[k+1]=min(255,round(g/9+grain)); paint[k+2]=min(255,round(b/9+grain));
+}
+
+
+function word(n) { const b=Buffer.alloc(4); b.writeUInt32BE(n); return b; }
+function chunk(id,data) {
+  const bytes=Buffer.concat([Buffer.from(id),data]);
+  return Buffer.concat([word(data.length),bytes,word(crc32(bytes))]);
+}
+for (const [type,pixels] of [["paint",paint],["depth",depth]]) {
+  const file=dir+"cam_a_"+type+".png";
+  fs.writeFileSync(file,Buffer.concat([
+    Buffer.from("89504e470d0a1a0a","hex"),
+    chunk("IHDR",Buffer.concat([word(W),word(H),Buffer.from([8,2,0,0,0])])),
+    chunk("IDAT",deflateSync(pixels)),chunk("IEND",Buffer.alloc(0))
+  ]));
+  if (!fs.existsSync(file+".import")) {
+    const settings=fs.readFileSync("tools/paint_imports.gd","utf8").split('"""')[1];
+    fs.writeFileSync(file+".import",settings.replace("%s","res://"+file));
+  }
+}
