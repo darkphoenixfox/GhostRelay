@@ -187,8 +187,12 @@ func show_sim(sim) -> void:
 			_play(sim.action, CHAIN_BLEND if _strike else INTO_STRIKE)
 			_player.seek(0.0, true)
 			_strike = true
-		if sim.freeze == 0:   # each part of the clip at the pace the sim plays it (D-127)
-			var at: float = RoomSim.clip_pos(sim.action, sim.action_t, sim.attacks)
+		var at: float = RoomSim.clip_pos(sim.action, sim.action_t, sim.attacks)
+		if sim.freeze > 0:
+			# Hold the actual contact frame even if the last render was early.
+			if not is_equal_approx(_player.current_animation_position, at / 60.0):
+				_player.seek(at / 60.0, true)
+		else:
 			_follow(at, RoomSim.clip_pos(sim.action, sim.action_t + 1, sim.attacks) - at)
 		return
 	var want: String

@@ -340,7 +340,7 @@ func test_training() -> void:
 	check(sim.walk_speed == RoomSim.WALK and sim.run_speed == 5.0, "training accepts valid settings and falls back on invalid ones")
 	check(sim.attacks.punch1.free == 8 and normal.attacks.punch1.start == 5, "training scales the walk exit without altering campaign attacks")
 	check(RoomSim.clip_pos("punch1", 2, sim.attacks) == 6.0, "animation follows the adjusted startup")
-	check(RoomSim.blow_at("kick2", 19, sim.attacks) == 1 and RoomSim.blow_at("kick2", 19) == 0, "the double kick keeps both contacts when retimed")
+	check(RoomSim.blow_at("kick2", 23, sim.attacks) == 1 and RoomSim.blow_at("kick2", 23) == 0, "the double kick keeps both contacts when retimed")
 	sim.step([Buttons.ATTACK])
 	for i in 22:
 		sim.step([0])
@@ -928,14 +928,46 @@ func test_room_attacks() -> void:
 
 
 func test_run_kick() -> void:
-	# Triangle after a second of running: the running kick. Sooner: kick1.
-	for run_ticks in [70, 30]:
+	# Check the actual run-up input boundary with an enemy ahead.
+	for run_ticks in [11, 12, 30]:
 		var sim := RoomSim.new("hall", "start")
+		sim.tank = true
+		sim.enemies[0].x = sim.x + 3.8
+		sim.enemies[0].z = sim.z
+		sim.enemies[0].freeze = 100
 		for i in run_ticks:
-			sim.step([Buttons.RIGHT | Buttons.RUN])
-		sim.step([Buttons.RIGHT | Buttons.RUN | Buttons.SPECIAL])
-		var want := "run_kick" if run_ticks >= RoomSim.RUN_KICK_AFTER else "kick1"
-		check(sim.action == want, "Triangle after %d ticks of running: %s (got %s)" % [run_ticks, want, sim.action])
+			sim.step([Buttons.UP | Buttons.RUN])
+		sim.step([Buttons.UP | Buttons.RUN | Buttons.SPECIAL])
+		var want := "run_kick" if run_ticks >= 12 else "kick1"
+		check(sim.action == want, "kick after %d ticks of running: %s (got %s)" % [run_ticks, want, sim.action])
+	# A stationary target checks travel independently of enemy pursuit.
+	for distance in [1.4, 2.5, 3.5, 4.0, 4.2]:
+		var sim := RoomSim.new("hall", "start")
+		var enemy = sim.enemies[0]
+		enemy.x = sim.x + distance
+		enemy.z = sim.z
+		enemy.freeze = 100
+		sim.run_t = 12
+		sim.step([Buttons.SPECIAL])
+		var leap := sim.action == "run_kick"
+		var landed := false
+		for i in 45:
+			sim.step([0])
+			if sim.hit_win >= 0:
+				landed = true
+				break
+		check(leap == (distance <= 4.0) and landed == leap, "running kick at %.1f m, launch %s, contact %s" % [distance, leap, landed])
+	var closing := RoomSim.new("hall", "start")
+	var foe = closing.enemies[0]
+	foe.x = closing.x + 3.8
+	foe.z = closing.z
+	foe.freeze = 100
+	closing.run_t = 12
+	closing.step([Buttons.SPECIAL])
+	foe.x -= 0.6
+	for i in RoomSim.ATTACKS.run_kick.start + 1:
+		closing.step([0])
+	check(closing.hit_win == 0 and foe.x - closing.x > 1.0, "a closing opponent shortens the leap to leg distance")
 	# Travelling moves follow their clip's own forward motion, to the end.
 	var sim2 := RoomSim.new("hall", "start")
 	sim2.x = -4.5
@@ -1476,6 +1508,17 @@ func _facing_zombie(gap: float) -> Array:
 
 
 func test_melee_flow() -> void:
+	for delay in [2, 7, 15]:
+		var rhythm = _facing_zombie(1.0)[0]
+		rhythm.chain_delay = delay
+		rhythm.step([Buttons.ATTACK])
+		var elapsed := 0
+		while rhythm.action == "punch1" and elapsed < 60:
+			rhythm.step([Buttons.ATTACK if elapsed == 2 else 0])
+			elapsed += 1
+		var jab: Dictionary = rhythm.attacks.punch1
+		var expected := mini(jab.start + 1 + delay, jab.start + jab.active + jab.rec) + RoomSim.HIT_STOP.punch1
+		check(rhythm.action == "punch2" and elapsed == expected, "follow-through of %d ticks respects hit-stop and recovery" % delay)
 	var sim = _facing_zombie(1.0)[0]
 	sim.tank = true
 	sim.step([Buttons.ATTACK])
@@ -1539,7 +1582,7 @@ func test_melee_flow() -> void:
 		opener.step([0])
 	opener.step([Buttons.ATTACK])
 	check(opener.queued == "punch3", "the punch on kick contact confirms a hook")
-	for i in 12:
+	for i in RoomSim.HIT_STOP.kick1 + RoomSim.CHAIN_DELAY:
 		if opener.action == "punch3":
 			break
 		opener.step([0])
@@ -1663,7 +1706,7 @@ func test_combat_feel() -> void:
 	s3.x = 0.0
 	s3.z = 0.8
 	var order := []
-	for i in 80:
+	for i in 110:
 		s3.step([Buttons.ATTACK if i % 6 == 0 else 0])
 		if s3.action != "" and (order.is_empty() or order[-1] != s3.action):
 			order.append(s3.action)

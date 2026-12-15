@@ -2074,3 +2074,14 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A connected opening kick can link to the hook on punch from contact onward. This extends D-035 and D-036. A kick reached through a punch chain cannot link back to the hook.
 - Buffer a directional dodge for 7 attack ticks, preserving the camera at input. Pause the buffer during hit-stop. Grounded hits open after two ticks, misses after four recovery ticks or the end of recovery if shorter. Airborne moves use their walk exit. No invulnerability. A strike tapped in the last seven dodge ticks comes out on landing.
 - Neutral combo follow-ups prefer the prior eligible opponent. A directed attack weighs alignment and distance. Overlapping contacts prefer the aimed enemy, then the closest valid contact.
+
+## D-218 - Give attacks more weight (2026-12-15)
+
+- Director found D-217 too fast with little separation between moves. Preserve the opening jab startup. Extend subsequent wind-ups, recovery and hit-stop. Hold the exact contact frame. Knockdowns pause for 14 ticks.
+- Give queued attacks seven ticks of follow-through after hit-stop or a missed active window, capped by recovery. A held direction cannot discard a queued attack. Grounded dodge exits remain available two ticks after hit-stop.
+- Expose follow-through in training and compare D-217 against D-218 without changing the encounter.
+
+## D-219 - Shorter run-up and longer running kick (2026-12-15)
+
+- Director found the running kick hard to trigger and connect. Run for 12 ticks (0.2 s) and kick toward a standing enemy up to four metres away. Keep the 2.5 m wall trigger. Training exposes both run-up and enemy range.
+- Choose one visible target ahead at takeoff. Ease extra travel into the baked leap to bring the foot to contact. Shorten it for an approaching opponent. Preserve strike reach, collision checks and a fixed heading.

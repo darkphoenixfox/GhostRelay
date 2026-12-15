@@ -64,9 +64,11 @@ try {
   await page.getByText("In sync", { exact: true }).waitFor();
   await page.getByRole("button", { name: "3", exact: true }).click();
   await page.getByRole("button", { name: "Previous timing", exact: true }).click();
-  check(await page.locator("#punch1_stop").inputValue() === "5", "previous timing restores the original jab pause");
+  check(await page.locator("#punch1_stop").inputValue() === "4", "previous timing restores the original jab pause");
   await page.getByRole("button", { name: "Current timing", exact: true }).click();
-  check(await page.locator("#punch1_stop").inputValue() === "4", "current timing restores the faster jab");
+  check(await page.locator("#punch1_stop").inputValue() === "8", "current timing restores the heavier jab");
+  await page.getByRole("button", { name: "Running kick", exact: true }).click();
+  check(await page.locator("#runup").inputValue() === "12" && await page.locator("#kick_range").inputValue() === "4", "running kick exposes the shorter run-up and extended range");
   await page.getByRole("button", { name: "Kick 2", exact: true }).click();
   await page.locator("#kick2_start").press("ArrowRight");
   await page.getByText("Save A", { exact: true }).click();
@@ -75,7 +77,7 @@ try {
   await page.getByText("Apply to training", { exact: true }).click();
   await page.getByText(/Applied. Press F5/).waitFor();
   const tuning = JSON.parse(fs.readFileSync(path.join(data, "temp/combat.json"), "utf8"));
-  check(tuning.enemies === 3 && tuning.kick2_start === 13, "training preset survives reset and applies to the checkout");
+  check(tuning.enemies === 3 && tuning.kick2_start === 17, "training preset survives reset and applies to the checkout");
   await page.reload();
   await page.getByText("In sync", { exact: true }).waitFor();
   check(await page.getByRole("button", { name: "3", exact: true }).getAttribute("aria-pressed") === "true", "training persists across reload");

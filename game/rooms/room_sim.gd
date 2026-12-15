@@ -12,7 +12,7 @@
 ##
 ## Attacks (D-024): ATTACK (Square) punches, SPECIAL (Triangle) kicks. Pressing
 ## again during a move queues the next in that button's chain; it starts as
-## soon as the current move's strike is over (CANCEL ticks after its active
+## soon as the current move's strike is over (CHAIN_DELAY ticks after its active
 ## ticks). LINKS joins punches into kicks. A landed opening kick can also
 ## lead into the hook (D-217). A move faces the stick. Moves that travel
 ## carry the body along their clip's own forward motion, a tick at a time
@@ -76,8 +76,8 @@ const DODGE_COOL := 12        # ticks after one before the next
 const DODGE_WINDOW := 14      # ticks (0.23 s)
 const DODGE_AHEAD := 0.5      # cos: a direction this much ahead of her is no dodge
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
-const CANCEL := 2            # ticks after a missed strike before a queued move may start
-const CANCEL_HIT := 2        # ticks after a strike lands (and its hit-stop) before a queued move may start (D-127)
+const CHAIN_DELAY := 7       # follow-through after hit-stop, or after the last active tick on a miss
+const DODGE_AFTER_HIT := 2   # defence remains available before the next attack
 ## start / active / rec in ticks, as the game plays them (D-127).
 ## `clip`: the same three as the clip was baked (make_anims.py), measured: the
 ## wind-up ends where the limb is all but out, the strike where it starts
@@ -87,14 +87,14 @@ const CANCEL_HIT := 2        # ticks after a strike lands (and its hit-stop) bef
 ## `free`: ticks into the recovery from which walking breaks it off.
 ## `hits`: the ticks at which each of a move's blows starts (default: `start`).
 const ATTACKS := {
-	"punch1": {"start": 5, "active": 4, "rec": 8, "free": 4, "clip": [6, 4, 10]},
-	"punch2": {"start": 6, "active": 4, "rec": 9, "free": 4, "clip": [12, 4, 14]},   # wound up (D-026)
-	"punch3": {"start": 8, "active": 4, "rec": 13, "free": 7, "clip": [17, 4, 16]},    # the right hook that ends the punches (D-139)
-	"kick1": {"start": 8, "active": 5, "rec": 15, "free": 8, "clip": [17, 5, 27]},
-	"kick2": {"start": 12, "active": 12, "rec": 18, "free": 11, "clip": [21, 12, 26], "hits": [12, 21]},   # a right kick, then a jumping left: two blows
-	"kick3": {"start": 14, "active": 4, "rec": 20, "free": 13, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
-	"run_kick": {"start": 22, "active": 9, "rec": 28, "free": 18, "clip": [36, 9, 42]},  # a leaping kick out of a run
-	"sweep": {"start": 12, "active": 6, "rec": 18, "free": 12, "clip": [22, 6, 27]},   # a low spinning kick at an enemy on the floor (D-138)
+	"punch1": {"start": 5, "active": 4, "rec": 10, "free": 5, "clip": [6, 4, 10]},
+	"punch2": {"start": 10, "active": 4, "rec": 13, "free": 6, "clip": [12, 4, 14]},   # wound up (D-026)
+	"punch3": {"start": 14, "active": 4, "rec": 16, "free": 9, "clip": [17, 4, 16]},    # the right hook that ends the punches (D-139)
+	"kick1": {"start": 13, "active": 5, "rec": 21, "free": 11, "clip": [17, 5, 27]},
+	"kick2": {"start": 16, "active": 12, "rec": 23, "free": 14, "clip": [21, 12, 26], "hits": [16, 25]},   # a right kick, then a jumping left: two blows
+	"kick3": {"start": 19, "active": 4, "rec": 25, "free": 16, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
+	"run_kick": {"start": 27, "active": 9, "rec": 34, "free": 22, "clip": [36, 9, 42]},  # a leaping kick out of a run
+	"sweep": {"start": 16, "active": 6, "rec": 22, "free": 15, "clip": [22, 6, 27]},   # a low spinning kick at an enemy on the floor (D-138)
 }
 ## Hits (D-038): how far each strike reaches (centre to centre), how hard it
 ## pushes the enemy back, and whether it lands heavy (sound, sparks).
@@ -128,8 +128,8 @@ const STEP_GAP := 0.15
 const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## Hit-stop (D-056): ticks she and the zombie she hit both hold still when a
 ## strike lands, longer for heavier blows and longest for a knockdown (D-127).
-const HIT_STOP := {"punch1": 4, "punch2": 5, "punch3": 8, "kick1": 6, "kick2": 6, "kick3": 10, "run_kick": 10, "sweep": 7}
-const HIT_STOP_KO := 12
+const HIT_STOP := {"punch1": 8, "punch2": 9, "punch3": 11, "kick1": 10, "kick2": 8, "kick3": 12, "run_kick": 12, "sweep": 9}
+const HIT_STOP_KO := 14
 ## A press that can't act yet is kept this many ticks (D-127): the same button
 ## at the end of its chain starts the chain again, and a press in the last
 ## ticks of a stagger strikes as soon as she can.
@@ -154,8 +154,9 @@ const AIM_RANGE := 0.7        # a strike turns her to an enemy within its reach 
 const AIM_CONE := -0.2        # ...and no further round than this (cos: about 100 degrees either side)
 const IDLE_ROOM := 0.65       # m clear all round she needs to relax into idle, which sways (D-051)
 const IDLE_RELAX := 60        # ticks standing still before idle0 gives way to idle (D-029, 1 s D-030)
-const RUN_KICK_AFTER := 60    # ticks of running before SPECIAL is the running kick
-const RUN_KICK_NEAR := 2.5    # ...and only with a standing enemy or a wall this close ahead (director, D-142)
+const RUN_KICK_AFTER := 12    # ticks of running before SPECIAL is the running kick
+const RUN_KICK_NEAR := 4.0    # m to a standing enemy at launch
+const RUN_KICK_WALL := 2.5    # keep the shorter wall trigger (D-142)
 const RUN_KICK_CONE := 0.7    # how squarely ahead that enemy must be (cos: about 45 degrees either side)
 const MAX_HP := 100          # her life points (D-109)
 const HURT_TICKS := 40       # ticks a blow staggers her: no moves, no steering
@@ -376,6 +377,9 @@ var hit_stops: Dictionary = HIT_STOP
 var walk_speed := WALK
 var run_speed := RUN
 var turn_rate := TURN
+var kick_runup := RUN_KICK_AFTER
+var kick_range := RUN_KICK_NEAR
+var chain_delay := CHAIN_DELAY
 var step_limit := STEP_IN
 var dodge_scale := DODGE_SCALE
 var dodge_cooldown := DODGE_COOL
@@ -393,6 +397,9 @@ func _configure_training(data: Dictionary) -> void:
 	walk_speed = _setting(data, "walk", WALK, 0.5, 3)
 	run_speed = _setting(data, "run", RUN, 2, 7)
 	turn_rate = _setting(data, "turn", TURN, 0.05, 0.49)
+	kick_runup = int(_setting(data, "runup", RUN_KICK_AFTER, 1, 60))
+	kick_range = _setting(data, "kick_range", RUN_KICK_NEAR, 2, 5)
+	chain_delay = int(_setting(data, "follow", CHAIN_DELAY, 1, 15))
 	step_limit = _setting(data, "step", STEP_IN, 0, 0.8)
 	dodge_scale = _setting(data, "dodge", DODGE_SCALE, 0.25, 1.5)
 	dodge_cooldown = int(_setting(data, "cooldown", DODGE_COOL, 0, 45))
@@ -808,9 +815,8 @@ func step(inputs: Array) -> void:
 		_aim_tick(m, pressed)
 	elif armored and hurt == 0:   # without her armor she does not fight (D-121)
 		var go := pressed | (buf if buf_t > 0 else 0)
-		if go & Buttons.SPECIAL and run_t >= RUN_KICK_AFTER and _run_kick_ok():
-			_begin("run_kick", m)
-		else:
+		var launched := (go & Buttons.SPECIAL) != 0 and run_t >= kick_runup and _try_run_kick(m)
+		if not launched:
 			for b in CHAINS:
 				if go & b:
 					var first: String = CHAINS[b][0]
@@ -1138,17 +1144,31 @@ func _menu_tick(pressed: int) -> void:
 		events.append({"type": "menu_say", "key": "INV_NO_COMBINE", "arg": kind})
 
 
-## Whether there is something for the running kick to fly at (D-142): a
-## standing enemy, or a wall or tall prop, within RUN_KICK_NEAR ahead of her.
-func _run_kick_ok() -> bool:
+## Use the same heading and target for launch and travel. The old wall
+## trigger remains short so running beside scenery does not steal a kick.
+func _try_run_kick(m: int) -> bool:
+	var w := _stick(m)
+	var face := Vector2(fx, fz) if w.is_empty() else Vector2(w[0], w[1])
+	var best := INF
+	var target = null
 	for e in enemies:
-		if e.lying():
+		if e.lying() or not e.open():
 			continue
 		var d := Vector2(e.x - x, e.z - z)
-		var l := d.length()
-		if l < RUN_KICK_NEAR and l > 0.001 and (fx * d.x + fz * d.y) / l >= RUN_KICK_CONE:
-			return true
-	return not Geom.clear_line(sight_walls, x, z, x + fx * RUN_KICK_NEAR, z + fz * RUN_KICK_NEAR)
+		var dist := d.length()
+		if dist < 0.001 or dist > kick_range:
+			continue
+		var alignment := face.dot(d) / dist
+		if alignment < RUN_KICK_CONE or not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			continue
+		var score := dist + (1.0 - alignment) * 2.0
+		if score < best:
+			best = score
+			target = e
+	if target == null and Geom.clear_line(sight_walls, x, z, x + face.x * RUN_KICK_WALL, z + face.y * RUN_KICK_WALL):
+		return false
+	_begin("run_kick", m, target)
+	return true
 
 
 func _lower_gun() -> void:
@@ -1972,7 +1992,7 @@ func _strike_things(blow: int) -> void:
 		return
 
 
-func _begin(name: String, m: int) -> void:
+func _begin(name: String, m: int, kick_target = null) -> void:
 	opening_kick = name == "kick1" and action == ""
 	if action == "" or (not tank and m & DIRS):
 		melee_target = -1
@@ -1994,7 +2014,17 @@ func _begin(name: String, m: int) -> void:
 		fx = w[0]
 		fz = w[1]
 	lunge = 0.0
-	if name == "sweep":   # at the body on the floor (D-138): she turns to its nearest part and steps in if the foot would fall short
+	if name == "run_kick":
+		if kick_target != null:
+			var delta := Vector2(kick_target.x - x, kick_target.z - z)
+			var face := delta.normalized()
+			fx = face.x
+			fz = face.y
+			melee_target = kick_target.index
+			# Add only the distance the baked leap and extended leg cannot cover.
+			var travel := _root_at(root_motion().get(name, []), attacks[name].clip[0])
+			lunge = maxf(0.0, delta.length() - travel - STRIKE[name].limb - STEP_GAP)
+	elif name == "sweep":   # at the body on the floor (D-138): she turns to its nearest part and steps in if the foot would fall short
 		var g := _ground_target(Vector2(fx, fz))
 		if not g.is_empty():
 			var to: Vector2 = g[2] - Vector2(x, z)
@@ -2007,7 +2037,7 @@ func _begin(name: String, m: int) -> void:
 		var gap := _aim(STRIKE[name].reach + AIM_RANGE, not w.is_empty())
 		# The step in (D-127): only at an enemy she aimed at, and only as far as
 		# the limb would fall short. The running kick has its own travel.
-		if gap > 0.0 and name != "run_kick":
+		if gap > 0.0:
 			lunge = clampf(gap - STRIKE[name].limb - STEP_GAP, 0.0, step_limit)
 	lunge_step = lunge / float(attacks[name].start)
 	events.append({"type": "swing", "move": name})
@@ -2123,6 +2153,29 @@ static func blow_at(name: String, t: int, moves: Dictionary = ATTACKS) -> int:
 	return w
 
 
+## Ease the extra leap toward the takeoff point. If the opponent steps in,
+## shorten travel to keep the extended leg between the two bodies.
+func _kick_travel(travel: float, startup: int) -> void:
+	var u := float(action_t) / startup
+	var prev := float(action_t - 1) / startup
+	var extra := lunge_step * startup * (smoothstep(0.0, 1.0, u) - smoothstep(0.0, 1.0, prev))
+	lunge = maxf(0.0, lunge - extra)
+	var step := travel + extra
+	for e in enemies:
+		if e.index != melee_target or not e.open():
+			continue
+		var delta := Vector2(e.x - x, e.z - z)
+		var face := Vector2(fx, fz)
+		if absf(face.cross(delta)) < STRIKE.run_kick.width:
+			step = minf(step, maxf(0.0, face.dot(delta) - STRIKE.run_kick.limb - STEP_GAP))
+		break
+	# Keep collision checks intact even with an extreme editor startup.
+	while step > 0.12:
+		_try_move(fx * 0.12, fz * 0.12)
+		step -= 0.12
+	_try_move(fx * step, fz * step)
+
+
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = attacks[action]
 	action_t += 1
@@ -2136,7 +2189,7 @@ func _attack_tick(m: int, pressed: int) -> void:
 				_strike_things(blow)
 	_queue(pressed)   # include a button pressed on the contact tick
 	_buffer(pressed)
-	if action_t <= a.start and lunge > 0.0:   # the step in (D-127)
+	if action != "run_kick" and action_t <= a.start and lunge > 0.0:
 		var st := minf(lunge, lunge_step)
 		_try_move(fx * st, fz * st)
 		lunge -= st
@@ -2147,7 +2200,10 @@ func _attack_tick(m: int, pressed: int) -> void:
 	var tr: Array = root_motion().get(action, [])
 	if not tr.is_empty():
 		var d: float = _root_at(tr, c1) - _root_at(tr, c0)
-		_try_move(fx * d, fz * d)
+		if action == "run_kick" and action_t <= a.start and melee_target >= 0:
+			_kick_travel(d, a.start)
+		else:
+			_try_move(fx * d, fz * d)
 	if AIR_SLIDE.has(action):
 		var w: Array = AIR_SLIDE[action]
 		if c1 > w[0] and c0 < w[1]:
@@ -2157,8 +2213,7 @@ func _attack_tick(m: int, pressed: int) -> void:
 			var u1: float = clampf((c1 - w[0]) / n, 0.0, 1.0)
 			var dd: float = w[2] * ((u1 - sin(TAU * u1) / TAU) - (u0 - sin(TAU * u0) / TAU))
 			_try_move(fx * dd, fz * dd)
-	# A queued move starts once the strike is over, or sooner when it landed:
-	# CANCEL_HIT ticks after the hit-stop of its last blow (D-127).
+	# Follow-through runs on the action clock, which pauses during hit-stop.
 	var last: int = a.get("hits", [a.start]).size() - 1
 	# Defensive input takes priority over an attack queued earlier. A whiff
 	# costs recovery. Travelling kicks must land before the exit opens.
@@ -2168,7 +2223,7 @@ func _attack_tick(m: int, pressed: int) -> void:
 		if action in ["kick2", "kick3", "run_kick"]:
 			ready = action_t >= span + a.free
 		elif hit_win == last:
-			ready = action_t >= hit_t + CANCEL_HIT
+			ready = action_t >= hit_t + DODGE_AFTER_HIT
 		if ready and dodge_cool == 0 and armored:
 			evade_t = 0
 			_begin_dodge(evade_dirs, evade_cam)
@@ -2177,11 +2232,12 @@ func _attack_tick(m: int, pressed: int) -> void:
 				queued = ""
 				lunge = 0.0
 				return
-	if queued != "" and (action_t >= span + CANCEL or (hit_win == last and action_t >= hit_t + CANCEL_HIT)):
+	var link_at := mini(span + int(a.rec), (hit_t if hit_win == last else span) + chain_delay)
+	if queued != "" and action_t >= link_at:
 		_begin(queued, m)
 	elif action_t >= span + a.rec:
 		action = ""
-	elif action_t >= span + a.free and m & DIRS != 0:   # walking breaks off the end of the recovery
+	elif queued == "" and action_t >= span + a.free and m & DIRS != 0:   # walking breaks off the end of the recovery
 		action = ""
 
 
@@ -2231,6 +2287,8 @@ func _strike_enemies(blow: int) -> void:
 		var ahead := Vector2(fx, fz).dot(delta)
 		var side := absf(Vector2(fx, fz).cross(delta))
 		if delta.length_squared() < 0.000001 or ahead < -HIT_BACK or ahead > s.reach + candidate.RADIUS or side > s.width + candidate.RADIUS:
+			continue
+		if action == "run_kick" and not Geom.clear_line(sight_walls, x, z, candidate.x, candidate.z):
 			continue
 		if candidate.index == melee_target:
 			victim = candidate

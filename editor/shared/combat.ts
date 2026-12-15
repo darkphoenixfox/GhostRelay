@@ -13,15 +13,29 @@ export const movement: Record<string, Field> = {
 
 // Keep in sync with RoomSim.ATTACKS and HIT_STOP.
 export const moves: Record<string, [string, number, number, number, number]> = {
-  punch1: ["Punch 1", 5, 4, 8, 4], punch2: ["Punch 2", 6, 4, 9, 5],
-  punch3: ["Punch 3", 8, 4, 13, 8], kick1: ["Kick 1", 8, 5, 15, 6],
-  kick2: ["Kick 2", 12, 12, 18, 6], kick3: ["Kick 3", 14, 4, 20, 10],
-  run_kick: ["Running kick", 22, 9, 28, 10], sweep: ["Sweep", 12, 6, 18, 7],
+  punch1: ["Punch 1", 5, 4, 10, 8], punch2: ["Punch 2", 10, 4, 13, 9],
+  punch3: ["Punch 3", 14, 4, 16, 11], kick1: ["Kick 1", 13, 5, 21, 10],
+  kick2: ["Kick 2", 16, 12, 23, 8], kick3: ["Kick 3", 19, 4, 25, 12],
+  run_kick: ["Running kick", 27, 9, 34, 12], sweep: ["Sweep", 16, 6, 22, 9],
 };
-// Only the changed values. Leave encounter settings and A/B slots alone.
+export const runningKick: Record<string, Field> = {
+  runup: ["Run-up (ticks)", 12, 1, 60, 1],
+  kick_range: ["Target range (m)", 4, 2, 5, .05],
+};
+export const cadence: Record<string, Field> = {
+  follow: ["Follow-through", 7, 1, 15, 1],
+};
+// D-217 comparison. Preserve movement, encounter settings and A/B slots.
 export const previousTiming: Tuning = {
-  step: .30, punch1_stop: 5, punch2_start: 8, punch2_rec: 10, punch2_stop: 6,
-  punch3_start: 9, punch3_rec: 14, kick1_start: 10, kick1_rec: 18, kick1_stop: 7,
+  follow: 2,
+  punch1_rec: 8, punch1_stop: 4,
+  punch2_start: 6, punch2_rec: 9, punch2_stop: 5,
+  punch3_start: 8, punch3_rec: 13, punch3_stop: 8,
+  kick1_start: 8, kick1_rec: 15, kick1_stop: 6,
+  kick2_start: 12, kick2_rec: 18, kick2_stop: 6,
+  kick3_start: 14, kick3_rec: 20, kick3_stop: 10,
+  run_kick_start: 22, run_kick_rec: 28, run_kick_stop: 10,
+  sweep_start: 12, sweep_rec: 18, sweep_stop: 7,
 };
 export function phases(id: string): Record<string, Field> {
   const [, start, active, rec, stop] = moves[id];
@@ -33,7 +47,7 @@ export function phases(id: string): Record<string, Field> {
   };
 }
 const fields: Record<string, Field> = {
-  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement,
+  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick,
 };
 for (const id of Object.keys(moves)) Object.assign(fields, phases(id));
 
