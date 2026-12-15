@@ -1,6 +1,6 @@
 # CLAUDE.md: working rules for GHOST RELAY
 
-GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds live in cyborg bodies, and dying relays the mind into a new body. It is a standalone product, separate from the PinGames bundle (D-001). It is built in slices (D-011).
+GHOST RELAY is a standalone single-player cyberpunk action game with fixed cameras and connected rooms (D-021, D-213). Develop the design editor and gameplay mechanics in parallel. Prioritise gameplay feel. Body transfer is undecided and story work is deferred.
 
 ## Before you do anything
 1. Read `docs/DECISIONS.md`. It is the source of truth for every past decision.
@@ -9,12 +9,12 @@ GHOST RELAY is a 2-player cyberpunk beat 'em up with roguelite runs. Human minds
 
 ## Roles
 - **The user is the Game Director.** They make the final call on design, art, scope and names. Bring them proposals.
-- **Claude is lead developer** and shares art duties.
+- **Codex is lead developer.** Make technical decisions independently within the agreed scope. Work on a separate branch from main. The current branch is `codex/editor-and-mechanics`.
 
 ## Hard rules
-- **No editor workflows** (D-002). Everything is text and command line: scenes in code, `project.godot` hand-edited, and no `class_name` (use `extends "res://..."` or `preload`).
-- **The sim is pure and deterministic** (D-005).
-  - `game/sim/` has no nodes, no engine randomness (only its seeded `rng`) and no trig.
+- **No Godot editor workflows** (D-002). Everything is text and command line: scenes in code, `project.godot` hand-edited, and no `class_name` (use `extends "res://..."` or `preload`).
+- **Keep both simulations pure and deterministic** (D-005).
+  - The active simulation is `game/rooms/room_sim.gd`. Keep it independent of nodes and rendering, with seeded randomness and fixed 60 Hz ticks. The original street simulation in `game/sim/` has no nodes, no engine randomness (only its seeded `rng`) and no trig.
   - Input reaches it only as one `Buttons` bitmask per player per tick.
   - The view only reads it.
 - **All visible text goes through `tr("KEY")`** (D-006). Add each key to `core/locale/strings.csv`; the tests fail if one is missing.
@@ -31,7 +31,7 @@ cd editor; npm run dev                # the design editor (D-058) at http://loca
 cd editor; npm test; npm run build; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
 ```
 ```sh
-scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # Claude's test runs
+scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # automated test runs
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>   # build a room from its spec.json (D-021)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --json-only   # room.json only, no re-render (D-033)

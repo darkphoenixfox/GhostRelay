@@ -1,27 +1,30 @@
 # GHOST RELAY (working title)
 
-A 2-player cyberpunk beat 'em up with roguelite runs. Your mind lives in a cyborg body; when the body dies, your mind is relayed into the next one.
+A single-player cyberpunk action game built in Godot 4.7. Explore connected rooms from fixed camera angles, fight cyber zombies and solve environmental puzzles. Windows is the primary target.
 
-Godot 4.7. No editor needed: see `CLAUDE.md`. Design: `docs/GDD.md`. Decisions: `docs/DECISIONS.md`.
+## Development
+
+Use the command line for Godot and the [design editor](editor/README.md) for rooms and events. See the [working rules](AGENTS.md), [game design](docs/GDD.md) and [decision log](docs/DECISIONS.md).
 
 ```powershell
-scripts\run.ps1      # play
-scripts\test.ps1     # tests
+scripts\run.ps1
+scripts\test.ps1
+scripts\build_pc.ps1
+npm --prefix editor run dev
 ```
 
-**Keyboard**
-- Move: WASD
-- Attack: J
-- Jump: K
-- Special: L
-- Start: Enter
-- Back: Esc
+## Default room controls
 
-**Pad**
-- Move: stick or D-pad
-- Attack: X / Square
-- Jump: A / Cross
-- Special: Y / Triangle
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | WASD or arrows | Stick or D-pad |
+| Run | Shift | RB / R1 |
+| Interact | K or X | A / Cross |
+| Punch | J or Z | X / Square |
+| Kick | L or C | Y / Triangle |
+| Settings | Esc | Back |
+
+Choose camera-relative or tank controls on the title screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.
 
 ## Browser build (D-146)
 

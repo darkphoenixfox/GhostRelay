@@ -2045,3 +2045,13 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 
 ## D-212 — Deleting a room keeps the world's start settings
 - Deleting a room in the world map saved only the room list, so it dropped `start` (`{"armored": false}`, D-124) and new games began armored. It now saves the whole world file without that room. `world.json` got its start setting back.
+
+## D-213 — Single-player scope and development priorities (director, 2026-12-15)
+
+- The fixed-camera game is single-player. This supersedes the co-op plans in D-007 and D-011.
+- Develop the design editor and game mechanics in parallel. Focus on gameplay feel before deciding how body transfer works. Defer story until the director is satisfied with the engine, editor and mechanics.
+
+## D-214 — Development responsibilities (director, 2026-12-15)
+
+- Codex leads development on a separate branch from main and makes technical decisions within scope. The director retains creative and scope decisions.
+- AGENTS.md is the Codex entry point. CLAUDE.md holds the shared workflow and command reference.
