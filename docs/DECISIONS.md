@@ -2314,3 +2314,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - The VR chair is a Meshy model, under the director's Meshy plan (CREDITS).
 - Director placed the chair (marked on camera a's picture): against the wall at z = 2, a little left of the room's middle, at (-0.1, 1.15), back to the wall and footrest toward the desk (yaw 180). Supersedes D-257's place behind the desk.
 
+## D-259 — The armored kunoichi's HD texture (director, 2026-12-16)
+- Director supplied `kunoichi_textured_HD.glb`: a slightly different mesh (22,027 vertices against 21,670, new UVs) with an 8192 px colour map and 4096 px metal-roughness and normal maps. It replaces `source/characters/kunoichi_textured.glb`.
+- A new mesh, so D-013's pipeline runs again: `transfer_rig.py` from `kunoichi_grey_rigged.fbx` (fitted with no gap), then `split_parts.py ... --cloth kunoichi_cloth.json --tex-max 4096` (the cloth chains found their pieces as before: Band0 100, Band1 57, Sash 404 vertices), then `make_anims.py` (root motion unchanged).
+- `split_parts.py` gains `--tex-max`: the main character keeps her textures at 4096 px (director), so the 8192 colour map is halved. The old 2048 textures are gone; the parts now use `texture.png`, `Image_1.jpg` and `Image_2.jpg`.
+
