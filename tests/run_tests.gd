@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_combat_cut_hold()
 	test_attack_turns()
 	test_perfect_dodge()
+	test_buffer_and_branches()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -926,6 +927,60 @@ func test_perfect_dodge() -> void:
 		f.step([0])
 		last = last or f.events.any(func(v): return v.type == "hit" and v.get("last", false))
 	check(fe.dead and last, "the blow that kills the last enemy is flagged for the slow-motion beat")
+
+
+## D-235: a dodge pressed too soon is kept; the second kick branches into the
+## hook, and a string changes chain only once.
+func test_buffer_and_branches() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	sim.armored = true
+	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	check(sim.dodge != "", "a dodge to the side")
+	while sim.dodge != "":
+		sim.step([0])
+	check(sim.dodge_cool > 0, "then a cooldown")
+	while sim.dodge_cool > 5:
+		sim.step([0])
+	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	check(sim.dodge == "" and sim.dodge_buf_t > 0, "a dodge pressed in the cooldown is kept")
+	var n := 0
+	while sim.dodge == "" and n < 30:
+		sim.step([0])
+		n += 1
+	check(sim.dodge != "" and n <= 6, "and it goes as the cooldown ends (%d ticks)" % n)
+	var t := RoomSim.new("training", "practice", {"enemies": 0})
+	t.armored = true
+	var run_to := func(sim2, move: String, press: int) -> bool:
+		for i in 80:
+			sim2.step([press if i == 0 else 0])
+			if sim2.action == move:
+				return true
+		return false
+	t.step([Buttons.SPECIAL])
+	t.step([0])
+	t.step([Buttons.SPECIAL])
+	check(run_to.call(t, "kick2", 0), "kick, kick")
+	t.step([0])
+	t.step([Buttons.ATTACK])
+	check(t.queued == "punch3" and run_to.call(t, "punch3", 0), "the second kick branches into the hook")
+	t.step([0])
+	t.step([Buttons.SPECIAL])
+	check(t.queued == "", "and having changed chain once, the hook does not go back to the kicks")
+	var u := RoomSim.new("training", "practice", {"enemies": 0})
+	u.armored = true
+	u.step([Buttons.ATTACK])
+	u.step([0])
+	u.step([Buttons.ATTACK])
+	check(run_to.call(u, "punch2", 0), "punch, punch")
+	u.step([0])
+	u.step([Buttons.SPECIAL])
+	check(run_to.call(u, "kick1", 0), "into the kicks")
+	u.step([0])
+	u.step([Buttons.SPECIAL])
+	check(run_to.call(u, "kick2", 0), "kick on")
+	u.step([0])
+	u.step([Buttons.ATTACK])
+	check(u.queued != "punch3", "a kick reached from the punches does not branch back to the hook")
 
 
 func test_attack_turns() -> void:

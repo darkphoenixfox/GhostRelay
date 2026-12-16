@@ -200,7 +200,10 @@ const BARE_SCALE := 0.889     # that body is drawn at this size (D-122), so its 
 static var _bare_turns: Dictionary = {}
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2", "punch3"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 ## Punch to kick routes (D-036): the end of the punches into the kicks.
-const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL: "kick1"}}   # (after the second punch or the third, D-139)
+## Kick to punch (D-235): the second kick into the hook. A string switches
+## between punches and kicks once at most, so routes never loop.
+const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL: "kick1"},   # (after the second punch or the third, D-139)
+	"kick2": {Buttons.ATTACK: "punch3"}}
 
 var room: Dictionary
 var room_id := ""
@@ -253,6 +256,9 @@ var perfect := false          # the dodge under way slipped a blow (D-233)
 var perfect_n := 0            # perfect dodges, for the view
 var counter_t := 0            # ticks left in which a strike begun is a counter
 var counter := false          # the move under way is a counter
+var switched := false         # this string has gone from punches to kicks or back (D-235)
+var dodge_buf_t := 0          # a dodge pressed while it could not start is kept this many ticks (D-235)
+var dodge_buf_dirs := 0
 var dir_tick := -1000         # the tick the held direction last changed
 var dir_fx := 0.0             # the way she faced then
 var dir_fz := 1.0
@@ -796,6 +802,11 @@ func step(inputs: Array) -> void:
 		m = 0
 		pressed = 0
 		evade_t = 0
+	if dodge_buf_t > 0:
+		dodge_buf_t -= 1
+	if action == "" and armored and pressed & DODGE and m & DIRS and (dodge_cool > 0 or hurt > 0 or dodge != ""):
+		dodge_buf_t = BUFFER   # too soon: kept, and it goes when it can (D-235)
+		dodge_buf_dirs = m & DIRS
 	if action != "" and armored and pressed & DODGE and m & DIRS:
 		# Save the camera at the press, even if the stick is released across a cut.
 		evade_t = EVADE_BUFFER
@@ -862,8 +873,10 @@ func step(inputs: Array) -> void:
 		dodge_cool -= 1
 	if counter_t > 0 and dodge == "":   # the counter's chance counts down once her feet settle
 		counter_t -= 1
-	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and pressed & DODGE:
-		_begin_dodge(m, -1, guard)
+	var dodge_dirs := m if pressed & DODGE else (dodge_buf_dirs if dodge_buf_t > 0 else -1)
+	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and dodge_dirs >= 0:
+		dodge_buf_t = 0
+		_begin_dodge(dodge_dirs, -1, guard)
 	if dodge != "":
 		# Keep a counterattack tapped just before her feet settle.
 		if dodge_ticks(dodge) - dodge_t <= EVADE_BUFFER:
@@ -2059,7 +2072,17 @@ func _strike_things(blow: int) -> void:
 		return
 
 
+## The strike button whose chain `move` is in, or 0.
+static func chain_of(move: String) -> int:
+	for b in CHAINS:
+		if move in CHAINS[b]:
+			return b
+	return 0
+
+
 func _begin(name: String, m: int, kick_target = null) -> void:
+	# A new string, or a follow-up that changes chain (D-235).
+	switched = action != "" and chain_of(action) != 0 and chain_of(name) != 0 and chain_of(name) != chain_of(action) or (action != "" and switched)
 	opening_kick = name == "kick1" and action == ""
 	if action == "":
 		melee_target = guard_index if not tank else -1
@@ -2337,6 +2360,8 @@ func _queue(pressed: int) -> void:
 			var at := chain.find(action)
 			if at >= 0 and at + 1 < chain.size():
 				queued = chain[at + 1]
+			elif switched:
+				continue   # one change of chain a string (D-235)
 			elif action == "kick1" and opening_kick and b == Buttons.ATTACK and hit_win >= 0:
 				queued = "punch3"
 			elif LINKS.get(action, {}).has(b):
@@ -2921,7 +2946,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

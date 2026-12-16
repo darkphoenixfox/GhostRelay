@@ -30,6 +30,8 @@ Enemies take turns. Only one swipe winds up at a time; it holds the turn until i
 
 Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
 
+A dodge pressed during the dodge cooldown, another dodge or the end of a stagger is kept for 10 ticks and goes as soon as it can (D-235). The second kick can branch into the hook with punch; a string changes between punches and kicks once at most.
+
 **Perfect dodge (D-233).** A dodge started in the last 10 ticks before a swipe would land, while you are in its reach, slips it: time slows for a moment and nothing hits you for the rest of that dodge. The first strike you start within 75 ticks after it is a counter: its wind-up plays at double pace, and its blows take 2 life, stagger 1.5 times as long and add 4 ticks of hit-stop. The fight's last blow slows time for half a second (D-234).
 
 A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.

@@ -2188,3 +2188,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-234 — The fight's last blow slows time (2026-12-16)
 - Director chose a short slow-motion beat. A hit, shot or sweep that kills an enemy for good, with no other enemy that has seen her still alive, flags `last`; the view slows time to 0.3 for 0.5 real seconds.
 
+## D-235 — Dodge buffering and a kick-to-hook branch (2026-12-16)
+- Assessment: buffer defensive input and add combo branches between punches and kicks.
+- A dodge (CANCEL with a direction) pressed when it cannot start (dodge cooldown, a dodge under way, a stagger) is kept for `BUFFER` 10 ticks and starts the first tick it can, with the direction held at the press. Dodges out of attacks keep D-217's evade buffer.
+- New route: kick 2 + punch queues the hook (punch 3). Each string may change between the punch and kick chains once (`switched`); D-139's punch-to-kick links and D-217's opening-kick-to-hook count as that change. This keeps every route finite and replaces D-217's narrower "a kick reached through a punch chain cannot link back" with one general rule.
+- Directional attacks (a different move for a held direction) need new clips: left for the director.
+
