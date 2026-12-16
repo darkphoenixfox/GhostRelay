@@ -721,6 +721,10 @@ func _on_events() -> void:
 				_shake = maxf(_shake, SHAKE_SHOT)
 				_actor.show_sim(sim)   # (the gun where it is this tick)
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
+			"mesh_hit":   # a blow sends a dynamic mesh sliding (D-268)
+				var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
+				Audio.play_pool("hit_light", snd[0] - 2.0, snd[1] * randf_range(0.8, 0.9))
+				_shake = maxf(_shake, SHAKE_HEAVY if ev.heavy else SHAKE_LIGHT)
 			"hit":
 				var at := Vector3(ev.x - ev.dx * 0.15, ev.get("height", 1.15), ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.get("low", false):   # a sweep on a body on the floor (D-138)
@@ -821,6 +825,11 @@ func _draw() -> void:
 	# picture goes quickly to black, the change is made unseen, and it comes back. A state
 	# that only plays an animation is entered at once, in full view.
 	var differs: bool = _actor.armor_shown != null and _actor.armor_shown != sim.armored
+	for v in _mesh_views:   # dynamic ones where they were pushed or kicked to (D-268)
+		var dm: Dictionary = sim.meshes[v.index]
+		if dm.get("dynamic", false):
+			v.position.x = dm.pos[0]
+			v.position.z = dm.pos[2]
 	for v in _mesh_views:
 		var st: String = sim.mesh_state(sim.meshes[v.index])
 		if st != v.shown_state():

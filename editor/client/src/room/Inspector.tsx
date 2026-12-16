@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Aperture, ArrowDownToLine, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
+  Aperture, ArrowDownToLine, Weight, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
   Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shapes, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Ungroup, Users, Waves, Zap,
   Flame, Swords, Timer,
 } from "lucide-react";
@@ -665,6 +665,11 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
                 </>
               );
             })()}
+            <Toggle label="Dynamic (pushed and kicked)" tip="The player pushes it by walking into it, and blows send it sliding until it stops or bounces off a wall, a prop or a body" value={ms.dynamic}
+              onChange={(v) => M((q) => (v ? (q.dynamic = true) : (delete q.dynamic, delete q.weight))).onChange(v)} />
+            {ms.dynamic && <Slider icon={Weight} label="Weight" tip="Heavier: the player pushes it more slowly, and blows send it a shorter way" min={1} max={300} step={1} unit=" kg"
+              value={ms.weight ?? 20} {...M((q, v: number) => (q.weight = v))} />}
+            {ms.dynamic && !def?.block && <Hint>Its type blocks no floor: it is pushed as a 0.4 m square. Give the type a block in the Library for its own size.</Hint>}
             {def?.block && <Hint>It blocks {r3(def.block[0] * (ms.scale?.[0] ?? 1))} × {r3(def.block[1] * (ms.scale?.[2] ?? 1))} m of floor (the orange outline), turned by quarter turns only.</Hint>}
           </Section>
           {states.length > 0 && (

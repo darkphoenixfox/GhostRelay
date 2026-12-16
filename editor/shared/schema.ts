@@ -94,7 +94,8 @@ export interface Enemy { id?: string; kind: string; pos: Vec2; yaw?: number; pat
 export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
 /** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
 /** `scale` (D-195): its size against the model's own, along its own x, y and z; absent = 1, 1, 1. */
-export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string; scale?: Vec3 }
+/** `dynamic` (D-268): the player pushes it by walking into it and her blows send it sliding; `weight` in kg (absent = 20). */
+export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string; scale?: Vec3; dynamic?: boolean; weight?: number }
 /** A particle emitter (D-202) on a surface: the floor, a wall, the ceiling or a
  *  prop's face. `normal` is the way the surface faces (unit); particles leave
  *  along it. `preset` is a Library particle preset; `rate` and `size` scale
@@ -306,6 +307,10 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       opt(o, m, "scale", (x) => vec(x, 3, `meshes[${i}].scale`, 0.05, 20));
       if (o.scale && o.scale.every((v) => v === 1)) delete o.scale;
       if (typeof m.state === "string" && m.state !== "") o.state = str(m.state, `meshes[${i}].state`, ID_RE);
+      if (m.dynamic === true) {
+        o.dynamic = true;
+        opt(o, m, "weight", (x) => num(x, `meshes[${i}].weight`, 0.5, 1000));
+      }
       return o;
     });
     unique(out.meshes, "meshes");

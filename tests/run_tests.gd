@@ -88,6 +88,7 @@ func _initialize() -> void:
 	test_melee_flow()
 	test_blow_hits_all_in_reach()
 	test_lying_spawn_inside()
+	test_dynamic_mesh()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2105,6 +2106,54 @@ func _facing_zombie(gap: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, e]
+
+
+## D-268: a dynamic mesh is pushed by walking into it (slower the heavier it
+## is) and slides off from a blow, slowing to a stop.
+func _box_sim(weight: float) -> Array:
+	var sim := RoomSim.new("training", "practice")
+	sim.enemies.clear()
+	var m := {"id": "box", "type": "vr_chair", "kind": "vr_chair", "pos": [0.0, 0.0, -1.5], "dynamic": true, "weight": weight, "index": sim.meshes.size(), "v": [0.0, 0.0]}
+	sim.meshes.append(m)
+	sim._refresh_blocks()
+	var half: Vector2 = sim._dyn_half(m)
+	sim.x = 0.0
+	sim.z = -1.5 + half.y + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.01
+	sim.fx = 0.0
+	sim.fz = -1.0
+	return [sim, m]
+
+
+func test_dynamic_mesh() -> void:
+	var light := _box_sim(5.0)
+	var heavy := _box_sim(300.0)
+	var from_z: float = light[0].z
+	for i in 30:
+		light[0]._try_move(0.0, -0.02)
+		heavy[0]._try_move(0.0, -0.02)
+	var moved_l: float = -1.5 - light[1].pos[2]
+	var moved_h: float = -1.5 - heavy[1].pos[2]
+	check(moved_l > 0.4 and moved_h > 0.0 and moved_h < moved_l * 0.3, "walking into a dynamic mesh pushes it, a heavy one much less (%.2f m, %.2f m)" % [moved_l, moved_h])
+	check(from_z - light[0].z > 0.4, "and she goes along behind a light one (%.2f m)" % (from_z - light[0].z))
+	var k = _box_sim(10.0)
+	var sim = k[0]
+	var m: Dictionary = k[1]
+	sim._begin("kick1", 0)
+	sim._strike_enemies(0)
+	check(Vector2(m.v[0], m.v[1]).length() > 0.5 and m.v[1] < 0.0, "a kick sends it off the way she faces (%s)" % str(m.v))
+	var z0: float = m.pos[2]
+	for i in 120:
+		sim._step_meshes()
+	check(m.pos[2] < z0 - 0.1 and m.v == [0.0, 0.0], "it slides, then friction stops it (%.2f m)" % (z0 - m.pos[2]))
+	check(sim.mesh_at.has("training/%d" % m.index), "where it stopped is kept for the room")
+	for i in 600:   # kicked over and over toward the wall: it never leaves the floor
+		m.v = [0.0, -6.0]
+		sim._step_meshes()
+	var half: Vector2 = sim._dyn_half(m)
+	var low := INF
+	for p in sim.room.floor:
+		low = minf(low, float(p[1]))
+	check(m.pos[2] - half.y >= low - 0.001, "a wall stops it (%.2f)" % m.pos[2])
 
 
 ## A zombie that starts lying down with its feet by a wall: the whole body is

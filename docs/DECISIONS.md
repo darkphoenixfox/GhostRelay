@@ -2362,3 +2362,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - The gizmo's turn was read back as three.js's `rotation.y`. Past ±90° three.js writes the same turn as x and z at 180° and y at 180° minus the turn, so a release saved another angle (120° became 60°, 150° became 30°, -135° became -45°).
 - The turn is now read from the way the object faces (its quaternion applied to +z), which is right all the way round.
 
+## D-268 — Dynamic meshes: pushed by walking into them, sent sliding by blows (director)
+- A placed 3D mesh can be flagged **Dynamic** in the editor, with a **Weight** slider (1 to 300 kg; absent = 20). The spec keeps `dynamic: true` and `weight`.
+- **Its body:** its type's block (sized and quarter-turned as D-195), or a 0.4 m square when the type blocks none. It is in `room.obstacles` as any block, so enemies go round it.
+- **Pushing:** each tick she moves into one, it goes ahead of her by as much as her body (her pill, D-050) would overlap it, and she slows to 1 / (1 + weight / 40 kg) of her pace: about 89 % for 5 kg, half for 40 kg, 12 % for 300 kg. Where it can't go (the floor's edge, a prop, another mesh, a standing enemy) it slides along what stops it, or stays and stops her.
+- **Blows:** every blow in the same reach as D-262 sends each dynamic mesh in it off the way she faces, at 1.6 m/s for punches, 3.2 for kicks, 4.5 for heavy blows and counters, divided by 1 + weight / 20 kg. It slides, loses 5 m/s² to friction, and bounces back off whatever stops it with 35 % of its speed. A blow on a mesh alone holds 3 ticks of hit-stop and makes a hit sound.
+- **Simple, deterministic physics** in the sim (D-005): it slides without turning. Where it was left is kept per room (`mesh_at`) and is in the state hash, with the speed.
+
