@@ -488,6 +488,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
       }
       if (def?.lay) m.rotation.z = Math.PI / 2;
       const body = new THREE.Group();   // its size (D-195)
+      body.userData.model = true;   // the model itself, apart from its marker and outline (dropping it, D-266)
       body.scale.set(...(ms.scale ?? [1, 1, 1]));
       body.add(m);
       g.add(body);

@@ -2353,3 +2353,12 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Locked on one, she turns to the middle of its body (`aim_spot`), and a shot goes down into it unless one standing is on the line first. It counts as a blow on the floor, as the leg sweep's does (`take_ground_hit`: one off its ground life, and a sleeper wakes).
 - Her pose (`game/view/aim_pitch.gd`, a SkeletonModifier3D over the gun clips): the arms swing down from the shoulders, the spine leans a little and the head looks down, to the angle from the gun (1.28 m) to the body (0.25 m), at most 65°, eased in. The gun pitches with it. The sim tells the view where with `aim_low()`.
 
+## D-266 — Editor: drop a mesh onto the surface below (director)
+- A 3D mesh's properties have "Drop onto the surface below". The 3D view measures the mesh's model as loaded (its size and turn included), casts a 5 × 5 grid of rays straight down over its footprint from its top, and sets its height so the model's lowest point rests on the highest surface found: the floor, a prop, or another mesh's model. With nothing under it, the floor.
+- The view answers through `dropRef` (as `focusRef` does); before the model has loaded, the status bar says to try again.
+- The editor's browser check floats the start room's armor case 0.9 m up and drops it back to the floor.
+
+## D-267 — Editor: the turning gizmo keeps the angle it was let go at (bug)
+- The gizmo's turn was read back as three.js's `rotation.y`. Past ±90° three.js writes the same turn as x and z at 180° and y at 180° minus the turn, so a release saved another angle (120° became 60°, 150° became 30°, -135° became -45°).
+- The turn is now read from the way the object faces (its quaternion applied to +z), which is right all the way round.
+

@@ -46,7 +46,11 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
   if (!sel) return spec;
   const s = clone(spec);
   const p: Vec3 = [r3(o.position.x), r3(o.position.y), r3(o.position.z)];
-  const yaw = r3(((((o.rotation.y / DEG) % 360) + 540) % 360) - 180);
+  // Its turn about the vertical, read from the way it faces (D-267): rotation.y
+  // alone is wrong past ±90°, where three.js gives the same turn as x and z at
+  // 180° and y = 180° − the turn, so a release put it at another angle.
+  const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion);
+  const yaw = r3(((((Math.atan2(ahead.x, ahead.z) / DEG) % 360) + 540) % 360) - 180);
   const poly = polyOf(s, sel);
   if (poly) {
     if ("e" in sel && sel.e !== undefined) {
@@ -127,6 +131,8 @@ interface Props {
   onContext?: (c: { x: number; y: number; picked: Sel; floor: [number, number] | null; surface: { pos: Vec3; normal: Vec3 } | null }) => void;
   /** Set by the view: centres the view on a point (the menu's "Frame in view"). */
   focusRef?: { current: ((p: Vec3) => void) | null };
+  /** Set by the view (D-266): the height that puts mesh i's model, as loaded, on the surface under it; null before it has loaded. */
+  dropRef?: { current: ((i: number) => number | null) | null };
   commit: (s: RoomSpec) => void;
   view: ViewMode;
   camIndex: number;
@@ -724,6 +730,44 @@ export default function Viewport(p: Props) {
       s.orbit.update();
     };
   }, [p.focusRef]);
+
+  // Drop a mesh onto what is under it (D-266): its model's lowest point on the
+  // highest surface below its footprint (the floor, a prop, another mesh).
+  useEffect(() => {
+    if (!p.dropRef) return;
+    p.dropRef.current = (i) => {
+      const s = st.current;
+      if (!s?.helpers) return null;
+      s.scene.updateMatrixWorld(true);
+      const isMesh = (o: THREE.Object3D, j?: number) => (o.userData.sel as Sel | undefined)?.k === "mesh" && (j === undefined || (o.userData.sel as { i: number }).i === j);
+      const g = s.helpers.children.find((o) => isMesh(o, i));
+      const body = g?.children.find((c) => c.userData.model);
+      if (!g || !body) return null;
+      const box = new THREE.Box3().setFromObject(body, true);
+      if (box.isEmpty()) return null;
+      // What it can rest on: the room's own surfaces, and the models of the other meshes.
+      const under: THREE.Object3D[] = [...s.content.children.filter((c) => c.userData.surfaces)];
+      for (const o of s.helpers.children) {
+        if (o === g || !isMesh(o)) continue;
+        const m = o.children.find((c) => c.userData.model);
+        if (m) under.push(m);
+      }
+      const rc = new THREE.Raycaster();
+      const down = new THREE.Vector3(0, -1, 0);
+      let rest = 0;   // the floor, if nothing else is under it
+      const n = 4;
+      for (let a = 0; a <= n; a++) {
+        for (let b = 0; b <= n; b++) {   // a grid of rays over its footprint, from its top down
+          const x = THREE.MathUtils.lerp(box.min.x, box.max.x, 0.05 + 0.9 * (a / n));
+          const z = THREE.MathUtils.lerp(box.min.z, box.max.z, 0.05 + 0.9 * (b / n));
+          rc.set(new THREE.Vector3(x, box.max.y, z), down);
+          const hit = rc.intersectObjects(under, true).find((h) => (h.object as THREE.Mesh).isMesh && h.object.visible);
+          if (hit) rest = Math.max(rest, hit.point.y);
+        }
+      }
+      return Math.round((g.position.y + rest - box.min.y) * 1000) / 1000;
+    };
+  }, [p.dropRef]);
 
   // Rebuild the scene from the spec.
   useEffect(() => {

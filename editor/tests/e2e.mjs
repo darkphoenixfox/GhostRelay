@@ -24,7 +24,8 @@ for (const d of ["assets/rooms", "assets/models/items", "assets/models/character
   if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });   // (props: models uploaded in the editor, D-194)
 }
 // The director edits the rooms in the editor: the checks start from the copy with what they assume (no camera locks, default reflections).
-for (const [room, f] of [["office", (q) => q.cameras.forEach((c) => delete c.locked)], ["hall", (q) => delete q.reflect]]) {
+for (const [room, f] of [["office", (q) => q.cameras.forEach((c) => delete c.locked)], ["hall", (q) => delete q.reflect],
+  ["start", (q) => q.meshes.forEach((m) => m.id === "armor_case" && (m.pos[1] = 0.9))]]) {   // (the case floats, to be dropped: D-266)
   const file = path.join(data, "assets/rooms", room, "spec.json");
   const q = JSON.parse(fs.readFileSync(file, "utf8"));
   f(q);
@@ -774,6 +775,12 @@ try {
   await page.screenshot({ path: path.join(OUT, "room_state_emptied.png") });
   check(placed !== emptied, "the view shows the case as it looks in its empty state");
   await panel.getByRole("button", { name: "closed", exact: true }).click();
+  // Dropped onto the surface below (D-266): from 0.9 m up, its model's bottom on the floor.
+  await panel.getByRole("button", { name: "Drop onto the surface below" }).click();
+  await page.getByTitle("Save (Ctrl+S)").click();
+  await page.getByText("✓ saved", { exact: true }).waitFor();
+  const dropped = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/spec.json"), "utf8")).meshes.find((m) => m.id === "armor_case");
+  check(Math.abs(dropped.pos[1]) < 0.03, `a floating mesh dropped onto the surface below stands on the floor (${dropped.pos[1]})`);
   // A new event for it, edited: its trigger is filled in, its action is changed to set a variable.
   await panel.getByRole("button", { name: "Add an event for it" }).click();
   const added = panel.locator("[data-event]").last();

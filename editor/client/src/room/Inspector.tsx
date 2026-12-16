@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
+  Aperture, ArrowDownToLine, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
   Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shapes, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Ungroup, Users, Waves, Zap,
   Flame, Swords, Timer,
 } from "lucide-react";
@@ -31,6 +31,8 @@ interface Props {
   lib: Library;
   refs: Refs;
   setSel: (s: Sel) => void;
+  /** The height that sets mesh i's model on the surface under it (D-266), or null while its model loads. */
+  dropMesh?: (i: number) => number | null;
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
@@ -54,7 +56,7 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
-export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel }: Props) {
+export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -638,6 +640,15 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               options={[...(!types.includes(ms.type) ? [{ v: ms.type, label: `${ms.type} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.meshes[k].name) }))]}
               onChange={M((q, v) => { q.type = v; delete q.state; }).onChange} />
             <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
+            <button className="btn h-7 justify-center" title="Sets its height so the bottom of the model stands on the floor, a prop or another mesh under it"
+              onClick={() => {
+                const y = dropMesh?.(sel.i);
+                if (y === null || y === undefined) return onStatus("Its model hasn't loaded in the view yet: try again in a moment.");
+                const s = clone(spec);
+                s.meshes![sel.i].pos = [ms.pos[0], y, ms.pos[2]];
+                commit(s);
+                onStatus(`Dropped onto the surface below: height ${y} m.`);
+              }}><ArrowDownToLine size={13} /> Drop onto the surface below</button>
             <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(ms.yaw ?? 0)} {...yaw((s) => s.meshes![sel.i], "yaw")} />
             {(() => {   // its size (D-195): all at once, or along each axis
               const sc = ms.scale ?? [1, 1, 1];

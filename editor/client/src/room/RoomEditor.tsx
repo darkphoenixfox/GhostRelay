@@ -78,6 +78,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [camIndex, setCamIndex] = useState(0);
   const [ctx, setCtx] = useState<{ x: number; y: number; floor: [number, number] | null; surface?: { pos: Vec3; normal: Vec3 } | null } | null>(null);   // the right-click menu (D-193)
   const focusRef = useRef<((p: Vec3) => void) | null>(null);
+  const dropRef = useRef<((i: number) => number | null) | null>(null);   // a mesh onto the surface under it (D-266)
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);
@@ -727,7 +728,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         </aside>
         {/* View */}
         <section className="flex-1 min-w-0 relative">
-          <Viewport spec={spec} sel={sel} extra={extra} setSel={setSel} focusRef={focusRef}
+          <Viewport spec={spec} sel={sel} extra={extra} setSel={setSel} focusRef={focusRef} dropRef={dropRef}
             onContext={({ x, y, picked, floor, surface }) => {
               // A camera's zone covers floor: unless that camera is selected, it counts as the floor here.
               const zone = !!picked && "part" in picked && picked.part === "zone";
@@ -802,7 +803,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             );
           })()}
           <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus}
-            lib={lib} refs={refsFor(lib, media, rooms, spec)} setSel={setSel} />
+            lib={lib} refs={refsFor(lib, media, rooms, spec)} setSel={setSel} dropMesh={(i) => dropRef.current?.(i) ?? null} />
         </aside>
       </div>
       {ctx && <MenuPanel items={contextItems(ctx.floor, ctx.surface)} at={ctx} onClose={() => setCtx(null)} label="Context menu" cols={sel ? 1 : 2} />}
