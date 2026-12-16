@@ -181,6 +181,10 @@ var pace := 1.0              # its share of her pace, for the view: less in focu
 var beat_t := 0              # ticks since the last of them
 
 
+var look := ""               # its type's look: "" as built, "hologram" for the neural training (D-257)
+var organic := ORGANIC       # it bleeds when hit
+
+
 func _init(spec: Dictionary) -> void:
 	kind = spec.get("kind", "zombie")
 	id = str(spec.get("id", ""))
@@ -192,6 +196,8 @@ func _init(spec: Dictionary) -> void:
 	ground_max = maxi(int(def.get("ground_hp", GROUND_HP)), 1)
 	ground_hp = ground_max
 	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
+	look = str(def.get("look", ""))
+	organic = ORGANIC and look != "hologram"   # a training hologram sparks (D-257)
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
 	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
 	patrol = spec.get("patrol", [])

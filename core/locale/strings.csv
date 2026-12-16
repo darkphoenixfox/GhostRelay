@@ -111,3 +111,15 @@ TITLE_MODERN_ABOUT,"You run the way you push the stick, as the screen shows it."
 TITLE_TANK_ABOUT,"Up walks you forward, down backs you up, left and right turn you: the classic survival horror controls."
 TITLE_CONFIRM,Confirm
 TITLE_CONTROLS_LATER,You can change this at any time in the settings.
+# --- Neural training (D-257) ---
+MESH_VR_CHAIR,neural training terminal
+DESC_VR_CHAIR,A reclined chair with a neural headset: a combat training terminal.
+ENEMY_VR_ZOMBIE,Training hologram
+TRAINING_ASK,This is a neural training terminal. I can use it to refine my combat skills.
+TRAINING_NEED_ARMOR,A neural training terminal. I should get my armor back before I train.
+PROGRAMS_TITLE,COMBAT PROGRAMS
+PROGRAM_WARMUP,Warm up
+PROGRAM_COMBAT,Combat
+PROGRAM_THE_ONE,The One
+PROGRAM_QUIT,Quit simulation
+PROGRAM_DIED,Simulation failed

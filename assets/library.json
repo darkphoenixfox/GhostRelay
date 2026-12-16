@@ -76,6 +76,15 @@
      "look": "dark_glass"
     }
    ]
+  },
+  "vr_chair": {
+   "name": "MESH_VR_CHAIR",
+   "model": "assets/models/items/vr_chair.glb",
+   "desc": "DESC_VR_CHAIR",
+   "block": [
+    0.7,
+    1.5
+   ]
   }
  },
  "enemies": {
@@ -87,6 +96,16 @@
    "getups": 1,
    "ground_hp": 3,
    "speed": 1
+  },
+  "vr_zombie": {
+   "base": "zombie",
+   "name": "ENEMY_VR_ZOMBIE",
+   "hp": 7,
+   "damage": 20,
+   "getups": 1,
+   "ground_hp": 3,
+   "speed": 1,
+   "look": "hologram"
   }
  },
  "cinematics": {
@@ -299,6 +318,161 @@
   }
  },
  "panels": {},
+ "programs": {
+  "warmup": {
+   "name": "PROGRAM_WARMUP",
+   "room": "training",
+   "spawn": "practice",
+   "enemies": [
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      0,
+      -2
+     ],
+     "yaw": 0
+    }
+   ],
+   "items": []
+  },
+  "combat": {
+   "name": "PROGRAM_COMBAT",
+   "room": "training",
+   "spawn": "practice",
+   "enemies": [
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      -2,
+      -1.8
+     ],
+     "yaw": 45
+    },
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      0,
+      -2.4
+     ],
+     "yaw": 0
+    },
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      2,
+      -1.8
+     ],
+     "yaw": -45
+    }
+   ],
+   "items": [
+    {
+     "kind": "handgun",
+     "pos": [
+      -4.1,
+      0,
+      -2.9
+     ],
+     "yaw": -30
+    },
+    {
+     "kind": "blodex",
+     "pos": [
+      4.1,
+      0,
+      2.9
+     ],
+     "yaw": 40
+    }
+   ]
+  },
+  "the_one": {
+   "name": "PROGRAM_THE_ONE",
+   "room": "training",
+   "spawn": "practice",
+   "enemies": [
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      -3,
+      -1.5
+     ],
+     "yaw": 45
+    },
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      -1,
+      -2.5
+     ],
+     "yaw": 0
+    },
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      1,
+      -2.5
+     ],
+     "yaw": 0
+    },
+    {
+     "kind": "vr_zombie",
+     "pos": [
+      3,
+      -1.5
+     ],
+     "yaw": -45
+    }
+   ],
+   "items": [
+    {
+     "kind": "handgun",
+     "pos": [
+      -4.1,
+      0,
+      -2.9
+     ],
+     "yaw": -30
+    },
+    {
+     "kind": "magazine",
+     "pos": [
+      4.1,
+      0,
+      -2.9
+     ],
+     "yaw": 20
+    },
+    {
+     "kind": "magazine",
+     "pos": [
+      3.6,
+      0,
+      -3.1
+     ],
+     "yaw": -15
+    },
+    {
+     "kind": "blodex",
+     "pos": [
+      -4.1,
+      0,
+      2.9
+     ],
+     "yaw": 40
+    },
+    {
+     "kind": "blodex",
+     "pos": [
+      4.1,
+      0,
+      2.9
+     ],
+     "yaw": -10
+    }
+   ]
+  }
+ },
  "particles": {
   "smoke": {
    "name": "Smoke",

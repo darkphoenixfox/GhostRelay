@@ -440,9 +440,13 @@ test("the Library is checked, and the game's own passes unchanged (D-152)", asyn
   const lib = read("assets/library.json");
   const ok = sanitizeLibrary(lib);
   assert.deepEqual(ok, lib);
-  assert.deepEqual(Object.keys(ok), ["items", "meshes", "enemies", "cinematics", "panels", "particles", "events"]);
+  assert.deepEqual(Object.keys(ok), ["items", "meshes", "enemies", "cinematics", "panels", "programs", "particles", "events"]);
   // A Library without particle presets starts with smoke, gas and fire (D-202).
-  assert.deepEqual(sanitizeLibrary({}), { items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, particles: PARTICLE_PRESETS, events: [] });
+  assert.deepEqual(sanitizeLibrary({}), { items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, programs: {}, particles: PARTICLE_PRESETS, events: [] });
+  // A training program (D-257): its room and spawn are ids, and its enemies and items are checked.
+  assert.throws(() => sanitizeLibrary({ programs: { p: { name: "P", room: "Bad Room", spawn: "practice" } } }), /room/);
+  assert.throws(() => sanitizeLibrary({ programs: { p: { name: "P", room: "training", spawn: "practice", enemies: [{ kind: "zombie", pos: [0] }] } } }), /pos/);
+  assert.throws(() => sanitizeLibrary({ enemies: { z: { base: "zombie", name: "Z", look: "ghost" } } }), /look/);
   assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, with: "a" } } }), /with/);
   assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, colors: [[1, 1, 1, 1]] } } }), /colours/);
   // The item types are the game's (library.gd TYPE_SLOT).

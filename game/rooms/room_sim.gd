@@ -360,6 +360,16 @@ var panel := ""               # the puzzle panel that is up (a keypad), "" for n
 var offer := ""               # the item kind an event offers her in the pickup window, "" for none
 var ask := ""                 # a YES / NO question an event asks her (D-201), "" for none
 var ask_no := ""              # the variable a NO sets to 1 ("" for none)
+## The neural training (D-257): the menu of the Library's combat programs, and
+## the program running. A program moves her into its room with only what it
+## gives; dying there brings the menu back, and quitting brings her back where
+## she sat down, as she was.
+var programs := false         # the programs menu is up
+var prog_at := 0              # its cursor: the programs in order, then "Quit simulation"
+var prog_t := 0               # ticks it has been up, up to PICK_WAIT
+var program := ""             # the program running, "" for none
+var prog_back := {}           # her real self while it runs: {room, at: [x, z, fx, fz], and PROG_KEPT}
+var prog_left := ""           # a program's room she has just quit: its state is wiped as she leaves it
 var forced_cam := ""          # a camera an event holds the picture on, "" for none
 var control := true           # false: an event has taken the pad away
 var backdrops := {}           # room id -> the painting set an event switched it to
@@ -381,6 +391,8 @@ var _base_obstacles: Array = []
 # button jumps to the end. A still or a video closes by itself after its
 # seconds unless it loops, and the button closes it if it may be skipped.
 const WARP_TICKS := 40        # an event's move to another room: to black, the room changes at half, and back
+const PROG_DEAD_TICKS := 120  # ticks from her fall in a program to the programs menu (D-257)
+const PROG_KEPT := ["belt", "gear", "equipped", "hp", "ammo", "mags", "danger_hits"]   # what a program sets aside and gives back
 var cinematic := ""           # the cinematic on show (a Library id), or ""
 var cine_t := 0               # ticks it has been up
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
@@ -534,23 +546,38 @@ func _init(start_room: String = "hall", spawn: String = "start", training: Varia
 
 
 ## Puts the player in `id` at spawn point `spawn`.
-func enter(id: String, spawn: String) -> void:
+## `at` [x, z, fx, fz] puts her there instead (back from a program, D-257).
+func enter(id: String, spawn: String, at: Array = []) -> void:
 	_lower_gun()
 	if room_id != "":
 		_leave()
+	if prog_left != "":   # the program's room is left as if she had never been there
+		_wipe_room(prog_left)
+		prog_left = ""
 	room = RoomData.load_room(id).duplicate()
-	if training_count >= 0:
+	var prog := Library.program(program) if program != "" else {}
+	if not prog.is_empty() and str(prog.get("room", "")) == id:   # a program's own enemies and items, from scratch (D-257)
+		_wipe_room(id)
+		room.enemies = prog.get("enemies", []).duplicate(true)
+		room.items = prog.get("items", []).duplicate(true)
+	elif training_count >= 0:
 		room.enemies = room.get("enemies", []).slice(0, training_count)
 	room_id = id
-	var s: Array = room.spawns[spawn]
-	x = s[0]
-	z = s[1]
-	# Yaw (degrees, 0 = toward +z) as a vector, without trig: the four room axes and between.
-	var yaw := int(s[2]) % 360
-	var dirs := {0: [0.0, 1.0], 90: [1.0, 0.0], 180: [0.0, -1.0], 270: [-1.0, 0.0]}
-	var f: Array = dirs.get((yaw + 360) % 360, [0.0, 1.0])
-	fx = f[0]
-	fz = f[1]
+	if at.size() == 4:
+		x = at[0]
+		z = at[1]
+		fx = at[2]
+		fz = at[3]
+	else:
+		var s: Array = room.spawns[spawn]
+		x = s[0]
+		z = s[1]
+		# Yaw (degrees, 0 = toward +z) as a vector, without trig: the four room axes and between.
+		var yaw := int(s[2]) % 360
+		var dirs := {0: [0.0, 1.0], 90: [1.0, 0.0], 180: [0.0, -1.0], 270: [-1.0, 0.0]}
+		var f: Array = dirs.get((yaw + 360) % 360, [0.0, 1.0])
+		fx = f[0]
+		fz = f[1]
 	moving = false
 	action = ""
 	queued = ""
@@ -807,7 +834,7 @@ func step(inputs: Array) -> void:
 	if warp_t > 0:   # an event moves her to another room: the picture is black as the room changes
 		warp_t -= 1
 		if warp_t == WARP_TICKS / 2:
-			enter(warp[0], warp[1])
+			enter(warp[0], warp[1], warp[2] if warp.size() > 2 else [])
 		moving = false
 		running = false
 		return
@@ -816,6 +843,9 @@ func step(inputs: Array) -> void:
 		return
 	if pickup >= 0 or offer != "" or ask != "":   # the pickup window: the room waits
 		_pickup_tick(pressed)
+		return
+	if programs:   # the neural training's programs (D-257)
+		_programs_tick(pressed)
 		return
 	if menu:   # the terminal screen (D-089)
 		_menu_tick(pressed)
@@ -879,7 +909,9 @@ func step(inputs: Array) -> void:
 		focus_t = 0
 		_step_enemies()
 		_after_tick()
-		if dead_t == DEAD_TICKS:
+		if program != "" and dead_t == PROG_DEAD_TICKS:   # in a program: the menu again, not the end (D-257)
+			_open_programs()
+		elif dead_t == DEAD_TICKS:
 			events.append({"type": "game_over"})
 		return
 	if buf_t > 0:
@@ -1532,7 +1564,7 @@ func _shoot(t) -> void:
 	var body: Vector2 = struck.body_at()
 	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying(), "dead": struck.dead, "shot": true, "last": _last_down(struck),
 		"body_x": body.x, "body_z": body.y,
-		"organic": struck.ORGANIC, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
+		"organic": struck.organic, "look": struck.look, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
 
 ## Whether a door is locked: as placed in the editor, unless an event locked or unlocked it since.
@@ -1550,7 +1582,7 @@ func _say(key: String, arg := "") -> void:
 
 ## Whether something is up that the room waits behind.
 func _modal() -> bool:
-	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or menu or panel != "" or reading or message != ""
+	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or programs or menu or panel != "" or reading or message != ""
 
 
 ## --- Events (D-152) ---------------------------------------------------------
@@ -1756,6 +1788,7 @@ func _rest_of_event() -> Array:
 ##   backdrop {set}           this room's painting set ("" = the usual paintings)
 ##   heal / hurt {value}
 ##   move {room, spawn}       control {on}
+##   programs                 the neural training's programs menu (D-257)
 ##   timer {timer, seconds}   wait {seconds}
 ##   end                      the game ends
 func _do(a: Dictionary, about: Dictionary) -> void:
@@ -1870,6 +1903,8 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 				warp_t = WARP_TICKS
 		"control":
 			control = bool(a.get("on", true))
+		"programs":
+			_open_programs()
 		"timer":
 			timers[str(a.get("timer", ""))] = maxi(int(float(a.get("seconds", 1.0)) * 60.0), 1)
 		"wait":
@@ -2035,7 +2070,107 @@ func _keypad_tick(pressed: int) -> void:
 ## window, the terminal, a puzzle panel, something to read or a message. The
 ## room waits, and the view holds everything in it still.
 func waiting() -> bool:
-	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or menu or panel != "" or reading or message != ""
+	return cinematic != "" or pickup >= 0 or offer != "" or ask != "" or programs or menu or panel != "" or reading or message != ""
+
+
+## --- The neural training (D-257) ---------------------------------------------
+
+## The menu's lines: the Library's program ids in order, then "" for Quit simulation.
+static func program_options() -> Array:
+	return Library.ids("programs") + [""]
+
+
+func _open_programs() -> void:
+	programs = true
+	prog_at = 0
+	prog_t = 0
+	moving = false
+	running = false
+	events.append({"type": "programs_open"})
+
+
+## UP / DOWN choose a line, INTERACT takes it: a program starts (again), or
+## Quit simulation brings her back (or just closes the menu outside one).
+func _programs_tick(pressed: int) -> void:
+	if prog_t < pick_wait:
+		prog_t += 1
+		return
+	var n := program_options().size()
+	if pressed & Buttons.UP:
+		prog_at = (prog_at + n - 1) % n
+	elif pressed & Buttons.DOWN:
+		prog_at = (prog_at + 1) % n
+	if not pressed & INTERACT:
+		return
+	programs = false
+	events.append({"type": "programs_close"})
+	var id: String = program_options()[prog_at]
+	if id != "":
+		_start_program(id)
+	elif program != "":
+		_end_program()
+
+
+func _start_program(id: String) -> void:
+	var def := Library.program(id)
+	if def.is_empty() or not RoomData.load_room(str(def.get("room", ""))).get("spawns", {}).has(def.get("spawn", "")):
+		return
+	if program == "":   # her real self waits outside
+		prog_back = {"room": room_id, "at": [x, z, fx, fz]}
+		for k in PROG_KEPT:
+			var v = get(k)
+			prog_back[k] = v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v
+	program = id
+	belt = []
+	gear = {"handgun": "", "melee": "", "utility": ""}
+	equipped = ""
+	ammo = 0
+	mags = []
+	hp = MAX_HP
+	danger_hits = 0
+	_revive()
+	warp = [str(def.room), str(def.spawn)]
+	warp_t = WARP_TICKS
+	events.append({"type": "program_start", "id": id})
+
+
+func _end_program() -> void:
+	prog_left = str(Library.program(program).get("room", room_id))
+	program = ""
+	for k in PROG_KEPT:
+		if prog_back.has(k):
+			var v = prog_back[k]
+			set(k, v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v)
+	_revive()
+	warp = [str(prog_back.get("room", room_id)), "", prog_back.get("at", [x, z, fx, fz])]
+	warp_t = WARP_TICKS
+	prog_back = {}
+	events.append({"type": "program_end"})
+
+
+## Back on her feet, nothing under way (a program starts or ends).
+func _revive() -> void:
+	dead_t = 0
+	dead_said = false
+	hurt = 0
+	freeze = 0
+	knock = 0.0
+	action = ""
+	queued = ""
+	focus_t = 0
+	hp_was = hp
+
+
+## A room's own state as if she had never been in it: its dead, taken and
+## dropped things, and the spawns events switched (a program's room, D-257).
+func _wipe_room(id: String) -> void:
+	killed.erase(id)
+	taken.erase(id)
+	dropped.erase(id)
+	for d in [dead_exits, enemy_on]:
+		for k in d.keys():
+			if str(k).begins_with(id + "/"):
+				d.erase(k)
 
 
 ## The pickup window (D-057): LEFT / RIGHT choose YES or NO, INTERACT settles
@@ -2502,7 +2637,7 @@ func _strike_enemies(blow: int) -> void:
 	var body: Vector2 = e.body_at()
 	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
-		"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+		"organic": e.organic, "look": e.look, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 
 
 ## The leg sweep's active ticks (D-138): the first enemy lying on the floor
@@ -2526,7 +2661,7 @@ func _strike_ground(blow: int) -> void:
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true, "last": _last_down(e),
 			"body_x": body.x, "body_z": body.y,
-			"organic": e.ORGANIC, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+			"organic": e.organic, "look": e.look, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 		return
 
 
@@ -3182,6 +3317,6 @@ func in_combat() -> bool:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
-		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
+		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

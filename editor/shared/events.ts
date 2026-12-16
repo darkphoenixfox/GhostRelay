@@ -88,6 +88,7 @@ export const ACTIONS: Kind[] = [
   { v: "move", label: "Move the player to a room", group: "Player", fields: [{ k: "room", label: "Room", t: "id", ref: "room" }, { k: "spawn", label: "Spawn", t: "id", ref: "spawn" }] },
   { v: "heal", label: "Give the player life", group: "Player", fields: [value(25, "Life points")] },
   { v: "hurt", label: "Take life from the player", group: "Player", fields: [value(10, "Life points")] },
+  { v: "programs", label: "Open the training programs", group: "Player", fields: [], tip: "The neural training's menu (D-257): the Library's programs, then Quit simulation. A program moves the player into its room with only what it gives; dying there shows the menu again, and Quit brings the player back where they were, as they were" },
   { v: "control", label: "Take or give back the pad", group: "Player", fields: [{ k: "on", label: "Player can move", t: "bool", def: false }], tip: "Give it back with a timer or after a wait, or the player is stuck" },
   { v: "set", label: "Set a variable", group: "Flow", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }, value(1)] },
   { v: "add", label: "Add to a variable", group: "Flow", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }, value(1, "Add")] },

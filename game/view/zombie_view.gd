@@ -17,6 +17,11 @@ const SHAKE := 0.045          # m it jolts to and fro during hit-stop (D-056), d
 ## swings and plants at 2.35 s. Another enemy body gives its own times here.
 const STEPS := {"walk": [0.38, 2.35]}
 const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
+const HOLOGRAM = preload("res://game/view/shaders/hologram.gdshader")
+const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
+
+var look := ""                  # its type's look, set before it is added: "hologram" for the neural training (D-257)
+var _gone_t := -1.0             # s since a hologram was beaten, -1 while it stands
 
 signal stepped
 
@@ -39,6 +44,16 @@ func _ready() -> void:
 		_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
+		if look == "hologram":   # light, not a body: no shadow, its texture as blue light and shade (D-257)
+			var src := (m as MeshInstance3D).get_active_material(0)
+			var holo := ShaderMaterial.new()
+			holo.shader = HOLOGRAM
+			if src is BaseMaterial3D:
+				holo.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
+			(m as MeshInstance3D).material_override = holo
+			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(m as MeshInstance3D).set_instance_shader_parameter("seed", randf())
+			continue
 		# Its generated metal map marks skin as metal too: under the room lights
 		# it read as chrome. Damped, it reads as flesh with metal parts (D-046).
 		var mat := (m as MeshInstance3D).get_active_material(0)
@@ -55,6 +70,8 @@ func _ready() -> void:
 	_flinch.character = self
 	_flinch.setup("mixamorig_")
 	_play("idle", 0.0)
+	if look == "hologram":   # nothing to shade the floor
+		return
 	var contact := ContactShadow.new()   # so that it stands and lies on the floor (D-174)
 	add_child(contact)
 	contact.skeleton = sk
@@ -70,6 +87,12 @@ func show_enemy(e) -> void:
 	var was := position
 	var was_yaw := rotation.y
 	_show_enemy(e)
+	if look == "hologram" and e.dead:   # beaten: it fades out once it is down (D-257)
+		_gone_t = maxf(_gone_t, 0.0) + get_process_delta_time()
+		var f := 1.0 - clampf((_gone_t - HOLO_GONE[0]) / HOLO_GONE[1], 0.0, 1.0)
+		for m in find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).set_instance_shader_parameter("fade", f)
+		visible = f > 0.0
 	_player.speed_scale *= e.pace
 	if e.pace < 1.0 and e.freeze == 0:
 		var k := 1.0 - exp(-SLOWED_EASE * get_process_delta_time())

@@ -1,6 +1,6 @@
 // The Library (D-152): everything the rooms place, defined once for the whole
 // game in assets/library.json. The game's side is game/rooms/library.gd.
-import { bool, fail, ID_RE, int, num, obj, oneOf, opt, text, vec, type Vec2 } from "./check.ts";
+import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, text, vec, type Vec2 } from "./check.ts";
 import { sanitizeEvents, type GameEvent } from "./events.ts";
 
 export const ITEM_TYPES = [
@@ -82,7 +82,16 @@ export interface EnemyDef {
   speed?: number;       // times its walk's own pace
   eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
+  look?: "hologram";    // a neural training hologram (D-257): blue light, no blood; absent = as built
 }
+export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label: "Training hologram" }] as const;
+
+/** A neural training program (D-257), offered by the action "programs" in the
+ *  Library's order: the player goes to `room` at `spawn` with nothing, and the
+ *  room holds these enemies and items instead of its own. */
+export interface ProgramEnemy { kind: string; pos: [number, number]; yaw?: number }
+export interface ProgramItem { kind: string; pos: [number, number, number]; yaw?: number }
+export interface ProgramDef { name: string; room: string; spawn: string; enemies: ProgramEnemy[]; items: ProgramItem[] }
 
 export const CINEMATIC_KINDS = [
   { v: "scroll", label: "Scrolling picture" },
@@ -180,11 +189,12 @@ export interface Library {
   enemies: Record<string, EnemyDef>;
   cinematics: Record<string, CinematicDef>;
   panels: Record<string, PanelDef>;
+  programs: Record<string, ProgramDef>;
   particles: Record<string, ParticleDef>;
   events: GameEvent[];
 }
 
-export const emptyLibrary = (): Library => ({ items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, particles: {}, events: [] });
+export const emptyLibrary = (): Library => ({ items: {}, meshes: {}, enemies: {}, cinematics: {}, panels: {}, programs: {}, particles: {}, events: [] });
 
 const MODEL_RE = /^assets\/models\/[A-Za-z0-9_\-/]+\.glb$/;
 export const SCENE_RE = /^[a-z0-9_]{1,40}\.(png|jpg|jpeg|ogv)$/;
@@ -275,6 +285,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
     opt(o, v, "delay", (x) => num(x, `${p}.delay`, 0, 10));
     opt(o, v, "eager", (x) => num(x, `${p}.eager`, 0, 1));
+    if (v.look !== undefined && v.look !== "") o.look = oneOf(v.look, `${p}.look`, ["hologram"] as const);
     return o;
   });
   out.cinematics = section(l.cinematics, "cinematics", (v, p) => {
@@ -334,6 +345,24 @@ export function sanitizeLibrary(raw: unknown): Library {
     return o;
   });
   out.panels = section(l.panels, "panels", (v, p) => sanitizePanel(v, p));
+  out.programs = section(l.programs, "programs", (v, p) => {
+    const room = text(v.room ?? "", `${p}.room`, 64), spawn = text(v.spawn ?? "", `${p}.spawn`, 64);
+    if (!ID_RE.test(room)) fail(`${p}.room`, "expected a room's id");
+    if (!ID_RE.test(spawn)) fail(`${p}.spawn`, "expected a spawn's id");
+    const yaw = (o: Record<string, unknown>, q: string) => (o.yaw !== undefined ? { yaw: num(o.yaw, `${q}.yaw`, -360, 360) } : {});
+    const enemies = arr(v.enemies ?? [], `${p}.enemies`).map((x, i) => {
+      const e = obj(x, `${p}.enemies[${i}]`);
+      if (typeof e.kind !== "string" || !ID_RE.test(e.kind)) fail(`${p}.enemies[${i}].kind`, "expected an enemy type");
+      return { kind: e.kind as string, pos: vec(e.pos, 2, `${p}.enemies[${i}].pos`) as [number, number], ...yaw(e, `${p}.enemies[${i}]`) };
+    });
+    const items = arr(v.items ?? [], `${p}.items`).map((x, i) => {
+      const it = obj(x, `${p}.items[${i}]`);
+      if (typeof it.kind !== "string" || !ID_RE.test(it.kind)) fail(`${p}.items[${i}].kind`, "expected an item type");
+      return { kind: it.kind as string, pos: vec(it.pos, 3, `${p}.items[${i}].pos`) as [number, number, number], ...yaw(it, `${p}.items[${i}]`) };
+    });
+    if (enemies.length > 16 || items.length > 16) fail(p, "at most 16 enemies and 16 items");
+    return { name: text(v.name ?? "", `${p}.name`, 80), room, spawn, enemies, items };
+  });
   // Particle presets (D-202): a Library without any starts with smoke, gas and fire.
   out.particles = section(l.particles ?? structuredClone(PARTICLE_PRESETS), "particles", (v, p) => {
     const o: ParticleDef = {

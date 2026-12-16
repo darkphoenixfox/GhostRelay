@@ -5,6 +5,8 @@
 ##   enemies     enemy types: {base, hp, damage, getups, ground_hp, speed}
 ##   cinematics  pictures and videos shown by events: {kind, file, ...}
 ##   panels      puzzle screens opened by events: {type: "keypad", code}
+##   programs    the neural training's combat programs (D-257), in menu order:
+##               {name, room, spawn, enemies: [room enemy entries], items: [room item entries]}
 ##   particles   particle presets for the rooms' emitters (D-202): {sprite, blend, amount, ...}
 ##   events      events that hold in every room
 ## Names and descriptions are translation keys, or plain text written in the
@@ -12,7 +14,7 @@
 extends RefCounted
 
 const FILE := "res://assets/library.json"
-const SECTIONS := ["items", "meshes", "enemies", "cinematics", "panels", "particles"]
+const SECTIONS := ["items", "meshes", "enemies", "cinematics", "panels", "programs", "particles"]
 ## Where each item type is carried (D-086): a gear slot, the belt, or nowhere
 ## ("": armor is worn, ammo joins her spare rounds, a document goes to NOTES).
 const TYPE_SLOT := {"ranged": "handgun", "melee": "melee", "armor": "", "single_use": "belt", "key": "belt", "ammo": "", "document": ""}
@@ -69,6 +71,10 @@ static func enemy(id: String) -> Dictionary:
 
 static func cinematic(id: String) -> Dictionary:
 	return entry("cinematics", id)
+
+
+static func program(id: String) -> Dictionary:
+	return entry("programs", id)
 
 
 ## A cinematic's timeline in ticks (D-226): [pan, blur, down]. A scroll with a

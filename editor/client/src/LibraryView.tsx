@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Clapperboard, Eye, Flame, Gem, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
+import { Boxes, Clapperboard, Eye, Flame, Gem, Glasses, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
 import ParticlePreview from "./ParticlePreview";
 import ComicPreview from "./ComicPreview";
 import ShowPreview from "./ShowPreview";
 import { api, assetUrl } from "./api";
-import { CINEMATIC_KINDS, COMIC_FROM, type ComicPanel, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
+import { CINEMATIC_KINDS, COMIC_FROM, type ComicPanel, ENEMY_BASES, ENEMY_LOOKS, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, type ProgramDef, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
 import { ID_RE, type RoomSpec } from "../../shared/schema.ts";
 import { isAbout } from "../../shared/events.ts";
 import EventsEditor, { listen, refsFor } from "./events/EventsEditor";
@@ -12,13 +12,14 @@ import { useLibrary } from "./lib";
 import type { GuardRef } from "./nav";
 import { ColorField, Hint, Section, Select, Slider, TextField, Toggle, type Icon } from "./ui";
 
-type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "particles" | "events";
+type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "programs" | "particles" | "events";
 const TABS: { k: Tab; label: string; icon: Icon; one: string; about: string }[] = [
   { k: "items", label: "Items", icon: Gem, one: "item type", about: "What the player can pick up. An item's type says what it is for: a weapon goes in its slot, a single-use or key item on the player's belt, armor is worn, ammo adds spare rounds, a document goes to NOTES. A key is anything that is a precondition for something: events ask whether the player has it." },
   { k: "meshes", label: "3D meshes", icon: Boxes, one: "mesh type", about: "Models that stand in a room and are drawn live: containers, machines, screens. A type can have states (closed, open, empty…), each with a look and an animation; events change the state and ask about it." },
   { k: "enemies", label: "Enemies", icon: Skull, one: "enemy type", about: "A type is a body with its behaviour (its base, which is code) and its own numbers. Rooms place enemy spawns of a type." },
   { k: "cinematics", label: "Cinematics", icon: Clapperboard, one: "cinematic", about: "A picture or a video an event shows over the room, while the room waits: a tall picture that scrolls, a still, or a video." },
   { k: "panels", label: "Panels", icon: Hash, one: "panel", about: "Puzzle screens an event opens. A panel ends solved, failed or cancelled, and each of those can set off events. Panels used in one room only can also be made in that room." },
+  { k: "programs", label: "Training", icon: Glasses, one: "program", about: "The neural training's combat programs (D-257), offered in this order by the action “Open the training programs”, then Quit simulation. A program moves the player to its room and spawn with nothing; that room holds the program's enemies and items instead of its own. Dying in a program shows the menu again; Quit brings the player back where they were, as they were." },
   { k: "particles", label: "Particles", icon: Flame, one: "particle preset", about: "How a room's particle emitters look and move: smoke, gas, fire. Rooms place emitters on surfaces and pick a preset; the preview draws it as the game does." },
   { k: "events", label: "Global events", icon: Zap, one: "event", about: "Events for the whole game: they are tried in every room, after the room's own. Use them for rules that hold everywhere (what an item does when used, what happens when the player dies or a new game starts)." },
 ];
@@ -38,6 +39,9 @@ function usedBy(tab: Tab, id: string, lib: Library, specs: RoomSpec[]): string[]
     if (placed || (kind && (s.events ?? []).some((e) => isAbout(e, kind, id)))) out.push(`room ${s.id}`);
   }
   if (kind && lib.events.some((e) => isAbout(e, kind, id))) out.push("a global event");
+  for (const [k, p] of Object.entries(lib.programs)) {
+    if ((tab === "enemies" && p.enemies.some((e) => e.kind === id)) || (tab === "items" && p.items.some((i) => i.kind === id))) out.push(`program ${k}`);
+  }
   if (tab === "particles" && Object.entries(lib.particles).some(([k, d]) => k !== id && d.with === id)) out.push("another preset's “with”");
   if (tab === "meshes" && Object.entries(lib.meshes).some(([k, m]) => k !== id && (m.states ?? []).some((q) => q.look === id))) out.push("another mesh type's look");
   return out;
@@ -51,7 +55,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
   const [saved, setSaved] = useState<Library | null>(null);
   const [tab, setTab] = useState<Tab>("items");
   const [comicSel, setComicSel] = useState(0);   // the comic panel picked in the preview
-  const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", particles: "", events: "" });
+  const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", programs: "", particles: "", events: "" });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [models, setModels] = useState<string[]>([]);
@@ -134,6 +138,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
       if (!file) return setStatus("Upload a picture first.");
       l.cinematics[id] = { kind: "still", file, seconds: 4, x: 0.5, y: 0.5, w: 1, back: 1, skip: true };
     } else if (tab === "panels") l.panels[id] = { type: "keypad", code: "0000" };
+    else if (tab === "programs") l.programs[id] = { name: id, room: "training", spawn: "practice", enemies: [], items: [] };
     else if (tab === "particles") l.particles[id] = { ...structuredClone(PARTICLE_PRESETS.smoke), name: id };
     setLib(l);
     setAt({ ...at, [tab]: id });
@@ -384,6 +389,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
           {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
           {num<EnemyDef>("Chance it swipes at once", e.eager, 0.4, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.4 = two times in five")}
+          <Select label="Look" tip="A training hologram (D-257) is drawn in blue light, casts no shadow, sparks instead of bleeding and fades once beaten" value={e.look ?? ""} options={ENEMY_LOOKS.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => { if (v === "hologram") d.look = "hologram"; else delete d.look; })} />
         </Section>
       );
     }
@@ -489,6 +495,41 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <Hint>Whether it plays once or every time is the event's choice (“Only once in a game”).</Hint>
           </Section></>}
         </>
+      );
+    }
+    if (tab === "programs") {   // D-257
+      const g = lib.programs[cur];
+      const numIn = (label: string, v: number, set: (n: number) => void) => (
+        <input className="field !w-16 !py-[2px]" type="number" step={0.1} aria-label={label} title={label} value={v}
+          onChange={(ev) => { const n = Number(ev.target.value); if (Number.isFinite(n)) set(n); }} />
+      );
+      const kinds = (sec: "enemies" | "items") => Object.keys(lib[sec]).map((k) => ({ v: k }));
+      return (
+        <Section icon={Glasses} title={`Program ${cur}`}>
+          <TextField label="Name" tip="Shown in the menu: a translation key or plain text" value={g.name} onChange={(v) => put<ProgramDef>((d) => (d.name = v))} />
+          <Select label="Room" value={g.room} options={(rooms.includes(g.room) ? rooms : [g.room, ...rooms]).map((r) => ({ v: r }))} onChange={(v) => put<ProgramDef>((d) => (d.room = v))} />
+          <Select label="Spawn" value={g.spawn} options={[...new Set([g.spawn, ...Object.keys(specs.find((s) => s.id === g.room)?.spawns ?? {})])].map((v) => ({ v }))} onChange={(v) => put<ProgramDef>((d) => (d.spawn = v))} />
+          {(["enemies", "items"] as const).map((sec) => (
+            <div key={sec} className="px-3 py-1.5 flex flex-col gap-1">
+              <div className="text-zinc-400">{sec === "enemies" ? "Enemies (x, z m; facing °)" : "Items (x, y, z m; facing °)"}</div>
+              {(g[sec] as { kind: string; pos: number[]; yaw?: number }[]).map((row, i) => (
+                <div key={i} className="flex items-center gap-1">
+                  <select className="field !w-36 !py-[2px]" aria-label={`${sec} ${i + 1} type`} value={row.kind} onChange={(ev) => put<ProgramDef>((d) => { (d[sec][i] as { kind: string }).kind = ev.target.value; })}>
+                    {[...new Set([row.kind, ...kinds(sec).map((k) => k.v)])].map((k) => <option key={k} value={k}>{k}</option>)}
+                  </select>
+                  {row.pos.map((v, a) => <span key={a}>{numIn(`${sec} ${i + 1} ${"xyz"[sec === "enemies" && a === 1 ? 2 : a]}`, v, (n) => put<ProgramDef>((d) => { (d[sec][i] as { pos: number[] }).pos[a] = n; }))}</span>)}
+                  {numIn(`${sec} ${i + 1} facing`, row.yaw ?? 0, (n) => put<ProgramDef>((d) => { (d[sec][i] as { yaw?: number }).yaw = n; }))}
+                  <button className="btn" aria-label={`Remove ${sec} ${i + 1}`} onClick={() => put<ProgramDef>((d) => { d[sec].splice(i, 1); })}><Trash2 size={12} /></button>
+                </div>
+              ))}
+              <button className="btn self-start" onClick={() => put<ProgramDef>((d) => {
+                if (sec === "enemies") d.enemies.push({ kind: Object.keys(lib.enemies).find((k) => lib.enemies[k].look === "hologram") ?? Object.keys(lib.enemies)[0] ?? "zombie", pos: [0, -2], yaw: 0 });
+                else d.items.push({ kind: Object.keys(lib.items)[0] ?? "blodex", pos: [0, 0, 0], yaw: 0 });
+              })}><Plus size={12} /> Add {sec === "enemies" ? "an enemy" : "an item"}</button>
+            </div>
+          ))}
+          <Hint>Positions are in the program's room. The room editor shows the room; the items lie on the floor at y 0.</Hint>
+        </Section>
       );
     }
     if (tab === "panels") {

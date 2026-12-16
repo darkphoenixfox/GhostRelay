@@ -49,6 +49,7 @@ func _initialize() -> void:
 	test_drop_kick()
 	test_footwork()
 	test_two_blows_from_danger()
+	test_programs()
 	test_buffer_and_branches()
 	test_target_switch()
 	test_momentum()
@@ -3680,3 +3681,67 @@ func test_hit_rising() -> void:
 	e.floor_t = Z.RISE_OPEN
 	e.take_hit(1.0, 0.0, 0.0)
 	check(e.floor_t == 0 and e.hp == hp - 1 and e.stun > 0 and not e.lying(), "halfway up a blow lands: it is on its feet, hurt and staggered")
+
+
+## D-257: the neural training terminal, its programs, a death in one and quitting.
+func test_programs() -> void:
+	var sim := RoomSim.new("start", "start")
+	sim.armored = false
+	sim._trigger({"on": "interact", "what": "mesh", "id": "vr_chair"}, {"what": "mesh", "id": "vr_chair", "kind": "vr_chair"})
+	check(sim.message == "TRAINING_NEED_ARMOR" and sim.ask == "", "without the armor the terminal is not offered")
+	sim.message = ""
+	sim.armored = true
+	sim._trigger({"on": "interact", "what": "mesh", "id": "vr_chair"}, {"what": "mesh", "id": "vr_chair", "kind": "vr_chair"})
+	check(sim.ask == "TRAINING_ASK", "with it, the terminal asks first")
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	press.call(RoomSim.INTERACT)   # YES
+	check(sim.programs and RoomSim.program_options() == ["warmup", "combat", "the_one", ""], "YES opens the programs, then Quit simulation")
+	# Her real self: hurt, a handgun with rounds, a healing item.
+	sim.programs = false
+	sim.hp = 40
+	sim.gear["handgun"] = "handgun"
+	sim.equipped = "handgun"
+	sim.ammo = 7
+	sim.mags = [10]
+	sim.belt = [{"kind": "blodex", "count": 1}]
+	var at := [sim.x, sim.z, sim.fx, sim.fz]
+	sim._open_programs()
+	press.call(Buttons.DOWN)
+	press.call(RoomSim.INTERACT)   # Combat
+	for i in RoomSim.WARP_TICKS:
+		sim.step([0])
+	check(sim.room_id == "training" and sim.program == "combat", "a program moves her into its room")
+	check(sim.enemies.size() == 3 and sim.enemies.all(func(e): return e.kind == "vr_zombie" and e.look == "hologram" and not e.organic), "with its three hologram zombies, which do not bleed")
+	check(sim.items.map(func(it): return it.kind) == ["handgun", "blodex"], "and its items")
+	check(sim.hp == RoomSim.MAX_HP and sim.belt.is_empty() and sim.gear.handgun == "" and sim.ammo == 0 and sim.mags.is_empty(), "with full life and nothing carried")
+	# She dies: the menu again, never the end of the game.
+	sim._do({"do": "hurt", "value": 999}, {})
+	var over := false
+	for i in RoomSim.PROG_DEAD_TICKS + 5:
+		sim.step([0])
+		over = over or sim.events.any(func(ev): return ev.type == "game_over")
+	check(sim.programs and not over and sim.dead_t == RoomSim.PROG_DEAD_TICKS, "dying in a program brings the menu back")
+	sim.prog_at = 2
+	press.call(RoomSim.INTERACT)   # The One, from scratch
+	for i in RoomSim.WARP_TICKS:
+		sim.step([0])
+	check(sim.program == "the_one" and sim.dead_t == 0 and sim.hp == RoomSim.MAX_HP and sim.enemies.size() == 4 and sim.items.size() == 5, "another program starts afresh: up again, four enemies, five items")
+	sim.enemies[0].hp = 1
+	sim.enemies[0].dead = true
+	sim.items.remove_at(0)
+	sim.taken["training"] = [0]
+	sim._open_programs()
+	sim.prog_at = RoomSim.program_options().size() - 1
+	press.call(RoomSim.INTERACT)   # Quit simulation
+	for i in RoomSim.WARP_TICKS:
+		sim.step([0])
+	check(sim.room_id == "start" and sim.program == "" and absf(sim.x - float(at[0])) < 0.001 and absf(sim.z - float(at[1])) < 0.001, "Quit brings her back where she sat down")
+	check(sim.hp == 40 and sim.gear.handgun == "handgun" and sim.ammo == 7 and sim.mags == [10] and sim.belt.size() == 1, "as she was: her life and what she carried")
+	check(not sim.killed.has("training") and not sim.taken.has("training"), "and the simulation leaves nothing behind")
+	# Outside a program, Quit only closes the menu.
+	sim._open_programs()
+	sim.prog_at = RoomSim.program_options().size() - 1
+	press.call(RoomSim.INTERACT)
+	check(not sim.programs and sim.warp_t == 0 and sim.room_id == "start", "Quit at the terminal just closes the menu")

@@ -91,6 +91,8 @@ const MUSIC_COMBAT_DB := -8.9   # the file is 3 dB quieter than the exploration 
 const ItemView = preload("res://game/view/item_view.gd")
 const EmitterView = preload("res://game/view/emitter_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
+const ProgramWindow = preload("res://game/view/program_window.gd")
+const HOLO_SPARK := Color(0.35, 0.8, 1.0)   # a training hologram's hit (D-257)
 const KeypadWindow = preload("res://game/view/keypad_window.gd")
 const CinematicWindow = preload("res://game/view/cinematic_window.gd")
 const Library = preload("res://game/rooms/library.gd")
@@ -191,6 +193,7 @@ var _mesh_views: Array = []   # the room's 3D meshes (D-152)
 var _emitters: Array = []     # [spec, view]: the room's particle emitters (D-202)
 var _sfx := {}                # sounds events have played, by file
 var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
+var _programs: CanvasLayer    # the neural training's programs menu (D-257)
 var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
 var _cinematic: CanvasLayer   # a cinematic (D-125, D-152)
 var _message: CanvasLayer     # short messages: locks (D-085)
@@ -434,6 +437,8 @@ func _build_view() -> void:
 	add_child(_door_scene)
 	_pickup = PickupWindow.new()
 	add_child(_pickup)
+	_programs = ProgramWindow.new()
+	add_child(_programs)
 	_keypad = KeypadWindow.new()
 	add_child(_keypad)
 	_cinematic = CinematicWindow.new()
@@ -591,6 +596,12 @@ func _on_events() -> void:
 				_pickup.open_ask(ev.kind, tr(ev.text), ev.get("look", "same"))
 			"pickup_take", "pickup_leave", "read_close", "ask_close":
 				_pickup.close()
+			"programs_open":   # the neural training's programs (D-257)
+				_programs.open(RoomSim.program_options(), sim.dead_t > 0)
+			"programs_close":
+				_programs.close()
+			"program_start", "program_end":   # into the simulation, or out of it
+				Audio.play_pool("beep", BEEP_DB, 0.8 if ev.type == "program_start" else 0.6)
 			"read_open":
 				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"))
 			"cinematic_open":
@@ -709,8 +720,8 @@ func _on_events() -> void:
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok)
 					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
 						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz))
-				else:
-					_fx.hit(at, ev.heavy, Color(1.0, 0.85, 0.5))
+				else:   # a training hologram breaks up in blue (D-257); a machine sparks
+					_fx.hit(at, ev.heavy, HOLO_SPARK if ev.get("look", "") == "hologram" else Color(1.0, 0.85, 0.5))
 				if ev.get("shot", false):   # a bullet (D-141): the gun's report is the sound
 					pass
 				elif ev.heavy or ev.ko or ev.dead:   # the end of a string, a knockdown, or the sweep that finishes it: a loud impact (D-132)
@@ -742,6 +753,7 @@ func _reload_room() -> void:
 	else:
 		sim.reload_room()
 	_pickup.close()
+	_programs.close()
 	_keypad.close()
 	_message.close()
 	_terminal.close()
@@ -825,6 +837,7 @@ func _draw() -> void:
 	# A window that waits for the player holds the whole room still (D-176): bodies, effects and glints stop mid-motion.
 	_world.process_mode = Node.PROCESS_MODE_DISABLED if sim.waiting() else Node.PROCESS_MODE_INHERIT
 	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), float(sim.pick_t) / maxi(RoomSim.pick_wait, 1))
+	_programs.show_choice(sim.prog_at, float(sim.prog_t) / maxi(RoomSim.pick_wait, 1))
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
 	if sim.warp_t > 0:   # an event moves her to another room (D-152): to black and back
 		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)
@@ -1018,6 +1031,7 @@ func _make_enemy_views() -> void:
 	_enemy_views.clear()
 	for e in sim.enemies:
 		var v := ZombieView.new()
+		v.look = e.look   # a training hologram (D-257)
 		_world.add_child(v)
 		_enemy_views.append(v)
 		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153)

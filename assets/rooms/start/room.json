@@ -671,6 +671,16 @@
    ],
    "yaw": 90,
    "state": "closed"
+  },
+  {
+   "id": "vr_chair",
+   "type": "vr_chair",
+   "pos": [
+    -0.3,
+    0,
+    -3.05
+   ],
+   "yaw": 270
   }
  ],
  "emitters": [
@@ -952,6 +962,54 @@
      "do": "read",
      "text": "CONTAINER_EMPTY",
      "note": false
+    }
+   ]
+  },
+  {
+   "name": "Neural training",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "vr_chair"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "armor",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "TRAINING_ASK",
+     "no_var": ""
+    },
+    {
+     "do": "programs"
+    }
+   ]
+  },
+  {
+   "name": "Neural training without armor",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "vr_chair"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "armor",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "TRAINING_NEED_ARMOR",
+     "arg": ""
     }
    ]
   }

@@ -2,6 +2,8 @@
  *  Each camera stands beyond one side of the floor. That side stays open and
  *  continues into a dark apron beyond the playable line (D-216, D-224).
  *  Run from the repo root with node scripts/tools/training_grid.mjs.
+ *  The room is the neural training simulation (D-257): deep blue panels with
+ *  glowing cyan joints, cyan axes and centre ring.
  */
 import fs from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
@@ -69,30 +71,32 @@ function sample(px,py) {
   tone -= 40*exp(-rim*5) + 22*exp(-rim*32);
   if (!mat) tone -= 28*exp(-corner*4);
   tone -= 5*(sq(2*px/W-1)+sq(2*py/H-1));
-  red=tone-9; green=tone+1; blue=tone+10;
+  red=tone*.16; green=tone*.36+4; blue=tone*.78+14;
 
   // Recessed joints, lit bevels, panel fasteners and 10 cm subdivisions.
-  if (seam<.016) mix(232,246,255,.55);
-  if (seam<.010) mix(39,53,68,.76);
-  if (seam<.004) mix(23,39,50,.6);
+  mix(60,190,255,.22*exp(-seam*60));   // the joints glow into the panels
+  if (seam<.016) mix(120,215,255,.55);
+  if (seam<.010) mix(70,200,255,.85);
+  if (seam<.004) mix(205,245,255,.8);
   if (a<.065 && b<.065) {
     const d = hypot(a-.046,b-.046);
     if (d<.011) mix(245,252,255,.75);
-    if (d<.0085) mix(53,70,80,.92);
+    if (d<.0085) mix(40,120,190,.92);
   }
   if ((a<(grid(v*2) < .01 ? .055 : .023) && grid(v*10)<.043) ||
-      (b<(grid(u*2) < .01 ? .055 : .023) && grid(u*10)<.043)) mix(40,54,67,.85);
+      (b<(grid(u*2) < .01 ? .055 : .023) && grid(u*10)<.043)) mix(80,190,245,.75);
 
-  // The red datum continues up the three walls. Cross marks at each metre.
+  // The cyan datum continues up the three walls. Cross marks at each metre.
   const axis = mat ? min(abs(x),abs(z)) : abs(u);
-  if (axis<.036) mix(239,231,219,.75);
-  if (axis<.026) mix(196,42,49,.97);
-  if (axis<.072 && max(a,b)<.072 && seam<.011) mix(120,26,38,.96);
+  mix(90,220,255,.35*exp(-axis*40));
+  if (axis<.036) mix(200,245,255,.8);
+  if (axis<.026) mix(120,235,255,.97);
+  if (axis<.072 && max(a,b)<.072 && seam<.011) mix(235,252,255,.96);
   if (mat) {
     const dist = hypot(x,z);
-    if (abs(dist-.31)<.012 || abs(dist-.37)<.005) mix(189,37,44,.95);
-    if (dist<.055) mix(249,231,211,.95);
-    if (dist<.03) mix(167,27,42,1);
+    if (abs(dist-.31)<.012 || abs(dist-.37)<.005) mix(120,235,255,.95);
+    if (dist<.055) mix(235,252,255,.95);
+    if (dist<.03) mix(60,170,240,1);
     // Dashed amber line where the camera zones meet (D-224).
     if (CUT !== null && abs(wx-CUT) < .028 && grid(wz*4) < .3 && abs(wz) < HZ-.09) mix(226,164,52,.92);
     // Flat painted perimeter and dark non-playable apron.
