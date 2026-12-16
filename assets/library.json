@@ -117,6 +117,18 @@
    "speed": 1,
    "delay": 0.8,
    "eager": 0.4
+  },
+  "vr_ninja": {
+   "base": "ninja",
+   "name": "ENEMY_VR_NINJA",
+   "hp": 14,
+   "damage": 20,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1,
+   "delay": 0.8,
+   "eager": 0.4,
+   "look": "hologram"
   }
  },
  "cinematics": {
@@ -344,7 +356,17 @@
      "yaw": 0
     }
    ],
-   "items": []
+   "items": [
+    {
+     "kind": "handgun",
+     "pos": [
+      -4.1,
+      0,
+      -2.9
+     ],
+     "yaw": -30
+    }
+   ]
   },
   "combat": {
    "name": "PROGRAM_COMBAT",
@@ -360,7 +382,7 @@
      "yaw": 45
     },
     {
-     "kind": "vr_zombie",
+     "kind": "vr_ninja",
      "pos": [
       0,
       -2.4
@@ -411,20 +433,28 @@
      "yaw": 45
     },
     {
-     "kind": "vr_zombie",
+     "kind": "vr_ninja",
      "pos": [
-      -1,
-      -2.5
+      -1.2,
+      -2.6
      ],
-     "yaw": 0
+     "yaw": 15
     },
     {
      "kind": "vr_zombie",
      "pos": [
-      1,
-      -2.5
+      0,
+      -1.6
      ],
      "yaw": 0
+    },
+    {
+     "kind": "vr_ninja",
+     "pos": [
+      1.2,
+      -2.6
+     ],
+     "yaw": -15
     },
     {
      "kind": "vr_zombie",
@@ -481,7 +511,8 @@
      ],
      "yaw": -10
     }
-   ]
+   ],
+   "music": "boss_1.ogg"
   }
  },
  "particles": {

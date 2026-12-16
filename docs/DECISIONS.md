@@ -2439,3 +2439,13 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Switch:** `Settings.TANK_OFFERED` (false). While it is off: the title goes from the logo straight to loading, without the modern / tank question (D-209); the settings menu's CONTROLS row is dimmed, shows MODERN without arrows, and the cursor skips it; a saved choice of tank in `user://settings.cfg` is ignored.
 - `--gr-tank` still picks tank controls for a test run. The tank code is unchanged; setting the switch back to true brings both choices back.
 
+## D-280 — The training programs' new rosters; Change difficulty between waves (director)
+- **Rosters (Library `programs`):** Warm up: one hologram zombie, and a handgun (where Combat's lies). Combat: two hologram zombies and a hologram termininja, with its handgun and injector as before. The One: three hologram zombies and two hologram termininjas, with its five items as before.
+- **`vr_ninja`:** a new enemy type, the termininja's numbers with the hologram look (D-257): blue light, no shadow, no oil (not organic), fading out once beaten. It keeps the termininja's laugh, blades and zap, as the hologram zombie keeps the zombie's sounds. A beaten hologram doesn't smoulder (D-275).
+- **Between waves:** the Wave cleared window (D-261) is Reload simulation, **Change difficulty**, Exit simulation. Change difficulty opens the programs list on the program under way; another one starts at its first wave in the same training body (her real self still waits outside), and Quit simulation leaves as before.
+
+## D-281 — A program can have its own fight music; The One fights to Boss 1 (director)
+- A Library program may name `music`, a file in `assets/music`: while that program's enemies hunt her, it plays instead of the combat themes (D-277), from its beginning, looping. Between waves the exploration themes come back as before.
+- The editor's Training tab has a **Fight music** choice (the combat themes, or a file in the music folder).
+- The One plays `boss_1.ogg`, from the director's `Boss 1.m4a`, at -11.7 dB (the file averages -14.3 dB, about as loud as the other themes).
+

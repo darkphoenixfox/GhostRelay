@@ -2244,9 +2244,9 @@ static func program_options() -> Array:
 	return Library.ids("programs") + [""]
 
 
-## The window's lines as it stands: between waves "reload" and "" (D-261).
+## The window's lines as it stands: between waves "reload", "difficulty" (D-280) and "" (D-261).
 func prog_options() -> Array:
-	return ["reload", ""] if wave_menu else program_options()
+	return ["reload", "difficulty", ""] if wave_menu else program_options()
 
 
 func _open_programs(between_waves := false) -> void:
@@ -2276,6 +2276,10 @@ func _programs_tick(pressed: int) -> void:
 	events.append({"type": "programs_close"})
 	var id: String = prog_options()[prog_at]
 	wave_menu = false
+	if id == "difficulty":   # the programs again, on the one under way (D-280)
+		_open_programs()
+		prog_at = maxi(program_options().find(program), 0)
+		return
 	if id == "reload":   # the next wave after the countdown (D-261)
 		wave_t = WAVE_TICKS
 	elif id != "":

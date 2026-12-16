@@ -19,6 +19,7 @@ const UI = preload("res://core/ui/ui.gd")
 ## takes the next combat theme, looping.
 const MUSIC := [["res://assets/music/exploration.ogg", -11.9], ["res://assets/music/exploration_2.ogg", -10.0]]
 const MUSIC_COMBAT := [["res://assets/music/combat.ogg", -8.9], ["res://assets/music/combat_2.ogg", -9.8]]
+const MUSIC_PROGRAM_DB := -11.7   # a program's fight music (D-281): boss_1 averages -14.3 dB
 ## Step sounds (D-117): a pool of single steps, quieter the further she is from the camera.
 const STEP_FILES := "res://assets/sfx/steps/step_%02d.wav"
 const STEP_DB := -4.0          # a walking step right by the camera
@@ -588,6 +589,9 @@ func _process(delta: float) -> void:
 	_screen.modulate = Color.WHITE.lerp(FOCUS_TINT, _tint)
 	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
 		Audio.music("res://assets/music/" + sim.music)
+	elif sim.in_combat() and _program_music() != "":   # a program's own fight music (D-281)
+		_fighting_music = true
+		Audio.music(_program_music(), true, MUSIC_PROGRAM_DB)
 	elif sim.in_combat():   # hunted: straight into the combat theme (D-108), the next one each fight (D-277)
 		if not _fighting_music:
 			_fighting_music = true
@@ -602,6 +606,14 @@ func _process(delta: float) -> void:
 			Audio.music(track[0], true, track[1], false)
 		else:
 			Audio.music(track[0], false, track[1], MUSIC.size() < 2)
+
+
+## The fight music of the training program under way, "" for the combat themes (D-281).
+func _program_music() -> String:
+	if sim.program == "":
+		return ""
+	var f := str(Library.program(sim.program).get("music", ""))
+	return "res://assets/music/" + f if f != "" and ResourceLoader.exists("res://assets/music/" + f) else ""
 
 
 ## How far a window's wait has filled, 0 to 1; full at once with the wait off (D-278).

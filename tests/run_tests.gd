@@ -82,6 +82,7 @@ func _initialize() -> void:
 	test_hit_stop()
 	test_pickup()
 	test_pickup_wait()
+	test_wave_difficulty()
 	test_editor_rooms()
 	test_zombie_hits()
 	test_combat_feel()
@@ -3855,6 +3856,32 @@ func test_enemies_apart() -> void:
 	check(peak < 0.01 and last.distance_to(end) < 0.001, "the get-up blend preserves the hip alignment without a root jump")
 
 
+## D-280: the warm-up's one zombie and gun; between waves, Change difficulty
+## opens the programs on the one under way, and another starts at wave 1.
+func test_wave_difficulty() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	sim._start_program("warmup")
+	for i in RoomSim.WARP_TICKS + 1:
+		sim.step([0])
+	check(sim.program == "warmup" and sim.enemies.map(func(e): return e.kind) == ["vr_zombie"] and sim.items.map(func(it): return it.kind) == ["handgun"], "the warm-up: one hologram zombie and a gun")
+	for e in sim.enemies:
+		e.dead = true
+	for i in RoomSim.WAVE_ASK_TICKS + 1:
+		sim.step([0])
+	check(sim.programs and sim.wave_menu, "the wave cleared asks")
+	sim.prog_at = 1
+	sim.step([RoomSim.INTERACT])
+	check(sim.programs and not sim.wave_menu and sim.prog_options() == RoomSim.program_options() and sim.prog_options()[sim.prog_at] == "warmup", "Change difficulty: the programs, on the one under way")
+	sim.step([0])
+	sim.prog_at = 2
+	sim.step([RoomSim.INTERACT])
+	for i in RoomSim.WARP_TICKS + 1:
+		sim.step([0])
+	check(sim.program == "the_one" and sim.wave_n == 1 and sim.enemies.size() == 5 and not sim.programs, "another program starts at its first wave")
+	var music := str(Library.program("the_one").get("music", ""))
+	check(music != "" and ResourceLoader.exists("res://assets/music/" + music), "The One fights to its own music (D-281)")
+
+
 ## The pickup window takes no answer for its first second (D-173).
 func test_pickup_wait() -> void:
 	RoomSim.pick_wait = RoomSim.PICK_WAIT
@@ -4077,7 +4104,7 @@ func test_programs() -> void:
 	for i in RoomSim.WARP_TICKS:
 		sim.step([0])
 	check(sim.room_id == "training" and sim.program == "combat", "a program moves her into its room")
-	check(sim.enemies.size() == 3 and sim.enemies.all(func(e): return e.kind == "vr_zombie" and e.look == "hologram" and not e.organic), "with its three hologram zombies, which do not bleed")
+	check(sim.enemies.map(func(e): return e.kind) == ["vr_zombie", "vr_ninja", "vr_zombie"] and sim.enemies.all(func(e): return e.look == "hologram" and not e.organic), "with its two hologram zombies and hologram termininja, which do not bleed (D-280)")
 	check(sim.items.map(func(it): return it.kind) == ["handgun", "blodex"], "and its items")
 	check(sim.hp == RoomSim.MAX_HP and sim.belt.is_empty() and sim.gear.handgun == "" and sim.ammo == 0 and sim.mags.is_empty(), "with full life and nothing carried")
 	# Every hologram beaten: a countdown, then the next wave, and the healing item she took lies there again (D-260).
@@ -4087,7 +4114,7 @@ func test_programs() -> void:
 		e.dead = true
 	for i in RoomSim.WAVE_ASK_TICKS:
 		sim.step([0])
-	check(sim.programs and sim.prog_options() == ["reload", ""] and sim.wave_t == 0, "the room cleared: Reload / Exit simulation is asked (D-261)")
+	check(sim.programs and sim.prog_options() == ["reload", "difficulty", ""] and sim.wave_t == 0, "the room cleared: Reload / Change difficulty / Exit simulation is asked (D-261, D-280)")
 	for i in RoomSim.pick_wait + 1:
 		sim.step([0])
 	sim.step([RoomSim.INTERACT])
@@ -4107,7 +4134,8 @@ func test_programs() -> void:
 	press.call(RoomSim.INTERACT)   # The One, from scratch
 	for i in RoomSim.WARP_TICKS:
 		sim.step([0])
-	check(sim.program == "the_one" and sim.dead_t == 0 and sim.hp == RoomSim.MAX_HP and sim.enemies.size() == 4 and sim.items.size() == 5, "another program starts afresh: up again, four enemies, five items")
+	check(sim.program == "the_one" and sim.dead_t == 0 and sim.hp == RoomSim.MAX_HP and sim.enemies.size() == 5 and sim.items.size() == 5, "another program starts afresh: up again, five enemies, five items")
+	check(sim.enemies.filter(func(e): return e.kind == "vr_ninja").size() == 2, "two of them hologram termininjas (D-280)")
 	sim.enemies[0].hp = 1
 	sim.enemies[0].dead = true
 	sim.items.remove_at(0)

@@ -509,6 +509,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <TextField label="Name" tip="Shown in the menu: a translation key or plain text" value={g.name} onChange={(v) => put<ProgramDef>((d) => (d.name = v))} />
           <Select label="Room" value={g.room} options={(rooms.includes(g.room) ? rooms : [g.room, ...rooms]).map((r) => ({ v: r }))} onChange={(v) => put<ProgramDef>((d) => (d.room = v))} />
           <Select label="Spawn" value={g.spawn} options={[...new Set([g.spawn, ...Object.keys(specs.find((s) => s.id === g.room)?.spawns ?? {})])].map((v) => ({ v }))} onChange={(v) => put<ProgramDef>((d) => (d.spawn = v))} />
+          <Select label="Fight music" value={g.music ?? ""} options={[{ v: "", label: "The combat themes" }, ...(g.music && !media.music.includes(g.music) ? [{ v: g.music, label: `${g.music} (missing)` }] : []), ...media.music.map((f) => ({ v: f }))]} onChange={(v) => put<ProgramDef>((d) => { if (v) d.music = v; else delete d.music; })} />
           {(["enemies", "items"] as const).map((sec) => (
             <div key={sec} className="px-3 py-1.5 flex flex-col gap-1">
               <div className="text-zinc-400">{sec === "enemies" ? "Enemies (x, z m; facing °)" : "Items (x, y, z m; facing °)"}</div>

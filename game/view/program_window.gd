@@ -43,7 +43,7 @@ func _init() -> void:
 
 
 ## Opens on the sim's options (RoomSim.prog_options(): program ids, "" for quit;
-## between waves "reload" and "" for exit, D-261).
+## between waves "reload", "difficulty" (D-280) and "" for exit, D-261).
 func open(options: Array, failed: bool, wave := false) -> void:
 	for l in _rows:
 		l.queue_free()
@@ -52,6 +52,8 @@ func open(options: Array, failed: bool, wave := false) -> void:
 	for id in options:
 		if id == "reload":
 			_names.append(tr("PROGRAM_RELOAD"))
+		elif id == "difficulty":
+			_names.append(tr("PROGRAM_DIFFICULTY"))
 		elif id == "":
 			_names.append(tr("PROGRAM_EXIT") if wave else tr("PROGRAM_QUIT"))
 		else:

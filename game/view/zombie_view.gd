@@ -125,7 +125,7 @@ func show_enemy(e) -> void:
 		for m in find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).set_instance_shader_parameter("fade", f)
 		visible = f > 0.0
-	if base == "ninja":
+	if base == "ninja" and look != "hologram":   # (a beaten hologram fades out instead, D-257)
 		_smoulder(e)
 	_player.speed_scale *= e.pace
 	if e.pace < 1.0 and e.freeze == 0:
