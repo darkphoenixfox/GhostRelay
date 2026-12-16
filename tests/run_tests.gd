@@ -86,6 +86,7 @@ func _initialize() -> void:
 	test_zombie_hits()
 	test_combat_feel()
 	test_melee_flow()
+	test_blow_hits_all_in_reach()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2105,6 +2106,27 @@ func _facing_zombie(gap: float) -> Array:
 	return [sim, e]
 
 
+## Two zombies side by side in front of her: one jab strikes both (D-262).
+func test_blow_hits_all_in_reach() -> void:
+	var r := _facing_zombie(1.0)
+	var sim = r[0]
+	var a = r[1]
+	var b = RoomSim.Zombie.new({"pos": [sim.x + 0.3, a.z]})
+	b.index = 77
+	sim.enemies = [a, b]
+	a.x = sim.x - 0.3
+	var hp_a: int = a.hp
+	var hp_b: int = b.hp
+	sim.tank = true
+	sim.step([Buttons.ATTACK])
+	for i in 20:
+		if sim.freeze > 0:
+			break
+		sim.step([0])
+	check(a.hp < hp_a and b.hp < hp_b, "both zombies in the jab's reach take it (%d->%d, %d->%d)" % [hp_a, a.hp, hp_b, b.hp])
+	check(a.freeze > 0 and b.freeze > 0, "and both hold in the hit-stop")
+
+
 func test_melee_flow() -> void:
 	for delay in [2, 7, 15]:
 		var rhythm = _facing_zombie(1.0)[0]
@@ -2199,7 +2221,7 @@ func test_melee_flow() -> void:
 	group._begin("punch1", 0)
 	flank.z = group.z - 0.8
 	group._strike_enemies(0)
-	check(group.melee_target == target.index and target.freeze > 0 and flank.freeze == 0, "overlapping strikes hit the aimed enemy even when another spawned first")
+	check(group.melee_target == target.index and target.freeze > 0 and flank.freeze > 0, "overlapping strikes keep the string on the aimed enemy, and the one beside it is struck too (D-262)")
 	group._begin("punch2", 0)
 	check(group.melee_target == target.index, "neutral follow-up keeps the opponent")
 	check(group._target(2.0, Vector2.RIGHT, -1, true)[2] == flank.index, "explicit steering can select a flanking opponent")

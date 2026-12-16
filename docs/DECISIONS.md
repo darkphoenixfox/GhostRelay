@@ -2328,3 +2328,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A wave beaten: after a one-second beat (`WAVE_ASK_TICKS`) the programs window asks "Wave cleared" with Reload simulation and Exit simulation. Reload starts D-260's ten-second countdown to the next wave; Exit brings her back as Quit simulation does. The sim's `wave_menu` picks the window's lines (`prog_options()`).
 - Hitting a hologram no longer draws the street slice's hit sparks (white squares on screen); the hit sound and the hologram's own flicker are left. Machines still spark.
 
+## D-262 — A blow strikes every enemy in its reach (director: "attacks seem to hit only one enemy when their range and hitbox should clearly be hitting several")
+- `_strike_enemies` used to pick one victim (the aimed enemy, else the nearest) from those inside the blow's box (`STRIKE` reach and width). Now every enemy inside it takes the blow: damage, stun, knockdown and its own hit event each.
+- The aimed or nearest one still leads: it stays `melee_target` and `guard_index`, so the string, the lock-on and the running kick's travel follow it as before.
+- Her hit-stop is the longest any struck enemy calls for, and every struck enemy holds for it.
+- The leg sweep likewise strikes every body on the floor within its reach, not the first found.
+

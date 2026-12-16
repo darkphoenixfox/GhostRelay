@@ -2659,6 +2659,7 @@ func _strike_enemies(blow: int) -> void:
 	var s: Dictionary = RUN_RISE if rising else STRIKE[action]
 	var victim = null
 	var best := INF
+	var struck: Array = []   # every enemy inside the blow's reach and width takes it (D-262)
 	for candidate in enemies:
 		if not candidate.open():
 			continue
@@ -2669,22 +2670,31 @@ func _strike_enemies(blow: int) -> void:
 			continue
 		if action == "run_kick" and not Geom.clear_line(sight_walls, x, z, candidate.x, candidate.z):
 			continue
-		if candidate.index == melee_target:
-			victim = candidate
-			break
-		if delta.length_squared() < best:
+		struck.append(candidate)
+		if victim != null and victim.index == melee_target:
+			continue
+		if candidate.index == melee_target or delta.length_squared() < best:
 			best = delta.length_squared()
 			victim = candidate
 	if victim == null:
 		return
-	var e = victim
-	melee_target = e.index
-	guard_index = e.index
-	var dx: float = e.x - x
-	var dz: float = e.z - z
-	var d := sqrt(dx * dx + dz * dz)
+	melee_target = victim.index   # the string stays on the one targeted, or the nearest
+	guard_index = victim.index
 	hit_win = blow
 	hit_t = action_t
+	var stop := 0
+	for e in struck:
+		stop = maxi(stop, _strike_one(e, s, rising))
+	freeze = stop
+	for e in struck:
+		e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
+
+
+## One enemy takes the blow: returns the hit-stop it calls for.
+func _strike_one(e, s: Dictionary, rising: bool) -> int:
+	var dx: float = e.x - x
+	var dz: float = e.z - z
+	var d := maxf(sqrt(dx * dx + dz * dz), 0.001)
 	var dmg: int = s.get("damage", 1)   # (the drop kick hits harder, D-246)
 	if action == "drop_kick" or (action == "run_kick" and not rising):   # it goes flying: the drop kick, the running kick's flip (D-248)
 		e.kick_down(x, z, maxi(dmg, COUNTER_DAMAGE) if counter else dmg)
@@ -2697,16 +2707,16 @@ func _strike_enemies(blow: int) -> void:
 	var pause: int = mini(RISE_STOP, hit_stops[action]) if rising else hit_stops[action]
 	if counter:
 		pause += COUNTER_STOP
-	freeze = HIT_STOP_KO if e.lying() else pause
-	e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
+	var stop: int = HIT_STOP_KO if e.lying() else pause
 	var body: Vector2 = e.body_at()
 	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
-		"organic": e.organic, "look": e.look, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+		"organic": e.organic, "look": e.look, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": stop, "move": action})
+	return stop
 
 
-## The leg sweep's active ticks (D-138): the first enemy lying on the floor
-## whose body is within the sweep's reach, and not behind her, takes it.
+## The leg sweep's active ticks (D-138): every enemy lying on the floor whose
+## body is within the sweep's reach, and not behind her, takes it (D-262).
 func _strike_ground(blow: int) -> void:
 	var s: Dictionary = STRIKE[action]
 	for e in enemies:
@@ -2720,14 +2730,14 @@ func _strike_ground(blow: int) -> void:
 		hit_win = blow
 		hit_t = action_t
 		e.take_ground_hit()
-		freeze = HIT_STOP_KO if e.dead else hit_stops[action]
+		freeze = maxi(freeze, HIT_STOP_KO if e.dead else hit_stops[action])
 		e.freeze = freeze + 1
 		var dir := d / l if l > 0.001 else Vector2(fx, fz)
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true, "last": _last_down(e),
 			"body_x": body.x, "body_z": body.y,
 			"organic": e.organic, "look": e.look, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
-		return
+		# (no return: every body within reach takes the sweep, D-262)
 
 
 ## The turn-on-the-spot clip she plays now: "" when she is not turning.
