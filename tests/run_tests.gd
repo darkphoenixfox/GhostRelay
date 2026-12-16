@@ -3716,6 +3716,17 @@ func test_programs() -> void:
 	check(sim.enemies.size() == 3 and sim.enemies.all(func(e): return e.kind == "vr_zombie" and e.look == "hologram" and not e.organic), "with its three hologram zombies, which do not bleed")
 	check(sim.items.map(func(it): return it.kind) == ["handgun", "blodex"], "and its items")
 	check(sim.hp == RoomSim.MAX_HP and sim.belt.is_empty() and sim.gear.handgun == "" and sim.ammo == 0 and sim.mags.is_empty(), "with full life and nothing carried")
+	# Every hologram beaten: a countdown, then the next wave, and the healing item she took lies there again (D-260).
+	sim.taken["training"] = [0, 1]   # she has picked up the handgun and the injector
+	sim.items.clear()
+	for e in sim.enemies:
+		e.dead = true
+	sim.step([0])
+	check(sim.wave_t == RoomSim.WAVE_TICKS - 0 or sim.wave_t == RoomSim.WAVE_TICKS, "the room cleared: the countdown to the next wave starts (%d)" % sim.wave_t)
+	for i in RoomSim.WAVE_TICKS:
+		sim.step([0])
+	check(sim.wave_n == 2 and sim.enemies.size() == 3 and sim.enemies.all(func(e): return not e.dead), "ten seconds on, the next wave of three")
+	check(sim.items.map(func(it): return it.kind) == ["blodex"] and sim.taken["training"] == [0], "the healing item lies there again; the gun stays taken")
 	# She dies: the menu again, never the end of the game.
 	sim._do({"do": "hurt", "value": 999}, {})
 	var over := false

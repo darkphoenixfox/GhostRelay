@@ -177,6 +177,7 @@ var _mirrors: Array = []     # [SubViewport, Camera3D, clip material]: the chara
 var _planes: Array = []      # the surfaces the camera on screen mirrors in: Vector4 (normal, offset), one per mirror in use
 var _plane_cache := {}       # room:camera -> its planes, found once
 var _lost: Label             # SIGNAL LOST, when her life runs out (D-109)
+var _wave: Label             # a program's countdown to its next wave (D-260)
 var _input_label: Label      # --gr-input: what the game reads from the pad and keys
 var _catcher: Node3D         # the room as invisible boxes that take character shadows
 var _greybox: Node3D         # the room drawn live, for cameras not painted yet (D-065)
@@ -431,6 +432,13 @@ func _build_view() -> void:
 	_lost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lost.modulate.a = 0.0
 	layer.add_child(_lost)
+	_wave = UI.label("", 56, Color(0.55, 0.95, 1.0))
+	_wave.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_wave.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_wave.offset_top = 90
+	_wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wave.modulate.a = 0.0
+	layer.add_child(_wave)
 	_ammo = WeaponPanel.new()   # the weapon in hand and its rounds (D-155)
 	layer.add_child(_ammo)
 	_door_scene = DoorScene.new()
@@ -600,6 +608,8 @@ func _on_events() -> void:
 				_programs.open(RoomSim.program_options(), sim.dead_t > 0)
 			"programs_close":
 				_programs.close()
+			"wave":   # the next wave comes in (D-260)
+				Audio.play_pool("beep", BEEP_DB, 1.3)
 			"program_start", "program_end":   # into the simulation, or out of it
 				Audio.play_pool("beep", BEEP_DB, 0.8 if ev.type == "program_start" else 0.6)
 			"read_open":
@@ -857,6 +867,9 @@ func _draw() -> void:
 	if sim.dead_t > 0:
 		a = clampf((sim.dead_t - 150) / 60.0, 0.0, 1.0)
 		_lost.modulate.a = clampf((sim.dead_t - 170) / 40.0, 0.0, 1.0)
+	_wave.modulate.a = 1.0 if sim.wave_t > 0 and sim.dead_t == 0 else 0.0   # (alpha, so nothing jumps)
+	if sim.wave_t > 0:
+		_wave.text = tr("PROGRAM_NEXT_WAVE").replace("%d", str(ceili(sim.wave_t / 60.0)))
 	_fade.color.a = maxf(maxf(a, _swap_black()), _warp_a)
 	_door_scene.show_door(t if t < RoomSim.DOOR_ENTER else -1.0)
 	if _input_label != null:

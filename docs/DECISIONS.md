@@ -2319,3 +2319,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A new mesh, so D-013's pipeline runs again: `transfer_rig.py` from `kunoichi_grey_rigged.fbx` (fitted with no gap), then `split_parts.py ... --cloth kunoichi_cloth.json --tex-max 4096` (the cloth chains found their pieces as before: Band0 100, Band1 57, Sash 404 vertices), then `make_anims.py` (root motion unchanged).
 - `split_parts.py` gains `--tex-max`: the main character keeps her textures at 4096 px (director), so the 8192 colour map is halved. The old 2048 textures are gone; the parts now use `texture.png`, `Image_1.jpg` and `Image_2.jpg`.
 
+## D-260 — Training programs come in waves (director, 2026-12-16)
+- Director: after all the enemies in the room are killed, a 10 second countdown, then another wave; the clips and healing items picked up from the floor come back.
+- In a program's room, once every enemy is dead `wave_t` counts `WAVE_TICKS` (600) down, shown at the top of the screen as "NEXT WAVE IN n" in the game's cyan. At 0 the program's enemies come back in full (`wave_n` + 1; their patrols seeded by the wave), and the items she took whose type is ammo or that heal lie where they were again. The gun, and anything else, stays taken. A beep marks the new wave.
+- The countdown runs on while she fights or is hit; dying opens the menu (D-257), which stops it, and any program chosen starts again at wave 1.
+
