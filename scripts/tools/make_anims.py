@@ -154,7 +154,7 @@ MIXAMO = {
     # all its sideways travel goes to the game as the strafe's stride), and the
     # stop from a run, its forward travel to the game.
     "combat_idle": {"file": "kuno_combat_idle.fbx", "map": [(1, 0), (90, 178)]},
-    "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
+    "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (25, 48)], "root": "side"},
     "sidestep_right": {"file": "kuno_sidestep_right.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
     "run_stop": {"file": "kuno_run_stop.fbx", "map": [(1, 0), (28, 54)], "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.

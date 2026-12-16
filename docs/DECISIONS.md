@@ -2275,3 +2275,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - In focus an enemy stepped one tick in two, so its hit-stop (14 ticks) counted down at half speed and held it about twice as long as her. An enemy's freeze now counts down on her ticks in focus too.
 - The kick fall clip starts at frame 20, where the fling is already under way, instead of 18, the end of its standing pose (`KICK_FALL_TICKS` 50, the floor thud 0.83 s after the hit-stop).
 
+## D-251 — Longer sidesteps (2026-12-16)
+- Director replaced the two combat sidestep clips with longer steps. Re-baked (left 25 frames, right 26): a step now covers 0.51 m left and 0.67 m right (0.36 and 0.44 before); still each ends in the stance it starts from. Every other clip's root motion unchanged.
+- The strafe keeps `STRAFE_SPEED` 0.75 m/s, so the steps play near their own pace (left at 1.18×, right at 0.93×) with fewer, longer strides; the feet stay planted because the sim moves her by each step's own travel (D-247).
+
