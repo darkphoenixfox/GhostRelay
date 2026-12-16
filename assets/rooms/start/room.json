@@ -676,11 +676,11 @@
    "id": "vr_chair",
    "type": "vr_chair",
    "pos": [
-    -0.3,
+    -0.1,
     0,
-    -3.05
+    1.15
    ],
-   "yaw": 270
+   "yaw": 180
   }
  ],
  "emitters": [

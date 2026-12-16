@@ -2312,4 +2312,5 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-258 — Near-white simulation tiles (director, 2026-12-16)
 - Director: the training room's tiles almost white, the lines' colour kept. `training_grid.mjs` paints the panels near white (no pixel clips to pure white) with the same glowing cyan joints, ticks, axes and ring; the room's base colours follow. Supersedes D-257's deep blue panels. The hologram zombies stay readable on it (checked in a program).
 - The VR chair is a Meshy model, under the director's Meshy plan (CREDITS).
+- Director placed the chair (marked on camera a's picture): against the wall at z = 2, a little left of the room's middle, at (-0.1, 1.15), back to the wall and footrest toward the desk (yaw 180). Supersedes D-257's place behind the desk.
 
