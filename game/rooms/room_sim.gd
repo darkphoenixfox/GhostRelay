@@ -417,6 +417,9 @@ const AIM_TURN := 0.3         # how much of the way to her target she turns each
 const SHOT_TICKS := 16        # ticks from one shot to the next
 const SHOT_PUSH := 0.12       # m a shot shoves it back
 const SHOT_STUN := 30         # ticks it staggers
+const GUN_SIDE := 0.16        # m: the muzzle is this far to her side of her middle (measured from the aiming pose, D-265)...
+const SHOT_SLACK := 0.12      # ...and a bullet's line takes a body this much wider than its footprint, so one that looks on it lands
+const LYING_AIM_Y := 0.25     # m: the height of a body on the floor, where her aim goes when it is locked on one (D-265)
 const RELOAD_SEAT := 49       # ticks into it her hand is back at the gun: the magazine goes in, with its sound (D-168)
 const RELOAD_TICKS := 60      # ticks a reload takes: the director's reload sound is a second long (D-166)
 const GUN_WALK := 1.25        # m/s walking forward while aiming: the gun walk clip's stride
@@ -1423,7 +1426,35 @@ func _shot_target():
 		if d < near and Geom.clear_line(sight_walls, x, z, e.x, e.z):
 			near = d
 			best = e
+	if best != null:
+		return best
+	for e in enemies:   # none on its feet: one on the floor (D-265)
+		if not e.grounded():
+			continue
+		var p: Vector2 = e.body_at()
+		var d := Vector2(p.x - x, p.y - z).length()
+		if d < near and Geom.clear_line(sight_walls, x, z, p.x, p.y):
+			near = d
+			best = e
 	return best
+
+
+## Where her aim goes on an enemy (D-265): the middle of its body when it lies
+## on the floor, else where it stands.
+static func aim_spot(e) -> Vector2:
+	return e.body_at() if e.lying() else Vector2(e.x, e.z)
+
+
+## Where her locked aim points, for the view (x, height, z), or null when it
+## is not on a body on the floor: she bends her aim down to it (D-265).
+func aim_low():
+	if not aiming or aim_at < 0:
+		return null
+	for e in enemies:
+		if e.index == aim_at and not e.dead and e.lying():
+			var p: Vector2 = e.body_at()
+			return Vector3(p.x, LYING_AIM_Y, p.y)
+	return null
 
 
 ## The enemy her aim is locked on (D-172), or null: the lock ends when it dies
@@ -1451,7 +1482,7 @@ func _switch_target(side: float) -> void:
 	var far = null
 	var far_s := 0.0
 	for e in enemies:
-		if e == from or not e.open() or not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+		if e == from or not (e.open() or e.grounded()) or not Geom.clear_line(sight_walls, x, z, e.x, e.z):   # (bodies on the floor too, D-265)
 			continue
 		var along: float = ((e.x - ox) * basis[0] + (e.z - oz) * basis[1]) * side
 		if along > 0.0 and along < next_s:
@@ -1512,7 +1543,8 @@ func _aim_tick(m: int, pressed: int) -> void:
 	var t = _locked_target()
 	var w := _stick(m)
 	if t != null:
-		var to := Vector2(t.x - x, t.z - z)
+		var spot := aim_spot(t)
+		var to := Vector2(spot.x - x, spot.y - z)
 		if to.length() > 0.001:
 			to = to.normalized()
 			_turn_toward(to.x, to.y, AIM_TURN)
@@ -1586,24 +1618,38 @@ func _shoot(t) -> void:
 	shot_n += 1
 	shot_cool = SHOT_TICKS
 	if t != null:
-		var to := Vector2(t.x - x, t.z - z)
+		var spot := aim_spot(t)
+		var to := Vector2(spot.x - x, spot.y - z)
 		if to.length() > 0.001:
 			to = to.normalized()
 			fx = to.x
 			fz = to.y
+	# The bullet's line runs from the gun, at her side, the way she faces (D-265).
+	var gx := x - fz * GUN_SIDE
+	var gz := z + fx * GUN_SIDE
 	var struck = null
 	var near := INF
 	for e in enemies:
 		if not e.open():
 			continue
-		var dx: float = e.x - x
-		var dz: float = e.z - z
+		var dx: float = e.x - gx
+		var dz: float = e.z - gz
 		var ahead: float = fx * dx + fz * dz
-		if ahead <= 0.0 or ahead >= near or absf(fx * dz - fz * dx) > e.RADIUS:
+		if ahead <= 0.0 or ahead >= near or absf(fx * dz - fz * dx) > e.RADIUS + SHOT_SLACK:
 			continue
 		if Geom.clear_line(sight_walls, x, z, e.x, e.z):
 			near = ahead
 			struck = e
+	# Locked on a body on the floor, her aim goes down to it (D-265): it takes
+	# the shot unless one standing is in the way first.
+	var low := false
+	if t != null and t.grounded():
+		var spot := aim_spot(t)
+		var ahead := fx * (spot.x - x) + fz * (spot.y - z)
+		if ahead > 0.0 and ahead < near and Geom.clear_line(sight_walls, x, z, spot.x, spot.y):
+			near = ahead
+			struck = t
+			low = true
 	var thing := _thing_on_line(near)   # something an event answers to, nearer than any enemy, takes the bullet
 	if not thing.is_empty():
 		struck = null
@@ -1614,11 +1660,17 @@ func _shoot(t) -> void:
 		return
 	var hx: float = struck.x
 	var hz: float = struck.z
-	struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, ItemKinds.damage(gear.handgun))
-	if struck.lying():
-		struck.make_room(self)
+	if low:   # a shot into a body on the floor counts as a blow there, as the leg sweep's does (D-138)
+		var spot := aim_spot(struck)
+		hx = spot.x
+		hz = spot.y
+		struck.take_ground_hit()
+	else:
+		struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, ItemKinds.damage(gear.handgun))
+		if struck.lying():
+			struck.make_room(self)
 	var body: Vector2 = struck.body_at()
-	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying(), "dead": struck.dead, "shot": true, "last": _last_down(struck),
+	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying() and not low, "dead": struck.dead, "shot": true, "low": low, "last": _last_down(struck),
 		"body_x": body.x, "body_z": body.y,
 		"organic": struck.organic, "look": struck.look, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 

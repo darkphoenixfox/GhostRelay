@@ -2344,3 +2344,12 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - When such a zombie is made, the sim pushes its lying body (the same pill a fall uses, `Geom.push_pill`, D-050) inside the floor and out of the props, moving the marker as little as needed. The office's moves 1.15 m into the room. Standing spawns are untouched.
 
 - Correction: the office marker was 0.45 m from the wall (z -2.55, wall at -3), not 1.15 m; 1.15 m is how far it was moved in.
+
+## D-265 — Shots go along the gun; auto-aim takes bodies on the floor, her aim bends down to them (director)
+**The miss (bug: "pointing my gun in the right direction, not tracking, and the bullets miss").** A shot with no lock was a line from her middle, as wide as a zombie's footprint (0.3 m each side). But the gun is 0.16 m to her side (`GUN_SIDE`, measured from the aiming pose), so a zombie that looked to be on the barrel's line could be missed. The line now runs from the gun, and takes a body up to `SHOT_SLACK` (0.12 m) wider than its footprint.
+
+**Floor targets (director: auto-aim at enemies on the floor, no new animations, rotate the shoulders).**
+- The lock can go on a body on the floor (`grounded()`: landed and not getting up, sleepers too). The gun still comes up on the nearest one on its feet; with none, on the nearest on the floor. The right stick moves the lock to bodies on the floor as well.
+- Locked on one, she turns to the middle of its body (`aim_spot`), and a shot goes down into it unless one standing is on the line first. It counts as a blow on the floor, as the leg sweep's does (`take_ground_hit`: one off its ground life, and a sleeper wakes).
+- Her pose (`game/view/aim_pitch.gd`, a SkeletonModifier3D over the gun clips): the arms swing down from the shoulders, the spine leans a little and the head looks down, to the angle from the gun (1.28 m) to the body (0.25 m), at most 65°, eased in. The gun pitches with it. The sim tells the view where with `aim_low()`.
+

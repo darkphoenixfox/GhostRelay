@@ -2613,6 +2613,7 @@ func test_handgun() -> void:
 	check(s5.ammo == 0 and s5.spare == 20 and s5.reload_t == 0, "a blow during the reload stops it: the old magazine is gone and no new one is in")
 	test_magazines_dropped()
 	test_aim_lock()
+	test_aim_low()
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
 	s3.step([Buttons.ATTACK])
@@ -3692,6 +3693,59 @@ func test_aim_lock() -> void:
 	for i in 3:
 		sim.step([RoomSim.AIM])
 	check(sim.aim_at == other.index, "L1 let go and pressed again locks on the nearest again")
+
+
+## D-265: a shot with no lock goes along the gun, at her side, a little wider
+## than a body's footprint; a lock can go on a body on the floor, and her shot
+## goes down into it.
+func test_aim_low() -> void:
+	var Z = RoomSim.Zombie
+	var got := _armed(3.0)
+	var sim = got[0]
+	var e = got[1]
+	sim.enemies = [e]
+	for i in RoomSim.AIM_READY + 2:
+		sim.step([RoomSim.AIM])
+		sim.aim_at = -1   # free aim
+	sim.fx = 0.0
+	sim.fz = -1.0
+	var side := Vector2(-sim.fz, sim.fx)   # the gun's side
+	e.x = sim.x + side.x * (RoomSim.GUN_SIDE + 0.38)
+	e.z = sim.z + side.y * (RoomSim.GUN_SIDE + 0.38) - 3.0
+	var hp: int = e.hp
+	sim.step([RoomSim.AIM | Buttons.ATTACK])
+	sim.aim_at = -1
+	check(e.hp < hp, "a free shot along the gun's line hits a zombie whose body is on it (%d -> %d)" % [hp, e.hp])
+	# A body on the floor, and one on its feet further off.
+	var got2 := _armed(2.0)
+	var s2 = got2[0]
+	var up = got2[1]
+	var down = Z.new({"pos": [s2.x - 0.7, s2.z - 0.4], "yaw": 0, "down": true})
+	down.index = 78
+	s2.enemies = [up, down]
+	for i in 3:
+		s2.step([RoomSim.AIM])
+	check(RoomSim.Geom.inside(s2.room.floor, down.body_at().x, down.body_at().y), "(the body on the floor lies in the hall)")
+	check(s2.aim_at == up.index, "the gun comes up on the one on its feet first")
+	var basis: Array = s2.camera_basis(s2.cam)
+	var p: Vector2 = down.body_at()
+	var way: float = (p.x - up.x) * basis[0] + (p.y - up.z) * basis[1]
+	s2.step([RoomSim.AIM | (Buttons.AIM_R if way > 0.0 else Buttons.AIM_L)])
+	check(s2.aim_at == down.index, "the stick moves the lock to the body on the floor")
+	check(s2.aim_low() != null, "and the view is told to bend her aim down to it")
+	for i in RoomSim.AIM_READY + 5:
+		s2.step([RoomSim.AIM])
+	var ghp: int = down.ground_hp
+	s2.step([RoomSim.AIM | Buttons.ATTACK])
+	check(down.ground_hp < ghp or not down.asleep, "a shot goes down into it: a blow on the floor (%d -> %d)" % [ghp, down.ground_hp])
+	# With none on its feet, the gun comes up on the body on the floor.
+	var got3 := _armed(2.0)
+	var s3 = got3[0]
+	var only = Z.new({"pos": [s3.x - 0.7, s3.z - 0.4], "yaw": 0, "down": true})
+	only.index = 79
+	s3.enemies = [only]
+	s3.step([RoomSim.AIM])
+	check(s3.aim_at == only.index, "with none on its feet, the gun locks on the one on the floor")
 
 
 ## The handgun magazine (D-164): ten spare rounds, no room taken; one lies in the office.

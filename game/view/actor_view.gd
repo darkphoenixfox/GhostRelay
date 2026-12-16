@@ -49,6 +49,10 @@ const MAG_LENGTH := 0.12
 const MAG_FROM := 0.40        # she has the fresh magazine in hand from this part of the reload (at her waist)...
 const MAG_TO := 0.93          # ...until it is in the gun
 const GUN_SHOWN := 5          # ticks into aiming before the gun is in her hands
+const AimPitch = preload("res://game/view/aim_pitch.gd")
+const MUZZLE_Y := 1.28        # m: the gun's height as she aims level (D-265)
+const LOW_MAX := deg_to_rad(65.0)   # the furthest down she bends her aim
+const LOW_EASE := 14.0        # per second: how quickly her aim follows a body on the floor
 const GRIP := 0.55
 const GUN_AT := Vector3(0.0, -0.036, 0.024)   # m from that point: to her left, up, forward (set on close-ups, D-145; 2 cm lower, director)
 const GUN_SCALE := 1.25       # her gauntlets are big: at its real 19 cm the gun is lost in them
@@ -101,6 +105,7 @@ var _grip: SkeletonModifier3D   # her fingers closed on it
 var _off_hand: BoneAttachment3D   # her left hand
 var _mag: Node3D              # the fresh magazine in it during a reload (D-169)
 var _reload: SkeletonModifier3D   # her left hand to her waist and back (D-166)
+var _low: SkeletonModifier3D      # her aim bent down to a body on the floor (D-265)
 
 
 func setup(who: String) -> void:
@@ -147,6 +152,10 @@ func setup(who: String) -> void:
 	_reload = ReloadReach.new()
 	body.skeleton.add_child(_reload)
 	_reload.setup(Body.BONE_PREFIX)
+	_low = AimPitch.new()
+	body.skeleton.add_child(_low)
+	_low.character = self
+	_low.setup(Body.BONE_PREFIX)
 	_play("idle", 0.0)
 
 
@@ -288,10 +297,16 @@ func _show_gun(sim) -> void:
 	_recoil = maxf(_recoil - RECOIL_FALL * get_process_delta_time(), 0.0)
 	_grip.amount = move_toward(_grip.amount, 1.0 if sim.aiming else 0.0, get_process_delta_time() / GUN_BLEND)
 	_reload.at = 1.0 - float(sim.reload_t) / RoomSim.RELOAD_TICKS if sim.reload_t > 0 else 0.0
+	var want := 0.0   # locked on a body on the floor: her aim bends down to it (D-265)
+	var low = sim.aim_low()
+	if low != null:
+		var d := Vector2(low.x - sim.x, low.z - sim.z).length()
+		want = clampf(atan2(MUZZLE_Y - low.y, maxf(d, 0.3)), 0.0, LOW_MAX)
+	_low.pitch = lerpf(_low.pitch, want, 1.0 - exp(-LOW_EASE * get_process_delta_time()))
 	if not _gun.visible:
 		_mag.visible = false
 		return
-	var b := Basis(Vector3.UP, atan2(sim.fx, sim.fz)) * Basis(Vector3.RIGHT, -deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
+	var b := Basis(Vector3.UP, atan2(sim.fx, sim.fz)) * Basis(Vector3.RIGHT, _low.pitch - deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
 	_gun.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
 	var face := Basis(Vector3.UP, atan2(sim.fx, sim.fz))
 	_gun.global_position = _hand.global_transform * (body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "RightHandIndex1")).origin * GRIP) + face * GUN_AT
