@@ -2285,3 +2285,6 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - 0.55 on both sidesteps and the combat idle (so stepping and standing match): sideways spread now 0.18 m standing, at most 0.47 m (left) and 0.58 m (right) mid-step; a step travels 0.28 and 0.37 m. The stance's front-back stagger (0.5 m) is unchanged. Every other clip is untouched.
 - With the shorter strides the strafe would have stepped at about twice the clips' pace, so `STRAFE_SPEED` goes from 0.75 to 0.55 m/s (steps at about 1.6× left and 1.25× right).
 
+## D-253 — The sidestep narrowing reverted (2026-12-16)
+- Director: revert the sidestep change. D-252 is undone: the sidesteps and combat idle are baked as the clips are again (D-251), the bake loses `"narrow"`, and `STRAFE_SPEED` is back to 0.75 m/s.
+
