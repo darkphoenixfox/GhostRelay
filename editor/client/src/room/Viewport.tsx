@@ -133,6 +133,8 @@ interface Props {
   focusRef?: { current: ((p: Vec3) => void) | null };
   /** Set by the view (D-266): the height that puts mesh i's model, as loaded, on the surface under it; null before it has loaded. */
   dropRef?: { current: ((i: number) => number | null) | null };
+  /** Set by the view (D-270): mesh i's model's own footprint [across, along] in m (unturned, unscaled); null before it has loaded. */
+  footRef?: { current: ((i: number) => [number, number] | null) | null };
   commit: (s: RoomSpec) => void;
   view: ViewMode;
   camIndex: number;
@@ -768,6 +770,28 @@ export default function Viewport(p: Props) {
       return Math.round((g.position.y + rest - box.min.y) * 1000) / 1000;
     };
   }, [p.dropRef]);
+
+  useEffect(() => {
+    if (!p.footRef) return;
+    p.footRef.current = (i) => {
+      const s = st.current;
+      const g = s?.helpers?.children.find((o) => (o.userData.sel as Sel | undefined)?.k === "mesh" && (o.userData.sel as { i: number }).i === i);
+      const body = g?.children.find((c) => c.userData.model);
+      if (!g || !body || body.children.length === 0) return null;
+      // Measured in its own frame: unturned and at its own size, then put back.
+      const turn = g.rotation.y, sc = body.scale.clone();
+      g.rotation.y = 0;
+      body.scale.set(1, 1, 1);
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(body, true);
+      g.rotation.y = turn;
+      body.scale.copy(sc);
+      g.updateMatrixWorld(true);
+      if (box.isEmpty()) return null;
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      return [r(box.max.x - box.min.x), r(box.max.z - box.min.z)];
+    };
+  }, [p.footRef]);
 
   // Rebuild the scene from the spec.
   useEffect(() => {

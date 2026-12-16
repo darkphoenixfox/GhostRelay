@@ -2181,6 +2181,24 @@ func test_dynamic_mesh() -> void:
 	for p in sim.room.floor:
 		low = minf(low, float(p[1]))
 	check(m.pos[2] - half.y >= low - 0.001, "a wall stops it (%.2f)" % m.pos[2])
+	# Turned 45°, its body measured from the model (D-270): kicked at the wall and
+	# into the corner, its whole pill stays in the room.
+	var t = _box_sim(10.0)
+	var ts = t[0]
+	var tm: Dictionary = t[1]
+	tm["yaw"] = 45
+	tm["foot"] = [1.2, 0.5]
+	ts._refresh_blocks()
+	var pill: Array = ts._dyn_pill(tm)
+	var hi_x := -INF
+	for p in ts.room.floor:
+		hi_x = maxf(hi_x, float(p[0]))
+	for i in 600:
+		tm.v = [4.0, -4.0]
+		ts._step_meshes()
+	var reach_z: float = absf(pill[1]) + pill[2]
+	var reach_x: float = absf(pill[0]) + pill[2]
+	check(tm.pos[2] - reach_z >= low - 0.02 and tm.pos[0] + reach_x <= hi_x + 0.02, "a turned mesh kicked into a corner keeps its whole body in the room (%.2f, %.2f)" % [tm.pos[0], tm.pos[2]])
 
 
 ## A zombie that starts lying down with its feet by a wall: the whole body is

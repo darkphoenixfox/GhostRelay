@@ -33,6 +33,8 @@ interface Props {
   setSel: (s: Sel) => void;
   /** The height that sets mesh i's model on the surface under it (D-266), or null while its model loads. */
   dropMesh?: (i: number) => number | null;
+  /** Mesh i's model's own footprint (D-270), or null while it loads. */
+  footOf?: (i: number) => [number, number] | null;
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
@@ -56,7 +58,7 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
-export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh }: Props) {
+export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh, footOf }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -638,7 +640,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               onChange={(v) => reId("mesh", spec.meshes!.map((q) => q.id), ms.id, v, (s) => (s.meshes![sel.i].id = v))} />
             <Select icon={Package} label="Type" tip="Mesh types, their models and their states are in the Library" value={ms.type}
               options={[...(!types.includes(ms.type) ? [{ v: ms.type, label: `${ms.type} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.meshes[k].name) }))]}
-              onChange={M((q, v) => { q.type = v; delete q.state; }).onChange} />
+              onChange={M((q, v) => { q.type = v; delete q.state; delete q.foot; }).onChange} />
             <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
             <button className="btn h-7 justify-center" title="Sets its height so the bottom of the model stands on the floor, a prop or another mesh under it"
               onClick={() => {
@@ -666,10 +668,24 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               );
             })()}
             <Toggle label="Dynamic (pushed and kicked)" tip="The player pushes it by walking into it, and blows send it sliding until it stops or bounces off a wall, a prop or a body" value={ms.dynamic}
-              onChange={(v) => M((q) => (v ? (q.dynamic = true) : (delete q.dynamic, delete q.weight))).onChange(v)} />
+              onChange={(v) => {
+                const foot = v ? footOf?.(sel.i) : null;   // its body: the model's own footprint (D-270)
+                M((q) => (v ? (q.dynamic = true, foot ? (q.foot = foot) : delete q.foot) : (delete q.dynamic, delete q.weight, delete q.foot))).onChange(v);
+              }} />
             {ms.dynamic && <Slider icon={Weight} label="Weight" tip="Heavier: the player pushes it more slowly, and blows send it a shorter way" min={1} max={300} step={1} unit=" kg"
               value={ms.weight ?? 20} {...M((q, v: number) => (q.weight = v))} />}
-            {ms.dynamic && !def?.block && <Hint>Its type blocks no floor: it is pushed as a 0.4 m square. Give the type a block in the Library for its own size.</Hint>}
+            {ms.dynamic && (
+              <>
+                <button className="btn h-7 justify-center" title="Measures its model's footprint again: its body against walls, props and the player"
+                  onClick={() => {
+                    const foot = footOf?.(sel.i);
+                    if (!foot) return onStatus("Its model hasn't loaded in the view yet: try again in a moment.");
+                    M((q) => (q.foot = foot)).onChange(null);
+                    onStatus(`Its body fits the model: ${foot[0]} × ${foot[1]} m before its size.`);
+                  }}><Ruler size={13} /> Fit its body to the model</button>
+                <Hint>{ms.foot ? `Its body: ${r3(ms.foot[0] * (ms.scale?.[0] ?? 1))} × ${r3(ms.foot[1] * (ms.scale?.[2] ?? 1))} m, as the model.` : def?.block ? "Its body is its type's block. Fit it to the model for its real size." : "Its body is a 0.4 m square: fit it to the model for its real size."}</Hint>
+              </>
+            )}
             {def?.block && <Hint>It blocks {r3(def.block[0] * (ms.scale?.[0] ?? 1))} × {r3(def.block[1] * (ms.scale?.[2] ?? 1))} m of floor (the orange outline), turned by quarter turns only.</Hint>}
           </Section>
           {states.length > 0 && (

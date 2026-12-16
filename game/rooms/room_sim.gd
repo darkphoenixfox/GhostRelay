@@ -3510,10 +3510,39 @@ func _mesh_weight(m: Dictionary) -> float:
 	return maxf(float(m.get("weight", MESH_WEIGHT)), 0.1)
 
 
-## Half its footprint, x and z: its type's block, else MESH_FOOT.
+## Its footprint in its own frame (x across, z along), at its size (D-270):
+## the model's own, as the editor measured it (`foot`), else its type's block,
+## else MESH_FOOT square.
+func _dyn_foot(m: Dictionary) -> Vector2:
+	var sc: Array = m.get("scale", [1, 1, 1])
+	var f: Array = m.get("foot", [])
+	if f.size() != 2:
+		f = ItemKinds.block(m.kind)
+	if f.size() != 2:
+		return Vector2.ONE * MESH_FOOT
+	return Vector2(float(f[0]) * float(sc[0]), float(f[1]) * float(sc[2]))
+
+
+## Half the box that holds its footprint as it is turned, x and z.
 func _dyn_half(m: Dictionary) -> Vector2:
-	var half := _half_block(m)
-	return half if half.x > 0.0 else Vector2.ONE * MESH_FOOT / 2.0
+	var f := _dyn_foot(m) / 2.0
+	var a := deg_to_rad(float(m.get("yaw", 0)))
+	var c := absf(cos(a))
+	var sn := absf(sin(a))
+	return Vector2(c * f.x + sn * f.y, sn * f.x + c * f.y)
+
+
+## Its body against walls and props (D-270): a pill along the longer side of
+## its footprint, turned as it is, as round as the shorter side. [ax, az, r]:
+## the segment runs from -(ax, az) to (ax, az) about its middle.
+func _dyn_pill(m: Dictionary) -> Array:
+	var f := _dyn_foot(m)
+	var a := deg_to_rad(float(m.get("yaw", 0)))
+	var across := Vector2(cos(a), -sin(a))   # its own x on the floor (Godot's turn about y)
+	var along := Vector2(sin(a), cos(a))     # its own z
+	if f.x >= f.y:
+		return [across.x * (f.x - f.y) / 2.0, across.y * (f.x - f.y) / 2.0, f.y / 2.0]
+	return [along.x * (f.y - f.x) / 2.0, along.y * (f.y - f.x) / 2.0, f.x / 2.0]
 
 
 ## She moves by `mv` (one tick): every dynamic mesh she walks into goes ahead
@@ -3558,38 +3587,37 @@ func _pen(c: Vector2, half: Vector2, at: Vector2) -> Vector2:
 func _move_mesh(m: Dictionary, d: Vector2, her := true) -> Vector2:
 	var c := Vector2(m.pos[0], m.pos[2])
 	var half := _dyn_half(m)
+	# Walls, props and other meshes: its pill is pushed clear of them, as bodies are (D-270).
+	var solid: Array = _base_obstacles.duplicate()
+	for q in meshes:
+		if q == m or not _mesh_there(q):
+			continue
+		var h := _dyn_half(q) if q.get("dynamic", false) else _half_block(q)
+		if h.x > 0.0:
+			var qc := Vector2(q.pos[0], q.pos[2])
+			solid.append([[qc.x - h.x, qc.y - h.y], [qc.x + h.x, qc.y - h.y], [qc.x + h.x, qc.y + h.y], [qc.x - h.x, qc.y + h.y]])
+	var pill := _dyn_pill(m)
 	var went := Vector2.ZERO
-	if _mesh_fits(m, c + d, half, her):
-		went = d
-	elif d.x != 0.0 and _mesh_fits(m, c + Vector2(d.x, 0.0), half, her):
-		went = Vector2(d.x, 0.0)
-	elif d.y != 0.0 and _mesh_fits(m, c + Vector2(0.0, d.y), half, her):
-		went = Vector2(0.0, d.y)
-	if went != Vector2.ZERO:
+	for step in [d, Vector2(d.x, 0.0), Vector2(0.0, d.y)]:
+		if step == Vector2.ZERO:
+			continue
+		var want: Vector2 = c + step
+		var p: Array = Geom.push_pill(room.floor, solid, want.x, want.y, -pill[0], -pill[1], pill[0], pill[1], pill[2])
+		var got := Vector2(p[0], p[1])
+		if got.distance_to(want) > step.length() * 0.5 + 0.0001:   # mostly held back: try sliding along one axis
+			continue
+		if _mesh_fits(m, got, half, her):
+			went = got - c
+			break
+	if went.length() > 0.000001:
 		m.pos = [c.x + went.x, m.pos[1], c.y + went.y]
 		mesh_at["%s/%d" % [room_id, m.index]] = [m.pos[0], m.pos[2]]
 		_refresh_blocks()
 	return went
 
 
+## Whether a mesh at `c` keeps clear of standing enemies and (with `her`) of her.
 func _mesh_fits(m: Dictionary, c: Vector2, half: Vector2, her: bool) -> bool:
-	for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		if not Geom.inside(room.floor, c.x + k.x * half.x, c.y + k.y * half.y):
-			return false
-	var lo := c - half
-	var hi := c + half
-	for o in _base_obstacles:
-		if _box_meets(lo, hi, o):
-			return false
-	for q in meshes:
-		if q == m or not _mesh_there(q):
-			continue
-		var h := _dyn_half(q) if q.get("dynamic", false) else _half_block(q)
-		if h.x <= 0.0:
-			continue
-		var qc := Vector2(q.pos[0], q.pos[2])
-		if absf(qc.x - c.x) < h.x + half.x and absf(qc.y - c.y) < h.y + half.y:
-			return false
 	for e in enemies:
 		if not e.lying() and absf(e.x - c.x) < half.x + e.RADIUS and absf(e.z - c.y) < half.y + e.RADIUS:
 			return false
@@ -3598,16 +3626,6 @@ func _mesh_fits(m: Dictionary, c: Vector2, half: Vector2, her: bool) -> bool:
 		if _pen_body(c, half, Vector2(x, z)).length() > now + 0.00001:
 			return false
 	return true
-
-
-## Whether the box lo..hi overlaps a polygon's bounding box.
-static func _box_meets(lo: Vector2, hi: Vector2, poly: Array) -> bool:
-	var plo := Vector2(INF, INF)
-	var phi := Vector2(-INF, -INF)
-	for p in poly:
-		plo = Vector2(minf(plo.x, p[0]), minf(plo.y, p[1]))
-		phi = Vector2(maxf(phi.x, p[0]), maxf(phi.y, p[1]))
-	return lo.x < phi.x and hi.x > plo.x and lo.y < phi.y and hi.y > plo.y
 
 
 ## Her blow on dynamic meshes in its reach: each slides off the way she faces,
