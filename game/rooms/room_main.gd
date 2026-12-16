@@ -55,11 +55,16 @@ const HER_GRUNT_FILES := "res://assets/sfx/kuno/grunt_%02d.wav"
 const HER_GRUNT_HURT_DB := -3.0
 const HER_GRUNT_EFFORT_DB := -7.0
 ## The screen jolts when a blow lands (D-127): pixels of a 1080-high picture, dying away.
-const SHAKE_LIGHT := 3.0
-const SHAKE_KICK := 5.0
+const SHAKE_LIGHT := 1.5      # a jab: barely there (D-237; 3 before)
+const SHAKE_KICK := 3.5       # (5 before)
 const SHAKE_HEAVY := 11.0
 const SHAKE_HURT := 14.0
 const SHAKE_FADE := 9.0        # per second
+## A heavy blow also knocks the picture the way it went (D-237): px at 1080
+## high, springing back over KICK_BACK seconds.
+const KICK_HEAVY := 14.0
+const KICK_BACK := 0.22
+const HEAVY_LAYER_DB := -5.0  # a deep thump under a heavy impact
 ## Slow motion (D-233, D-234): the engine's time slows, so the room's fixed
 ## ticks and every clip slow alike and the sim stays the same; [time scale,
 ## real seconds]. A perfect dodge gets a moment of it, the fight's last blow a
@@ -148,6 +153,7 @@ var _actor: Node3D
 var _fade: ColorRect
 var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
+var _kick := Vector2.ZERO     # the heavy blow's push on the picture, px at 1080 high (D-237)
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _f5 := false              # F5 was down last frame (D-137)
@@ -468,6 +474,17 @@ func _studio_light(rot_deg: Vector3, energy: float) -> void:
 	_cam.add_child(l)
 
 
+## Knocks the picture the way a heavy blow went on the floor (D-237): its
+## direction seen from the camera in use, across and (less) up the screen.
+func _push_picture(d: Vector2) -> void:
+	var b: Array = sim.camera_basis(sim.cam)
+	var across: float = d.x * b[0] + d.y * b[1]
+	var away: float = d.x * b[2] + d.y * b[3]
+	var v := Vector2(across, -away * 0.5)
+	if v.length() > 0.001:
+		_kick = v.normalized() * KICK_HEAVY
+
+
 ## Slows time to `scale` for `secs` real seconds (D-233).
 func _slow(scale: float, secs: float) -> void:
 	Engine.time_scale = minf(Engine.time_scale, scale) if _slow_end > 0 else scale
@@ -510,7 +527,8 @@ func _process(delta: float) -> void:
 	_shake = maxf(_shake - (SHAKE_FADE * _shake + 2.0) * delta, 0.0)
 	var jolt := _shake * _screen.size.y / 1080.0
 	var ft := Time.get_ticks_msec() / 1000.0
-	_screen.position = Vector2(sin(ft * 83.0), cos(ft * 97.0)) * jolt
+	_kick = _kick.move_toward(Vector2.ZERO, _kick.length() * minf(delta / KICK_BACK * 3.0, 1.0) + delta * 4.0)
+	_screen.position = Vector2(sin(ft * 83.0), cos(ft * 97.0)) * jolt + _kick * _screen.size.y / 1080.0
 	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
 		Audio.music("res://assets/music/" + sim.music)
 	elif sim.in_combat():   # hunted: straight into the combat theme (D-108)
@@ -671,7 +689,9 @@ func _on_events() -> void:
 					pass
 				elif ev.heavy or ev.ko or ev.dead:   # the end of a string, a knockdown, or the sweep that finishes it: a loud impact (D-132)
 					Audio.play_pool("hit_ender", 0.0, randf_range(0.94, 1.04))
+					Audio.play_pool("hit_heavy", HEAVY_LAYER_DB, randf_range(0.62, 0.7))   # layered low (D-237)
 					_shake = maxf(_shake, SHAKE_HEAVY)
+					_push_picture(Vector2(ev.dx, ev.dz))
 				else:
 					var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
 					Audio.play_pool("hit_light", snd[0], snd[1] * randf_range(0.96, 1.04))

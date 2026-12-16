@@ -2199,3 +2199,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - With modern controls, armoured and not running, the stick held within `SWITCH_COS` (about 20°) of another aggressive, standing, visible enemy within `GUARD_LEAVE` 3.3 m for `SWITCH_TICKS` 6 ticks makes it the faced opponent and the melee target. A brief push or sweeping past an enemy does not switch.
 - No on-screen marker for the engaged enemy (director): her facing shows it.
 
+## D-237 — Light and heavy impacts feel further apart (2026-12-16)
+- Assessment: light hits near-imperceptible, heavy hits directional and layered. Hit-stop already scales by move (D-127, D-218) and the shake already moves the whole composited picture.
+- Light shake 3 → 1.5, kick shake 5 → 3.5. A heavy blow (finisher, counter, knockdown, kill) also pushes the picture 14 px (at 1080 high) the way the blow went as seen from the camera in use (across, and half as much up the screen for away), springing back over about 0.2 s, and layers the recorded heavy hit pitched low at −5 dB under the impact.
+- Enemy reactions by weight (a light recoil against a whole-body stagger) need new zombie clips: left for the director.
+
