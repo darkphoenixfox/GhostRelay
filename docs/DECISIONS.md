@@ -2235,3 +2235,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Afterimages: every 3 of her ticks, if she has moved 18 cm or is striking, her skinned meshes are baked in the pose of the moment and left behind as a see-through deep-blue silhouette with a neon-blue edge (her neon blood colour, D-110), fading over 0.45 s of game time. Depth-tested, cast no shadow.
 - All three numbers are on the Combat panel. Dev flag `--gr-focus` holds focus on for checking the look.
 
+## D-244 — Two blows from DANGER to death (2026-12-16)
+- Director: from DANGER to death was usually one zombie hit; it should be at least two. With 100 life, 20-point swipes and DANGER at 25 or less, the fifth blow put her at 20 and the sixth killed her.
+- A blow can only kill her if it is her second (or later) blow taken while already in DANGER (`danger_hits`). Any other blow leaves her at least 1 life point, so a blow from above DANGER, however big, at worst puts her in DANGER, and the first blow there does not kill either. Healing out of DANGER resets the count. God mode is unchanged.
+- With the zombie's 20: DANGER after five blows, dead after seven.
+

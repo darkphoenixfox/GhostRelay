@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_attack_turns()
 	test_perfect_dodge()
 	test_focus()
+	test_two_blows_from_danger()
 	test_buffer_and_branches()
 	test_target_switch()
 	test_momentum()
@@ -1164,6 +1165,34 @@ func test_beating() -> void:
 	check(e.stun == 40, "a rest and it staggers in full again")
 
 
+## D-244: from DANGER it takes two blows to die, whatever they take.
+func test_two_blows_from_danger() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	sim.armored = true
+	var e = sim.enemies[0]
+	var blows := 0
+	var entered := -1
+	while sim.dead_t == 0 and blows < 20:
+		sim.take_hit(e, 20)
+		blows += 1
+		if entered < 0 and sim.injured():
+			entered = blows
+		sim.freeze = 0
+	check(entered > 0 and blows - entered >= 2, "20-point swipes: in DANGER after %d, dead after %d" % [entered, blows])
+	var big := RoomSim.new("training", "practice", {"enemies": 1})
+	big.take_hit(e, 500)
+	check(big.dead_t == 0 and big.hp == 1 and big.injured(), "a blow from full life cannot kill: it leaves her in DANGER")
+	big.take_hit(e, 500)
+	check(big.dead_t == 0, "nor the first blow in DANGER")
+	big.take_hit(e, 500)
+	check(big.dead_t > 0, "the second one does")
+	big.hp = 60
+	big.dead_t = 0
+	big.take_hit(e, 50)
+	big.take_hit(e, 50)
+	check(big.dead_t == 0, "healed out of DANGER, she has her two blows again")
+
+
 func test_attack_turns() -> void:
 	var one := _most_swiping({"enemies": 3}, 900)
 	check(one[0] == 1 and one[1] >= 3, "with three enemies only one swipe winds up at a time (%d at most, %d swipes)" % [one[0], one[1]])
@@ -1581,6 +1610,7 @@ func test_zombie_swipe() -> void:
 	sim = got[0]
 	e = got[1]
 	sim.hp = Z.DAMAGE
+	sim.danger_hits = 1   # (already struck once in DANGER: this blow can kill, D-244)
 	var over := -1
 	for i in Z.ATTACK_HIT + RoomSim.HURT_STOP + RoomSim.DEAD_TICKS + 5:
 		sim.step([Buttons.ATTACK if i % 2 == 0 and sim.dead_t > 0 else 0])   # mashing once she is down does nothing
