@@ -9,7 +9,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 
 ## Roles
 - **The user is the Game Director.** They make the final call on design, art, scope and names. Bring them proposals.
-- **Codex is lead developer.** Make technical decisions independently within the agreed scope. Work happens on `main` (director, 2026-12-16): no feature branches.
+- **Codex is lead developer.** Make technical decisions independently within the agreed scope. Work on a feature branch off `main`. When the work is merged and cleaned up, `main` is the only branch left, here and on GitHub (director, 2026-12-16).
 
 ## Hard rules
 - **No Godot editor workflows** (D-002). Everything is text and command line: scenes in code, `project.godot` hand-edited, and no `class_name` (use `extends "res://..."` or `preload`).
