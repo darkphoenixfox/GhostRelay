@@ -878,6 +878,11 @@ func test_focus() -> void:
 	for i in 20:
 		sim.step([0])
 	check(e.attack_t - at0 == roundi(20 * sim.focus_enemy) or e.attack_t == 0, "its swipe goes on at half her pace (%d ticks in 20)" % (e.attack_t - at0))
+	e.freeze = 10
+	for i in 10:
+		sim.step([0])
+	check(e.freeze == 0, "its hit-stop lasts as many of her ticks in focus as out of it (D-250, %d left)" % e.freeze)
+	sim.focus_t = sim.focus_ticks - 21   # (put back the ticks used here)
 	var hp_in: int = sim.hp
 	sim.take_hit(e, 20)
 	check(sim.hp == hp_in and sim.hurt == 0, "nothing hurts her in focus (D-245)")

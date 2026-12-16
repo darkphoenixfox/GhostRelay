@@ -3114,6 +3114,8 @@ func _step_enemies() -> void:
 			focus_t = 0
 	for e in enemies:
 		e.pace = focus_enemy if focus_t > 0 else 1.0
+		if n == 0 and e.freeze > 0:   # its hit-stop runs on her clock, so a blow reads at once (D-250)
+			e.freeze -= 1
 	for k in n:
 		for e in enemies:
 			e.step(self, DT)

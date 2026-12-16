@@ -2270,3 +2270,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A panel's `seconds` is when its ink starts. The new optional `after` (seconds, 0 to 30; "Seconds inked" in the Library's panel fields) keeps it on screen, inked, before the next panel comes or the page turns. The game and the editor preview both add it to the panel's time.
 - Panel 4: 0.9 s plus 1.7 s after; panel 8: 0.9 s plus 1.9 s after. Every later moment of the comic stays where it was.
 
+## D-250 — The kick fall reacts at once (2026-12-16)
+- Director: the zombie reacted with a small delay to the drop kick and the flip.
+- In focus an enemy stepped one tick in two, so its hit-stop (14 ticks) counted down at half speed and held it about twice as long as her. An enemy's freeze now counts down on her ticks in focus too.
+- The kick fall clip starts at frame 20, where the fling is already under way, instead of 18, the end of its standing pose (`KICK_FALL_TICKS` 50, the floor thud 0.83 s after the hit-stop).
+

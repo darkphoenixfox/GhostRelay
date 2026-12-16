@@ -63,7 +63,7 @@ func _ready() -> void:
 ## Slowed by her focus (D-243) it steps less often than she does: its place
 ## on screen eases after the sim's at this rate a second, so it glides.
 const SLOWED_EASE := 30.0
-const KICK_FROM := 17.0 / 30.0   # s into the kick fall clip the blow lands (D-248)
+const KICK_FROM := 20.0 / 30.0   # s into the kick fall clip: the fling under way, so the blow reads at once (D-248, D-250)
 
 
 func show_enemy(e) -> void:

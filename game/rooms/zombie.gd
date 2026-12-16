@@ -115,7 +115,7 @@ const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying 
 ## sooner; on top of that the blow sends it KICK_FLY metres back as it flies
 ## (less if a wall or a prop is in the way).
 const KICK_FLY := 1.2
-const KICK_FALL_TICKS := 54                # its body on the floor (frame 45)
+const KICK_FALL_TICKS := 50                # its body on the floor (frame 45, from frame 20)
 const KICK_BACK := 0.41 * SCALE            # how much less far back it lies than after the death clip
 const KICK_BODY_AT := BODY_AT + Vector2(0.0, KICK_BACK)
 const KICK_RISE_SHIFT := RISE_SHIFT + Vector2(0.0, KICK_BACK)
