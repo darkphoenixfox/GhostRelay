@@ -85,17 +85,14 @@ void fragment() {
 		p = vec3(255.0);   // nothing is known to lie behind it: as far as the depth goes
 	}
 	float d = (p.r * 65536.0 + p.g * 256.0 + p.b) / 16777215.0 * depth_far + depth_bias;
-	// The point on this pixel's ray at that distance along the camera's axis.
-	vec4 ray = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
-	vec3 dir = ray.xyz / ray.w;
-	vec3 v = dir / -dir.z * d;
-	vec4 clip = PROJECTION_MATRIX * vec4(v, 1.0);
-	// The browser build runs on the Compatibility renderer (D-146), whose depth
-	// goes 0 to 1 from the device's -1 to 1; the others take the device's own.
+	// The map already stores axial distance, so view z = -d and clip w = d.
+	// Keep the same scalar calculation in the depth prepass and colour pass.
+	// Reconstructing a ray here can round differently between shader variants.
+	float z = PROJECTION_MATRIX[3][2] / d - PROJECTION_MATRIX[2][2];
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	DEPTH = clip.z / clip.w * 0.5 + 0.5;
+	DEPTH = z * 0.5 + 0.5;
 #else
-	DEPTH = clip.z / clip.w;
+	DEPTH = z;
 #endif
 	if (reflect_count > 0) {
 		float ms[4];
@@ -124,6 +121,8 @@ void fragment() {
 			float reflect_tint = pb.z;
 			float reflect_cover = pb.w;
 			// Which of the mirrors' planes the picture's surface lies on, if any.
+			vec4 ray = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
+			vec3 dir = ray.xyz / ray.w;
 			vec3 w = (INV_VIEW_MATRIX * vec4(dir / -dir.z * surface, 1.0)).xyz;
 			int which = -1;
 			float on = 0.0;

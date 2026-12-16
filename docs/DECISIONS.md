@@ -2101,3 +2101,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 
 - Director requested an extra hit as the first leg rises. The right leg can hit once during baked clip ticks 9 through 32. The heavy strike keeps its existing window and can land independently.
 - Check the rising leg after travel, with a shorter reach, a 6 cm push and up to five ticks of hit-stop. Only the heavy strike can trigger props. Training displays both windows as startup changes.
+
+## D-223 - Stabilise painted backdrop depth (2026-12-16)
+
+- Reproduced intermittent black floor lines and wall speckles in training. The affected pixels followed the packed depth values.
+- Project axial distance directly in backdrop.gdshader. Reconstruct the camera ray only for reflections. Keep the existing depth bias, shadows and antialiasing.
+- The director confirmed the fix in play. The exact GPU trigger remains unconfirmed.
