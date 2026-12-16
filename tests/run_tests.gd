@@ -2824,6 +2824,7 @@ func test_reload_room() -> void:
 	sim.hp = 40
 	sim._store("blodex")
 	sim.vars["later"] = 1
+	sim.mesh_at["hall/0"] = {"p": [1.0, 1.0], "yaw": 30, "tip": [], "roll": 0.0}   # a dynamic mesh kicked away (D-268)
 	if n_items > 0:
 		sim.taken[sim.room_id] = [sim.items[0].index]
 		sim.items.remove_at(0)
@@ -2835,6 +2836,7 @@ func test_reload_room() -> void:
 	check(sim.room_id == "hall" and Vector2(sim.x, sim.z).distance_to(spawn) < 0.001, "the reload puts her back at the spawn she came in by")
 	check(sim.enemies.size() == 1 and not back.dead and back.hp == RoomSim.Zombie.HP and Vector2(back.x, back.z).distance_to(zombie_at) < 0.001, "the zombie is back at its place, at full life")
 	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 1 and not sim.vars.has("later") and sim.items.size() == n_items, "her life, what she carries and the room's items are as they were when she came in")
+	check(not sim.mesh_at.has("hall/0"), "the meshes she pushed or kicked are back where they stood")
 	check(sim.action == "" and sim.dead_t == 0 and sim.hurt == 0, "and nothing is under way")
 	# Through a door and reloaded there: back at that door's spawn, in that room.
 	sim.enter("office", "from_hall")

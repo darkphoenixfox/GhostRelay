@@ -794,7 +794,7 @@ func _index_events() -> void:
 
 ## What a new entry into a room is measured against (D-137).
 const KEPT := ["taken", "vars", "fired", "door_locks", "mesh_states", "enemy_on", "emitter_on", "dead_exits", "belt", "gear", "equipped",
-	"notes", "hp", "armored", "ammo", "mags", "dropped", "drop_n", "backdrops", "music", "timers", "control"]
+	"notes", "hp", "armored", "ammo", "mags", "dropped", "drop_n", "backdrops", "music", "timers", "control", "mesh_at"]
 
 
 ## Notes how things stand as she comes into a room (D-137): where she came in,
