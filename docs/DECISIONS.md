@@ -2295,3 +2295,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Director added a combat step back clip. Baked as `step_back` (25 frames, a 0.58 m step back, from and to the fighting stance).
 - Facing an opponent, walking away from it without running, armoured and not injured, she steps back instead of the backward walk: the clip loops and its own travel moves her, like the sidesteps (D-247), at `BACKSTEP_SPEED` 0.6 m/s (the clip at about 0.8× its pace), still facing it. `strafe` 2 marks it. Running, injured, or with no opponent she keeps the backward walk (D-159).
 
+## D-256 — A better texture for the unarmored body (2026-12-16)
+- Director supplied `no armor 2.glb`: the same mesh as `no armor.glb` (vertices and UVs identical, checked) with a new 4096 px colour and normal texture (the metal-roughness map stays 2048).
+- So the rig is not redone: the new textures are swapped into `kuno_bare_rigged.glb`, keeping its weights and the chest fix (D-122), and the body rebuilt with `build_enemy.py`. `tex_max` for this body goes from 2048 to 4096 so the new detail is kept: she is the one character the camera is always on (the game file goes from 7.6 to 19.9 MB). The old colour texture (`kuno_bare_Image_0.jpg`) is gone; it is now a png.
+

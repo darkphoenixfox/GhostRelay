@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbgjfhpdpsnl"
-path="res://.godot/imported/kuno_bare_Image_0.jpg-b41b45efe390995ede84b1a5081b3734.ctex"
+uid="uid://eek8ngrnq4nw"
+path="res://.godot/imported/kuno_bare_Image_0.png-8d4b9bb5c30500d21a31eec3a12c309a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "d9f9f9e01359cd33b9760b68915ce8e2"
+"md5": "ae59a82bd908715f25d848af46eecf5a"
 }
 
 [deps]
 
-source_file="res://assets/models/characters/kuno_bare/kuno_bare_Image_0.jpg"
-dest_files=["res://.godot/imported/kuno_bare_Image_0.jpg-b41b45efe390995ede84b1a5081b3734.ctex"]
+source_file="res://assets/models/characters/kuno_bare/kuno_bare_Image_0.png"
+dest_files=["res://.godot/imported/kuno_bare_Image_0.png-8d4b9bb5c30500d21a31eec3a12c309a.ctex"]
 
 [params]
 
