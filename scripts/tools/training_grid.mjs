@@ -2,7 +2,7 @@
  *  Each camera stands beyond one side of the floor. That side stays open and
  *  continues into a dark apron beyond the playable line (D-216, D-224).
  *  Run from the repo root with node scripts/tools/training_grid.mjs.
- *  The room is the neural training simulation (D-257): deep blue panels with
+ *  The room is the neural training simulation (D-257, D-258): near-white panels with
  *  glowing cyan joints, cyan axes and centre ring.
  */
 import fs from "node:fs";
@@ -71,7 +71,7 @@ function sample(px,py) {
   tone -= 40*exp(-rim*5) + 22*exp(-rim*32);
   if (!mat) tone -= 28*exp(-corner*4);
   tone -= 5*(sq(2*px/W-1)+sq(2*py/H-1));
-  red=tone*.16; green=tone*.36+4; blue=tone*.78+14;
+  red=tone+44; green=tone+53; blue=tone+64;   // near-white tiles (director, D-258)
 
   // Recessed joints, lit bevels, panel fasteners and 10 cm subdivisions.
   mix(60,190,255,.22*exp(-seam*60));   // the joints glow into the panels

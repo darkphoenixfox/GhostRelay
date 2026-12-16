@@ -2309,3 +2309,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Hologram enemies:** enemy type `vr_zombie` (the zombie's numbers) with the new `look: "hologram"`: `hologram.gdshader` (its texture as blue light, edge glow, scan lines, a rising band, flicker; see-through, no shadow, no contact shadow), sparks in blue instead of blood, no grunts at blows, and it fades out 1.6 s after it is beaten. `Zombie.organic` replaces the constant for that.
 - **The room:** `training` floor, cameras, zones and lights scaled by 1.2 (9.6 × 7.2 m; the cut at x = 1.2), the `practice` spawn kept. `training_grid.mjs` paints deep blue panels with glowing cyan joints and ticks, cyan axes and centre ring; the rim light is blue. Supersedes D-216's colours and size.
 
+## D-258 — Near-white simulation tiles (director, 2026-12-16)
+- Director: the training room's tiles almost white, the lines' colour kept. `training_grid.mjs` paints the panels near white (no pixel clips to pure white) with the same glowing cyan joints, ticks, axes and ring; the room's base colours follow. Supersedes D-257's deep blue panels. The hologram zombies stay readable on it (checked in a program).
+- The VR chair is a Meshy model, under the director's Meshy plan (CREDITS).
+
