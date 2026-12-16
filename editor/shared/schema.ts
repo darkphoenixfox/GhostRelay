@@ -108,6 +108,8 @@ export interface RoomSpec {
   id: string;
   floor: Poly;
   wall_h?: number;
+  /** Character shadows' strength on this room's floor and walls (D-263): 0 none, 1 full; absent = 1. */
+  shadow?: number;
   colors?: { floor?: Vec3; wall?: Vec3; ceiling?: Vec3 };
   props?: Prop[];
   lights?: Light[];
@@ -166,7 +168,7 @@ export const DEPTH_FAR = 64.0;
 export const CYL_SIDES = 12;
 // --- sanitising: every write passes through here ------------------------
 
-const SPEC_KEYS = ["id", "floor", "wall_h", "colors", "props", "lights", "cameras", "doors", "spawns",
+const SPEC_KEYS = ["id", "floor", "wall_h", "shadow", "colors", "props", "lights", "cameras", "doors", "spawns",
   "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "reflect"];
 
 const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
@@ -175,6 +177,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
   const s = obj(migrateSpec(raw), "spec");
   const out: RoomSpec = { id: str(s.id, "id", ID_RE), floor: poly(s.floor, "floor"), cameras: [] };
   opt(out, s, "wall_h", (v) => num(v, "wall_h", 0.5, 50));
+  opt(out, s, "shadow", (v) => num(v, "shadow", 0, 1));
   opt(out, s, "colors", (v) => {
     const c = obj(v, "colors");
     const o: RoomSpec["colors"] = {};
@@ -465,6 +468,7 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
     })),
     depth_far: DEPTH_FAR,
     wall_h: spec.wall_h ?? 3.2,
+    ...(spec.shadow !== undefined && spec.shadow !== 1 ? { shadow: spec.shadow } : {}),
     props: props.map((p, i) => ({
       name: p.name ?? `prop${i}`, pos: p.pos, size: p.size,
       ...(p.shape && p.shape !== "box" ? { shape: p.shape } : {}),

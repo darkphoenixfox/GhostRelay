@@ -38,6 +38,7 @@ var skeleton: Skeleton3D:
 ## 0 to 1 long: 0 with the light overhead or all round, 1 with it all from one
 ## side. The room view sets it; the faint shadow leans that way.
 static var lean := Vector2.ZERO
+static var strength := 1.0    # the room's shadow strength (D-263), set by the room view
 var _bones: Array = []
 var _quads: Array = []        # [MeshInstance3D, ShaderMaterial] for each of PARTS
 static var _shader: Shader
@@ -109,7 +110,7 @@ func _process(_dt: float) -> void:
 		sm.set_shader_parameter("lean", Vector2(push.x, push.z))
 		mi.global_transform = Transform3D(turn.scaled(Vector3(quad.x, 1.0, quad.y)),
 			Vector3((a.x + b.x) * 0.5, Y, (a.z + b.z) * 0.5))
-		var k := clampf(1.0 - ((a.y + b.y) * 0.5 - FROM) / FADE, 0.0, 1.0)
+		var k := clampf(1.0 - ((a.y + b.y) * 0.5 - FROM) / FADE, 0.0, 1.0) * strength
 		sm.set_shader_parameter("quad", quad)
 		sm.set_shader_parameter("part", part)
 		sm.set_shader_parameter("line_dark", p[4] * k)

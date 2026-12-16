@@ -198,6 +198,7 @@
  ],
  "depth_far": 64,
  "wall_h": 3,
+ "shadow": 0.45,
  "props": [],
  "size": [
   1920,

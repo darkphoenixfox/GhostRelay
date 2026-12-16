@@ -458,6 +458,8 @@ def main():
         "depth_far": DEPTH_FAR,
         # The room as boxes, for the shadow catcher (D-033).
         "wall_h": spec.get("wall_h", 3.2),
+        # Character shadows' strength here (D-263), only when not full.
+        **({"shadow": spec["shadow"]} if spec.get("shadow", 1) != 1 else {}),
         "props": [dict({"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]},
                        **{k: pr[k] for k in ("shape", "rot", "model", "parts")
                           if pr.get(k) and pr.get(k) != "box"})

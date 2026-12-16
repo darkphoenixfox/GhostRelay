@@ -2334,3 +2334,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Her hit-stop is the longest any struck enemy calls for, and every struck enemy holds for it.
 - The leg sweep likewise strikes every body on the floor within its reach, not the first found.
 
+## D-263 — A room's shadow strength; the training room's at 0.45 (director: "the training room shadows are very harsh")
+- On the near-white training floor (D-258) the character shadows of its two lights added up to near black, as did the contact shadows under the feet.
+- A room can now set `shadow` (0 to 1, absent = 1) in its spec: the editor's room Inspector has a "Shadow strength" slider, `build_room.py` and the editor's room.json carry it only when it is not 1, so other rooms are unchanged. The game scales the shadow catcher's darkening (`strength` in `shadow_catcher.gdshader`) and the contact shadows (`ContactShadow.strength`) by it.
+- The training room is set to 0.45: soft grey shadows that still ground the characters.
+

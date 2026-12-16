@@ -134,6 +134,8 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
         <Hint>Or drag a wall's bar in the 3D or top view to move that wall in or out.</Hint>
         <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={2} max={8} step={0.1} value={spec.wall_h ?? 3.2}
           {...bind<number>((s, v) => (s.wall_h = v))} />
+        <Slider icon={ArrowUpDown} label="Shadow strength" unit="" min={0} max={1} step={0.05} value={spec.shadow ?? 1}
+          {...bind<number>((s, v) => (s.shadow = v))} />
         <ColorField icon={Palette} label="Floor colour" value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
         <ColorField icon={Palette} label="Wall colour" value={spec.colors?.wall} {...bind<Vec3>((s, v) => ((s.colors ??= {}).wall = v))} />
         <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />

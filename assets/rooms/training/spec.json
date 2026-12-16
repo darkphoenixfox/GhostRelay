@@ -19,6 +19,7 @@
   ]
  ],
  "wall_h": 3,
+ "shadow": 0.45,
  "colors": {
   "floor": [
    0.82,

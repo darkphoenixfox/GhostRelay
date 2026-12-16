@@ -1140,6 +1140,8 @@ func _build_catcher(room: Dictionary) -> void:
 		n.queue_free()
 	var mat := ShaderMaterial.new()
 	mat.shader = CATCHER
+	mat.set_shader_parameter("strength", float(room.get("shadow", 1.0)))   # the room's shadow strength (D-263)
+	ContactShadow.strength = float(room.get("shadow", 1.0))
 	var floor_pts := PackedVector2Array()
 	for p in room.floor:
 		floor_pts.append(Vector2(p[0], p[1]))

@@ -9,6 +9,7 @@ render_mode blend_mul, depth_draw_never, cull_back, ambient_light_disabled, spec
 
 uniform float gain = 1.35;          // shadow darkness per unit of light
 uniform float max_shadow = 0.85;    // one light's darkest shadow
+uniform float strength = 1.0;       // the room's shadow strength (D-263): 0 none, 1 full
 
 void fragment() {
 	ALBEDO = vec3(1.0);
@@ -18,7 +19,7 @@ void fragment() {
 void light() {
 	if (dot(NORMAL, LIGHT) > 0.0) {
 		float bright = dot(LIGHT_COLOR / PI, vec3(0.3, 0.59, 0.11));
-		float s = min(bright * gain, max_shadow);
+		float s = min(bright * gain, max_shadow) * strength;
 		DIFFUSE_LIGHT -= vec3(s * (1.0 - ATTENUATION));
 	}
 }
