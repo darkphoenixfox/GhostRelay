@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_combat_cut_hold()
 	test_attack_turns()
 	test_perfect_dodge()
+	test_focus()
 	test_buffer_and_branches()
 	test_target_switch()
 	test_momentum()
@@ -849,6 +850,42 @@ func _most_swiping(settings: Dictionary, ticks: int) -> Array:
 
 ## The perfect dodge (D-233): a dodge just before a swipe lands slips it, and
 ## the next strike is a counter: a quicker wind-up and a harder blow.
+## D-243: a perfect dodge puts her in focus: the enemies tick at
+## FOCUS_ENEMY of her pace until it runs out or the fight ends.
+func test_focus() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	sim.armored = true
+	var e = sim.enemies[0]
+	e.x = 0.0
+	e.z = 0.0
+	e.fx = 0.0
+	e.fz = 1.0
+	e.aggro = true
+	e.roar = 0
+	e.sees = true
+	e.attack_t = e.ATTACK_HIT - 5
+	sim.x = 0.0
+	sim.z = 0.9
+	sim.fx = 0.0
+	sim.fz = -1.0
+	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	check(sim.focus_t > 0 and sim.focus_t >= sim.focus_ticks - 1, "a perfect dodge starts focus")
+	check(e.pace == sim.focus_enemy, "and the enemy is slowed in it")
+	var at0: int = e.attack_t
+	for i in 20:
+		sim.step([0])
+	check(e.attack_t - at0 == roundi(20 * sim.focus_enemy) or e.attack_t == 0, "its swipe goes on at half her pace (%d ticks in 20)" % (e.attack_t - at0))
+	var left: int = sim.focus_t
+	check(left == sim.focus_ticks - 21, "focus counts her ticks (%d left)" % left)
+	while sim.focus_t > 0:
+		sim.step([0])
+	check(e.pace == 1.0, "when it runs out, the enemy is back to full pace")
+	sim.focus_t = 50
+	e.dead = true
+	sim.step([0])
+	check(sim.focus_t == 0, "focus ends with the fight")
+
+
 func test_perfect_dodge() -> void:
 	var setup := func(swing_left: int) -> Array:
 		var sim := RoomSim.new("training", "practice", {"enemies": 1})

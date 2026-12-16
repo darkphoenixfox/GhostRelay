@@ -105,7 +105,7 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
           <section className={panel}>
             <h2 className="font-semibold">Perfect dodge <span className="float-right text-xs text-zinc-500">Default</span></h2>
             <div>{sliders(perfect)}</div>
-            <p className="text-xs text-zinc-400">A dodge started this many ticks or fewer before a swipe lands slips it: time slows a moment and nothing hits you for the rest of the dodge. The first strike within the counter window after it winds up twice as fast and hits for double, with a longer stagger. 0 turns it off.</p>
+            <p className="text-xs text-zinc-400">A dodge started this many ticks or fewer before a swipe lands slips it: time slows a moment and nothing hits you for the rest of the dodge. The first strike within the counter window after it winds up twice as fast and hits for double, with a longer stagger. 0 turns it off. Then focus: for that many of your ticks time runs at the focus pace, and enemies at their share of yours on top (0.6 and 0.5: you at 60 %, enemies at 30 %). You leave afterimages.</p>
           </section>
           <section className={panel}>
             <h2 className="font-semibold">Camera cuts <span className="float-right text-xs text-zinc-500">Default</span></h2>

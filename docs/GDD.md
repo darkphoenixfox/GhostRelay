@@ -43,6 +43,8 @@ A dodge pressed during the dodge cooldown, another dodge or the end of a stagger
 
 **Perfect dodge (D-233).** A dodge started in the last 10 ticks before a swipe would land, while you are in its reach, slips it: time slows for a moment and nothing hits you for the rest of that dodge. The first strike you start within 75 ticks after it is a counter: its wind-up plays at double pace, and its blows take 2 life, stagger 1.5 times as long and add 4 ticks of hit-stop. The fight's last blow slows time for half a second (D-234).
 
+A perfect dodge also starts focus (D-243): for about 3.3 seconds time runs at 60 % and the enemies at half your pace on top of that, so at 30 %. You leave neon-blue afterimages as you move and strike. Focus ends early when the fight does.
+
 A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.
 
 ### Defeat

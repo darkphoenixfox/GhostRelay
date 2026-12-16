@@ -59,6 +59,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-flags=a,b`: start with those mechanics flags set (D-124).
 - `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
 - `--gr-tank`: tank controls for this run (D-154). `--press=back` opens the settings menu.
+- `--gr-focus`: holds the perfect dodge's focus on: slow time, slower enemies, afterimages (D-243).
 - `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).
 - `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run, and which camera's directions the stick follows, D-099).
 - `--gr-room=<id>` / `--gr-spawn=<id>` select a room and spawn. A normal new game finds the room with the `start` spawn.

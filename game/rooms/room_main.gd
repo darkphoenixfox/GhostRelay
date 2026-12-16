@@ -154,6 +154,8 @@ var _fade: ColorRect
 var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
 var _kick := Vector2.ZERO     # the heavy blow's push on the picture, px at 1080 high (D-237)
+var _slow_scale := 1.0
+var _focus_on := Config.flag("gr-focus")
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _f5 := false              # F5 was down last frame (D-137)
@@ -487,8 +489,22 @@ func _push_picture(d: Vector2) -> void:
 
 ## Slows time to `scale` for `secs` real seconds (D-233).
 func _slow(scale: float, secs: float) -> void:
-	Engine.time_scale = minf(Engine.time_scale, scale) if _slow_end > 0 else scale
+	_slow_scale = minf(_slow_scale, scale) if _slow_end > 0 else scale
 	_slow_end = maxi(_slow_end, Time.get_ticks_msec() + roundi(secs * 1000.0))
+	_time_scale()
+
+
+## The pace of time (D-233, D-243): the slowest of a slow-motion moment and focus.
+func _time_scale() -> void:
+	var scale := 1.0
+	if _slow_end > 0:
+		if Time.get_ticks_msec() >= _slow_end:
+			_slow_end = 0
+		else:
+			scale = _slow_scale
+	if sim.focus_t > 0:
+		scale = minf(scale, sim.focus_scale)
+	Engine.time_scale = scale
 
 
 func _exit_tree() -> void:
@@ -508,9 +524,9 @@ func _process(delta: float) -> void:
 	# The editor's reflection sliders show here when the room is saved (D-104).
 	if OS.is_debug_build() and Engine.get_process_frames() % 30 == 0 and _shown != "" and RoomData.spec_changed(sim.room_id):
 		_show_reflections()
-	if _slow_end > 0 and Time.get_ticks_msec() >= _slow_end:
-		_slow_end = 0
-		Engine.time_scale = 1.0
+	if _focus_on:   # (dev: --gr-focus holds focus on, D-243)
+		sim.focus_t = maxi(sim.focus_t, 2)
+	_time_scale()
 	_acc += minf(delta, 0.1)
 	while _acc >= RoomSim.DT:
 		_acc -= RoomSim.DT
@@ -522,6 +538,8 @@ func _process(delta: float) -> void:
 			if not _cursor.is_empty() and ((cursor[0] and _cursor[0]) or (cursor[2] and _cursor[2])):
 				Audio.play_pool("beep", BEEP_MOVE_DB, 0.9)
 			_cursor = cursor
+	if _focus_on:
+		sim.focus_t = maxi(sim.focus_t, 2)
 	_draw()
 	# The jolt of a blow (D-127): the whole picture kicks and settles.
 	_shake = maxf(_shake - (SHAKE_FADE * _shake + 2.0) * delta, 0.0)

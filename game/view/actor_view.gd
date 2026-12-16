@@ -5,6 +5,11 @@ extends Node3D
 const Body = preload("res://game/view/body.gd")
 const FighterView = preload("res://game/view/fighter_view.gd")
 const StrikeTrail = preload("res://game/view/strike_trail.gd")
+const Afterimage = preload("res://game/view/afterimage.gd")
+## In focus (D-243) she leaves an afterimage every GHOST_EVERY of her ticks
+## while she moves, strikes or dodges.
+const GHOST_EVERY := 3
+const GHOST_MOVE := 0.18      # m she must have moved since the last one (strikes leave one every GHOST_EVERY regardless)
 const HitFlinch = preload("res://game/view/hit_flinch.gd")
 const GunGrip = preload("res://game/view/gun_grip.gd")
 const ReloadReach = preload("res://game/view/reload_reach.gd")
@@ -85,6 +90,8 @@ var _bare_anim := ""
 var _bare_step := -1.0
 var _strike := false          # the clip playing is a strike
 var _trail: MeshInstance3D    # motion blur on punches and kicks (D-048)
+var _ghost_tick := -1
+var _ghost_at := Vector3.INF
 var _flinch: SkeletonModifier3D   # a blow's jolt through her body (D-127)
 var _hand: BoneAttachment3D   # her right hand, which holds the gun (D-141)
 var _gun: Node3D
@@ -149,6 +156,11 @@ func setup(who: String) -> void:
 ## it sways, and near scenery it would clip, D-051).
 func show_sim(sim) -> void:
 	position = Vector3(sim.x, 0.0, sim.z)
+	if sim.focus_t > 0 and body.visible and sim.tick - _ghost_tick >= GHOST_EVERY:
+		if sim.action != "" or position.distance_to(_ghost_at) > GHOST_MOVE:
+			_ghost_tick = sim.tick
+			_ghost_at = position
+			Afterimage.of(body, get_parent())
 	var yaw := atan2(sim.fx, sim.fz)   # the body faces +z at rest
 	if sim.dodge != "" and sim.dodge_n != _dodge_seen:   # a dodge may put her back to how she faced (D-161): she swings there, no jump
 		_swing = angle_difference(yaw, _yaw)

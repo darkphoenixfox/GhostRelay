@@ -166,6 +166,7 @@ var cool := 0                # ticks until it may swipe again
 var flank := 0.0             # its own lean round her, radians (D-240)
 var flank_t := 0             # ticks until it shifts it
 var beat_n := 0              # blows in the beating it is taking (D-241)
+var pace := 1.0              # its share of her pace, for the view: less in focus (D-243)
 var beat_t := 0              # ticks since the last of them
 
 

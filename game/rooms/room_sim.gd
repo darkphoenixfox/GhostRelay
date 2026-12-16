@@ -109,6 +109,13 @@ const COUNTER_WINDOW := 75
 const COUNTER_DAMAGE := 2
 const COUNTER_STUN := 1.5
 const COUNTER_STOP := 4
+## Focus (D-243): a perfect dodge slows the whole room for FOCUS_TICKS of her
+## time; the view runs time at FOCUS_SCALE, and the enemies move at
+## FOCUS_ENEMY of her pace on top of that. At 0.6 and 0.5 she is at 60 % and
+## they are at 30 % of real time, for about 3.3 real seconds.
+const FOCUS_TICKS := 120
+const FOCUS_SCALE := 0.6
+const FOCUS_ENEMY := 0.5
 ## start / active / rec in ticks, as the game plays them (D-127).
 ## `clip`: the same three as the clip was baked (make_anims.py), measured: the
 ## wind-up ends where the limb is all but out, the strike where it starts
@@ -271,6 +278,8 @@ var dodge_cool := 0
 var perfect := false          # the dodge under way slipped a blow (D-233)
 var perfect_n := 0            # perfect dodges, for the view
 var counter_t := 0            # ticks left in which a strike begun is a counter
+var focus_t := 0              # ticks of focus left (D-243)
+var focus_acc := 0.0          # enemy ticks owed while in focus
 var counter := false          # the move under way is a counter
 var switched := false         # this string has gone from punches to kicks or back (D-235)
 var dodge_buf_t := 0          # a dodge pressed while it could not start is kept this many ticks (D-235)
@@ -445,6 +454,9 @@ var step_limit := STEP_IN
 var dodge_scale := DODGE_SCALE
 var dodge_cooldown := DODGE_COOL
 var perfect_window := PERFECT_WINDOW
+var focus_ticks := FOCUS_TICKS
+var focus_scale := FOCUS_SCALE
+var focus_enemy := FOCUS_ENEMY
 var counter_window := COUNTER_WINDOW
 var training_count := -1
 
@@ -467,6 +479,9 @@ func _configure_training(data: Dictionary) -> void:
 	dodge_scale = _setting(data, "dodge", DODGE_SCALE, 0.25, 1.5)
 	dodge_cooldown = int(_setting(data, "cooldown", DODGE_COOL, 0, 45))
 	perfect_window = int(_setting(data, "perfect", PERFECT_WINDOW, 0, 30))
+	focus_ticks = int(_setting(data, "focus", FOCUS_TICKS, 0, 600))
+	focus_scale = _setting(data, "focus_scale", FOCUS_SCALE, 0.1, 1.0)
+	focus_enemy = _setting(data, "focus_enemy", FOCUS_ENEMY, 0.1, 1.0)
 	counter_window = int(_setting(data, "counter", COUNTER_WINDOW, 0, 180))
 	combat_hold = int(_setting(data, "cam_hold", COMBAT_HOLD, 0, 120))
 	combat_margin = _setting(data, "cam_margin", COMBAT_MARGIN, 0, 3)
@@ -832,15 +847,14 @@ func step(inputs: Array) -> void:
 		freeze -= 1
 		_queue(pressed)
 		_buffer(pressed)
-		for e in enemies:
-			e.step(self, DT)
+		_step_enemies()
 		_after_tick()
 		return
 	if dead_t > 0:   # her life ran out (D-109): she falls, then the game starts over
 		_reel("fall", dead_t - 1, dead_t)
 		dead_t += 1
-		for e in enemies:
-			e.step(self, DT)
+		focus_t = 0
+		_step_enemies()
 		_after_tick()
 		if dead_t == DEAD_TICKS:
 			events.append({"type": "game_over"})
@@ -926,8 +940,7 @@ func step(inputs: Array) -> void:
 	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = guard == Vector2.ZERO and still_t >= IDLE_RELAX and _room_all_round()
-	for e in enemies:
-		e.step(self, DT)
+	_step_enemies()
 	var c := _camera_at(cam)
 	if cut_cool > 0:
 		cut_cool -= 1
@@ -2910,6 +2923,8 @@ func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 	if perfect:
 		perfect_n += 1
 		counter_t = counter_window
+		focus_t = focus_ticks
+		focus_acc = 0.0
 		events.append({"type": "perfect_dodge", "clip": dodge})
 	moving = false
 	running = false
@@ -2974,6 +2989,28 @@ func _steer_guard(m: int) -> void:
 		switch_t = 0
 
 
+## One tick of the enemies (D-243): in focus they get FOCUS_ENEMY of a tick
+## each of hers, owed up until a whole one is due. Focus ends with the fight.
+func _step_enemies() -> void:
+	var n := 1
+	if focus_t > 0:
+		focus_t -= 1
+		focus_acc += focus_enemy
+		n = int(focus_acc)
+		focus_acc -= n
+		var fighting := false
+		for e in enemies:
+			if e.aggro and not e.dead:
+				fighting = true
+		if not fighting:
+			focus_t = 0
+	for e in enemies:
+		e.pace = focus_enemy if focus_t > 0 else 1.0
+	for k in n:
+		for e in enemies:
+			e.step(self, DT)
+
+
 ## Whether a dodge begun now slips a blow (D-233): an enemy's swipe lands
 ## within perfect_window ticks, and she stands in its reach, in front of it.
 func _slips_blow() -> bool:
@@ -3026,7 +3063,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

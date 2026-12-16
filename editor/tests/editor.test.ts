@@ -41,6 +41,9 @@ test("camera combat cut settings match the game and reach room.json (D-224)", ()
   assert.equal(values.offscreen, sim.match(/^const OFFSCREEN_ATTACKS := (.+)$/m)![1] === "true" ? 1 : 0);
   assert.equal(values.perfect, Number(sim.match(/^const PERFECT_WINDOW := (.+)$/m)![1]));
   assert.equal(values.counter, Number(sim.match(/^const COUNTER_WINDOW := (.+)$/m)![1]));
+  assert.equal(values.focus, Number(sim.match(/^const FOCUS_TICKS := (.+)$/m)![1]));
+  assert.equal(values.focus_scale, Number(sim.match(/^const FOCUS_SCALE := (.+)$/m)![1]));
+  assert.equal(values.focus_enemy, Number(sim.match(/^const FOCUS_ENEMY := (.+)$/m)![1]));
   const spec = read("assets/rooms/training/spec.json");
   spec.cameras[1].combat_hold = 20;
   spec.cameras[1].combat_margin = 0.5;

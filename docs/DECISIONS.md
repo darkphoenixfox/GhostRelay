@@ -2228,3 +2228,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-242 — A beating's free blows match the longest route (2026-12-16)
 - Supersedes D-241's `BEAT_FREE` 6: three punches and three kicks land seven blows (the second kick lands two), so the seventh would have staggered less. `BEAT_FREE` is 7, which keeps D-241's promise that every route in the chain table staggers in full.
 
+## D-243 — Focus after a perfect dodge (2026-12-16)
+- Director: the perfect dodge should last about three seconds longer, slow everything with the enemies slowed more than you, and leave trailing afterimages on your character.
+- The sim owns it, so it stays deterministic: a perfect dodge sets `focus_t` to `FOCUS_TICKS` 120 of her ticks. While it lasts the enemies step `FOCUS_ENEMY` 0.5 of a tick for each of hers (owed ticks add up, so one step in two); it ends early when no aggressive enemy is left, and at her death. Another perfect dodge restarts it.
+- The view runs time at `FOCUS_SCALE` 0.6 while `focus_t` lasts (D-233's brief 0.35 moment still opens it). She is at 60 % and the enemies at 30 % of real time, for about 3.3 real seconds. An enemy's clips play at its pace, and its place on screen eases after the sim's, so stepping one tick in two still glides.
+- Afterimages: every 3 of her ticks, if she has moved 18 cm or is striking, her skinned meshes are baked in the pose of the moment and left behind as a see-through deep-blue silhouette with a neon-blue edge (her neon blood colour, D-110), fading over 0.45 s of game time. Depth-tested, cast no shadow.
+- All three numbers are on the Combat panel. Dev flag `--gr-focus` holds focus on for checking the look.
+

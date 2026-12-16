@@ -36,6 +36,9 @@ export const pressure: Record<string, Field> = {
 export const perfect: Record<string, Field> = {
   perfect: ["Perfect dodge window (ticks)", 10, 0, 30, 1],
   counter: ["Counter window (ticks)", 75, 0, 180, 1],
+  focus: ["Focus (ticks of your time)", 120, 0, 600, 10],
+  focus_scale: ["Focus time pace", 0.6, 0.1, 1, 0.05],
+  focus_enemy: ["Enemy pace in focus (share of yours)", 0.5, 0.1, 1, 0.05],
 };
 export const cadence: Record<string, Field> = {
   follow: ["Follow-through", 7, 1, 15, 1],

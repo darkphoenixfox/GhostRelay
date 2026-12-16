@@ -60,7 +60,23 @@ func _ready() -> void:
 	contact.skeleton = sk
 
 
+## Slowed by her focus (D-243) it steps less often than she does: its place
+## on screen eases after the sim's at this rate a second, so it glides.
+const SLOWED_EASE := 30.0
+
+
 func show_enemy(e) -> void:
+	var was := position
+	var was_yaw := rotation.y
+	_show_enemy(e)
+	_player.speed_scale *= e.pace
+	if e.pace < 1.0 and e.freeze == 0:
+		var k := 1.0 - exp(-SLOWED_EASE * get_process_delta_time())
+		position = was.lerp(position, k)
+		rotation.y = was_yaw + angle_difference(was_yaw, rotation.y) * k
+
+
+func _show_enemy(e) -> void:
 	_sway.target = 0.0
 	position = Vector3(e.x, 0.0, e.z)
 	rotation.y = atan2(e.fx, e.fz)
