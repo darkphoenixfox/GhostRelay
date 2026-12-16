@@ -47,8 +47,8 @@ const SHAKE_LAND := 7.0
 const GRUNT_FILES := "res://assets/sfx/zombie/grunt_%02d.wav"
 const GRUNT_SWING_DB := -4.0
 ## The termininja's sounds (D-274): a laugh on seeing her and over her body,
-## its blades' whoosh and their hit, its metal steps, and its malfunction as
-## it goes down.
+## its blades' whoosh and their hit, its metal steps, and a zap as it goes
+## down (D-275).
 const NINJA_SFX := "res://assets/sfx/ninja/%s.wav"
 const NINJA_LAUGH_DB := -2.0
 const NINJA_BLADE_DB := -4.0
@@ -408,7 +408,7 @@ func _build_view() -> void:
 	Audio.register_sfx("inject", load(INJECT_FILE))
 	Audio.register_sfx("zombie_scream", load(SCREAM_FILE))
 	Audio.register_pool("ninja_laugh", [load(NINJA_SFX % "laugh_01"), load(NINJA_SFX % "laugh_02")])
-	for n in ["sword_hit", "sword_miss", "step", "malfunction"]:
+	for n in ["sword_hit", "sword_miss", "step", "zap"]:
 		Audio.register_sfx("ninja_" + n, load(NINJA_SFX % n))
 	for i in DOOR_PEAK.size():
 		Audio.register_sfx("door_%d" % i, load(DOOR_FILES % (i + 1)))
@@ -774,8 +774,8 @@ func _on_events() -> void:
 					var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
 					Audio.play_pool("hit_light", snd[0], snd[1] * randf_range(0.96, 1.04))
 					_shake = maxf(_shake, SHAKE_KICK if str(ev.move).begins_with("kick") else SHAKE_LIGHT)
-				if ninja and (ev.ko or ev.dead):   # it malfunctions as it goes down (D-274)
-					Audio.play("ninja_malfunction", NINJA_DOWN_DB, randf_range(0.95, 1.05))
+				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
+					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor

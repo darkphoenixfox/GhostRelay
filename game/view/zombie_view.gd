@@ -23,6 +23,13 @@ const STEPS := {"walk": [0.38, 2.35]}
 const NINJA_SCENE := "res://assets/models/characters/termininja/termininja.glb"
 const NINJA_STEPS := {"walk": [0.4, 1.08]}
 const LEAP_KEEP := 0.45
+## A defeated termininja smoulders (D-275): the Library's sparks and fire smoke,
+## from its chest and its middle as it lies, once its body is down.
+const EmitterView = preload("res://game/view/emitter_view.gd")
+const WRECK := [
+	{"preset": "sparks", "at": 0.35, "up": 0.3, "rate": 2.0, "size": 0.8},
+	{"preset": "fire_smoke", "at": 0.0, "up": 0.2, "rate": 0.35, "size": 0.55},
+]
 const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
 const HOLOGRAM = preload("res://game/view/shaders/hologram.gdshader")
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
@@ -32,6 +39,9 @@ var base := "zombie"            # its body, set before it is added (D-272)
 var _hips_bone := -1            # (the ninja: its hips, to flatten its leap)
 var _hips_rest := 0.0
 var _skel: Skeleton3D
+var _alive_seen := false        # it was on its feet while shown (else it was dead when she came in)
+var _dead_t := -1.0             # s since it was seen dead
+var _wrecked := false           # its sparks and smoke are going
 var _gone_t := -1.0             # s since a hologram was beaten, -1 while it stands
 
 signal stepped
@@ -115,6 +125,8 @@ func show_enemy(e) -> void:
 		for m in find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).set_instance_shader_parameter("fade", f)
 		visible = f > 0.0
+	if base == "ninja":
+		_smoulder(e)
 	_player.speed_scale *= e.pace
 	if e.pace < 1.0 and e.freeze == 0:
 		var k := 1.0 - exp(-SLOWED_EASE * get_process_delta_time())
@@ -183,6 +195,30 @@ func _show_enemy(e) -> void:
 	elif _anim != "idle":
 		_play("idle", BLEND)
 	_sway.target = 1.0 if _anim == "idle" else 0.0
+
+
+## A defeated termininja's sparks and smoke (D-275): once its body is down; at
+## once, already going, if it was dead when she came in.
+func _smoulder(e) -> void:
+	if not e.dead:
+		_alive_seen = true
+		return
+	if _wrecked:
+		return
+	_dead_t = maxf(_dead_t, 0.0) + get_process_delta_time()
+	var fresh := _alive_seen
+	if fresh and _dead_t < e.fall_ticks() / 60.0:
+		return
+	_wrecked = true
+	var body: Vector2 = e.body_at()
+	var along := Vector2(-e.fx, -e.fz)   # the way it lies: head furthest back
+	for w in WRECK:
+		var at := body + along * float(w.at)
+		var em := EmitterView.new()
+		em.lit = true
+		add_child(em)
+		em.setup({"preset": w.preset, "pos": [0, 0, 0], "rate": w.rate, "size": w.size, "cold": fresh})
+		em.global_position = Vector3(at.x, float(w.up), at.y)
 
 
 func _play(n: String, blend: float, speed: float = 1.0) -> void:

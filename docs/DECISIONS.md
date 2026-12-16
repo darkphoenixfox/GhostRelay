@@ -2407,3 +2407,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Blood:** the termininja bleeds black oil (director): a third tint (`Blood.OIL`): near black, a faint blue-grey where it is thin, lit and wet like blood, no glow. Its splatters and its pool are oil.
 - **Training:** the Combat panel gains **Termininjas** (`ninjas` in `temp/combat.json`, 0 or 1): the training room's enemies come as termininjas instead of their own type. The room keeps its zombies, so the combat tests keep their baseline. The director's settings were set to 3 enemies with it on.
 
+## D-275 — A defeated termininja zaps and smoulders (director)
+- **Zap:** the director's `zap.mp3` (cut to its 0.9 s) replaces the malfunction sound (D-274) when it is knocked down or killed.
+- **Sparks and smoke:** once a termininja's body is down for good (its fall's ticks after the blow), the view puts two of the Library's particle presets on it: **sparks** at its chest (0.35 m along its body from the middle, 0.3 m up), at twice the preset's rate, a burst every 0.1–1.1 s with its light's flash; and **fire smoke** (the dark one) from its middle, at 0.35 of the rate and 0.55 of the size: a thin dark trail, not a fire. They build up when it has just fallen; when she comes into a room where one already lies, they are already going. View only: the sim is unchanged.
+- The sparks are small and white-hot, added onto the picture: they barely show on the training room's near-white floor, and read on the rooms' dark floors.
+
