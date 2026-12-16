@@ -2385,3 +2385,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **They roll.** A mesh marked Round (`round`) rolls across its length once it is on its side: it slows by `ROLL_FRICTION` (0.8 m/s²) that way and by the sliding friction along its length, and the model turns about its length as it goes.
 - How each lies, its turn and its roll are kept for the room with its place (`mesh_at`), and they are in the state hash.
 
+## D-272 — The termininja: a second enemy's model, with a sword on each forearm (director: "new enemy")
+- **Sources** (`temp/termininja/`, copied in): the textured model (7,826 faces, re-exported by the director), its Mixamo-rigged copy (`termininja_1.fbx`, 41 bones), `sword.glb` and 18 clips, to `source/characters/termininja/` and `source/anims/mixamo/termininja/`. `transfer_rig.py` joins the rig onto the textured model with no gap (`termininja_rigged.glb`).
+- **The swords** (new `scripts/tools/mount_weapon.py`): a copy of a weapon bound wholly to a bone, so it follows it in every clip. `swords.json` puts one on each forearm as in the director's front drawing: 0.43 of the sword model's size (0.81 m long), the mount over the forearm from the elbow, the blade past the hand, its edge down, 7 cm off the arm. Its output (`termininja_armed.glb`) is the body `build_enemy.py` takes.
+- **Clips** (`build.json`, 20): idle (breathing idle), idle_alert, idle_2, walk (1.29 m/s in place), run (2.34 m/s in place), attack (the sword attack: a lunge of 2.86 m), swipe, punch, jump_attack (1.72 m), jump, jump_2, scream (roar), flex, turn_l45, turn_r45, turn_r90, dying.
+- **Missing against the cyber zombie, borrowed for now:** a hit reaction (`hit`, the HeroAR zombie's), getting up off the floor (`stand`) and the fall from a kick (`kick_fall`), both the cyber zombie's. They play, but in the zombie's style; the director can replace them with Mixamo downloads on this rig. The zombie's crawls and bites belong to it and have no use here.
+- The model is in the game's files but no room places it yet: how it fights (which clips, reach, timings, life) is the director's to decide.
+

@@ -1,0 +1,9 @@
+{
+ "_note": "The termininja's arm swords (D-272): scripts/tools/mount_weapon.py. Placed after the director's front drawing (temp/termininja/ninja front.jpeg): the mount over the forearm from the elbow, the blade past the hand, its edge down.",
+ "scale": 0.426,
+ "faces": "-y",
+ "mounts": [
+  {"bone": "LeftForeArm", "to": "LeftHand", "at": 0.0, "up": 0.07, "out": 0.0},
+  {"bone": "RightForeArm", "to": "RightHand", "at": 0.0, "up": 0.07, "out": 0.0}
+ ]
+}

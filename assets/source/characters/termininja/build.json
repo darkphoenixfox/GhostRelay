@@ -1,0 +1,70 @@
+{
+ "_note": "The termininja (D-272): scripts/tools/build_enemy.py. Body: transfer_rig.py (termininja_white.fbx onto termininja_textured.glb) then mount_weapon.py with swords.json. hit, stand and kick_fall are the cyber zombie's until the pack has its own.",
+ "body": "assets/source/characters/termininja/termininja_armed.glb",
+ "out": "assets/models/characters/termininja/termininja.glb",
+ "tex_max": 2048,
+ "clips": {
+  "idle": {
+   "src": "assets/source/anims/mixamo/termininja/breathing_idle.fbx"
+  },
+  "idle_alert": {
+   "src": "assets/source/anims/mixamo/termininja/idle.fbx"
+  },
+  "idle_2": {
+   "src": "assets/source/anims/mixamo/termininja/idle_2.fbx"
+  },
+  "walk": {
+   "src": "assets/source/anims/mixamo/termininja/walking.fbx",
+   "inplace": true
+  },
+  "run": {
+   "src": "assets/source/anims/mixamo/termininja/run.fbx",
+   "inplace": true
+  },
+  "attack": {
+   "src": "assets/source/anims/mixamo/termininja/sword_attack.fbx"
+  },
+  "swipe": {
+   "src": "assets/source/anims/mixamo/termininja/swiping.fbx"
+  },
+  "punch": {
+   "src": "assets/source/anims/mixamo/termininja/punch.fbx"
+  },
+  "jump_attack": {
+   "src": "assets/source/anims/mixamo/termininja/jump_attack.fbx"
+  },
+  "jump": {
+   "src": "assets/source/anims/mixamo/termininja/jumping.fbx"
+  },
+  "jump_2": {
+   "src": "assets/source/anims/mixamo/termininja/jumping_2.fbx"
+  },
+  "scream": {
+   "src": "assets/source/anims/mixamo/termininja/roaring.fbx"
+  },
+  "flex": {
+   "src": "assets/source/anims/mixamo/termininja/flexing_muscles.fbx"
+  },
+  "turn_l45": {
+   "src": "assets/source/anims/mixamo/termininja/left_turn_45.fbx"
+  },
+  "turn_r45": {
+   "src": "assets/source/anims/mixamo/termininja/right_turn_45.fbx"
+  },
+  "turn_r90": {
+   "src": "assets/source/anims/mixamo/termininja/right_turn_90.fbx"
+  },
+  "dying": {
+   "src": "assets/source/anims/mixamo/termininja/dying.fbx"
+  },
+  "hit": {
+   "src": "assets/source/characters/heroar_zombie/zombie.glb#hit"
+  },
+  "stand": {
+   "src": "assets/source/anims/mixamo/cyberzombie/stand_up.fbx"
+  },
+  "kick_fall": {
+   "src": "assets/source/anims/mixamo/cyberzombie/kick_fall.fbx"
+  }
+ }
+}
