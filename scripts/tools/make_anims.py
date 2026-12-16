@@ -149,6 +149,14 @@ MIXAMO = {
     # out (furthest on frame 43), a landing in a crouch and up into a stance.
     # Its forward travel (out and back) goes to the game.
     "drop_kick": {"file": "kuno_drop_kick.fbx", "map": _even(7, 88, DROP_SPEED), "root": True},
+    # Fighting stance and footwork (D-247): a guarded idle loop while she faces
+    # an enemy, one sidestep each way (each ends as it starts, so it loops;
+    # all its sideways travel goes to the game as the strafe's stride), and the
+    # stop from a run, its forward travel to the game.
+    "combat_idle": {"file": "kuno_combat_idle.fbx", "map": [(1, 0), (90, 178)]},
+    "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
+    "sidestep_right": {"file": "kuno_sidestep_right.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
+    "run_stop": {"file": "kuno_run_stop.fbx", "map": [(1, 0), (28, 54)], "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.
     # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.
     "gun_aim": {"file": "kuno_gun_shoot.fbx", "map": [(1, 0), (1, 30)]},   # held still (director, D-144): the clip's first pose

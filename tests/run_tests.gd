@@ -47,6 +47,7 @@ func _initialize() -> void:
 	test_perfect_dodge()
 	test_focus()
 	test_drop_kick()
+	test_footwork()
 	test_two_blows_from_danger()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -1124,12 +1125,18 @@ func test_momentum() -> void:
 	var x0: float = sim.x
 	var z0: float = sim.z
 	sim.step([0])
-	check(sim.moving and sim.move_speed < sim.run_speed and Vector2(sim.x - x0, sim.z - z0).length() > 0.01, "letting go at a run, she skids on")
+	check(sim.stop_t > 0 and Vector2(sim.x - x0, sim.z - z0).length() > 0.01, "letting go at a run, she carries on into the run stop (D-247)")
+	var hurt := RoomSim.new("training", "practice", {"enemies": 0})   # limping, she skids instead (D-238)
+	hurt.armored = true
+	hurt.hp = 20
+	for i in 15:
+		hurt.step([Buttons.RIGHT | Buttons.RUN])
+	hurt.step([0])
 	var n := 0
-	while sim.moving and n < 30:
-		sim.step([0])
+	while hurt.moving and n < 30:
+		hurt.step([0])
 		n += 1
-	check(n <= RoomSim.STOP_TICKS, "and stops within %d ticks (%d)" % [RoomSim.STOP_TICKS, n])
+	check(hurt.stop_t == 0 and n <= RoomSim.STOP_TICKS, "injured, a skid: stopped within %d ticks (%d)" % [RoomSim.STOP_TICKS, n])
 	sim = RoomSim.new("training", "practice", {"enemies": 0})   # (from the start: no camera cut on the way)
 	sim.armored = true
 	for i in 15:
@@ -1244,6 +1251,60 @@ func test_two_blows_from_danger() -> void:
 	big.take_hit(e, 50)
 	big.take_hit(e, 50)
 	check(big.dead_t == 0, "healed out of DANGER, she has her two blows again")
+
+
+## D-247: the run stop carries her on its own travel; facing an opponent she sidesteps.
+func test_footwork() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	sim.armored = true
+	for i in 15:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	var at := Vector2(sim.x, sim.z)
+	sim.step([0])
+	check(sim.stop_t > 0 and not sim.moving, "letting go at a run: the run stop")
+	var n := 0
+	while sim.stop_t > 0 and n < 80:
+		sim.step([0])
+		n += 1
+	var slid := Vector2(sim.x, sim.z).distance_to(at)
+	check(n == RoomSim.root_motion()["run_stop"].size() - 1, "it plays out (%d ticks)" % n)
+	check(slid > 0.5 and slid < 0.9, "carrying her on %.2f m" % slid)
+	sim = RoomSim.new("training", "practice", {"enemies": 0})
+	sim.armored = true
+	for i in 15:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	sim.step([0])
+	for i in RoomSim.STOP_LOCK + 1:
+		sim.step([Buttons.LEFT])
+	check(sim.stop_t == 0 and sim.moving, "the stick takes her out of it after %d ticks" % RoomSim.STOP_LOCK)
+	# Sidestepping round an opponent.
+	var t := RoomSim.new("training", "practice", {"enemies": 1})
+	t.armored = true
+	t.step([0])
+	var b: Array = t.camera_basis(t.cam)
+	var up := Vector2(b[2], b[3])
+	var e = t.enemies[0]
+	e.aggro = true
+	e.roar = 0
+	e.cool = 9999
+	e.hold = 9999
+	e.intent = "walk"
+	e.x = t.x + up.x * 1.6
+	e.z = t.z + up.y * 1.6
+	for i in 30:   # (she turns to face it)
+		t.step([0])
+		e.x = t.x + up.x * 1.6
+		e.z = t.z + up.y * 1.6
+	var p0 := Vector2(t.x, t.z)
+	for i in 60:
+		t.step([Buttons.RIGHT])
+		e.x = t.x + up.x * 1.6
+		e.z = t.z + up.y * 1.6
+	var moved := Vector2(t.x, t.z).distance_to(p0)
+	check(t.strafe != 0 and t.moving, "walking sideways to an opponent, she sidesteps")
+	check(absf(moved - RoomSim.STRAFE_SPEED) < 0.15, "at the strafe's pace (%.2f m in a second)" % moved)
+	var face := Vector2(t.fx, t.fz)
+	check(face.dot(up) > 0.95, "still facing it")
 
 
 func test_attack_turns() -> void:

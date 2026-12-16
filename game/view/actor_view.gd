@@ -231,6 +231,12 @@ func show_sim(sim) -> void:
 		want = "turn_left" if sim.turning < 0 else "turn_right"
 	if sim.injured():   # the injured set, when her status is DANGER (D-112)
 		want += "_hurt"
+	elif sim.stop_t > 0:   # pulling up from a run (D-247)
+		want = "run_stop"
+	elif sim.moving and sim.strafe != 0:   # sidestepping round an opponent (D-247)
+		want = "sidestep_right" if sim.strafe > 0 else "sidestep_left"
+	elif want == "idle0" and sim.guard_index >= 0:   # squared up to an opponent (D-247)
+		want = "combat_idle"
 	if sim.aiming:   # the gun is up (D-141)
 		want = ["gun_back", "gun_aim", "gun_walk"][sim.aim_move + 1]
 	if STEPS.has(_anim) and want == _anim:   # a foot came down since last frame
@@ -264,6 +270,10 @@ func show_sim(sim) -> void:
 			blend = TURN_BLEND
 		_play(want, blend)
 		_strike = false
+	if _anim == "run_stop" and want == _anim and sim.freeze == 0:   # in step with its travel in the game (D-247)
+		_follow(float(sim.stop_t - 1), 1.0)
+	elif _anim.begins_with("sidestep") and want == _anim and sim.freeze == 0:
+		_follow(sim.strafe_pos, sim.strafe_rate)
 	if _anim.begins_with("turn_") and want == _anim and sim.freeze == 0:   # in step with the game's turning, so a planted foot stays put (D-162)
 		_follow(float((sim.turn_t + 1) % int(sim.turn_data(_anim)[2])), 1.0)
 

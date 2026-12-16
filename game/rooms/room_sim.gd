@@ -71,6 +71,15 @@ const ACCEL_RUN := 10
 const STOP_TICKS := 8
 const PIVOT_COS := -0.3
 const PIVOT_KEEP := 0.35
+## Footwork (D-247). Facing an opponent and walking within STRAFE_COS of
+## straight sideways, she sidesteps: the sidestep clip loops and its own
+## sideways travel moves her, played so she averages STRAFE_SPEED. Letting go
+## at a run she plays the run stop, its own travel carrying her; after
+## STOP_LOCK ticks the stick takes her out of it. (Armoured and not injured:
+## the other bodies and the limp keep the skid, D-238.)
+const STRAFE_SPEED := 0.75
+const STRAFE_COS := 0.6
+const STOP_LOCK := 10
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
 const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
 ## Tank controls (D-154): left / right turn her where she stands, up walks the
@@ -254,6 +263,10 @@ var walk_z := 0.0
 var walk_tick := -9
 var move_speed := 0.0        # m/s she is moving at now (D-238)
 var pace := 1.0              # that as a share of the pace she is heading for, for the view's clip speed
+var strafe := 0              # sidestepping: -1 left, 1 right, 0 not (D-247)
+var strafe_pos := 0.0        # where in the sidestep clip she is, in its ticks
+var strafe_rate := 1.0       # its ticks a tick of hers
+var stop_t := 0              # ticks into the run stop, 0 when not stopping (D-247)
 var door_t := 0              # counts down through a door
 var door: Dictionary = {}
 var events: Array = []
@@ -948,6 +961,8 @@ func step(inputs: Array) -> void:
 	else:
 		move_speed = 0.0
 		pace = 1.0
+		strafe = 0
+		stop_t = 0
 	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = guard == Vector2.ZERO and still_t >= IDLE_RELAX and _room_all_round()
@@ -2677,6 +2692,11 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 		return
 	turning = 0
 	var w := _stick(m)
+	if stop_t > 0:
+		if w.is_empty() or stop_t <= STOP_LOCK:
+			_stop_tick()
+			return
+		stop_t = 0   # (the stick takes her out of it)
 	var tracking := guard != Vector2.ZERO and (w.is_empty() or not (m & Buttons.RUN))
 	if tracking:
 		# Approach a rear target through the side instead of flipping in a tick.
@@ -2686,6 +2706,13 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 			guard = side if side.dot(guard) >= 0.0 else -side
 		_turn_toward(guard.x, guard.y, turn_rate)
 	if w.is_empty():
+		strafe = 0
+		if move_speed > walk_speed * 1.3 and walk_tick == tick - 1 and armored and not injured() and not root_motion().get("run_stop", []).is_empty():   # stopping from a run (D-247)
+			move_speed = 0.0
+			pace = 1.0
+			stop_t = 1
+			_stop_tick()
+			return
 		if move_speed > walk_speed * 1.3 and walk_tick == tick - 1 and armored:   # stopping from a run: a short skid (D-238)
 			move_speed = maxf(move_speed - run_speed / float(STOP_TICKS), 0.0)
 			pace = move_speed / run_speed
@@ -2727,6 +2754,10 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 		back = fx * wx + fz * wz < -0.5
 	else:
 		_turn_toward(wx, wz, turn_rate)
+	if tracking and not back and not running and not injured() and absf(fx * wx + fz * wz) < STRAFE_COS:
+		_strafe_tick(1 if fx * wz - fz * wx > 0.0 else -1)
+		return
+	strafe = 0
 	var speed := run_speed if running else walk_speed
 	if not armored:
 		speed = RUN_BARE if running else WALK_BARE
@@ -2743,6 +2774,47 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 		move_speed = maxf(move_speed - run_speed / float(STOP_TICKS), speed)
 	pace = move_speed / speed if speed > 0.0 else 1.0
 	_try_move(wx * move_speed * DT, wz * move_speed * DT)
+
+
+## A tick of the sidestep (D-247): side 1 to her right, -1 to her left.
+func _strafe_tick(side: int) -> void:
+	var clip := "sidestep_right" if side > 0 else "sidestep_left"
+	var tr: Array = root_motion().get(clip, [])
+	if tr.size() < 2:
+		strafe = 0
+		return
+	var n := float(tr.size() - 1)
+	var stride: float = absf(tr[-1])
+	if strafe != side:
+		strafe_pos = 0.0
+	strafe = side
+	strafe_rate = STRAFE_SPEED * n / (stride * 60.0) if stride > 0.001 else 1.0
+	var p0 := strafe_pos
+	var p1 := p0 + strafe_rate
+	var d: float
+	if p1 >= n:
+		p1 -= n
+		d = stride - absf(_root_at(tr, p0)) + absf(_root_at(tr, p1))
+	else:
+		d = absf(_root_at(tr, p1)) - absf(_root_at(tr, p0))
+	strafe_pos = p1
+	move_speed = STRAFE_SPEED
+	pace = 1.0
+	var right := Vector2(-fz, fx)
+	_try_move(right.x * d * side, right.y * d * side)
+
+
+## A tick of the run stop (D-247): its clip's forward travel along the way she was running.
+func _stop_tick() -> void:
+	var tr: Array = root_motion().get("run_stop", [])
+	moving = false
+	running = false
+	if stop_t >= tr.size():
+		stop_t = 0
+		return
+	var d: float = tr[stop_t] - tr[stop_t - 1]
+	_try_move(walk_x * d, walk_z * d)
+	stop_t += 1
 
 
 ## Moves the body by (dx, dz), kept on the floor and out of obstacles.
@@ -2866,6 +2938,8 @@ func take_hit(e, damage: int) -> void:
 	if focus_t > 0:   # nothing touches her in focus, while she leaves afterimages (D-245)
 		return
 	guard_index = e.index
+	stop_t = 0
+	strafe = 0
 	if not god:
 		# Two blows from DANGER to death (D-244): a blow while she is not yet in
 		# DANGER, or the first one in it, leaves her at least 1 life point.
@@ -3095,7 +3169,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

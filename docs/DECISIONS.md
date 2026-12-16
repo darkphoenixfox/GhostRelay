@@ -2252,3 +2252,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - The move: startup 40, active 12 (both feet out, frames 37–46), recovery 56, a dodge out after 40 more; hit-stop 16. Reach 0.95 m from where the leap has carried her, width 0.6, push 1.6 m, stagger 80, heavy, 3 life (counter stagger ×1.5 applies; its wind-up runs at double pace as a counter). It aims like any strike and steps in up to 0.6 m beyond the leap. It starts no chain. Her landing plays the floor thud (D-230) at tick 56.
 - Timings are on the Combat panel with the other moves.
 
+## D-247 — Fighting stance, sidesteps and the run stop (2026-12-16)
+- Director supplied four Mixamo clips: combat idle, left and right sidestep, run stop. Baked into `fighter.glb` (every other clip's root motion unchanged).
+- **Combat idle** (90-frame loop, 2× to ticks): plays instead of `idle0` while she stands squared up to an opponent (`guard_index` set), armoured and not injured.
+- **Sidesteps** (26 frames each; each ends in the stance it starts from, so it loops): all their sideways travel is root motion (0.36 m left, 0.44 m right per step). Facing an opponent (the guard, D-220), walking, not running or injured, with the stick within `STRAFE_COS` 0.6 of straight sideways, she sidesteps: the sim loops the clip at the rate that averages `STRAFE_SPEED` 0.75 m/s and moves her by the clip's own travel each tick, so her planted foot stays put; the view follows the sim's place in the clip. Left and right follow the dodge's convention.
+- **Run stop** (28 frames, 1× to 54 ticks): its 0.76 m of forward travel is root motion. Letting go of the stick above 1.3× walking pace, armoured and not injured, plays it along her last heading; it supersedes D-238's skid there (the skid stays for the limp, which has no stop clip). The stick takes her out of it after `STOP_LOCK` 10 ticks; a strike, a dodge, the gun or a blow end it at once.
+
