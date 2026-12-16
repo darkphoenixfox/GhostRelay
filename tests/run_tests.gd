@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_attack_turns()
 	test_perfect_dodge()
 	test_focus()
+	test_drop_kick()
 	test_two_blows_from_danger()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -888,6 +889,55 @@ func test_focus() -> void:
 	e.dead = true
 	sim.step([0])
 	check(sim.focus_t == 0, "focus ends with the fight")
+
+
+## D-246: kick timed as a perfect dodge ends is the drop kick; late, an ordinary counter kick.
+func test_drop_kick() -> void:
+	var setup := func() -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		sim.armored = true
+		var e = sim.enemies[0]
+		e.x = 0.0
+		e.z = 0.0
+		e.fx = 0.0
+		e.fz = 1.0
+		e.aggro = true
+		e.roar = 0
+		e.sees = true
+		e.hp = 10
+		e.max_hp = 10
+		e.attack_t = e.ATTACK_HIT - 5
+		sim.x = 0.0
+		sim.z = 0.9
+		sim.fx = 0.0
+		sim.fz = -1.0
+		sim.step([Buttons.CANCEL | Buttons.LEFT])
+		return [sim, e]
+	var r: Array = setup.call()
+	var sim = r[0]
+	var e = r[1]
+	check(sim.perfect, "(a perfect dodge)")
+	var left: int = sim.dodge_ticks(sim.dodge) - sim.dodge_t
+	for i in left - 3:
+		sim.step([0])
+	sim.step([Buttons.SPECIAL])   # three ticks before her feet settle
+	var n := 0
+	while sim.action == "" and n < 10:
+		sim.step([0])
+		n += 1
+	check(sim.action == "drop_kick", "kick as a perfect dodge ends: the drop kick (%s)" % sim.action)
+	var hp0: int = e.hp
+	while sim.action != "":
+		sim.step([0])
+	check(hp0 - e.hp >= 3, "it lands, hard (%d)" % (hp0 - e.hp))
+	r = setup.call()
+	sim = r[0]
+	while sim.dodge != "":
+		sim.step([0])
+	for i in RoomSim.DROP_LATE + 2:
+		sim.step([0])
+	sim.step([Buttons.SPECIAL])
+	check(sim.action == "kick1" and sim.counter, "kick late: an ordinary kick, still a counter")
 
 
 func test_perfect_dodge() -> void:

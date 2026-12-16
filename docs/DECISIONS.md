@@ -2245,3 +2245,10 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - While `focus_t` lasts no blow reaches her (`take_hit` returns at once). Afterimages are drawn only in focus, so the two match.
 - The composited room picture is multiplied by `FOCUS_TINT` (0.84, 0.92, 1.0), easing in and out over 0.2 real seconds. The HUD is not tinted.
 
+## D-246 — The drop kick after a perfect dodge (2026-12-16)
+- Director: after a perfect dodge, a perfectly timed kick button gives a strong kick, from the supplied Mixamo `drop kick.fbx`.
+- The clip (frames 7–88, 30 fps) is baked at 1.5× into `fighter.glb` as `drop_kick`, 108 ticks, with its forward travel as root motion: 0.92 m out to the kick, then back as she lands; its sideways drift stays out, like every root clip. Re-baking left every other clip's root motion identical.
+- The timing: kick pressed in the last `EVADE_BUFFER` 7 ticks of a perfect dodge, or within `DROP_LATE` 6 ticks after her feet settle, is the drop kick. Later it is the ordinary counter kick (D-233).
+- The move: startup 40, active 12 (both feet out, frames 37–46), recovery 56, a dodge out after 40 more; hit-stop 16. Reach 0.95 m from where the leap has carried her, width 0.6, push 1.6 m, stagger 80, heavy, 3 life (counter stagger ×1.5 applies; its wind-up runs at double pace as a counter). It aims like any strike and steps in up to 0.6 m beyond the leap. It starts no chain. Her landing plays the floor thud (D-230) at tick 56.
+- Timings are on the Combat panel with the other moves.
+

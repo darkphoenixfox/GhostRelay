@@ -108,7 +108,7 @@ const ContactShadow = preload("res://game/view/contact_shadow.gd")
 ## the move ([dB, pitch]): quick and high for a punch, slow and low for a big kick.
 const WHOOSH_FILE := "res://assets/sfx/swing/whoosh.wav"
 const WHOOSH := {"punch1": [-7.0, 1.25], "punch2": [-6.0, 1.14], "punch3": [-4.0, 1.0], "kick1": [-5.0, 0.95],
-	"kick2": [-5.0, 0.9], "kick3": [-2.0, 0.78], "run_kick": [-2.0, 0.74], "sweep": [-4.0, 0.84]}
+	"kick2": [-5.0, 0.9], "kick3": [-2.0, 0.78], "run_kick": [-2.0, 0.74], "sweep": [-4.0, 0.84], "drop_kick": [-1.0, 0.7]}
 const SHOT_FILES := "res://assets/sfx/gun/shot_%02d.wav"
 const CASING_FILES := "res://assets/sfx/gun/casing_%02d.wav"
 const RELOAD_FILE := "res://assets/sfx/gun/reload.wav"
@@ -671,7 +671,7 @@ func _on_events() -> void:
 			"swing":
 				var air: Array = WHOOSH.get(ev.move, [-5.0, 1.0])
 				Audio.play("whoosh", air[0], air[1] * randf_range(0.96, 1.04))
-				if ev.move in ["kick3", "run_kick"] or ev.get("counter", false):   # the effort of a finisher, or a counter (D-134, D-233)
+				if ev.move in ["kick3", "run_kick", "drop_kick"] or ev.get("counter", false):   # the effort of a finisher, or a counter (D-134, D-233)
 					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
 			"reload":   # the magazine drops out of the gun (D-168)
 				_actor.show_sim(sim)

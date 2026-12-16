@@ -62,7 +62,7 @@ signal stepped(running: bool)
 ## Her feet come down from a leap: the running kick's flip (D-230).
 signal landed
 ## Where in a move's clip (its ticks) her feet come back to the floor.
-const LANDS := {"run_kick": 69.0}
+const LANDS := {"run_kick": 69.0, "drop_kick": 56.0}
 ## She coughs: where her mouth is, and the way she faces (on the floor, unit).
 signal coughed(at: Vector3, dir: Vector2)
 

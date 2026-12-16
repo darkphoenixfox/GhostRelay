@@ -22,6 +22,7 @@ While you face an opponent in a fight, hold the stick at another enemy within 3.
 
 - Chain up to three punches. Switch to the kick chain after the second or third punch. The second kick lands two blows, so three punches followed by three kicks can land seven hits.
 - Open with a kick and tap punch during contact or recovery for the finishing hook. The kick must connect with an enemy. A kick chained from punches cannot lead back into the hook.
+- Kick in the last 7 ticks of a perfect dodge or within 6 ticks after it for the drop kick (D-246): a leap with both feet out that takes 3 life and sends the enemy reeling, then a landing in a crouch. As a counter its wind-up plays at double pace. A later kick is an ordinary counter kick.
 - After the second kick, tap punch for the hook (D-235). A string switches between punches and kicks once at most.
 - Near a vulnerable fallen opponent, either strike becomes a sweep if there is no standing target ahead.
 
@@ -77,6 +78,7 @@ The simulation runs at 60 ticks per second. Hit-stop freezes the attacker and vi
 | Kick 3 | 19 | 4 | 25 | 12 |
 | Running kick (finisher) | 27 | 9 | 34 | 12 |
 | Sweep | 16 | 6 | 22 | 9 |
+| Drop kick | 40 | 12 | 56 | 16 |
 
 Counting from tick 1 and excluding hit-stop, kick 2 strikes on ticks 17 and 26. The running kick checks the rising leg on ticks 7–24 during startup and the finisher on ticks 28–36. Each can hit once. The rising hit pushes the enemy 6 cm and pauses for up to five ticks.
 

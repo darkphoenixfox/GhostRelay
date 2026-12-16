@@ -107,6 +107,7 @@ KICK_SPEED = 1.4
 RUN_KICK_SPEED = 1.1   # so it carries on at about the run's speed
 TURN_RATE = 3.0        # degrees a tick she turns on the spot (RoomSim.TANK_COS / TANK_SIN)
 DODGE_SPEED = 1.25     # her dodges (D-159)
+DROP_SPEED = 1.5       # the drop kick after a perfect dodge (D-246)
 REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
 
 
@@ -144,6 +145,10 @@ MIXAMO = {
     # clip stands still until frame 12; the foot is furthest ahead on frame 29
     # (tick 24) and she is back in her stance by frame 50.
     "sweep": {"file": "kuno_leg_sweep.fbx", "map": _even(12, 50, KICK_SPEED)},
+    # The drop kick (D-246), after a perfect dodge: a step, a leap, both feet
+    # out (furthest on frame 43), a landing in a crouch and up into a stance.
+    # Its forward travel (out and back) goes to the game.
+    "drop_kick": {"file": "kuno_drop_kick.fbx", "map": _even(7, 88, DROP_SPEED), "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.
     # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.
     "gun_aim": {"file": "kuno_gun_shoot.fbx", "map": [(1, 0), (1, 30)]},   # held still (director, D-144): the clip's first pose

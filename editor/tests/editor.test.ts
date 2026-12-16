@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const ROOMS = ["hall", "office", "training"];
 const read = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 
-test("combat settings reject unsafe timings and match all eight default moves", () => {
+test("combat settings reject unsafe timings and match all nine default moves", () => {
   const values = tuning({});
   assert.throws(() => tuning({ punch1_start: 0 }), SpecError);
   assert.throws(() => tuning({ kick2_active: 1 }), SpecError);
@@ -22,7 +22,7 @@ test("combat settings reject unsafe timings and match all eight default moves", 
   assert.equal(tuning({ run: 4.5, unknown: 4 }).unknown, undefined);
   const sim = fs.readFileSync(path.join(ROOT, "game/rooms/room_sim.gd"), "utf8");
   const stops = JSON.parse(sim.match(/^const HIT_STOP := (.+)$/m)![1]);
-  assert.equal(Object.keys(stops).length, 8);
+  assert.equal(Object.keys(stops).length, 9);
   for (const [move, stop] of Object.entries(stops)) {
     assert.equal(values[move + "_stop"], stop);
     const line = sim.split("\n").find(s => s.includes('"' + move + '": {"start":'))!;

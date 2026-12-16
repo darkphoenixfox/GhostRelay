@@ -116,6 +116,11 @@ const COUNTER_STOP := 4
 const FOCUS_TICKS := 120
 const FOCUS_SCALE := 0.6
 const FOCUS_ENEMY := 0.5
+## The drop kick (D-246): a kick pressed in the last EVADE_BUFFER ticks of a
+## perfect dodge, or within DROP_LATE ticks after it, is the drop kick. Its
+## leap covers most of the way; it steps in at most DROP_STEP more.
+const DROP_LATE := 6
+const DROP_STEP := 0.6
 ## start / active / rec in ticks, as the game plays them (D-127).
 ## `clip`: the same three as the clip was baked (make_anims.py), measured: the
 ## wind-up ends where the limb is all but out, the strike where it starts
@@ -133,6 +138,7 @@ const ATTACKS := {
 	"kick3": {"start": 19, "active": 4, "rec": 25, "free": 16, "clip": [23, 4, 27]},    # a crouch, then a jumping left kick (D-028)
 	"run_kick": {"start": 27, "active": 9, "rec": 34, "free": 22, "clip": [36, 9, 42], "rise": [9, 32]},  # right leg on the way up, then the heavy flip
 	"sweep": {"start": 16, "active": 6, "rec": 22, "free": 15, "clip": [22, 6, 27]},   # a low spinning kick at an enemy on the floor (D-138)
+	"drop_kick": {"start": 40, "active": 12, "rec": 56, "free": 40, "clip": [40, 12, 56]},   # after a perfect dodge: a leap, both feet out, a landing in a crouch (D-246)
 }
 ## Hits (D-038): how far each strike reaches (centre to centre), how hard it
 ## pushes the enemy back, and whether it lands heavy (sound, sparks).
@@ -153,6 +159,7 @@ const STRIKE := {
 	"kick3": {"reach": 1.35, "width": 0.6, "push": 0.9, "stun": 56, "limb": 1.13, "heavy": true},
 	"run_kick": {"reach": 1.35, "width": 0.6, "push": 1.1, "stun": 60, "limb": 0.99, "heavy": true},
 	"sweep": {"reach": 1.25, "width": 0.0, "push": 0.0, "stun": 0, "limb": 1.17, "heavy": false},   # reach: to the nearest part of the lying body
+	"drop_kick": {"reach": 0.95, "width": 0.6, "push": 1.6, "stun": 80, "limb": 0.6, "heavy": true, "damage": 3},   # (measured from where the leap has carried her)
 }
 ## The step in (D-127): a strike aimed at an enemy its limb would fall short of
 ## carries her up to STEP_IN metres toward it during the wind-up, so the fist or
@@ -166,7 +173,7 @@ const STEP_GAP := 0.15
 const AIR_SLIDE := {"kick2": [19, 37, 0.35], "kick3": [15, 41, 0.5]}
 ## Hit-stop (D-056): ticks she and the zombie she hit both hold still when a
 ## strike lands, longer for heavier blows and longest for a knockdown (D-127).
-const HIT_STOP := {"punch1": 8, "punch2": 9, "punch3": 11, "kick1": 10, "kick2": 8, "kick3": 12, "run_kick": 12, "sweep": 9}
+const HIT_STOP := {"punch1": 8, "punch2": 9, "punch3": 11, "kick1": 10, "kick2": 8, "kick3": 12, "run_kick": 12, "sweep": 9, "drop_kick": 16}
 const HIT_STOP_KO := 14
 # The first leg catches the torso without launching the victim out of the flip.
 const RUN_RISE := {"reach": 1.0, "width": 0.48, "push": 0.06, "stun": 42, "heavy": false}
@@ -279,6 +286,7 @@ var perfect := false          # the dodge under way slipped a blow (D-233)
 var perfect_n := 0            # perfect dodges, for the view
 var counter_t := 0            # ticks left in which a strike begun is a counter
 var focus_t := 0              # ticks of focus left (D-243)
+var drop_t := 0               # ticks left in which a kick is the drop kick (D-246)
 var focus_acc := 0.0          # enemy ticks owed while in focus
 var counter := false          # the move under way is a counter
 var switched := false         # this string has gone from punches to kicks or back (D-235)
@@ -904,6 +912,8 @@ func step(inputs: Array) -> void:
 		dodge_cool -= 1
 	if counter_t > 0 and dodge == "":   # the counter's chance counts down once her feet settle
 		counter_t -= 1
+	if drop_t > 0 and dodge == "":
+		drop_t -= 1
 	var dodge_dirs := m if pressed & DODGE else (dodge_buf_dirs if dodge_buf_t > 0 else -1)
 	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and dodge_dirs >= 0:
 		dodge_buf_t = 0
@@ -2114,6 +2124,10 @@ static func chain_of(move: String) -> int:
 
 
 func _begin(name: String, m: int, kick_target = null) -> void:
+	var ending := dodge != "" and perfect and dodge_ticks(dodge) - dodge_t <= EVADE_BUFFER
+	if name == "kick1" and action == "" and (drop_t > 0 or ending):   # timed out of a perfect dodge (D-246)
+		name = "drop_kick"
+	drop_t = 0
 	# A new string, or a follow-up that changes chain (D-235).
 	switched = action != "" and chain_of(action) != 0 and chain_of(name) != 0 and chain_of(name) != chain_of(action) or (action != "" and switched)
 	opening_kick = name == "kick1" and action == ""
@@ -2149,6 +2163,11 @@ func _begin(name: String, m: int, kick_target = null) -> void:
 			# Add only the distance the baked leap and extended leg cannot cover.
 			var travel := _root_at(root_motion().get(name, []), attacks[name].clip[0])
 			lunge = maxf(0.0, delta.length() - travel - STRIKE[name].limb - STEP_GAP)
+	elif name == "drop_kick":   # aimed like any strike, but the leap carries her most of the way (D-246)
+		var travel := _root_at(root_motion().get(name, []), attacks[name].clip[0])
+		var gap := _aim(STRIKE[name].reach + travel + AIM_RANGE, not w.is_empty())
+		if gap > 0.0:
+			lunge = clampf(gap - travel - STRIKE[name].limb - STEP_GAP, 0.0, DROP_STEP)
 	elif name == "sweep":   # at the body on the floor (D-138): she turns to its nearest part and steps in if the foot would fall short
 		var g := _ground_target(Vector2(fx, fz))
 		if not g.is_empty():
@@ -2450,10 +2469,11 @@ func _strike_enemies(blow: int) -> void:
 	var d := sqrt(dx * dx + dz * dz)
 	hit_win = blow
 	hit_t = action_t
+	var dmg: int = s.get("damage", 1)   # (the drop kick hits harder, D-246)
 	if counter:
-		e.take_hit(x, z, s.push, roundi(s.stun * COUNTER_STUN), COUNTER_DAMAGE)
+		e.take_hit(x, z, s.push, roundi(s.stun * COUNTER_STUN), maxi(dmg, COUNTER_DAMAGE))
 	else:
-		e.take_hit(x, z, s.push, s.stun)
+		e.take_hit(x, z, s.push, s.stun, dmg)
 	if e.lying():
 		e.make_room(self)   # room behind for the fall (D-050)
 	var pause: int = mini(RISE_STOP, hit_stops[action]) if rising else hit_stops[action]
@@ -2951,6 +2971,8 @@ func _dodge_tick() -> void:
 	dodge_t += 1
 	if dodge_t >= tr.size():
 		dodge = ""
+		if perfect:   # her feet settle: the drop kick's moment (D-246)
+			drop_t = DROP_LATE + 1
 		perfect = false
 		dodge_cool = dodge_cooldown
 		return
@@ -3073,7 +3095,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])
