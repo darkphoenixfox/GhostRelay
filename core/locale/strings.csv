@@ -29,7 +29,7 @@ ITEM_HANDGUN,Automatic Handgun
 ITEM_GLASS_PHONE,glass phone
 ITEM_ARMOR_CASE,armor case
 ITEM_ARMOR,armor
-PICKUP_ARMOR,My armor. Put it on?
+PICKUP_ARMOR,The locker has my combat armor. I should put it on.
 PICKUP_HANDGUN,Found an Automatic Handgun. Pick it up?
 NEEDS_DEFAULT,I can't do that yet.
 LOCK_NEEDS_BOX,It is locked. It needs a %s.
