@@ -106,6 +106,17 @@
    "ground_hp": 3,
    "speed": 1,
    "look": "hologram"
+  },
+  "termininja": {
+   "base": "ninja",
+   "name": "Termininja",
+   "hp": 14,
+   "damage": 20,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1,
+   "delay": 0.8,
+   "eager": 0.4
   }
  },
  "cinematics": {

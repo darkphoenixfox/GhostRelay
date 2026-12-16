@@ -12,6 +12,7 @@ const RoomSim = preload("res://game/rooms/room_sim.gd")
 const RoomData = preload("res://game/rooms/room_data.gd")
 const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
+const Zombie = preload("res://game/rooms/zombie.gd")
 const UI = preload("res://core/ui/ui.gd")
 const MUSIC := "res://assets/music/exploration.ogg"
 ## Step sounds (D-117): a pool of single steps, quieter the further she is from the camera.
@@ -751,7 +752,12 @@ func _on_events() -> void:
 				if ev.organic:   # it grunts at the blow (D-133)
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor
-					_land(ev.freeze / 60.0 + (ZOMBIE_KICK_LAND if ev.get("fell", "") == "kick_fall" else ZOMBIE_LAND))
+					var land := ZOMBIE_LAND
+					if ev.get("fell", "") == "kick_fall":
+						land = ZOMBIE_KICK_LAND
+					elif ev.get("base", "") == "ninja":   # its own fall lands later (D-272)
+						land = ZOMBIE_LAND * float(Zombie.NINJA_FALL_TICKS) / Zombie.FALL_TICKS
+					_land(ev.freeze / 60.0 + land)
 				if ev.get("last", false):   # the fight's last blow (D-234)
 					_slow(SLOW_LAST[0], SLOW_LAST[1])
 
@@ -1057,6 +1063,7 @@ func _make_enemy_views() -> void:
 	for e in sim.enemies:
 		var v := ZombieView.new()
 		v.look = e.look   # a training hologram (D-257)
+		v.base = e.base   # its body (D-272)
 		_world.add_child(v)
 		_enemy_views.append(v)
 		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153)

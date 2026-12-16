@@ -1,5 +1,5 @@
 {
- "_note": "The termininja (D-272): scripts/tools/build_enemy.py. Body: transfer_rig.py (termininja_white.fbx onto termininja_textured.glb) then mount_weapon.py with swords.json. hit, stand and kick_fall are the cyber zombie's until the pack has its own.",
+ "_note": "The termininja (D-272): scripts/tools/build_enemy.py. Body: transfer_rig.py (termininja_white.fbx onto termininja_textured.glb) then mount_weapon.py with swords.json. hit, stand and kick_fall are the cyber zombie's until the pack has its own. attack (the charge) and jump_attack lose their travel on the floor (root): the sim carries them along it.",
  "body": "assets/source/characters/termininja/termininja_armed.glb",
  "out": "assets/models/characters/termininja/termininja.glb",
  "tex_max": 2048,
@@ -22,7 +22,8 @@
    "inplace": true
   },
   "attack": {
-   "src": "assets/source/anims/mixamo/termininja/sword_attack.fbx"
+   "src": "assets/source/anims/mixamo/termininja/sword_attack.fbx",
+   "root": true
   },
   "swipe": {
    "src": "assets/source/anims/mixamo/termininja/swiping.fbx"
@@ -31,7 +32,8 @@
    "src": "assets/source/anims/mixamo/termininja/punch.fbx"
   },
   "jump_attack": {
-   "src": "assets/source/anims/mixamo/termininja/jump_attack.fbx"
+   "src": "assets/source/anims/mixamo/termininja/jump_attack.fbx",
+   "root": true
   },
   "jump": {
    "src": "assets/source/anims/mixamo/termininja/jumping.fbx"
@@ -54,9 +56,6 @@
   "turn_r90": {
    "src": "assets/source/anims/mixamo/termininja/right_turn_90.fbx"
   },
-  "dying": {
-   "src": "assets/source/anims/mixamo/termininja/dying.fbx"
-  },
   "hit": {
    "src": "assets/source/characters/heroar_zombie/zombie.glb#hit"
   },
@@ -65,6 +64,9 @@
   },
   "kick_fall": {
    "src": "assets/source/anims/mixamo/cyberzombie/kick_fall.fbx"
+  },
+  "death": {
+   "src": "assets/source/anims/mixamo/termininja/dying.fbx"
   }
  }
 }

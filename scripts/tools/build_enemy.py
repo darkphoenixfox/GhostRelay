@@ -8,7 +8,10 @@ The spec (paths from the project root):
   "tex_max": textures larger than this are scaled down to it
   "clips":   {name: {"src": a Mixamo FBX, or "<file.glb>#<action>" for a clip
               inside another rigged model; "inplace": true to take out the
-              clip's forward travel (loops the sim moves itself, like walk)}}
+              clip's forward travel (loops the sim moves itself, like walk);
+              "root": true to take out its travel on the floor exactly, frame by
+              frame (a lunge the sim carries along its own curve, D-272): it
+              prints that curve as [[s, m], ...] for the sim}}
 
 Every rig is Mixamo's (same bones), but each upload binds in its own pose, so
 clips are retargeted in world space: each bone turns from its rest the way the
@@ -174,6 +177,8 @@ def main():
                     pos = hips_w[f - f0].copy()
                     if c.get("inplace"):
                         pos -= travel * ((f - f0) / max(f1 - f0, 1))
+                    elif c.get("root"):   # its travel on the floor, as it goes
+                        pos -= Vector((hips_w[f - f0].x - hips_w[0].x, hips_w[f - f0].y - hips_w[0].y, 0.0))
                 else:
                     pos = pb.matrix.to_translation()
                 pb.matrix = Matrix.Translation(pos) @ rot.to_matrix().to_4x4()
@@ -188,6 +193,11 @@ def main():
         if c.get("inplace"):
             line += ", in place: move at %.3f m/s" % (travel.length / max(secs, 1e-3))
         print(line)
+        if c.get("root"):   # the travel the sim carries it along (its way: the whole travel's)
+            way = Vector((travel.x, travel.y, 0.0)).normalized() if travel.length > 1e-4 else Vector((0, -1, 0))
+            step = max(1, (f1 - f0) // 24)
+            curve = [[round((f - f0) / sc.render.fps, 3), round((hips_w[f - f0] - hips_w[0]).dot(way), 3)] for f in list(range(f0, f1 + 1, step)) + [f1]]
+            print("ENEMY root %s %s" % (clip, json.dumps(curve)))
         for o in new:
             bpy.data.objects.remove(o, do_unlink=True)
         for a in new_actions:

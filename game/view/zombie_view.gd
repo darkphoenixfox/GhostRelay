@@ -1,6 +1,7 @@
 ## A zombie on screen (D-037): the director's cyber zombie (D-046, built by
 ## scripts/tools/build_enemy.py), standing (idle) or shambling (walk) as the
-## room rules say.
+## room rules say. Or the termininja (D-272): the same rules with its own body,
+## set by its base.
 extends Node3D
 
 const SCENE := "res://assets/models/characters/cyberzombie/cyberzombie.glb"
@@ -16,11 +17,21 @@ const SHAKE := 0.045          # m it jolts to and fro during hit-stop (D-056), d
 ## from the clip: the left foot drags forward and plants at 0.38 s, the right
 ## swings and plants at 2.35 s. Another enemy body gives its own times here.
 const STEPS := {"walk": [0.38, 2.35]}
+## The termininja's body (D-272): its model, its foot plants in its walk, and
+## how much of its leap's rise is kept (the clip's leap would take its blades
+## through the ceiling of most rooms).
+const NINJA_SCENE := "res://assets/models/characters/termininja/termininja.glb"
+const NINJA_STEPS := {"walk": [0.4, 1.08]}
+const LEAP_KEEP := 0.45
 const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
 const HOLOGRAM = preload("res://game/view/shaders/hologram.gdshader")
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
 
 var look := ""                  # its type's look, set before it is added: "hologram" for the neural training (D-257)
+var base := "zombie"            # its body, set before it is added (D-272)
+var _hips_bone := -1            # (the ninja: its hips, to flatten its leap)
+var _hips_rest := 0.0
+var _skel: Skeleton3D
 var _gone_t := -1.0             # s since a hologram was beaten, -1 while it stands
 
 signal stepped
@@ -36,12 +47,14 @@ var _stop := 1                  # the longest the hit-stop under way has been, f
 
 
 func _ready() -> void:
-	var body: Node3D = load(SCENE).instantiate()
-	body.scale = Vector3.ONE * Zombie.SCALE
+	var ninja := base == "ninja"
+	var body: Node3D = load(NINJA_SCENE if ninja else SCENE).instantiate()
+	body.scale = Vector3.ONE * (Zombie.NINJA_SCALE if ninja else Zombie.SCALE)
 	add_child(body)
 	_player = body.find_child("AnimationPlayer", true, false)
 	for n in ["idle", "walk", "run", "crawl", "running_crawl"]:
-		_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		if _player.has_animation(n):   # (the ninja has no crawls)
+			_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 		if look == "hologram":   # light, not a body: no shadow, its texture as blue light and shade (D-257)
@@ -62,6 +75,11 @@ func _ready() -> void:
 			mat.metallic = METAL
 			(m as MeshInstance3D).material_override = mat
 	var sk: Skeleton3D = body.find_child("Skeleton3D", true, false)
+	_skel = sk
+	if ninja:
+		_hips_bone = sk.find_bone("mixamorig_Hips")
+		if _hips_bone >= 0:
+			_hips_rest = sk.get_bone_global_rest(_hips_bone).origin.y
 	_sway = IdleSway.new()
 	sk.add_child(_sway)
 	_sway.setup("mixamorig_", randf())
@@ -87,6 +105,10 @@ func show_enemy(e) -> void:
 	var was := position
 	var was_yaw := rotation.y
 	_show_enemy(e)
+	if _hips_bone >= 0 and _anim == "jump_attack":   # its leap, lower (LEAP_KEEP of its rise, D-272)
+		var rise := _skel.get_bone_pose_position(_hips_bone).y - _hips_rest
+		if rise > 0.0:
+			position.y -= rise * (1.0 - LEAP_KEEP) * Zombie.NINJA_SCALE
 	if look == "hologram" and e.dead:   # beaten: it fades out once it is down (D-257)
 		_gone_t = maxf(_gone_t, 0.0) + get_process_delta_time()
 		var f := 1.0 - clampf((_gone_t - HOLO_GONE[0]) / HOLO_GONE[1], 0.0, 1.0)
@@ -132,29 +154,29 @@ func _show_enemy(e) -> void:
 		return
 	if e.stun > 0:
 		return
-	if e.attacks != _attacks:   # a swipe, from the top (D-109)
+	if e.attacks != _attacks:   # a swipe (or its move, D-272), from the top (D-109)
 		_attacks = e.attacks
-		_play("attack", 0.12)
+		_play(e.move_clip(), 0.12)
 		_player.seek(0.0, true)
-	if e.attack_t > 0:   # each part of the swipe at the pace the sim plays it (D-127)
-		if e.freeze == 0 and _anim == "attack":
-			var at: float = Zombie.attack_pos(e.attack_t)
-			_player.speed_scale = (Zombie.attack_pos(e.attack_t + 1) - at) * 60.0
+	if e.attack_t > 0:   # each part of the move at the pace the sim plays it (D-127)
+		if e.freeze == 0 and _anim == e.move_clip():
+			var at: float = e.clip_pos(e.attack_t)
+			_player.speed_scale = (e.clip_pos(e.attack_t + 1) - at) * 60.0
 			if absf(_player.current_animation_position - at) > DRIFT:
 				_player.seek(at, true)
 		return
 	if e.roar > 0:   # its first scream on spotting her (D-049)
 		if _anim != "scream":
-			_play("scream", 0.25, Zombie.ROAR_SPEED)
+			_play("scream", 0.25, Zombie.NINJA_ROAR_SPEED if base == "ninja" else Zombie.ROAR_SPEED)
 			_player.seek(0.0, true)
 		return
 	if e.moving:
 		if _anim != "walk":
-			_play("walk", BLEND, Zombie.WALK_PLAY)
+			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else Zombie.WALK_PLAY)
 			_step_at = -1.0
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:
-			for t in STEPS.get(_anim, []):
+			for t in (NINJA_STEPS if base == "ninja" else STEPS).get(_anim, []):
 				if (_step_at < t and now >= t) if now >= _step_at else (t > _step_at or t <= now):   # the clip may have looped
 					stepped.emit()
 		_step_at = now

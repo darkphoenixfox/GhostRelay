@@ -91,6 +91,7 @@ func _initialize() -> void:
 	test_dynamic_mesh()
 	test_think()
 	test_topple_roll()
+	test_termininja()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2124,6 +2125,91 @@ func _box_sim(weight: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, m]
+
+
+## A termininja (D-272) facing her `gap` metres off in the training room, aggroed,
+## with only `moves`; stepped until it starts a move.
+func _ninja_at(gap: float, moves: Array) -> Array:
+	var sim := RoomSim.new("training", "practice")
+	sim.enemies.clear()
+	sim._add_enemy(0, {"kind": "termininja", "pos": [0.0, -1.2], "yaw": 0})
+	var e = sim.enemies[0]
+	e.moves = moves
+	e.aggro = true
+	e.delay = 0
+	sim.x = 0.0
+	sim.z = -1.2 + gap
+	sim.fx = 0.0
+	sim.fz = -1.0
+	for i in 120:
+		if e.attack_t > 0:
+			break
+		sim.step([0])
+	return [sim, e]
+
+
+func test_termininja() -> void:
+	var Z = RoomSim.Zombie
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var probe := RoomSim.new("training", "practice")
+	for p in probe.room.floor:
+		lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
+		hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
+	check(hi.y > 2.2, "(the training room has room for a charge: %s .. %s)" % [lo, hi])
+	# Close: the slash, its blade down on tick 48 for 1.25 of its damage.
+	var got := _ninja_at(1.2, [Z.NINJA_SLASH, Z.NINJA_CHARGE])
+	var sim = got[0]
+	var e = got[1]
+	check(e.base == "ninja" and e.max_hp == 14 and e.getups == 0 and e.attack_t > 0 and e.move.name == "slash", "close up, the termininja slashes (%s)" % e.move.get("name"))
+	var stood := Vector2(e.x, e.z)
+	for i in 46:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP, "the slash's wind-up does no harm")
+	for i in 4:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP - 25 and Vector2(e.x, e.z).distance_to(stood) < 0.01, "its blade comes down: 25 life points, and it stays where it stood (%d)" % sim.hp)
+	# Further off: the charge carries it at her, two slashes on the way.
+	got = _ninja_at(2.6, [Z.NINJA_SLASH, Z.NINJA_CHARGE])
+	sim = got[0]
+	e = got[1]
+	check(e.move.name == "charge", "2.6 m off, it charges (%s)" % e.move.get("name"))
+	var from := Vector2(e.x, e.z)
+	var least := INF
+	for i in 95:
+		sim.step([0])
+		least = minf(least, Vector2(e.x, e.z).distance_to(Vector2(sim.x, sim.z)))
+	check(Vector2(e.x, e.z).distance_to(from) > 1.2, "the charge carries it at her (%.2f m)" % Vector2(e.x, e.z).distance_to(from))
+	check(least >= Z.CHARGE_STOP - 0.05, "but no closer than %.1f m (%.2f)" % [Z.CHARGE_STOP, least])
+	check(sim.hp < RoomSim.MAX_HP and sim.hp >= RoomSim.MAX_HP - 30, "its slashes land, 15 life points each (%d)" % sim.hp)
+	# The leap: out of reach in the air, then it lands its blades.
+	var leap: Dictionary = Z.NINJA_LEAP.duplicate()
+	leap.chance = 1.0
+	got = _ninja_at(2.7, [Z.NINJA_SLASH, leap, Z.NINJA_CHARGE])
+	sim = got[0]
+	e = got[1]
+	check(e.move.name == "leap", "it leaps (%s)" % e.move.get("name"))
+	for i in 40:
+		sim.step([0])
+	var hp_was: int = e.hp
+	check(e.airborne() and not e.open(), "in the air nothing reaches it")
+	e.take_hit(sim.x, sim.z, 0.0)
+	check(e.hp == hp_was and e.attack_t > 0, "a blow there misses: the leap goes on")
+	for i in 60:
+		sim.step([0])
+	check(sim.hp == RoomSim.MAX_HP - 30, "it lands its blades: 30 life points (%d)" % sim.hp)
+	# Its life: 14 blows, and it stays down.
+	got = _ninja_at(5.0, [Z.NINJA_SLASH])
+	sim = got[0]
+	e = got[1]
+	for i in 13:
+		e.take_hit(sim.x, sim.z, 0.0)
+		e.stun = 0
+	check(not e.lying(), "13 blows and it still stands")
+	e.take_hit(sim.x, sim.z, 0.0)
+	check(e.dead and e.fell == "death" and e.fall_ticks() == Z.NINJA_FALL_TICKS, "the 14th drops it for good, in its own fall")
+	var body: Vector2 = e.body_at()
+	check(absf(Vector2(e.x, e.z).distance_to(body) - 0.9 * Z.NINJA_SCALE) < 0.3, "its body lies about 0.8 m back (%.2f)" % Vector2(e.x, e.z).distance_to(body))
 
 
 ## D-271: a blow off a mesh's middle turns it; a hard enough one on a tall,

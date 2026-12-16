@@ -729,7 +729,7 @@ func _add_enemy(i: int, spec: Dictionary) -> void:
 	e.index = i
 	if e.asleep:   # it starts lying down: its whole body inside the room and clear of props, not just its feet (D-264)
 		var p: Array = Geom.push_pill(room.floor, room.get("obstacles", []), e.x, e.z,
-			0.0, 0.0, -e.fx * Zombie.FALL_LEN, -e.fz * Zombie.FALL_LEN, Zombie.FALL_R)
+			0.0, 0.0, -e.fx * e.fall_len, -e.fz * e.fall_len, Zombie.FALL_R)
 		e.x = p[0]
 		e.z = p[1]
 	e.seed_patrol(hash([room_id, i, visits.get(room_id, 0)]))
@@ -1719,7 +1719,7 @@ func _shoot(t) -> void:
 	var body: Vector2 = struck.body_at()
 	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying() and not low, "dead": struck.dead, "shot": true, "low": low, "last": _last_down(struck),
 		"body_x": body.x, "body_z": body.y,
-		"organic": struck.organic, "look": struck.look, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
+		"organic": struck.organic, "look": struck.look, "base": struck.base, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
 
 ## Whether a door is locked: as placed in the editor, unless an event locked or unlocked it since.
@@ -2820,7 +2820,7 @@ func _strike_one(e, s: Dictionary, rising: bool) -> int:
 	var body: Vector2 = e.body_at()
 	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
-		"organic": e.organic, "look": e.look, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": stop, "move": action})
+		"organic": e.organic, "look": e.look, "base": e.base, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": stop, "move": action})
 	return stop
 
 
@@ -2845,7 +2845,7 @@ func _strike_ground(blow: int) -> void:
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true, "last": _last_down(e),
 			"body_x": body.x, "body_z": body.y,
-			"organic": e.organic, "look": e.look, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+			"organic": e.organic, "look": e.look, "base": e.base, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 		# (no return: every body within reach takes the sweep, D-262)
 
 
@@ -3457,11 +3457,12 @@ func _step_enemies() -> void:
 ## within perfect_window ticks, and she stands in its reach, in front of it.
 func _slips_blow() -> bool:
 	for e in enemies:
-		if e.attack_t <= 0 or e.attack_t >= e.ATTACK_HIT or e.ATTACK_HIT - e.attack_t > perfect_window:
+		var h: Array = e.next_blow()   # [tick, reach, cone, share] (D-272)
+		if h.is_empty() or e.attack_t >= h[0] or h[0] - e.attack_t > perfect_window:
 			continue
 		var to := Vector2(x - e.x, z - e.z)
 		var d := to.length()
-		if d <= e.ATTACK_REACH + 0.2 and (d < 0.001 or (e.fx * to.x + e.fz * to.y) / d >= e.ATTACK_CONE):
+		if d <= h[1] + 0.2 and (d < 0.001 or (e.fx * to.x + e.fz * to.y) / d >= h[2]):
 			return true
 	return false
 

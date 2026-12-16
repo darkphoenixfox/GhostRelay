@@ -71,7 +71,7 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }] as const;
 export interface EnemyDef {
   base: string;         // its body and behaviour (code)
   name: string;

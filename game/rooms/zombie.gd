@@ -35,6 +35,14 @@
 ## The counter (D-157): a blow staggers it, and her string of blows keeps it
 ## staggered. The moment a stagger runs out with her still in reach (a gap in
 ## the string) it swipes at once: no hesitation and no rest since its last.
+##
+## Bodies (D-272): a type's base picks its body: "zombie" (the cyber zombie) or
+## "ninja" (the termininja). The body sets its size, its walk, its fall and its
+## moves: each move is a clip played at its own pace (`keys`: [tick, s into the
+## clip]), blows that land on given ticks (`hits`: [tick, reach, cone, share of
+## its damage]), the range it starts from (`near`..`far`, facing her by `face`)
+## and, for a charge, the clip's travel on the floor (`travel`: [s, m]), which
+## the sim carries it along. The zombie has one move, its swipe.
 extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
@@ -120,7 +128,65 @@ const KICK_BACK := 0.41 * SCALE            # how much less far back it lies than
 const KICK_BODY_AT := BODY_AT + Vector2(0.0, KICK_BACK)
 const KICK_RISE_SHIFT := RISE_SHIFT + Vector2(0.0, KICK_BACK)
 
+## The cyber zombie's one move: its swipe (D-109, D-127, D-210).
+const SWIPE := {"name": "swipe", "clip": "attack", "keys": [[0, 0.0], [ATTACK_SWING, 0.72], [ATTACK_HIT, 1.05], [ATTACK_TICKS, 2.3]],
+	"hits": [[ATTACK_HIT, ATTACK_REACH, ATTACK_CONE, 1.0]], "near": 0.0, "far": ATTACK_FROM, "face": ATTACK_FACE, "cool": ATTACK_COOL, "track": ATTACK_HIT}
+
+## The termininja (D-272): its model, as tall as the zombie's (1.89 m), at
+## NINJA_SCALE: a head taller than her. Its legs are NINJA_LEGS of the
+## zombie's, so the zombie's clips it borrows (hit, stand, kick_fall) carry it
+## that much less far: the zombie's numbers for them, times NINJA_GEO.
+const NINJA_SCALE := 0.93
+const NINJA_LEGS := 0.967 / 1.036
+const NINJA_GEO := NINJA_SCALE * NINJA_LEGS / SCALE
+const NINJA_WALK_PLAY := 0.8     # a deliberate stalk: its walk at 0.8 of the clip's pace
+const NINJA_WALK := 1.286 * NINJA_SCALE * NINJA_WALK_PLAY
+const NINJA_ROAR := 130          # its roar (5.4 s) at NINJA_ROAR_SPEED, cut short as it sets off
+const NINJA_ROAR_SPEED := 1.6
+# Its own death clip: the body is down 2.1 s in, lying back from where it stood,
+# its middle 0.9 m back, head 1.8 m back (measured, D-272).
+const NINJA_FALL_TICKS := 126
+const NINJA_FALL_LEN := 1.23 * NINJA_SCALE
+const NINJA_BODY_AT := Vector2(0.0, -0.9) * NINJA_SCALE
+## Its moves (D-272), from the clips (s into each, measured):
+## - slash (the swipe clip): it raises both blades, lunges half a step and
+##   brings the left one down 1.33 s in. Its body stays where it stood.
+## - charge (the sword attack clip): a dash of 2.86 m with a slash at 0.58 s
+##   and another at 1.0 s. It crouches for a beat first (the tell).
+## - leap (the jump attack clip): a leap of 1.7 m that lands both blades 1.67 s
+##   in. In the air (0.55 to 1.6 s) nothing reaches it.
+const NINJA_SLASH := {"name": "slash", "clip": "swipe", "keys": [[0, 0.0], [40, 1.17], [48, 1.33], [110, 2.45]],
+	"hits": [[48, 1.55, 0.5, 1.25]], "near": 0.0, "far": 1.4, "face": 0.7, "cool": 40, "track": 40}
+const NINJA_CHARGE := {"name": "charge", "clip": "attack", "keys": [[0, 0.0], [14, 0.03], [46, 0.567], [71, 1.0], [90, 1.3]],
+	"hits": [[46, 1.3, 0.5, 0.75], [71, 1.3, 0.5, 0.75]], "near": 1.8, "far": 2.9, "face": 0.9, "cool": 70, "track": 14,
+	"travel": [[0.0, 0.0], [0.067, 0.123], [0.133, 0.283], [0.2, 0.541], [0.267, 0.791], [0.333, 1.014], [0.4, 1.225], [0.467, 1.413],
+		[0.533, 1.598], [0.6, 1.879], [0.667, 2.155], [0.733, 2.351], [0.8, 2.516], [0.867, 2.676], [0.933, 2.773], [1.0, 2.815],
+		[1.1, 2.853], [1.2, 2.862], [1.3, 2.862]]}
+const NINJA_LEAP := {"name": "leap", "clip": "jump_attack", "keys": [[0, 0.0], [24, 0.5], [94, 1.67], [150, 3.08]],
+	"hits": [[94, 1.45, 0.6, 1.5]], "near": 2.2, "far": 2.95, "face": 0.9, "cool": 90, "track": 24, "chance": 0.35, "air": [0.55, 1.6],
+	"travel": [[0.0, 0.0], [0.3, 0.027], [0.5, 0.113], [0.6, 0.362], [0.7, 0.557], [0.8, 0.737], [0.9, 0.914], [1.0, 1.084],
+		[1.1, 1.223], [1.2, 1.349], [1.3, 1.481], [1.4, 1.554], [1.5, 1.596], [1.6, 1.613], [1.7, 1.665], [1.8, 1.714],
+		[1.9, 1.756], [2.0, 1.789], [2.2, 1.791], [2.4, 1.719], [2.6, 1.687], [2.8, 1.673], [3.08, 1.717]]}
+const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
+# (Each long move starts only from where its blow can land: the charge's first
+# slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
+# on with 1.45 m: blades reach past the hands.)
+
 var kind := "zombie"
+var base := "zombie"         # its body (D-272): "zombie" or "ninja"
+# Its body's numbers (D-272): the zombie's constants, or the ninja's.
+var size := SCALE
+var walk := WALK
+var roar_ticks := ROAR
+var fall_len := FALL_LEN
+var death_ticks := FALL_TICKS
+var body_half := BODY_HALF
+var death_body := BODY_AT
+var rise_shift := RISE_SHIFT
+var kick_body := KICK_BODY_AT
+var kick_rise_shift := KICK_RISE_SHIFT
+var moves: Array = [SWIPE]
+var move: Dictionary = SWIPE   # the move under way, or the last
 var id := ""                 # its spawn's id in the room, for events ("" if it has none)
 var index := 0               # its place in the room's enemy list (the dead stay dead, D-043)
 # Its type's numbers, from the Library (D-152); the constants above are what a type leaves unsaid.
@@ -189,6 +255,20 @@ func _init(spec: Dictionary) -> void:
 	kind = spec.get("kind", "zombie")
 	id = str(spec.get("id", ""))
 	var def: Dictionary = Library.enemy(kind)
+	base = str(def.get("base", "zombie"))
+	if base == "ninja":
+		size = NINJA_SCALE
+		walk = NINJA_WALK
+		roar_ticks = NINJA_ROAR
+		fall_len = NINJA_FALL_LEN
+		death_ticks = NINJA_FALL_TICKS
+		body_half = BODY_HALF * NINJA_SCALE / SCALE
+		death_body = NINJA_BODY_AT
+		rise_shift = RISE_SHIFT * NINJA_GEO
+		kick_body = KICK_BODY_AT * NINJA_GEO
+		kick_rise_shift = KICK_RISE_SHIFT * NINJA_GEO
+		moves = [NINJA_SLASH, NINJA_LEAP, NINJA_CHARGE]
+		move = NINJA_SLASH
 	max_hp = maxi(int(def.get("hp", HP)), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
@@ -212,6 +292,53 @@ func _init(spec: Dictionary) -> void:
 		asleep = true
 		wake_sees = bool(spec.get("wake_sees", false))
 		floor_t = RISE + 1
+		if base == "ninja":   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
+			fell = "kick_fall"
+
+
+## How far into its move's clip (s) it is on tick `t` of it (its `keys`).
+func clip_pos(t: float) -> float:
+	var k: Array = move.keys
+	for i in range(1, k.size()):
+		if t <= k[i][0] or i == k.size() - 1:
+			var a: Array = k[i - 1]
+			var b: Array = k[i]
+			return lerpf(a[1], b[1], clampf((t - a[0]) / float(b[0] - a[0]), 0.0, 1.0))
+	return 0.0
+
+
+## The clip its move plays.
+func move_clip() -> String:
+	return move.clip
+
+
+## Ticks its move lasts.
+func move_ticks() -> int:
+	return int(move.keys[-1][0])
+
+
+## Its move's next blow still to land: [tick, reach, cone, share], or [] (the
+## perfect dodge looks for it, D-233).
+func next_blow() -> Array:
+	if attack_t <= 0:
+		return []
+	for h in move.hits:
+		if h[0] >= attack_t:
+			return h
+	return []
+
+
+## Before the last blow of its move: it has the turn to attack (D-225).
+func winding() -> bool:
+	return attack_t > 0 and attack_t <= int(move.hits[-1][0])
+
+
+## In the air (a leap): no blow or shot reaches it.
+func airborne() -> bool:
+	if attack_t <= 0 or not move.has("air"):
+		return false
+	var s := clip_pos(attack_t)
+	return s >= move.air[0] and s <= move.air[1]
 
 
 ## How far into the attack clip (s) the swipe is on tick `t` (ATTACK_CLIP).
@@ -311,7 +438,7 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 
 ## Ticks from the blow that drops it until its body is on the floor.
 func fall_ticks() -> int:
-	return KICK_FALL_TICKS if fell == "kick_fall" else FALL_TICKS
+	return KICK_FALL_TICKS if fell == "kick_fall" else death_ticks
 
 
 ## Down, getting up, or dead: not hittable and not in the way.
@@ -322,7 +449,7 @@ func lying() -> bool:
 ## Whether a blow or a shot can land on it: on its feet, or far enough up
 ## again (the last RISE_OPEN ticks of getting up, D-165).
 func open() -> bool:
-	return not dead and floor_t <= RISE_OPEN
+	return not dead and floor_t <= RISE_OPEN and not airborne()
 
 
 func rising() -> bool:
@@ -338,7 +465,7 @@ func grounded() -> bool:
 ## each way from its middle, along the way it fell.
 func body_near(px: float, pz: float) -> Vector2:
 	var c := body_at()
-	var along := clampf((px - c.x) * -fx + (pz - c.y) * -fz, -BODY_HALF, BODY_HALF)
+	var along := clampf((px - c.x) * -fx + (pz - c.y) * -fz, -body_half, body_half)
 	return c + Vector2(-fx, -fz) * along
 
 
@@ -396,7 +523,7 @@ func step(sim, dt: float) -> void:
 		if floor_t <= RISE and floor_t > RISE - RISE_BLEND:
 			# The two clips have different hip origins. Move the root by the
 			# same fraction as the animation blend instead of jumping to it.
-			var p := local_to_world((KICK_RISE_SHIFT if fell == "kick_fall" else RISE_SHIFT) / RISE_BLEND)
+			var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) / RISE_BLEND)
 			x = p.x
 			z = p.y
 		if floor_t == 0 and hp <= 0:   # (knocked down by a kick with life left, it keeps what it has, D-248)
@@ -418,7 +545,7 @@ func step(sim, dt: float) -> void:
 	if sees:
 		if not aggro and _ready_for("see"):
 			aggro = true
-			roar = ROAR
+			roar = roar_ticks
 			intent = ""
 			sim.events.append({"type": "enemy_roar"})
 		trail = [her]   # where it last saw her
@@ -437,18 +564,24 @@ func step(sim, dt: float) -> void:
 		return
 	if cool > 0:
 		cool -= 1
-	if attack_t > 0:   # a swipe: it stands and follows through
+	if attack_t > 0:   # a move: it follows it through (a swipe stands, a charge carries it)
 		attack_t += 1
-		if attack_t == ATTACK_HIT:
-			var to := her - Vector2(x, z)
-			var d := to.length()
-			if d <= ATTACK_REACH and (d < 0.001 or (fx * to.x + fz * to.y) / d >= ATTACK_CONE):
-				sim.take_hit(self, damage)
-		elif attack_t < ATTACK_HIT:
+		if move.has("travel"):   # its clip's travel on the floor, up to her (D-272)
+			var d: float = (_travel(clip_pos(attack_t)) - _travel(clip_pos(attack_t - 1))) * size
+			d = minf(d, maxf(her.distance_to(Vector2(x, z)) - CHARGE_STOP, 0.0))
+			if d > 0.0:
+				_slide(sim, fx * d, fz * d)
+		for h in move.hits:
+			if attack_t == h[0]:
+				var to := her - Vector2(x, z)
+				var d := to.length()
+				if d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]):
+					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1))
+		if attack_t < int(move.track):
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
-		if attack_t >= ATTACK_TICKS:
+		if attack_t >= move_ticks():
 			attack_t = 0
-			cool = ATTACK_COOL
+			cool = int(move.cool)
 			intent = ""
 		return
 	if sim.hp <= 0:   # she is down: nothing left to chase
@@ -463,11 +596,13 @@ func step(sim, dt: float) -> void:
 			else:
 				_walk(sim, sim.x, sim.z, WAIT_GAP, dt)
 			return
-		if gap <= ATTACK_FROM and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
+		var m := _move_for(gap)
+		if not m.is_empty() and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= float(m.face):
 			if hit_back or _ready_for("attack"):
+				move = _pick(m, gap)
 				attack_t = 1
 				attacks += 1
-				sim.events.append({"type": "enemy_swing"})
+				sim.events.append({"type": "enemy_swing", "move": move.name})
 			else:
 				_turn_to(sim.x, sim.z)
 			return
@@ -483,6 +618,38 @@ func step(sim, dt: float) -> void:
 		trail.pop_front()
 	var t: Vector2 = trail[0]
 	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## The first of its moves whose range holds `gap`, or {}.
+func _move_for(gap: float) -> Dictionary:
+	for m in moves:
+		if gap >= float(m.near) and gap <= float(m.far):
+			return m
+	return {}
+
+
+## The move it makes from `m`'s range: a move with a `chance` is made that
+## often; otherwise the next move whose range holds `gap` too (D-272).
+func _pick(m: Dictionary, gap: float) -> Dictionary:
+	if not m.has("chance") or rng.randf() < float(m.chance):
+		return m
+	var i := moves.find(m)
+	for k in range(i + 1, moves.size()):
+		var o: Dictionary = moves[k]
+		if gap >= float(o.near) and gap <= float(o.far):
+			return o
+	return m
+
+
+## Its move's travel on the floor (m, the clip's own size) `s` into its clip.
+func _travel(s: float) -> float:
+	var tr: Array = move.travel
+	for i in range(1, tr.size()):
+		if s <= tr[i][0]:
+			var a: Array = tr[i - 1]
+			var b: Array = tr[i]
+			return lerpf(a[1], b[1], (s - a[0]) / maxf(b[0] - a[0], 0.0001))
+	return tr[-1][1]
 
 
 ## Where it waits for its turn (D-240): WAIT_GAP from her, on its own side of
@@ -525,11 +692,11 @@ func _flank_spot(sim) -> Vector2:
 func _has_turn(sim) -> bool:
 	var busy := 0
 	for e in sim.enemies:
-		if e != self and e.attack_t > 0 and e.attack_t <= ATTACK_HIT:
+		if e != self and e.winding():
 			busy += 1
 	if busy >= sim.max_attackers:
 		return false
-	return sim.offscreen_attacks or sim.in_view(x, 1.0 * SCALE, z)
+	return sim.offscreen_attacks or sim.in_view(x, 1.0 * size, z)
 
 
 ## Whether it may do `what` now. The first time it wants to, it picks how long
@@ -597,7 +764,7 @@ func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
 	if d <= stop or facing < 0.5:   # turns on the spot until it roughly faces it
 		return
 	# It walks the way it faces, so it curves round as it turns.
-	var step_len: float = minf(WALK * speed * dt, d - stop)
+	var step_len: float = minf(walk * speed * dt, d - stop)
 	moving = _slide(sim, fx * step_len, fz * step_len)
 
 
@@ -651,26 +818,27 @@ func _turned_to(p: Vector2) -> bool:
 ## FALL_LEN) clears walls and props? It slides there as it falls.
 func make_room(sim) -> void:
 	if fell == "kick_fall":   # the kick's flight first: as far back as the room allows (D-248)
+		var kick_len := fall_len - KICK_BACK * size / SCALE
 		var fly := KICK_FLY
 		while fly > 0.0:
-			var len := fly + FALL_LEN - KICK_BACK
+			var len := fly + kick_len
 			var q: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z, 0.0, 0.0, -fx * len, -fz * len, FALL_R)
 			if Vector2(q[0] - x, q[1] - z).length() < 0.01:
 				break
 			fly -= 0.1
 		fly = maxf(fly, 0.0)
 		var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x - fx * fly, z - fz * fly,
-			0.0, 0.0, -fx * (FALL_LEN - KICK_BACK), -fz * (FALL_LEN - KICK_BACK), FALL_R)
+			0.0, 0.0, -fx * kick_len, -fz * kick_len, FALL_R)
 		settle = Vector2(p[0] - x, p[1] - z)
 		return
 	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z,
-		0.0, 0.0, -fx * FALL_LEN, -fz * FALL_LEN, FALL_R)
+		0.0, 0.0, -fx * fall_len, -fz * fall_len, FALL_R)
 	settle = Vector2(p[0] - x, p[1] - z)
 
 
 ## Where the middle of its lying body ends up (for the blood pool).
 func body_at() -> Vector2:
-	return local_to_world(KICK_BODY_AT if fell == "kick_fall" else BODY_AT) + settle
+	return local_to_world(kick_body if fell == "kick_fall" else death_body) + settle
 
 
 ## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
@@ -718,5 +886,5 @@ func _slide(sim, dx: float, dz: float) -> bool:
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name,
 		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
