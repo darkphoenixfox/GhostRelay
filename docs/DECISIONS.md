@@ -2279,3 +2279,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Director replaced the two combat sidestep clips with longer steps. Re-baked (left 25 frames, right 26): a step now covers 0.51 m left and 0.67 m right (0.36 and 0.44 before); still each ends in the stance it starts from. Every other clip's root motion unchanged.
 - The strafe keeps `STRAFE_SPEED` 0.75 m/s, so the steps play near their own pace (left at 1.18×, right at 0.93×) with fewer, longer strides; the feet stay planted because the sim moves her by each step's own travel (D-247).
 
+## D-252 — Narrower sidesteps and fighting stance (2026-12-16)
+- Director: the feet are very far apart when sidestepping. The game reproduced the clips faithfully: the longer sidesteps (D-251) spread the feet up to 0.94 m (left) and 1.07 m (right), from a 0.6 m combat stance.
+- Director chose to narrow them in the bake. `make_anims.py` gains `"narrow"`: the share of each foot's sideways distance from the hips that is kept. Each leg turns at the hip to bring the ankle in, the foot keeps its own turn on the floor, and a sideways root clip's travel shrinks by the same share, so the planted foot stays planted.
+- 0.55 on both sidesteps and the combat idle (so stepping and standing match): sideways spread now 0.18 m standing, at most 0.47 m (left) and 0.58 m (right) mid-step; a step travels 0.28 and 0.37 m. The stance's front-back stagger (0.5 m) is unchanged. Every other clip is untouched.
+

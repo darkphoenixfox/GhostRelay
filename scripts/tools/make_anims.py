@@ -153,9 +153,10 @@ MIXAMO = {
     # an enemy, one sidestep each way (each ends as it starts, so it loops;
     # all its sideways travel goes to the game as the strafe's stride), and the
     # stop from a run, its forward travel to the game.
-    "combat_idle": {"file": "kuno_combat_idle.fbx", "map": [(1, 0), (90, 178)]},
-    "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (25, 48)], "root": "side"},
-    "sidestep_right": {"file": "kuno_sidestep_right.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
+    # "narrow": the director found their feet too far apart (D-252).
+    "combat_idle": {"file": "kuno_combat_idle.fbx", "map": [(1, 0), (90, 178)], "narrow": 0.55},
+    "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (25, 48)], "root": "side", "narrow": 0.55},
+    "sidestep_right": {"file": "kuno_sidestep_right.fbx", "map": [(1, 0), (26, 50)], "root": "side", "narrow": 0.55},
     "run_stop": {"file": "kuno_run_stop.fbx", "map": [(1, 0), (28, 54)], "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.
     # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.
@@ -445,6 +446,32 @@ def mocap(arm, bones, name, spec):
                     prev[armb.name] = basis
                     armb.rotation_quaternion = basis
                     armb.keyframe_insert("rotation_quaternion", frame=tick + 1)
+        # "narrow" (D-252): the share of the feet's sideways distance from the
+        # hips that is kept. Each leg turns at the hip to bring its ankle in
+        # (the foot keeps its own turn on the floor); a "side" clip's travel
+        # shrinks by the same share, so a planted foot stays planted.
+        keep = spec.get("narrow", 0.0)
+        if keep:
+            side_ax = (Wt.to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))).normalized()   # the world's sideways, in her armature
+            mid = _fk(bones["Hips"]).translation
+            for sd in ("Left", "Right"):
+                upb, leg_b, foot = bones[sd + "UpLeg"], bones[sd + "Leg"], bones[sd + "Foot"]
+                hip = _fk(upb).translation
+                ank = _fk(foot).translation
+                lat = (ank - mid).dot(side_ax)
+                want = ank - side_ax * lat * (1.0 - keep)
+                turn = (ank - hip).rotation_difference(want - hip)
+                foot_q = arm_q[foot.name]
+                arm_q[upb.name] = turn @ arm_q[upb.name]
+                arm_q[leg_b.name] = turn @ arm_q[leg_b.name]
+                for pb, parent in ((upb, upb.parent), (foot, leg_b)):
+                    q = foot_q if pb is foot else arm_q[pb.name]
+                    rel = _rot(parent.bone.matrix_local).inverted() @ _rot(pb.bone.matrix_local)
+                    basis = (arm_q[parent.name] @ rel).inverted() @ q
+                    basis.make_compatible(prev[pb.name])
+                    prev[pb.name] = basis
+                    pb.rotation_quaternion = basis
+                    pb.keyframe_insert("rotation_quaternion", frame=tick + 1)
         # Hips: the sway along the street scaled to the body, without the
         # clip's drift or any sideways (depth) move. Height: whatever puts the
         # body's lowest point where the clip's lowest point is (scaled), so
@@ -454,7 +481,7 @@ def mocap(arm, bones, name, spec):
         drift = h0.lerp(h1, k)
         if root:   # all of the forward move goes to the game, none stays in the clip
             drift = h.copy()
-            travel.append(round(abs(h.x - h0.x) * ratio if root == "side" else (h0.y - h.y) * ratio, 4))
+            travel.append(round(abs(h.x - h0.x) * ratio * (spec.get("narrow", 0.0) or 1.0) if root == "side" else (h0.y - h.y) * ratio, 4))
         inv = Wt.to_3x3().normalized().inverted()
         hips_rest = _rot(t_hips.bone.matrix_local).inverted()
         d_world = Vector((0.0, (h.y - drift.y) * ratio, 0.0))
