@@ -2429,3 +2429,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Levels:** set from each file's average loudness, so the five play about equally loud: exploration -11.9 dB (D-107's level), exploration 2 -10, combat -8.9 (D-108), combat 2 -9.8, intro -10.
 - **Audio:** `Audio.music()` takes a `loop` flag, and `Audio.music_ended(path)` tells when a track that doesn't loop has played through.
 
+## D-278 — The pickup wait can be switched off (director)
+- **Setting:** the settings menu has a PICKUP WAIT row, ON or OFF (left / right or X), under CONTROLS. ON (the default) keeps D-173's second before the pickup window, an offered item's window and the program window take an answer; OFF answers them on the first press.
+- **How:** `Settings.pick_wait` (saved as `pick_wait` in `user://settings.cfg`) sets `RoomSim.pick_wait` to `PICK_WAIT` or 0 in `Settings.apply()`. The sim's rule and `pick_t` are unchanged. With the wait off the view shows YES / NO at once instead of a bar that never fills (`RoomMain._waited`).
+- **Menu:** seven rows now; they sit 0.08 of the panel apart (was 0.094) to stay clear of the hints.
+

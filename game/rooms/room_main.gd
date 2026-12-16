@@ -604,6 +604,11 @@ func _process(delta: float) -> void:
 			Audio.music(track[0], false, track[1], MUSIC.size() < 2)
 
 
+## How far a window's wait has filled, 0 to 1; full at once with the wait off (D-278).
+static func _waited(t: int) -> float:
+	return 1.0 if RoomSim.pick_wait <= 0 else float(t) / RoomSim.pick_wait
+
+
 ## How loud a step is, `dist` metres from the camera (D-117).
 static func step_db(dist: float, running: bool) -> float:
 	var db := STEP_DB + (STEP_RUN_DB if running else 0.0)
@@ -907,8 +912,8 @@ func _draw() -> void:
 			_swap_t = -1.0
 	# A window that waits for the player holds the whole room still (D-176): bodies, effects and glints stop mid-motion.
 	_world.process_mode = Node.PROCESS_MODE_DISABLED if sim.waiting() else Node.PROCESS_MODE_INHERIT
-	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), float(sim.pick_t) / maxi(RoomSim.pick_wait, 1))
-	_programs.show_choice(sim.prog_at, float(sim.prog_t) / maxi(RoomSim.pick_wait, 1))
+	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), _waited(sim.pick_t))
+	_programs.show_choice(sim.prog_at, _waited(sim.prog_t))
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
 	if sim.warp_t > 0:   # an event moves her to another room (D-152): to black and back
 		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)

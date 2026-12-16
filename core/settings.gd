@@ -7,6 +7,7 @@
 extends Node
 
 const Body = preload("res://game/view/body.gd")
+const RoomSim = preload("res://game/rooms/room_sim.gd")
 const PATH := "user://settings.cfg"
 const SECTION := "settings"
 const STEPS := 10
@@ -16,6 +17,7 @@ var sfx := STEPS
 var music := STEPS
 var tank := false
 var shine := 6               # how much her clothes reflect the room, 0 to STEPS (D-160, D-162)
+var pick_wait := true        # the pickup window's second before it takes an answer (D-173, D-278)
 var _saves := false
 
 
@@ -31,13 +33,15 @@ func _ready() -> void:
 			music = clampi(int(cfg.get_value(SECTION, "music", STEPS)), 0, STEPS)
 			tank = bool(cfg.get_value(SECTION, "tank", false))
 			shine = clampi(int(cfg.get_value(SECTION, "shine", 6)), 0, STEPS)
+			pick_wait = bool(cfg.get_value(SECTION, "pick_wait", true))
 	if Config.flag("gr-tank"):
 		tank = true
 	apply()
 
 
-## Puts the volumes on the sound buses.
+## Puts the volumes on the sound buses, and the pickup wait on the rooms (D-278).
 func apply() -> void:
+	RoomSim.pick_wait = RoomSim.PICK_WAIT if pick_wait else 0
 	Audio.set_volume(Audio.SFX_BUS, float(sfx) / STEPS)
 	Audio.set_volume(Audio.MUSIC_BUS, float(music) / STEPS)
 	Body.set_shine(float(shine) / STEPS)
@@ -52,4 +56,5 @@ func save() -> void:
 	cfg.set_value(SECTION, "music", music)
 	cfg.set_value(SECTION, "tank", tank)
 	cfg.set_value(SECTION, "shine", shine)
+	cfg.set_value(SECTION, "pick_wait", pick_wait)
 	cfg.save(PATH)

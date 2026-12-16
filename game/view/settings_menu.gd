@@ -1,5 +1,6 @@
 ## The settings menu (D-154), opened with BACK (Esc / the pad's Back button):
-## sound effects and music volume, how much her clothes reflect, modern or tank controls, restart the level,
+## sound effects and music volume, how much her clothes reflect, modern or tank controls,
+## the pickup window's wait on or off (D-278), restart the level,
 ## exit. The game is paused under it (the tree's pause); this node and the
 ## Audio autoload keep running. Up / down pick a row, left / right change it,
 ## INTERACT chooses, CANCEL or BACK closes.
@@ -13,13 +14,15 @@ const NeonPanel = preload("res://game/view/neon_panel.gd")
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_CONTROLS", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_CONTROLS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
 const CONTROLS := 3
-const RESTART := 4
-const EXIT := 5
+const PICK_WAIT := 4
+const RESTART := 5
+const EXIT := 6
+const ROW_STEP := 0.08       # (seven rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -30,6 +33,7 @@ var at := 0
 var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
 var _controls: Label
+var _pick_wait: Label
 var _prev := 0
 var _held := 0.0
 var _opened := -1
@@ -49,11 +53,11 @@ func _init() -> void:
 	_anchor(title, 0.0, 1.0, 0.09, 0.2)
 	box.add_child(title)
 	for i in ROWS.size():
-		var top := 0.235 + i * 0.094
+		var top := 0.225 + i * ROW_STEP
 		var action := i >= RESTART
 		var l := UI.label(tr(ROWS[i]), 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER if action else HORIZONTAL_ALIGNMENT_LEFT)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_anchor(l, 0.12, 0.88 if action else 0.55, top, top + 0.09)
+		_anchor(l, 0.12, 0.88 if action else 0.55, top, top + ROW_STEP)
 		box.add_child(l)
 		_names.append(l)
 		if i <= SHINE:
@@ -61,15 +65,19 @@ func _init() -> void:
 			for s in Settings.STEPS:
 				var r := ColorRect.new()
 				var x := 0.56 + s * 0.032
-				_anchor(r, x, x + 0.024, top + 0.022, top + 0.068)
+				_anchor(r, x, x + 0.024, top + 0.017, top + 0.063)
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == CONTROLS:
-			_controls = UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
-			_controls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_anchor(_controls, 0.5, 0.88, top, top + 0.09)
-			box.add_child(_controls)
+		elif i == CONTROLS or i == PICK_WAIT:
+			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
+			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_anchor(v, 0.5, 0.88, top, top + ROW_STEP)
+			box.add_child(v)
+			if i == CONTROLS:
+				_controls = v
+			else:
+				_pick_wait = v
 	var hints := ButtonHints.new()
 	hints.setup([[["interact"], tr("SET_HINT_SELECT")], [["cancel"], tr("INV_HINT_BACK")]], 2)
 	var row := HBoxContainer.new()
@@ -144,13 +152,19 @@ func _process(delta: float) -> void:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
 			CONTROLS:
 				Settings.tank = not Settings.tank
-		if at <= CONTROLS:
+			PICK_WAIT:
+				Settings.pick_wait = not Settings.pick_wait
+		if at <= PICK_WAIT:
 			Settings.apply()
 			Audio.play_pool("beep", BEEP_DB)   # (at the new level, when it is the sound effects')
 	if pressed & Buttons.JUMP:
 		match at:
 			CONTROLS:
 				Settings.tank = not Settings.tank
+				Audio.play_pool("beep", BEEP_DB)
+			PICK_WAIT:
+				Settings.pick_wait = not Settings.pick_wait
+				Settings.apply()
 				Audio.play_pool("beep", BEEP_DB)
 			RESTART:
 				close()
@@ -173,3 +187,5 @@ func _show() -> void:
 			_bars[b][s].color = ON if s < levels[b] else OFF
 	_controls.text = "<  %s  >" % tr("SET_TANK" if Settings.tank else "SET_MODERN")
 	_controls.modulate.a = 1.0 if at == CONTROLS else 0.6
+	_pick_wait.text = "<  %s  >" % tr("SET_ON" if Settings.pick_wait else "SET_OFF")
+	_pick_wait.modulate.a = 1.0 if at == PICK_WAIT else 0.6

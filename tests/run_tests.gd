@@ -3868,6 +3868,22 @@ func test_pickup_wait() -> void:
 	check(sim.pickup == 0 and sim.pick_yes and sim.items.size() == n, "for a second the pickup window takes neither an answer nor a change of choice")
 	sim._pickup_tick(RoomSim.INTERACT)
 	check(sim.pickup == -1 and sim.items.size() == n - 1, "after it, X takes the item")
+	# The settings switch it off and on (D-278); with it off the first press answers.
+	var settings = root.get_node("Settings")
+	var was: bool = settings.pick_wait
+	settings.pick_wait = false
+	settings.apply()
+	check(RoomSim.pick_wait == 0, "the pickup wait setting switches the wait off")
+	sim = RoomSim.new("office", "from_hall")
+	sim.pickup = 0
+	sim.pick_yes = true
+	sim.pick_t = 0
+	sim._pickup_tick(RoomSim.INTERACT)
+	check(sim.pickup == -1 and sim.items.size() == n - 1, "with it off, the first X takes the item")
+	settings.pick_wait = true
+	settings.apply()
+	check(RoomSim.pick_wait == RoomSim.PICK_WAIT, "and back on")
+	settings.pick_wait = was
 	RoomSim.pick_wait = 0
 
 
