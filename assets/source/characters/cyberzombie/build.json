@@ -49,6 +49,9 @@
   },
   "stand": {
    "src": "assets/source/anims/mixamo/cyberzombie/stand_up.fbx"
+  },
+  "kick_fall": {
+   "src": "assets/source/anims/mixamo/cyberzombie/kick_fall.fbx"
   }
  }
 }

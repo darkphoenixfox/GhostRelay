@@ -109,6 +109,16 @@ const RISE_OPEN := 110      # for its last ticks of getting up (half of RISE) it
 const RISE_BLEND := 30        # ticks matching the half-second fall-to-stand blend
 const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
 const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying body (for its blood pool)
+## The kick fall (D-248): the drop kick throws it back off its feet whatever
+## its life. Its own clip (from frame 18, where the blow lands) carries the
+## body 0.63 m back where the death clip carries it 1.04 m, and it is down
+## sooner; on top of that the blow sends it KICK_FLY metres back as it flies
+## (less if a wall or a prop is in the way).
+const KICK_FLY := 1.2
+const KICK_FALL_TICKS := 54                # its body on the floor (frame 45)
+const KICK_BACK := 0.41 * SCALE            # how much less far back it lies than after the death clip
+const KICK_BODY_AT := BODY_AT + Vector2(0.0, KICK_BACK)
+const KICK_RISE_SHIFT := RISE_SHIFT + Vector2(0.0, KICK_BACK)
 
 var kind := "zombie"
 var id := ""                 # its spawn's id in the room, for events ("" if it has none)
@@ -158,6 +168,7 @@ var push_z := 0.0
 var aggro := false           # has seen her (or been hit): hunts her from now on
 var roar := 0                # ticks of its first scream left
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
+var fell := "death"          # the clip it fell with: "death" or "kick_fall" (D-248)
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
 var freeze := 0              # hit-stop ticks left (D-056): it holds, then reels
 var attack_t := 0            # ticks into a swipe, 0 when not swiping (D-109)
@@ -236,6 +247,7 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 	if hp <= 0:
 		stun = 0
 		push = 0.0
+		fell = "death"
 		if getups > 0:
 			getups -= 1
 			floor_t = DOWN + RISE
@@ -255,6 +267,47 @@ func beat_share() -> float:
 	return maxf(1.0 - BEAT_DROP * maxi(beat_n - BEAT_FREE, 0), BEAT_LEAST)
 
 
+## The drop kick lands (D-248): `damage` life, and it is thrown back off its
+## feet, to get up again unless that was the last of its life and its getups.
+func kick_down(from_x: float, from_z: float, damage: int) -> void:
+	if asleep:
+		wake()
+		return
+	if not open():
+		return
+	if floor_t > 0:   # caught getting up
+		floor_t = 0
+		hp = max_hp
+		ground_hp = ground_max
+	aggro = true
+	roar = 0
+	attack_t = 0
+	intent = ""
+	hold = 0
+	counter = false
+	hits += 1
+	hp -= damage
+	var d := Vector2(from_x - x, from_z - z)
+	if d.length() > 0.001:
+		fx = d.x / d.length()
+		fz = d.y / d.length()
+	moving = false
+	stun = 0
+	push = 0.0
+	fell = "kick_fall"
+	if hp <= 0 and getups <= 0:
+		dead = true
+		return
+	if hp <= 0:
+		getups -= 1
+	floor_t = DOWN + RISE
+
+
+## Ticks from the blow that drops it until its body is on the floor.
+func fall_ticks() -> int:
+	return KICK_FALL_TICKS if fell == "kick_fall" else FALL_TICKS
+
+
 ## Down, getting up, or dead: not hittable and not in the way.
 func lying() -> bool:
 	return dead or floor_t > 0
@@ -272,7 +325,7 @@ func rising() -> bool:
 
 ## Lying on the floor, landed and not yet getting up: her leg sweep can hit it (D-138).
 func grounded() -> bool:
-	return not dead and floor_t > RISE and floor_t <= RISE + DOWN - FALL_TICKS
+	return not dead and floor_t > RISE and floor_t <= RISE + DOWN - fall_ticks()
 
 
 ## The point of its lying body nearest to (px, pz): the body lies BODY_HALF
@@ -295,7 +348,7 @@ func take_ground_hit() -> void:
 		dead = true
 		floor_t = 0
 	else:
-		floor_t = mini(floor_t + GROUND_HOLD, RISE + DOWN - FALL_TICKS)
+		floor_t = mini(floor_t + GROUND_HOLD, RISE + DOWN - fall_ticks())
 
 
 ## Gets up (D-197), if it lies asleep: from the next tick it rises, then hunts her.
@@ -337,10 +390,10 @@ func step(sim, dt: float) -> void:
 		if floor_t <= RISE and floor_t > RISE - RISE_BLEND:
 			# The two clips have different hip origins. Move the root by the
 			# same fraction as the animation blend instead of jumping to it.
-			var p := local_to_world(RISE_SHIFT / RISE_BLEND)
+			var p := local_to_world((KICK_RISE_SHIFT if fell == "kick_fall" else RISE_SHIFT) / RISE_BLEND)
 			x = p.x
 			z = p.y
-		if floor_t == 0:
+		if floor_t == 0 and hp <= 0:   # (knocked down by a kick with life left, it keeps what it has, D-248)
 			hp = max_hp
 			ground_hp = ground_max
 		return
@@ -591,6 +644,19 @@ func _turned_to(p: Vector2) -> bool:
 ## Knocked down: where must it be so its whole fall (the body carried back
 ## FALL_LEN) clears walls and props? It slides there as it falls.
 func make_room(sim) -> void:
+	if fell == "kick_fall":   # the kick's flight first: as far back as the room allows (D-248)
+		var fly := KICK_FLY
+		while fly > 0.0:
+			var len := fly + FALL_LEN - KICK_BACK
+			var q: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z, 0.0, 0.0, -fx * len, -fz * len, FALL_R)
+			if Vector2(q[0] - x, q[1] - z).length() < 0.01:
+				break
+			fly -= 0.1
+		fly = maxf(fly, 0.0)
+		var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x - fx * fly, z - fz * fly,
+			0.0, 0.0, -fx * (FALL_LEN - KICK_BACK), -fz * (FALL_LEN - KICK_BACK), FALL_R)
+		settle = Vector2(p[0] - x, p[1] - z)
+		return
 	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z,
 		0.0, 0.0, -fx * FALL_LEN, -fz * FALL_LEN, FALL_R)
 	settle = Vector2(p[0] - x, p[1] - z)
@@ -598,7 +664,7 @@ func make_room(sim) -> void:
 
 ## Where the middle of its lying body ends up (for the blood pool).
 func body_at() -> Vector2:
-	return local_to_world(BODY_AT) + settle
+	return local_to_world(KICK_BODY_AT if fell == "kick_fall" else BODY_AT) + settle
 
 
 ## Moves by (dx, dz), kept on the floor and out of obstacles; false if it can't.
@@ -647,4 +713,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
-		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t]
+		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

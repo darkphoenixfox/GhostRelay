@@ -2258,3 +2258,15 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Sidesteps** (26 frames each; each ends in the stance it starts from, so it loops): all their sideways travel is root motion (0.36 m left, 0.44 m right per step). Facing an opponent (the guard, D-220), walking, not running or injured, with the stick within `STRAFE_COS` 0.6 of straight sideways, she sidesteps: the sim loops the clip at the rate that averages `STRAFE_SPEED` 0.75 m/s and moves her by the clip's own travel each tick, so her planted foot stays put; the view follows the sim's place in the clip. Left and right follow the dodge's convention.
 - **Run stop** (28 frames, 1× to 54 ticks): its 0.76 m of forward travel is root motion. Letting go of the stick above 1.3× walking pace, armoured and not injured, plays it along her last heading; it supersedes D-238's skid there (the skid stays for the limp, which has no stop clip). The stick takes her out of it after `STOP_LOCK` 10 ticks; a strike, a dodge, the gun or a blow end it at once.
 
+## D-248 — Enemies go flying from the drop kick and the running kick's flip (2026-12-16)
+- Director supplied the cyber zombie's `kick fall.fbx`: the enemy hit by the drop kick falls with it and is sent some distance back; then the same for the second (flip) hit of the running kick.
+- Baked into `cyberzombie.glb` as `kick_fall` (2.07 s; its own travel 0.63 m back, against the death clip's 1.04 m). The view plays it from frame 18, where the blow lands; the body is on the floor by frame 45 (`KICK_FALL_TICKS` 54).
+- `Zombie.kick_down`: the blow takes its life as usual, but it is thrown off its feet whatever life it has left. With life left it gets up later keeping that life (rising now refills life only after its life ran out). With none left it uses a getup if it has one, otherwise it stays down for good. `fell` remembers which clip it fell with, and the lying body's place (`KICK_BODY_AT`), the shift onto the stand clip (`KICK_RISE_SHIFT`) and the floor window for sweeps follow it: the kick clip lies 0.41 m (scaled) less far back than the death clip.
+- On top of the clip it flies `KICK_FLY` 1.2 m back, eased out over the first ticks (the fall's settle). Less if a wall or a prop is in the way: the flight is shortened in 0.1 m steps until the whole fall fits, before the usual room-making for the fall.
+- Knockdowns hold for `HIT_STOP_KO` as before, so the flip's hit-stop is now 14 rather than 12. The floor thud comes 0.9 s after the hit-stop rather than 1.8 s.
+
+## D-249 — Comic panels can stay inked before the next (2026-12-16)
+- Director: on the armour comic, panels 4 and 8 should turn from picture to ink as soon as the three before them (0.9 s), keeping the pause after the ink as it is.
+- A panel's `seconds` is when its ink starts. The new optional `after` (seconds, 0 to 30; "Seconds inked" in the Library's panel fields) keeps it on screen, inked, before the next panel comes or the page turns. The game and the editor preview both add it to the panel's time.
+- Panel 4: 0.9 s plus 1.7 s after; panel 8: 0.9 s plus 1.9 s after. Every later moment of the comic stays where it was.
+

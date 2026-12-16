@@ -928,9 +928,21 @@ func test_drop_kick() -> void:
 		n += 1
 	check(sim.action == "drop_kick", "kick as a perfect dodge ends: the drop kick (%s)" % sim.action)
 	var hp0: int = e.hp
+	var from := Vector2(e.x, e.z)
 	while sim.action != "":
 		sim.step([0])
 	check(hp0 - e.hp >= 3, "it lands, hard (%d)" % (hp0 - e.hp))
+	check(e.lying() and not e.dead and e.fell == "kick_fall", "and throws it off its feet with life left (D-248)")
+	for i in 60:
+		sim.step([0])
+	var flew := Vector2(e.x, e.z).distance_to(from)
+	check(flew > 1.0, "sending it back %.2f m" % flew)
+	var hp_down: int = e.hp
+	var waited := 0
+	while e.lying() and waited < 600:
+		sim.step([0])
+		waited += 1
+	check(not e.lying() and e.hp == hp_down, "it gets up with the life it had (%d)" % e.hp)
 	r = setup.call()
 	sim = r[0]
 	while sim.dodge != "":
@@ -1520,7 +1532,8 @@ func test_run_kick() -> void:
 	target.x = late.x + 1.1
 	target.z = late.z
 	late.step([0])
-	check(late.hit_win == 1 and late.freeze == RoomSim.HIT_STOP.run_kick, "a missed rising leg preserves the heavy hit")
+	check(late.hit_win == 1 and late.freeze == RoomSim.HIT_STOP_KO, "a missed rising leg preserves the heavy hit")
+	check(target.lying() and target.fell == "kick_fall", "and the flip sends it flying (D-248)")
 	var fast := RoomSim.new("hall", "start", {"run_kick_start": 12})
 	check(RoomSim.blow_at("run_kick", 3, fast.attacks) == 0 and RoomSim.blow_at("run_kick", 12, fast.attacks) == -1 and RoomSim.blow_at("run_kick", 13, fast.attacks) == 1, "running kick contacts follow the retimed clip")
 	var closing := RoomSim.new("hall", "start")

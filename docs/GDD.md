@@ -24,7 +24,7 @@ While you face an opponent in a fight, hold the stick at another enemy within 3.
 
 - Chain up to three punches. Switch to the kick chain after the second or third punch. The second kick lands two blows, so three punches followed by three kicks can land seven hits.
 - Open with a kick and tap punch during contact or recovery for the finishing hook. The kick must connect with an enemy. A kick chained from punches cannot lead back into the hook.
-- Kick in the last 7 ticks of a perfect dodge or within 6 ticks after it for the drop kick (D-246): a leap with both feet out that takes 3 life and sends the enemy reeling, then a landing in a crouch. As a counter its wind-up plays at double pace. A later kick is an ordinary counter kick.
+- Kick in the last 7 ticks of a perfect dodge or within 6 ticks after it for the drop kick (D-246): a leap with both feet out that takes 3 life and sends the enemy reeling, then a landing in a crouch. As a counter its wind-up plays at double pace. A later kick is an ordinary counter kick. The drop kick and the running kick's flip throw the enemy off its feet and about 1.2 m further back as it falls (D-248).
 - After the second kick, tap punch for the hook (D-235). A string switches between punches and kicks once at most.
 - Near a vulnerable fallen opponent, either strike becomes a sweep if there is no standing target ahead.
 

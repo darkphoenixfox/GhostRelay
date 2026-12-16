@@ -34,6 +34,7 @@ const HIT_SOUND := {"punch1": [-6.0, 1.08], "punch2": [-4.0, 1.0], "punch3": [-2
 const ENDER_FILES := "res://assets/sfx/impacts/ender_%02d.wav"
 const FLOOR_FILES := "res://assets/sfx/impacts/floor_%02d.wav"
 const ZOMBIE_LAND := 1.8
+const ZOMBIE_KICK_LAND := 0.9   # (its kick fall lands sooner, D-248)
 const HER_LAND := 0.72
 const FLOOR_DB := -2.0
 const LAND_DB := 2.0          # her feet coming down from the running kick, over a running step (D-230)
@@ -724,7 +725,7 @@ func _on_events() -> void:
 				if ev.organic:   # it grunts at the blow (D-133)
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor
-					_land(ev.freeze / 60.0 + ZOMBIE_LAND)
+					_land(ev.freeze / 60.0 + (ZOMBIE_KICK_LAND if ev.get("fell", "") == "kick_fall" else ZOMBIE_LAND))
 				if ev.get("last", false):   # the fight's last blow (D-234)
 					_slow(SLOW_LAST[0], SLOW_LAST[1])
 

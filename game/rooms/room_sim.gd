@@ -2485,7 +2485,9 @@ func _strike_enemies(blow: int) -> void:
 	hit_win = blow
 	hit_t = action_t
 	var dmg: int = s.get("damage", 1)   # (the drop kick hits harder, D-246)
-	if counter:
+	if action == "drop_kick" or (action == "run_kick" and not rising):   # it goes flying: the drop kick, the running kick's flip (D-248)
+		e.kick_down(x, z, maxi(dmg, COUNTER_DAMAGE) if counter else dmg)
+	elif counter:
 		e.take_hit(x, z, s.push, roundi(s.stun * COUNTER_STUN), maxi(dmg, COUNTER_DAMAGE))
 	else:
 		e.take_hit(x, z, s.push, s.stun, dmg)
@@ -2497,7 +2499,7 @@ func _strike_enemies(blow: int) -> void:
 	freeze = HIT_STOP_KO if e.lying() else pause
 	e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
 	var body: Vector2 = e.body_at()
-	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "dead": e.dead, "counter": counter, "last": _last_down(e),
+	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
 		"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 

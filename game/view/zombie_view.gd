@@ -63,6 +63,7 @@ func _ready() -> void:
 ## Slowed by her focus (D-243) it steps less often than she does: its place
 ## on screen eases after the sim's at this rate a second, so it glides.
 const SLOWED_EASE := 30.0
+const KICK_FROM := 17.0 / 30.0   # s into the kick fall clip the blow lands (D-248)
 
 
 func show_enemy(e) -> void:
@@ -92,8 +93,10 @@ func _show_enemy(e) -> void:
 		return
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
-		if _anim != "death":
-			_play("death", 0.0 if e.asleep else 0.06)
+		if _anim != e.fell:
+			_play(e.fell, 0.0 if e.asleep else 0.06)
+			if e.fell == "kick_fall":   # from where the blow lands (D-248)
+				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
 		return
