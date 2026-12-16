@@ -528,6 +528,7 @@ var focus_scale := FOCUS_SCALE
 var focus_enemy := FOCUS_ENEMY
 var counter_window := COUNTER_WINDOW
 var training_count := -1
+var training_ninjas := false   # the Combat panel: the training room's enemies come as termininjas (D-274)
 
 func _setting(data: Dictionary, key: String, fallback: float, lo: float, hi: float) -> float:
 	var v = data.get(key)
@@ -538,6 +539,7 @@ func _setting(data: Dictionary, key: String, fallback: float, lo: float, hi: flo
 
 func _configure_training(data: Dictionary) -> void:
 	training_count = int(_setting(data, "enemies", 1, 0, 3))
+	training_ninjas = _setting(data, "ninjas", 0, 0, 1) > 0.5
 	walk_speed = _setting(data, "walk", WALK, 0.5, 3)
 	run_speed = _setting(data, "run", RUN, 2, 7)
 	turn_rate = _setting(data, "turn", TURN, 0.05, 0.49)
@@ -596,6 +598,13 @@ func enter(id: String, spawn: String, at: Array = []) -> void:
 		room.items = prog.get("items", []).duplicate(true)
 	elif training_count >= 0:
 		room.enemies = room.get("enemies", []).slice(0, training_count)
+		if training_ninjas:
+			var ninjas := []
+			for spec in room.enemies:
+				var c: Dictionary = spec.duplicate()
+				c.kind = "termininja"
+				ninjas.append(c)
+			room.enemies = ninjas
 	room_id = id
 	if at.size() == 4:
 		x = at[0]
@@ -3307,7 +3316,7 @@ func take_hit(e, damage: int) -> void:
 		dead_t = 1
 	else:
 		hurt = HURT_TICKS
-	events.append({"type": "hurt", "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0})
+	events.append({"type": "hurt", "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0, "by": e.base if e != null else ""})
 
 
 ## CANCEL with a direction: which dodge, if any. The direction is the stick's

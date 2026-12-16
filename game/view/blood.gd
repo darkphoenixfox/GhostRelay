@@ -15,6 +15,10 @@ const RED := {"drop_a": Color(0.13, 0.004, 0.004), "drop_b": Color(0.26, 0.012, 
 	"thin": Color(0.34, 0.015, 0.015), "thick": Color(0.12, 0.0, 0.005), "glow": false}
 const NEON := {"drop_a": Color(0.05, 0.55, 1.0), "drop_b": Color(0.35, 0.9, 1.0),
 	"thin": Color(0.25, 0.85, 1.0), "thick": Color(0.02, 0.4, 1.0), "glow": true}
+## The termininja bleeds black oil (director, D-274): near black, a faint
+## blue-grey where it is thin, wet like blood.
+const OIL := {"drop_a": Color(0.008, 0.008, 0.01), "drop_b": Color(0.03, 0.03, 0.036),
+	"thin": Color(0.045, 0.046, 0.055), "thick": Color(0.004, 0.004, 0.006), "glow": false}
 
 var _drop_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D   # neon drops: unlit, so they glow in a dark room
@@ -39,7 +43,7 @@ func _ready() -> void:
 
 ## A hit at `at`, the blow travelling along `dir` (on the floor, unit).
 ## `floor_ok(x, z)` says whether a splat may land there.
-## `tint` is whose blood it is: RED or NEON.
+## `tint` is whose blood it is: RED, NEON or OIL.
 func hit(at: Vector3, dir: Vector2, heavy: bool, floor_ok: Callable, tint: Dictionary = RED) -> void:
 	var d3 := Vector3(dir.x, 0.0, dir.y)
 	_spray(at, d3, heavy, tint)

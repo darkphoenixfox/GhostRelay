@@ -46,6 +46,15 @@ const SHAKE_LAND := 7.0
 ## impact, so quieter).
 const GRUNT_FILES := "res://assets/sfx/zombie/grunt_%02d.wav"
 const GRUNT_SWING_DB := -4.0
+## The termininja's sounds (D-274): a laugh on seeing her and over her body,
+## its blades' whoosh and their hit, its metal steps, and its malfunction as
+## it goes down.
+const NINJA_SFX := "res://assets/sfx/ninja/%s.wav"
+const NINJA_LAUGH_DB := -2.0
+const NINJA_BLADE_DB := -4.0
+const NINJA_STEP_DB := -6.0       # on top of an enemy's step loudness by distance
+const NINJA_DOWN_DB := -3.0
+const NINJA_GLOAT := 0.9          # s after she falls to it that it laughs
 const SCREAM_FILE := "res://assets/sfx/zombie/scream.wav"   # its long grunt on first seeing her (D-135)
 const SCREAM_DB := -4.9       # (20 % quieter than its first -3 dB, D-153)
 const ENEMY_STEP_DB := -2.0   # an enemy's step against one of hers at the same distance (D-153)
@@ -398,6 +407,9 @@ func _build_view() -> void:
 	Audio.register_sfx("dry_fire", load(DRY_FILE))
 	Audio.register_sfx("inject", load(INJECT_FILE))
 	Audio.register_sfx("zombie_scream", load(SCREAM_FILE))
+	Audio.register_pool("ninja_laugh", [load(NINJA_SFX % "laugh_01"), load(NINJA_SFX % "laugh_02")])
+	for n in ["sword_hit", "sword_miss", "step", "malfunction"]:
+		Audio.register_sfx("ninja_" + n, load(NINJA_SFX % n))
 	for i in DOOR_PEAK.size():
 		Audio.register_sfx("door_%d" % i, load(DOOR_FILES % (i + 1)))
 	_actor.stepped.connect(func(running: bool):
@@ -668,17 +680,28 @@ func _on_events() -> void:
 				var take := _door_n % DOOR_PEAK.size()   # the heavy door's sound (D-129)
 				_door_n += 1
 				get_tree().create_timer(maxf(DoorScene.SWING[0] / 60.0 - DOOR_PEAK[take], 0.0)).timeout.connect(func(): Audio.play("door_%d" % take, DOOR_DB))
-			"enemy_roar":   # a zombie sees her for the first time and screams (D-049, D-135)
-				Audio.play("zombie_scream", SCREAM_DB, randf_range(0.92, 1.0))
-			"enemy_swing":   # a zombie winds up (D-109)
-				Audio.play("gr_swing_heavy", -8.0, 0.8)
-				Audio.play_pool("grunt", GRUNT_SWING_DB, randf_range(0.8, 0.9))
+			"enemy_roar":   # a zombie sees her for the first time and screams (D-049, D-135); the termininja laughs (D-274)
+				if ev.get("base", "") == "ninja":
+					Audio.play_pool("ninja_laugh", NINJA_LAUGH_DB, randf_range(0.97, 1.03))
+				else:
+					Audio.play("zombie_scream", SCREAM_DB, randf_range(0.92, 1.0))
+			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
+				if ev.get("base", "") != "ninja":
+					Audio.play("gr_swing_heavy", -8.0, 0.8)
+					Audio.play_pool("grunt", GRUNT_SWING_DB, randf_range(0.8, 0.9))
+			"enemy_whoosh":
+				Audio.play("ninja_sword_miss", NINJA_BLADE_DB, randf_range(0.92, 1.08))
+			"enemy_blow":
+				if ev.landed:
+					Audio.play("ninja_sword_hit", NINJA_BLADE_DB, randf_range(0.94, 1.06))
 			"hurt":   # a blow lands on her: blood off her far side, and the thud
 				_blood.hit(Vector3(ev.x, 1.25, ev.z), Vector2(ev.dx, ev.dz), ev.dead, _floor_ok, _blood.NEON)   # her blood is neon blue (D-110)
 				if ev.dead:   # a pool spreads where she falls (her fall carries her back about 0.5 m)
 					_blood.pool(Vector3(ev.x + ev.dx * 0.5, 0.0, ev.z + ev.dz * 0.5), Vector2(ev.dx, ev.dz), _blood.NEON)
 				if ev.dead:   # the blow that drops her: a loud impact, then her body on the floor (D-132)
 					Audio.play_pool("hit_ender", 0.0, randf_range(0.85, 0.92))
+					if ev.get("by", "") == "ninja":   # and the termininja laughs over her (D-274)
+						get_tree().create_timer(NINJA_GLOAT).timeout.connect(func(): Audio.play_pool("ninja_laugh", NINJA_LAUGH_DB, randf_range(0.97, 1.03)))
 					_land(RoomSim.HURT_STOP / 60.0 + HER_LAND)
 				else:
 					Audio.play_pool("hit_heavy", 0.0, randf_range(0.8, 0.88))   # a heavy recorded blow, pitched down (D-128)
@@ -732,10 +755,12 @@ func _on_events() -> void:
 				var at := Vector3(ev.x - ev.dx * 0.15, ev.get("height", 1.15), ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.get("low", false):   # a sweep on a body on the floor (D-138)
 					at = Vector3(ev.x, 0.2, ev.z)
-				if ev.organic:
-					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok)
+				var ninja: bool = ev.get("base", "") == "ninja"
+				if ev.organic:   # the termininja bleeds black oil (D-274)
+					var tint: Dictionary = _blood.OIL if ninja else _blood.RED
+					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok, tint)
 					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
-						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz))
+						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz), tint)
 				elif ev.get("look", "") != "hologram":   # a machine sparks; a training hologram shows no hit squares (D-261)
 					_fx.hit(at, ev.heavy, Color(1.0, 0.85, 0.5))
 				if ev.get("shot", false):   # a bullet (D-141): the gun's report is the sound
@@ -749,7 +774,9 @@ func _on_events() -> void:
 					var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
 					Audio.play_pool("hit_light", snd[0], snd[1] * randf_range(0.96, 1.04))
 					_shake = maxf(_shake, SHAKE_KICK if str(ev.move).begins_with("kick") else SHAKE_LIGHT)
-				if ev.organic:   # it grunts at the blow (D-133)
+				if ninja and (ev.ko or ev.dead):   # it malfunctions as it goes down (D-274)
+					Audio.play("ninja_malfunction", NINJA_DOWN_DB, randf_range(0.95, 1.05))
+				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor
 					var land := ZOMBIE_LAND
@@ -1066,8 +1093,12 @@ func _make_enemy_views() -> void:
 		v.base = e.base   # its body (D-272)
 		_world.add_child(v)
 		_enemy_views.append(v)
-		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153)
-			Audio.play_pool("step", step_db(_cam.global_position.distance_to(v.global_position), false) + ENEMY_STEP_DB, randf_range(ENEMY_STEP_PITCH[0], ENEMY_STEP_PITCH[1])))
+		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153); the termininja's ring metal (D-274)
+			var db := step_db(_cam.global_position.distance_to(v.global_position), false)
+			if v.base == "ninja":
+				Audio.play("ninja_step", db + NINJA_STEP_DB, randf_range(0.9, 1.1))
+			else:
+				Audio.play_pool("step", db + ENEMY_STEP_DB, randf_range(ENEMY_STEP_PITCH[0], ENEMY_STEP_PITCH[1])))
 	_enemies_shown = sim.enemies.size()
 
 

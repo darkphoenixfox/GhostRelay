@@ -167,6 +167,7 @@ const NINJA_LEAP := {"name": "leap", "clip": "jump_attack", "keys": [[0, 0.0], [
 	"travel": [[0.0, 0.0], [0.3, 0.027], [0.5, 0.113], [0.6, 0.362], [0.7, 0.557], [0.8, 0.737], [0.9, 0.914], [1.0, 1.084],
 		[1.1, 1.223], [1.2, 1.349], [1.3, 1.481], [1.4, 1.554], [1.5, 1.596], [1.6, 1.613], [1.7, 1.665], [1.8, 1.714],
 		[1.9, 1.756], [2.0, 1.789], [2.2, 1.791], [2.4, 1.719], [2.6, 1.687], [2.8, 1.673], [3.08, 1.717]]}
+const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
 # slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
@@ -547,7 +548,7 @@ func step(sim, dt: float) -> void:
 			aggro = true
 			roar = roar_ticks
 			intent = ""
-			sim.events.append({"type": "enemy_roar"})
+			sim.events.append({"type": "enemy_roar", "base": base})
 		trail = [her]   # where it last saw her
 	elif aggro and (trail.is_empty() or (trail[-1] as Vector2).distance_to(her) > CRUMB):
 		trail.append(her)
@@ -572,11 +573,15 @@ func step(sim, dt: float) -> void:
 			if d > 0.0:
 				_slide(sim, fx * d, fz * d)
 		for h in move.hits:
+			if attack_t == int(h[0]) - WHOOSH_AHEAD:   # the blade's whoosh, just before it arrives (D-274)
+				sim.events.append({"type": "enemy_whoosh", "base": base, "x": x, "z": z})
 			if attack_t == h[0]:
 				var to := her - Vector2(x, z)
 				var d := to.length()
-				if d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]):
+				var landed: bool = d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2])
+				if landed:
 					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1))
+				sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
 		if attack_t < int(move.track):
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
 		if attack_t >= move_ticks():
@@ -602,7 +607,7 @@ func step(sim, dt: float) -> void:
 				move = _pick(m, gap)
 				attack_t = 1
 				attacks += 1
-				sim.events.append({"type": "enemy_swing", "move": move.name})
+				sim.events.append({"type": "enemy_swing", "move": move.name, "base": base})
 			else:
 				_turn_to(sim.x, sim.z)
 			return

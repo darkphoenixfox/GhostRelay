@@ -91,9 +91,10 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
             <h2 className="font-semibold">Encounter</h2>
             <div className="flex items-center gap-2">Enemies
               {[0,1,2,3].map(n => <button key={n} aria-pressed={values.enemies === n} className={values.enemies === n ? "btn btn-on" : "btn"} onClick={() => change({ enemies: n })}>{n}</button>)}
-              <label className="ml-auto"><input type="checkbox" checked={!!values.god} onChange={e => change({god: Number(e.target.checked)})} /> No damage</label>
+              <label className="ml-auto"><input type="checkbox" checked={!!values.ninjas} onChange={e => change({ninjas: Number(e.target.checked)})} /> Termininjas</label>
+              <label><input type="checkbox" checked={!!values.god} onChange={e => change({god: Number(e.target.checked)})} /> No damage</label>
             </div>
-            <p className="text-xs text-zinc-400">Uses the first N enemy spawns in the training room. Edit their positions in the room editor. Hits still stagger you.</p>
+            <p className="text-xs text-zinc-400">Uses the first N enemy spawns in the training room. Edit their positions in the room editor. Hits still stagger you. Termininjas: they spawn as termininjas instead of their own type.</p>
             <div>{sliders(pressure)}</div>
             <p className="text-xs text-zinc-400">Attackers at once: swipes wound up together; each keeps its turn until its blow, and the others wait just out of reach. Off-screen attacks: 0 means an enemy outside the picture never starts one.</p>
           </section>

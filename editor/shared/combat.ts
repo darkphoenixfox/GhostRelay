@@ -66,7 +66,7 @@ export function phases(id: string): Record<string, Field> {
   };
 }
 const fields: Record<string, Field> = {
-  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick, ...cuts, ...pressure, ...perfect,
+  enemies: ["Enemies", 1, 0, 3, 1], ninjas: ["Termininjas", 0, 0, 1, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick, ...cuts, ...pressure, ...perfect,
 };
 for (const id of Object.keys(moves)) Object.assign(fields, phases(id));
 

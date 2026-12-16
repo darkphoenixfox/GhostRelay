@@ -2157,17 +2157,27 @@ func test_termininja() -> void:
 		lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
 		hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
 	check(hi.y > 2.2, "(the training room has room for a charge: %s .. %s)" % [lo, hi])
+	var three := RoomSim.new("training", "practice", {"enemies": 3, "ninjas": 1})
+	check(three.enemies.size() == 3 and three.enemies.all(func(o): return o.base == "ninja"), "the Combat panel's Termininjas: the training room's enemies come as termininjas (D-274)")
 	# Close: the slash, its blade down on tick 48 for 1.25 of its damage.
 	var got := _ninja_at(1.2, [Z.NINJA_SLASH, Z.NINJA_CHARGE])
 	var sim = got[0]
 	var e = got[1]
 	check(e.base == "ninja" and e.max_hp == 14 and e.getups == 0 and e.attack_t > 0 and e.move.name == "slash", "close up, the termininja slashes (%s)" % e.move.get("name"))
 	var stood := Vector2(e.x, e.z)
+	var heard := []
 	for i in 46:
 		sim.step([0])
+		heard.append_array(sim.events.map(func(ev): return ev.type))
 	check(sim.hp == RoomSim.MAX_HP, "the slash's wind-up does no harm")
+	var hurt_by := ""
 	for i in 4:
 		sim.step([0])
+		heard.append_array(sim.events.map(func(ev): return ev.type))
+		for ev in sim.events:
+			if ev.type == "hurt":
+				hurt_by = ev.by
+	check(heard.has("enemy_whoosh") and heard.has("enemy_blow") and hurt_by == "ninja", "its blade whooshes before it lands, and the view hears who hit her (D-274)")
 	check(sim.hp == RoomSim.MAX_HP - 25 and Vector2(e.x, e.z).distance_to(stood) < 0.01, "its blade comes down: 25 life points, and it stays where it stood (%d)" % sim.hp)
 	# Further off: the charge carries it at her, two slashes on the way.
 	got = _ninja_at(2.6, [Z.NINJA_SLASH, Z.NINJA_CHARGE])
