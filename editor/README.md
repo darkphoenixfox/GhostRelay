@@ -64,7 +64,7 @@ Open **Combat** in the header. Run `scripts\training.ps1` from the project root 
 
 **Attackers at once** (1 by default) sets how many enemy swipes can wind up together; the rest wait at 1.3 m. **Off-screen attacks** at 1 lets enemies outside the picture start swipes, as before D-225.
 
-**Camera cuts** sets the default **Cut hold** (40 ticks) and **Cut margin** (1 m). While a hunting enemy is within 3.3 m, leaving a camera's zone waits for the hold before cutting, unless you go the margin past its edge first. A camera's own **Cuts while fighting** settings in the room editor override these defaults; **Default** clears them. The training room's cut is the dashed amber line between cameras a and b (D-224).
+**Camera cuts** sets the default **Cut hold** (40 ticks) and **Cut margin** (1 m). While a hunting enemy is within 3.3 m, leaving a camera's zone waits for the hold before cutting, unless you go the margin past its edge first. A camera's own **Cuts while fighting** settings in the room editor override these defaults; **Default** clears them. The training room's cuts are the dashed amber lines between its four cameras' zones (D-224, D-276); `node scripts/tools/training_grid.mjs` repaints them after a camera or zone change.
 
 Normal launches and release builds retain the gameplay defaults.
 

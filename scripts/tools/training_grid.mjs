@@ -13,8 +13,19 @@ const room = JSON.parse(fs.readFileSync(dir + "room.json"));
 const [W,H] = room.size;
 const HX = Math.max(...room.floor.map(p => p[0]));
 const HZ = Math.max(...room.floor.map(p => p[1]));
-// The floor line where the first camera's zone ends: painted as the cut line.
-const CUT = room.cameras.length > 1 ? Math.max(...room.cameras[0].zone.map(p => p[0])) : null;
+// The cut lines: every zone edge that runs across the floor, not along its rim
+// (D-224, D-276). Zones are rectangles, so each edge is [axis, at, from, to].
+const CUTS = [];
+for (const cam of room.cameras) {
+  const zone = cam.zone;
+  zone.forEach((p, i) => {
+    const q = zone[(i + 1) % zone.length];
+    const axis = p[0] === q[0] ? 0 : 1;   // 0: a line of constant x
+    const at = p[axis], [from, to] = [p[1-axis], q[1-axis]].sort((m, n) => m - n);
+    const rim = axis === 0 ? HX : HZ;
+    if (Math.abs(Math.abs(at) - rim) > 0.01) CUTS.push([axis, at, from, to]);
+  });
+}
 const {abs, min, max, exp, floor, round, hypot} = Math;
 const grid = v => abs(v - round(v));
 const sq = v => v*v;
@@ -98,7 +109,11 @@ function sample(px,py) {
     if (dist<.055) mix(235,252,255,.95);
     if (dist<.03) mix(60,170,240,1);
     // Dashed amber line where the camera zones meet (D-224).
-    if (CUT !== null && abs(wx-CUT) < .028 && grid(wz*4) < .3 && abs(wz) < HZ-.09) mix(226,164,52,.92);
+    for (const [axis, at, from, to] of CUTS) {
+      const across = axis === 0 ? wx : wz, along = axis === 0 ? wz : wx;
+      const rim = axis === 0 ? HZ : HX;
+      if (abs(across-at) < .028 && grid(along*4) < .3 && along > from && along < to && abs(along) < rim-.09) mix(226,164,52,.92);
+    }
     // Flat painted perimeter and dark non-playable apron.
     const edge = min(rim,Z-z);
     if (edge<.09) mix(28,42,56,.82);

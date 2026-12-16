@@ -811,7 +811,7 @@ func _cut_after(settings: Dictionary, at_x: float, fighting: bool) -> int:
 
 
 func test_combat_cut_hold() -> void:
-	check(RoomData.load_room("training").cameras.size() == 2, "the training room has a camera cut")
+	check(RoomData.load_room("training").cameras.size() == 4, "the training room has four close cameras (D-276)")
 	check(Geom.outside_by([[0, 0], [1, 0], [1, 1], [0, 1]], 1.5, 0.5) == 0.5 and Geom.outside_by([[0, 0], [1, 0], [1, 1], [0, 1]], 0.5, 0.5) == 0.0, "distance outside a zone")
 	check(_cut_after({"enemies": 1}, 1.3, false) == 0, "out of a fight the cut is immediate")
 	var held := _cut_after({"enemies": 1}, 1.3, true)

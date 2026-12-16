@@ -2412,3 +2412,11 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Sparks and smoke:** once a termininja's body is down for good (its fall's ticks after the blow), the view puts two of the Library's particle presets on it: **sparks** at its chest (0.35 m along its body from the middle, 0.3 m up), at twice the preset's rate, a burst every 0.1–1.1 s with its light's flash; and **fire smoke** (the dark one) from its middle, at 0.35 of the rate and 0.55 of the size: a thin dark trail, not a fire. They build up when it has just fallen; when she comes into a room where one already lies, they are already going. View only: the sim is unchanged.
 - The sparks are small and white-hot, added onto the picture: they barely show on the training room's near-white floor, and read on the rooms' dark floors.
 
+## D-276 — The training room has four close cameras (director)
+- **Why:** the director wanted the training cameras closer to the fighters. The two cameras (D-216, D-224) stood 11–12 m from their halves of the floor.
+- **The layout:** the floor is split into quarters at x = 1.2 (the old cut) and z = 0. Cameras a and c look over the left half from the near side, the way a did; b and d look over the right half from the right side, the way b did. Each is fitted as close as it can be while its whole quarter, with a standing fighter at any corner, stays inside 92% of the frame: 6.1–7.6 m from its quarter's middle, about 40% closer than before. Field of view stays 45°.
+- **Rejected:** a camera from each of the four sides. Neighbouring zones would face up to 150° apart (a harsh cut, the editor's warning in D-099), and the stick's directions would flip at the middle. Here every cut turns 0° or about 80°.
+- **c stands over the floor:** to see the far-left quarter from the near side it hangs 6.2 m up above the near half. Only c's own quarter is ever shown through it, so nothing passes beneath it.
+- **Painting:** `training_grid.mjs` now draws a dashed amber line on every zone edge that crosses the floor, not only the first camera's. The four paintings, depths and `env.png` are regenerated from the cameras, so the grid stays aligned (D-223).
+- The cut hold and margin (D-224) are unchanged and apply to each cut. The `practice` spawn stays where it was, in a's quarter.
+
