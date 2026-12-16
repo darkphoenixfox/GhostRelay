@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Boxes, Clapperboard, Eye, Flame, Gem, Hash, Plus, Save, Skull, Trash2, Upload, Zap } from "lucide-react";
 import ParticlePreview from "./ParticlePreview";
+import ComicPreview from "./ComicPreview";
 import ShowPreview from "./ShowPreview";
 import { api, assetUrl } from "./api";
-import { CINEMATIC_KINDS, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
+import { CINEMATIC_KINDS, COMIC_FROM, type ComicPanel, ENEMY_BASES, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
 import { ID_RE, type RoomSpec } from "../../shared/schema.ts";
 import { isAbout } from "../../shared/events.ts";
 import EventsEditor, { listen, refsFor } from "./events/EventsEditor";
@@ -49,6 +50,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
   const [lib, setLib] = useState<Library | null>(null);
   const [saved, setSaved] = useState<Library | null>(null);
   const [tab, setTab] = useState<Tab>("items");
+  const [comicSel, setComicSel] = useState(0);   // the comic panel picked in the preview
   const [at, setAt] = useState<Record<Tab, string>>({ items: "", meshes: "", enemies: "", cinematics: "", panels: "", particles: "", events: "" });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -395,29 +397,96 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <Select label="Kind" value={c.kind} options={CINEMATIC_KINDS.map((k) => ({ v: k.v, label: k.label }))}
               onChange={(v) => put<CinematicDef>((d) => {
                 d.kind = v as CinematicDef["kind"];
+                if (v === "comic") {
+                  d.panels ??= [{ file: media.scenes[0] ?? "", seconds: 5, rect: [0.1, 0.1, 0.8, 0.8] }];
+                  return;
+                }
+                delete d.panels; delete d.hold;
                 const fits = media.scenes.filter((f) => f.endsWith(".ogv") === (v === "video"));
                 if (!fits.includes(d.file) && fits[0]) d.file = fits[0];
               })} />
+            {c.kind === "comic" && <Hint>A comic page: its panels come in one after another, each sliding in from its side and settling into place. A video starts as its panel comes. Each panel shows its whole picture, never cropped: Left, Top, Width and Height are the box it fits in. X skips it.</Hint>}
+          </Section>
+          {c.kind === "comic" && (c.panels ?? []).length > 0 && (
+            <div className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950 p-2">
+              <ComicPreview def={c} selected={Math.min(comicSel, c.panels!.length - 1)}
+                onSelect={(i) => { setComicSel(i); document.getElementById(`comic-panel-${i}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
+                onRect={(i, r) => put<CinematicDef>((d) => (d.panels![i].rect = r))} />
+            </div>
+          )}
+          {c.kind === "comic" && (c.panels ?? []).map((q, i) => {
+            const P = (f: (p: ComicPanel, v: any) => void) => (v: any) => put<CinematicDef>((d) => f(d.panels![i], v));
+            const nums: [string, number, number, number, number, (p: ComicPanel, v: number) => void, string?][] = [
+              ["Seconds it plays", q.seconds, 0.5, 30, 0.1, (p, v) => (p.seconds = v), "Before the next panel comes: a video's length"],
+              ["Left", q.rect[0], -0.2, 1, 0.01, (p, v) => (p.rect[0] = v), "Shares of the screen's width"],
+              ["Top", q.rect[1], -0.2, 1, 0.01, (p, v) => (p.rect[1] = v), "Shares of the screen's height"],
+              ["Width", q.rect[2], 0.05, 1.2, 0.01, (p, v) => (p.rect[2] = v)],
+              ["Height", q.rect[3], 0.05, 1.2, 0.01, (p, v) => (p.rect[3] = v)],
+              ["Tilt", q.tilt ?? 0, -20, 20, 0.5, (p, v) => (p.tilt = v), "Degrees"],
+            ];
+            const still = !/\.ogv$/.test(q.file);
+            const view = (k: "view" | "view_to", j: number) => (p: ComicPanel, v: number) => { const a = (p[k] ?? p.view ?? [0.5, 0.5, 1]).slice() as [number, number, number]; a[j] = v; p[k] = a; };
+            const cut: [string, number, number, number, number, (p: ComicPanel, v: number) => void, string?][] = q.view ? [
+              ["Cut: across", q.view[0], 0, 1, 0.01, view("view", 0), "The point of the picture at the panel's middle, as shares of it"],
+              ["Cut: down", q.view[1], 0, 1, 0.01, view("view", 1)],
+              ["Cut: width shown", q.view[2], 0.05, 1, 0.01, view("view", 2), "The share of the picture's width the panel shows: smaller is closer"],
+              ["Ends: across", (q.view_to ?? q.view)[0], 0, 1, 0.01, view("view_to", 0), "Where the cut has moved by the end of its seconds: a pan, a zoom or both"],
+              ["Ends: down", (q.view_to ?? q.view)[1], 0, 1, 0.01, view("view_to", 1)],
+              ["Ends: width shown", (q.view_to ?? q.view)[2], 0.05, 1, 0.01, view("view_to", 2)],
+            ] : [];
+            return (
+              <div key={i} id={`comic-panel-${i}`} onClick={() => setComicSel(i)}
+                className={i === comicSel ? "ring-1 ring-amber-500/60" : ""}>
+              <Section icon={Hash} title={`Panel ${i + 1}${i === comicSel ? " (picked)" : ""}`}
+                actions={(c.panels!.length > 1) && <button className="text-[11px] text-zinc-400 hover:text-zinc-200" onClick={() => put<CinematicDef>((d) => d.panels!.splice(i, 1))}>Remove</button>}>
+                <Select label="File (assets/scenes)" value={q.file} options={[...(!media.scenes.includes(q.file) ? [{ v: q.file, label: `${q.file} (missing)` }] : []), ...media.scenes.map((f) => ({ v: f }))]}
+                  onChange={P((p, v) => (p.file = v))} />
+                <Select label="Comes in from" value={q.from ?? "right"} options={COMIC_FROM.map((f) => ({ v: f }))} onChange={P((p, v) => (p.from = v))} />
+                {i > 0 && <Toggle label="Starts a new page" tip="The panels before it leave as it comes" value={!!q.page} onChange={P((p, v) => (v ? (p.page = true) : delete p.page))} />}
+                {still && <Toggle label="Cut to part of the picture" tip="The panel fills its box with part of the picture, panning or zooming while it plays (D-229)" value={!!q.view}
+                  onChange={P((p, v) => { if (v) p.view = [0.5, 0.5, 0.6]; else { delete p.view; delete p.view_to; } })} />}
+                {[...nums, ...cut].map(([label, value, min, max, step, set, tip]) => (
+                  <Slider key={label} label={label} tip={tip} min={min} max={max} step={step} value={value} onChange={P(set)} />
+                ))}
+              </Section>
+              </div>
+            );
+          })}
+          {c.kind === "comic" && <button className="btn m-2 self-start" disabled={(c.panels ?? []).length >= 12}
+            onClick={() => put<CinematicDef>((d) => d.panels!.push({ file: media.scenes[0] ?? "", seconds: 5, rect: [0.3, 0.2, 0.4, 0.6] }))}>Add a panel</button>}
+          {c.kind === "comic" && <Section icon={Hash} title="Settings">
+            {num<CinematicDef>("Seconds the whole page stays", c.hold, 2, 0, 30, 0.5, (d, v) => (d.hold = v), "After the last panel has played", " s")}
+            <Toggle label="Panels turn to ink" tip="When a panel has played, its last frame turns to a black-and-white comic drawing" value={c.ink ?? true}
+              onChange={(v) => put<CinematicDef>((d) => (v ? delete d.ink : (d.ink = false)))} />
+            <Toggle label="X skips it" value={c.skip ?? true} onChange={(v) => put<CinematicDef>((d) => (d.skip = v))} />
+          </Section>}
+          {c.kind !== "comic" && <><Section icon={Hash} title="Picture">
             <Select label="File (assets/scenes)" value={c.file} options={[...(!files.includes(c.file) ? [{ v: c.file, label: `${c.file} (${media.scenes.includes(c.file) ? "wrong kind" : "missing"})` }] : []), ...files.map((f) => ({ v: f }))]}
               onChange={(v) => put<CinematicDef>((d) => (d.file = v))} />
             <button className="btn self-start" onClick={() => upload.current?.click()}><Upload size={12} /> Upload a picture or a video</button>
             {!video && media.scenes.includes(c.file) && <img src={assetUrl(`assets/scenes/${c.file}`)} alt="" className="max-h-56 self-start rounded border border-zinc-800" />}
             {video && media.scenes.includes(c.file) && <video src={assetUrl(`assets/scenes/${c.file}`)} controls muted className="max-h-56 self-start rounded border border-zinc-800" />}
-            <Hint>{c.kind === "scroll" ? "A tall picture (the director's are 2160 × 3840) across the whole screen, panned from its foot to its top, then held until X." : video ? "An Ogg Theora video (.ogv): the only kind the engine plays. Not yet tried in the browser build." : "A picture that stays for its seconds."}</Hint>
+            {c.kind === "scroll" && <Select label="Then changes to (assets/scenes)" tip="After the pan up the picture blurs out, changes to this one, sharpens and pans back down" value={c.then ?? ""}
+              options={[{ v: "", label: "nothing: it stays" }, ...(c.then && !files.includes(c.then) ? [{ v: c.then, label: `${c.then} (missing)` }] : []), ...files.map((f) => ({ v: f }))]}
+              onChange={(v) => put<CinematicDef>((d) => { if (v) d.then = v; else { delete d.then; delete d.blur; delete d.down; } })} />}
+            {c.kind === "scroll" && c.then && media.scenes.includes(c.then) && <img src={assetUrl(`assets/scenes/${c.then}`)} alt="" className="max-h-56 self-start rounded border border-zinc-800" />}
+            <Hint>{c.kind === "scroll" ? (c.then ? "A tall picture across the whole screen, panned from its foot to its top. It blurs out, changes to the second picture, sharpens and pans back down, then holds until X." : "A tall picture (the director's are 2160 × 3840) across the whole screen, panned from its foot to its top, then held until X.") : video ? "An Ogg Theora video (.ogv): the only kind the engine plays. Not yet tried in the browser build." : "A picture that stays for its seconds."}</Hint>
           </Section>
           <Section icon={Hash} title="Settings">
             {!video && num<CinematicDef>(c.kind === "scroll" ? "Seconds the pan takes" : "Seconds it stays", c.seconds, c.kind === "scroll" ? 7 : 4, 0.5, 60, 0.5, (d, v) => (d.seconds = v), undefined, " s")}
+            {c.kind === "scroll" && c.then && num<CinematicDef>("Seconds of each blur", c.blur, 0.35, 0.05, 5, 0.05, (d, v) => (d.blur = v), "Blurring out, and as long again sharpening on the second picture", " s")}
+            {c.kind === "scroll" && c.then && num<CinematicDef>("Seconds the pan down takes", c.down, 1.5, 0.1, 60, 0.1, (d, v) => (d.down = v), undefined, " s")}
             {c.kind !== "scroll" && num<CinematicDef>("Width on the screen", c.w, 1, 0.05, 1, 0.05, (d, v) => (d.w = v), "1 = as wide as the screen")}
             {c.kind !== "scroll" && num<CinematicDef>("Middle: across", c.x, 0.5, 0, 1, 0.05, (d, v) => (d.x = v), "0 = the left edge, 1 = the right edge")}
             {c.kind !== "scroll" && num<CinematicDef>("Middle: down", c.y, 0.5, 0, 1, 0.05, (d, v) => (d.y = v), "0 = the top, 1 = the foot")}
             {c.kind !== "scroll" && num<CinematicDef>("Room behind it", c.back, 1, 0, 1, 0.05, (d, v) => (d.back = v), "1 = black, 0 = the room shows around it")}
             {c.kind !== "scroll" && <Toggle label={video ? "Starts again when it ends" : "Stays until X"} value={c.loop} onChange={(v) => put<CinematicDef>((d) => (v ? (d.loop = true) : delete d.loop))} />}
-            <Toggle label="X closes it" tip={c.kind === "scroll" ? "During the pan X jumps to its top; there X closes it" : "Off: it can't be skipped (a looping one can always be closed)"} value={c.skip ?? true}
+            <Toggle label="X closes it" tip={c.kind === "scroll" ? "While it moves X jumps to its end; there X closes it" : "Off: it can't be skipped (a looping one can always be closed)"} value={c.skip ?? true}
               onChange={(v) => put<CinematicDef>((d) => (d.skip = v))} />
             <Select label="Sound as it opens (assets/sfx)" value={c.sound ?? ""} options={[{ v: "", label: "none" }, ...media.sounds.map((f) => ({ v: f }))]}
               onChange={(v) => { put<CinematicDef>((d) => (v ? (d.sound = v) : delete d.sound)); if (v) listen(`assets/sfx/${v}`); }} />
             <Hint>Whether it plays once or every time is the event's choice (“Only once in a game”).</Hint>
-          </Section>
+          </Section></>}
         </>
       );
     }

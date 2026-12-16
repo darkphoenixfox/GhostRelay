@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cadence, movement, moves, phases, previousTiming, runningKick, tuning, type Field, type Tuning } from "../../shared/combat.ts";
+import { cadence, cuts, movement, pressure, moves, phases, previousTiming, runningKick, tuning, type Field, type Tuning } from "../../shared/combat.ts";
 import type { GuardRef } from "./nav";
 import { api } from "./api";
 
@@ -94,11 +94,18 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
               <label className="ml-auto"><input type="checkbox" checked={!!values.god} onChange={e => change({god: Number(e.target.checked)})} /> No damage</label>
             </div>
             <p className="text-xs text-zinc-400">Uses the first N enemy spawns in the training room. Edit their positions in the room editor. Hits still stagger you.</p>
+            <div>{sliders(pressure)}</div>
+            <p className="text-xs text-zinc-400">Attackers at once: swipes wound up together; each keeps its turn until its blow, and the others wait just out of reach. Off-screen attacks: 0 means an enemy outside the picture never starts one.</p>
           </section>
           <section className={panel}>
             <h2 className="font-semibold">Movement <span className="float-right text-xs text-zinc-500">Default</span></h2>
             <div>{sliders(movement)}</div>
             <p className="text-xs text-zinc-400">Walk and run speeds apply to healthy, armoured movement. Turn controls modern steering. Cooldown is in ticks.</p>
+          </section>
+          <section className={panel}>
+            <h2 className="font-semibold">Camera cuts <span className="float-right text-xs text-zinc-500">Default</span></h2>
+            <div>{sliders(cuts)}</div>
+            <p className="text-xs text-zinc-400">While an enemy within 3.3 m is hunting you, leaving a camera's zone waits this many ticks before cutting, unless you go the margin past its edge first. 0 ticks cuts at once. A camera's own setting in the room editor wins. The dashed amber line is the training cut.</p>
           </section>
         </div>
         <section className={panel}>

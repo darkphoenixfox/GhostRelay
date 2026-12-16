@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Aperture, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
   Hash, Hand, KeyRound, Lightbulb, Lock, LockOpen, Link, MapPin, Move3d, Package, Palette, Pentagon, Plus, Radius, Ruler, Shapes, Shield, Skull, Sparkles, Square, Sun, Tag, Trash2, TriangleAlert, Ungroup, Users, Waves, Zap,
-  Flame,
+  Flame, Swords, Timer,
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
@@ -15,6 +15,7 @@ import EventsEditor, { type Refs } from "../events/EventsEditor";
 import { isAbout, namesIn, renameInEvents, type GameEvent } from "../../../shared/events.ts";
 import type { Library } from "../../../shared/library.ts";
 import { shown } from "../lib";
+import { cuts } from "../../../shared/combat.ts";
 
 interface Props {
   spec: RoomSpec;
@@ -402,6 +403,16 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
             <Hint>Its zone (blue) is the floor where this camera is in use. Click the body, the look-at dot or the zone to move them.</Hint>
           </Section>
           </Frozen>
+          <Section icon={Swords} title="Cuts while fighting"
+            actions={(c.combat_hold !== undefined || c.combat_margin !== undefined) &&
+              <button className="text-[11px] text-zinc-400 hover:text-zinc-200" title="Use the game's defaults (the Combat panel tunes them in training)"
+                onClick={() => C((q) => { delete q.combat_hold; delete q.combat_margin; }).onChange(null)}>Default</button>}>
+            <Slider icon={Timer} label="Hold" tip="While an enemy close by is hunting the player, a cut away from this camera waits this long. 0 cuts at once."
+              min={0} max={120} step={5} unit=" ticks" value={c.combat_hold ?? cuts.cam_hold[1]} {...C((q, v) => (q.combat_hold = Math.round(v)))} />
+            <Slider icon={Ruler} label="Margin" tip="Going this far past the zone's edge cuts at once, even while the hold lasts"
+              min={0} max={3} step={0.05} unit=" m" value={c.combat_margin ?? cuts.cam_margin[1]} {...C((q, v) => (q.combat_margin = v))} />
+            <Hint>Keep the player and the fight in frame for the margin beyond this zone. Unset values use the game's defaults (D-224).</Hint>
+          </Section>
           {vertex}
         </>
       );

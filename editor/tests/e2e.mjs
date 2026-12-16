@@ -866,7 +866,13 @@ try {
   await page.getByRole("tab", { name: /^Enemies/ }).click();
   check(await page.getByText("Blows to drop it").isVisible(), "an enemy type shows its numbers");
   await page.getByRole("tab", { name: /^Cinematics/ }).click();
-  check(await page.getByText("Seconds the pan takes").isVisible() && await page.locator("img").count() === 1, "a cinematic shows its picture and its settings");
+  // armor_on is a comic page (D-229): its preview draws the panels, and Play runs it.
+  await page.waitForTimeout(800);
+  check(await page.getByText(/^Layout: drag a panel/).isVisible() && await page.getByText("Panel 8").isVisible(), "a comic page shows its panels in a preview, with each panel's settings");
+  await page.screenshot({ path: path.join(OUT, "library_comic.png") });
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.waitForTimeout(1500);
+  check(!(await page.getByText(/^Layout: drag a panel/).isVisible()), "Play runs the page in the preview");
   await page.getByRole("combobox", { name: "Kind" }).selectOption("still");
   check(await page.getByText("Width on the screen").isVisible() && await page.getByText("Room behind it").isVisible(), "a still has its place and size on the screen");
   await page.getByRole("combobox", { name: "Kind" }).selectOption("scroll");

@@ -36,6 +36,8 @@ const FLOOR_FILES := "res://assets/sfx/impacts/floor_%02d.wav"
 const ZOMBIE_LAND := 1.8
 const HER_LAND := 0.72
 const FLOOR_DB := -2.0
+const LAND_DB := 2.0          # her feet coming down from the running kick, over a running step (D-230)
+const LAND_FLOOR_DB := -10.0   # and the body-on-floor thud under it, quieter and higher: her weight, not a fall
 const SHAKE_LAND := 7.0
 ## The zombie's grunts (D-133): a pool of three, pitched down a little for its
 ## size. It grunts as it starts a swipe and when a blow lands on it (under the
@@ -234,6 +236,11 @@ func _start_sim() -> void:
 	sim.hp_was = sim.hp
 	sim.mark_entry()   # the dev reload (F5, D-137) goes back to how this game starts, dev flags included
 	sim.start_game()
+	if (Config.flag("press") or Config.flag("screenshot")) and not Config.flag("gr-title") and not Config.flag("gr-intro"):   # a test run starts in the room, past the intro (D-232)
+		sim.end_cinematic()
+	_on_events()   # "the game starts" events run outside step(): show what they did now (a cinematic, D-227)
+	if sim.cinematic != "":
+		_cinematic.snap()   # the game opens on it: no glimpse of the room first
 
 
 func _build_view() -> void:
@@ -371,6 +378,10 @@ func _build_view() -> void:
 		Audio.register_sfx("door_%d" % i, load(DOOR_FILES % (i + 1)))
 	_actor.stepped.connect(func(running: bool):
 		Audio.play_pool("step", step_db(_cam.global_position.distance_to(Vector3(sim.x, 0.0, sim.z)), running), randf_range(0.94, 1.06)))
+	_actor.landed.connect(func():   # the running kick's flip comes down (D-230): both feet, and her weight
+		var near := _cam.global_position.distance_to(Vector3(sim.x, 0.0, sim.z))
+		Audio.play_pool("step", step_db(near, true) + LAND_DB, randf_range(0.82, 0.9))
+		Audio.play_pool("floor", step_db(near, true) - STEP_RUN_DB - STEP_DB + FLOOR_DB + LAND_FLOOR_DB, randf_range(1.15, 1.25)))
 	_actor.coughed.connect(func(at: Vector3, dir: Vector2): _blood.cough(at, dir, _floor_ok, _blood.NEON))   # D-115
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -671,6 +682,12 @@ func _reload_room() -> void:
 	_actor.armor_shown = sim.armored
 	_shake = 0.0
 	_shown = ""   # _draw makes the room's views again
+	# Back where a new game begins: its "the game starts" events again, the intro too (D-227).
+	if not _training() and sim.room_id == RoomData.start_room() and str(sim.entry.get("spawn", "")) == "start":
+		sim.start_game()
+		_on_events()
+		if sim.cinematic != "":
+			_cinematic.snap()
 
 
 ## A body lands `after` seconds from now (D-132): the thud and a small jolt. No dust (D-136).

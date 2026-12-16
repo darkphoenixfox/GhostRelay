@@ -30,6 +30,11 @@ var _state := "?"
 var _look := "same"
 var _anim: AnimationPlayer
 var _layers := 1 | FIGHTER_LAYER
+## Casts no shadow from the room lights: a fixed thing (it has its own, D-123),
+## or one resting above the floor on painted furniture, whose shadow would
+## fall through it onto the floor and slide about as she moves (D-231).
+var _shadowless := false
+const RAISED := 0.05   # m above the floor: on something
 
 
 ## An item lying in the room (D-057), or a 3D mesh standing in it (D-152: `it`
@@ -61,9 +66,10 @@ func setup(it: Dictionary) -> void:
 				m.position.y = 0.018
 		var fixed: bool = not block.is_empty()
 		_layers = 1 | (FIXED_LAYER if fixed else FIGHTER_LAYER)
+		_shadowless = fixed or position.y > RAISED
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = _layers
-			if fixed:
+			if _shadowless:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if fixed:
 			_ground_shade(block)
@@ -179,7 +185,7 @@ func show_state(state: String, enter := true) -> void:
 		add_child(_swap)
 		for mi in _swap.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = _layers
-			if _layers & FIXED_LAYER:
+			if _shadowless:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _model != null:
 			_model.visible = false

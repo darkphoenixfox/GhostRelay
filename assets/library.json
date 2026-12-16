@@ -91,9 +91,209 @@
  },
  "cinematics": {
   "armor_on": {
-   "kind": "scroll",
-   "file": "armor_on.png",
-   "seconds": 7
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "armor_on.png",
+     "seconds": 0.9,
+     "rect": [
+      0.03,
+      0.03,
+      0.6,
+      0.29
+     ],
+     "tilt": -0.8,
+     "from": "left",
+     "view": [
+      0.42,
+      0.2,
+      0.48
+     ],
+     "view_to": [
+      0.39,
+      0.195,
+      0.36
+     ]
+    },
+    {
+     "file": "armor_on.png",
+     "seconds": 0.9,
+     "rect": [
+      0.05,
+      0.355,
+      0.6,
+      0.29
+     ],
+     "tilt": 0.6,
+     "from": "left",
+     "view": [
+      0.5,
+      0.35,
+      0.6
+     ],
+     "view_to": [
+      0.6,
+      0.34,
+      0.45
+     ]
+    },
+    {
+     "file": "armor_on.png",
+     "seconds": 0.9,
+     "rect": [
+      0.03,
+      0.68,
+      0.6,
+      0.29
+     ],
+     "tilt": -0.5,
+     "from": "left",
+     "view": [
+      0.3,
+      0.87,
+      0.85
+     ],
+     "view_to": [
+      0.36,
+      0.86,
+      0.7
+     ]
+    },
+    {
+     "file": "armor_on.png",
+     "seconds": 2.6,
+     "rect": [
+      0.6,
+      0.03,
+      0.37,
+      0.94
+     ],
+     "tilt": 1.2,
+     "from": "right"
+    },
+    {
+     "file": "armor_on_2.png",
+     "seconds": 0.9,
+     "rect": [
+      0.37,
+      0.68,
+      0.6,
+      0.29
+     ],
+     "tilt": 0.6,
+     "from": "right",
+     "view": [
+      0.4,
+      0.89,
+      0.7
+     ],
+     "view_to": [
+      0.38,
+      0.88,
+      0.85
+     ],
+     "page": true
+    },
+    {
+     "file": "armor_on_2.png",
+     "seconds": 0.9,
+     "rect": [
+      0.35,
+      0.355,
+      0.6,
+      0.29
+     ],
+     "tilt": -0.6,
+     "from": "right",
+     "view": [
+      0.25,
+      0.48,
+      0.55
+     ],
+     "view_to": [
+      0.45,
+      0.45,
+      0.6
+     ]
+    },
+    {
+     "file": "armor_on_2.png",
+     "seconds": 0.9,
+     "rect": [
+      0.37,
+      0.03,
+      0.6,
+      0.29
+     ],
+     "tilt": 0.8,
+     "from": "right",
+     "view": [
+      0.43,
+      0.21,
+      0.52
+     ],
+     "view_to": [
+      0.4,
+      0.207,
+      0.4
+     ]
+    },
+    {
+     "file": "armor_on_2.png",
+     "seconds": 2.8,
+     "rect": [
+      0.03,
+      0.03,
+      0.37,
+      0.94
+     ],
+     "tilt": -1.2,
+     "from": "left"
+    }
+   ],
+   "hold": 1.0
+  },
+  "intro": {
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "float1.ogv",
+     "seconds": 5.2,
+     "rect": [
+      0.04,
+      0.05,
+      0.28,
+      0.86
+     ],
+     "tilt": -1.5,
+     "from": "left"
+    },
+    {
+     "file": "float2.ogv",
+     "seconds": 5.2,
+     "rect": [
+      0.36,
+      0.09,
+      0.28,
+      0.86
+     ],
+     "tilt": 1,
+     "from": "top"
+    },
+    {
+     "file": "wake3.ogv",
+     "seconds": 6.6,
+     "rect": [
+      0.68,
+      0.05,
+      0.28,
+      0.86
+     ],
+     "tilt": -1,
+     "from": "right"
+    }
+   ],
+   "hold": 2
   }
  },
  "panels": {},

@@ -2056,54 +2056,125 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Codex leads development on a separate branch from main and makes technical decisions within scope. The director retains creative and scope decisions.
 - AGENTS.md is the Codex entry point. CLAUDE.md holds the shared workflow and command reference.
 
-## D-215 ? Combat training and tuning (2026-12-15)
+## D-215 — Combat training and tuning (2026-12-15)
 
 - Director chose a repeatable encounter and editor tuning as the first gameplay feel task. The isolated `training` greybox uses standard room data and a `practice` spawn. The room editor owns its layout and enemy positions.
 - `scripts\training.ps1` opts into debug training with `--gr-room=training --gr-training`. F5 builds a fresh simulation from the latest room and settings. The training panel selects the first zero to three enemy entries and can suppress damage.
 - The editor validates and writes checkout-local settings to ignored `temp/combat.json`. Two browser-local presets support comparisons. Campaign defaults stay in code until the director chooses changes.
 - Attack phases, root motion and animation sampling use the same per-simulation timeline. Recovery scales the walk exit and the double kick retains its relative second hit. No new combat actions or cancel rules in this pass.
 
-## D-216 - Training room grid matte (2026-12-15)
+## D-216 — Training room grid matte (2026-12-15)
 
 - The director requested a classic fighting game training grid. Camera a uses one-metre panels with 10 cm ticks, red axes, a centre ring and a dark apron beyond the playable floor.
 - The editor locks the painted camera. After changing its framing, regenerate both the matte and planar depth with `node scripts/tools/training_grid.mjs` (Node 22+), then run `scripts/training.ps1` to refresh the environment and import. The generator assumes a centred rectangular floor and an open camera side.
 
-## D-217 - Melee responsiveness pass (2026-12-15)
+## D-217 — Melee responsiveness pass (2026-12-15)
 
 - Director requested a combat tuning pass. The second punch starts in 6 ticks, the hook in 8 and the opening kick in 8. Shorter light hit pauses and recoveries keep the hook and finishers distinct. Step-in limit increases from 30 to 36 cm. Training can compare both timing sets.
 - A connected opening kick can link to the hook on punch from contact onward. This extends D-035 and D-036. A kick reached through a punch chain cannot link back to the hook.
 - Buffer a directional dodge for 7 attack ticks, preserving the camera at input. Pause the buffer during hit-stop. Grounded hits open after two ticks, misses after four recovery ticks or the end of recovery if shorter. Airborne moves use their walk exit. No invulnerability. A strike tapped in the last seven dodge ticks comes out on landing.
 - Neutral combo follow-ups prefer the prior eligible opponent. A directed attack weighs alignment and distance. Overlapping contacts prefer the aimed enemy, then the closest valid contact.
 
-## D-218 - Give attacks more weight (2026-12-15)
+## D-218 — Give attacks more weight (2026-12-15)
 
 - Director found D-217 too fast with little separation between moves. Preserve the opening jab startup. Extend subsequent wind-ups, recovery and hit-stop. Hold the exact contact frame. Knockdowns pause for 14 ticks.
 - Give queued attacks seven ticks of follow-through after hit-stop or a missed active window, capped by recovery. A held direction cannot discard a queued attack. Grounded dodge exits remain available two ticks after hit-stop.
 - Expose follow-through in training and compare D-217 against D-218 without changing the encounter.
 
-## D-219 - Shorter run-up and longer running kick (2026-12-15)
+## D-219 — Shorter run-up and longer running kick (2026-12-15)
 
 - Director found the running kick hard to trigger and connect. Run for 12 ticks (0.2 s) and kick toward a standing enemy up to four metres away. Keep the 2.5 m wall trigger. Training exposes both run-up and enemy range.
 - Choose one visible target ahead at takeoff. Ease extra travel into the baked leap to bring the foot to contact. Shorten it for an approaching opponent. Preserve strike reach, collision checks and a fixed heading.
 
-## D-220 - Keep close opponents in front for dodges (2026-12-15)
+## D-220 — Keep close opponents in front for dodges (2026-12-15)
 
 - Director reported that walking turned intended dodges into unsupported forward dodges. Armoured modern movement faces a visible aggressive enemy within 2.5 m, keeping it until 3.3 m, cover or a fall. Hitting or being hit can change focus. Running keeps free steering.
 - Resolve side and back dodges relative to the opponent even after the 14-tick direction window. Accept diagonal sidesteps in combat. Preserve D-161 outside combat, tank controls and the rule against forward dodging.
 
-## D-221 - Smooth crowd movement and impact displacement (2026-12-15)
+## D-221 — Smooth crowd movement and impact displacement (2026-12-15)
 
 - Investigating visible jumps in three-enemy training showed crowd separation rotating a whole collision radius per step and knockback moving a third of a heavy shove at once.
 - Move around neighbours by a stride. Limit scenery corrections and ease enemy knockback at up to 8.5 cm per tick. Ease the player's own shove and turn enemies through rear headings gradually.
 - Apply the existing stand animation origin offset over its 30-tick blend, keeping the final position. The running kick keeps its authored travel and extra leap.
 
-## D-222 - Running kick strikes twice (2026-12-15)
+## D-222 — Running kick strikes twice (2026-12-15)
 
 - Director requested an extra hit as the first leg rises. The right leg can hit once during baked clip ticks 9 through 32. The heavy strike keeps its existing window and can land independently.
 - Check the rising leg after travel, with a shorter reach, a 6 cm push and up to five ticks of hit-stop. Only the heavy strike can trigger props. Training displays both windows as startup changes.
 
-## D-223 - Stabilise painted backdrop depth (2026-12-16)
+## D-223 — Stabilise painted backdrop depth (2026-12-16)
 
 - Reproduced intermittent black floor lines and wall speckles in training. The affected pixels followed the packed depth values.
 - Project axial distance directly in backdrop.gdshader. Reconstruct the camera ray only for reflections. Keep the existing depth bias, shadows and antialiasing.
 - The director confirmed the fix in play. The exact GPU trigger remains unconfirmed.
+
+## D-224 — Training camera cut and combat camera hold (director, 2026-12-16)
+
+- Director chose to test fights across camera cuts in training, then hold cuts during fights. Both assessments named cuts during exchanges as the main risk for fixed cameras.
+- The `training` room gains camera b, about 88° from camera a. Zones meet at x = 1 m, one metre from the preserved `practice` spawn. `training_grid.mjs` paints every camera, opening the side each camera stands beyond, and marks the cut with a dashed amber line. Camera a's matte and depth are unchanged apart from that line.
+- While a hunting enemy is within 3.3 m, a cut out of the current camera waits `COMBAT_HOLD` (40 ticks) unless the player goes `COMBAT_MARGIN` (1 m) past its zone first. Outside fights, D-084's cut and cool-down are unchanged. Event-held cameras still win.
+- Cameras may set `combat_hold` (0 to 120 ticks, 0 = off) and `combat_margin` (0 to 3 m) in spec.json, carried into room.json by the editor and build_room.py. The room editor shows them outside the framing lock. The Combat panel tunes the defaults in training as `cam_hold` and `cam_margin`.
+- Risk: a camera must keep the player in frame for the margin beyond its zone. Reduce or switch off the hold on cameras that cannot.
+
+## D-225 — Enemies take turns to attack (director, 2026-12-16)
+
+- Director chose enemy turn-taking so three-enemy tests measure the controls, not overlapping hits. Both assessments list unfair overlaps and attacks from outside the frame.
+- At most `MAX_ATTACKERS` (1) swipes may be between their start and their blow. A waiting enemy stops at `WAIT_GAP` (1.3 m), just beyond `ATTACK_REACH`, and faces the player. Turns go to the first enemy in list order, so the simulation stays deterministic. Counters after stagger (D-109) also need a turn.
+- No swipe starts unless the camera in use shows the enemy's chest, 5% in from the picture's edges (`RoomSim.in_view`). The enemy still chases and waits at 1.3 m.
+- Zombies have no sidestep or retreat clips, so waiting enemies stand rather than circle. Circling needs those animations first.
+- Training tunes `attackers` (1 to 3) and `offscreen` (0 or 1) in the Combat panel. Three attackers with off-screen attacks restore the earlier behaviour.
+- Two hall chase tests opt out of the off-screen rule, because the zombie reaches the player just below the junction camera's picture. In play, such an enemy waits unseen until the player moves it into view.
+
+## D-226 — Armor cinematic changes picture through a blur (director, 2026-12-16)
+
+- Director added `armor_on_2.png` and asked for: the current pan up, a fast, progressive, heavy Gaussian blur, the change to the second picture, the blur undone and a quick pan down.
+- A scrolling cinematic may name a second picture, `then`, with `blur` (seconds each way, 0.35) and `down` (seconds of the pan down, 1.5). `armor_on` uses them, with a 3 s pan down (director: 1.5 s was too fast). `Library.cine_phases` gives both the sim's length and the view's timeline. X while it moves jumps to the end, the second picture at its foot.
+- The blur reads the screen texture, whose mipmaps Godot filters with a Gaussian, at up to mip level 6 with nine smoothing taps. It builds quadratically to the change and clears the same way after it. The scene images need no mipmaps.
+- The Library's cinematic editor sets the second picture and both durations.
+
+## D-227 — Opening comic page (director, 2026-12-16)
+
+- Director supplied two videos of the character in the tank, to play before gameplay as a comic page whose panels advance the story. Asked not to zoom into the videos, because their camera moves are generated.
+- New cinematic kind `comic`: `panels` in order, each a video or picture with `seconds`, a screen box `rect`, `tilt` and `from`. Each panel slides in over 0.7 s from its side and settles from a tilt with a slight overshoot. Its video starts as it arrives. The next panel comes when the previous one has played, and the page holds for `hold` seconds after the last. X skips it.
+- A panel shows its whole picture in its own shape, centred in its box, with a light border and shadow: no crop, no zoom, no page movement. Earlier panels stay on their last frame.
+- `Library.comic_times` drives both the sim's length and the view (`game/view/comic_page.gd`).
+- The Library's `intro` holds `float1.ogv`, `float2.ogv` and `wake3.ogv` as three portrait columns, converted with ffmpeg to Theora and Vorbis. The `start` room's "game starts" event plays it, so dev starts in other rooms and training skip it. `.ogv` files go through Git LFS.
+- The Library editor edits comic panels: file, timing, box, tilt and entry side.
+- F5 (D-137) at the start spawn of the opening room also replays the "game starts" events, so the intro can be watched again. Its view opens at full strength with no fade, here and at a new game, so the room never shows first.
+
+## D-228 — Comic panels turn to ink (director, 2026-12-16)
+
+- Director asked that each panel's last video frame turn into a black-and-white comic line version.
+- Director's reference is manga inking: white paper, crisp black contours and flat solid blacks, without halftone. `comic_ink.gdshader` draws lines from a difference of Gaussians on brightness, on the darker side of edges, and solid black below 20 % brightness. It takes the strongest edge within half a screen pixel, so thin strokes stay joined when a panel is drawn smaller than its video. The blur is never narrower than 0.6 of a screen pixel (director: wider made the strokes too thick).
+- Before inking, each panel's last frame is measured once and brightened toward an average of 0.42, between 0.7 and 3 times. Dark wide shots then ink like the close-up.
+- When a panel has played its seconds, its frozen last frame cross-fades to the ink version over 0.8 s, eased, before the next panel arrives. The finished page holds as an inked page.
+- On by default. A comic page with `"ink": false` keeps colour. The Library editor has a toggle for it.
+
+## D-229 — Putting the armor on is a comic page of cut pictures, with a page turn
+**Date:** 2026-12-16
+**Supersedes:** the armor pan, blur and pan down of D-226 (`armor_on` is no longer a scroll; scroll cinematics keep `then`, `blur` and `down`).
+- Director: instead of the scroll, comic panels with pans, zooms and horizontal cuts of the two armor pictures, each inked after its cut like the intro (D-228).
+- A comic panel showing a still can be cut: `view` [x, y, width] is the point of the picture at the panel's middle and the share of its width shown, filling the panel's box; `view_to` is where that view has moved by the end of its seconds (a pan, a zoom or both, eased). The cut never shows past the picture's edges. A video is always shown whole (D-227).
+- `page: true` on a panel starts a new page. The page before turns over from its left edge like a book's (narrowing, lifting a little, darkening, with a lit edge and a shadow cast on the page under it) over `COMIC_FLIP` 0.8 s, and the panel comes after it. Each page has its own dark sheet so the turning page reads as paper.
+- `armor_on`: three fast close-up strips of the first picture (face, gauntlet, ankles; 0.9 s each), then its full picture with a pause (2.6 s); the page turns; three strips of the second picture from the bottom up (boots, belt, eyes and mask), then its full picture (2.8 s). Director tried stacking the second set over the first and preferred the page change.
+- The Library editor edits a panel's cut, its end and "Starts a new page".
+- Director, same day: no page turn. The page before just fades out, over `COMIC_FLIP` 0.5 s, before the new page's first panel comes; pages have no sheet of their own.
+
+## D-230 — The running kick's flip lands with a sound
+**Date:** 2026-12-16
+- Director: the running flip kick had no landing sound.
+- The actor view emits `landed` when the run_kick clip passes tick 69 of 88, where its hips come back down to standing height (read from the clip's Hips track). In play that is action tick 56 of the default timing; it follows the clip position, so tuned timings move it too.
+- The room plays a running footstep 2 dB louder and pitched down, with the body-on-floor thud under it, 10 dB quieter and pitched up: her weight coming down, not a fall. No camera shake.
+
+## D-231 — Things resting on furniture cast no shadow
+**Date:** 2026-12-16
+- Director: shadows of 3D models moved about the floor as you walked (the start room's handgun on the desk and glass phone on the table).
+- An item or mesh without a footprint is lit like the characters, so it cast a shadow from the room lights, which are re-aimed at the player every frame (D-034). Resting on painted furniture with nothing to catch it, that shadow fell through to the floor and slid about.
+- Now anything placed more than 5 cm above the floor casts no shadow from them, as fixed things already did (D-123). Things on the floor keep theirs.
+
+## D-232 — Test runs skip the intro
+**Date:** 2026-12-16
+- Director: automated test runs must not wait behind the intro comic page.
+- A test run (`--press` or `--screenshot`, without `--gr-title`, as D-209) ends the opening cinematic as soon as the game starts, through `RoomSim.end_cinematic()`, so its end events still run. `--gr-intro` keeps it for a test run that is about the intro. Normal starts, `--gr-play` and F5 at the start still play it.
+- (D-229, armor page) Director: the first page faded before its last panel could be seen inked. A new page now waits `COMIC_INKED` 2.3 s (the 0.8 s ink and 1.5 s to look at the inked page) before the 0.5 s fade.
+

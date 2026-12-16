@@ -88,16 +88,36 @@ export const CINEMATIC_KINDS = [
   { v: "scroll", label: "Scrolling picture" },
   { v: "still", label: "Still picture" },
   { v: "video", label: "Video" },
+  { v: "comic", label: "Comic page" },
 ] as const;
+export const COMIC_FROM = ["left", "right", "top", "bottom"] as const;
+/** A comic page's panel (D-227): a video or a picture in assets/scenes, placed
+ *  on the screen as shares of it, coming in from one side. */
+export interface ComicPanel {
+  file: string;
+  seconds: number;                       // how long it plays before the next comes
+  rect: [number, number, number, number]; // x, y, width, height: the box its whole picture fits in, centred
+  tilt?: number;                         // degrees
+  from?: (typeof COMIC_FROM)[number];
+  view?: [number, number, number];        // a picture cut to part of it (D-229): its point at the panel's middle, x and y as shares, and the share of its width shown
+  view_to?: [number, number, number];     // where that view has moved by the end of its seconds: a pan, a zoom or both
+  page?: boolean;                         // it starts a new page: the earlier panels leave
+}
 export interface CinematicDef {
-  kind: "scroll" | "still" | "video";
-  file: string;         // in assets/scenes
+  kind: "scroll" | "still" | "video" | "comic";
+  file: string;         // in assets/scenes ("" for a comic page)
+  panels?: ComicPanel[];   // a comic page's, in the order they come
+  hold?: number;        // a comic page: seconds the whole page stays after the last
+  ink?: boolean;        // a comic page (D-228): false keeps each panel's last frame in colour instead of turning it to ink
   seconds?: number;
   x?: number; y?: number; w?: number;   // a still's or video's middle and width, as shares of the screen
   back?: number;        // how dark the room behind is
   loop?: boolean;
   skip?: boolean;
   sound?: string;       // in assets/sfx
+  then?: string;        // D-226, a scroll only: after the pan up it blurs out, changes to this picture, sharpens and pans down
+  blur?: number;        // seconds each way of that blur
+  down?: number;        // seconds of the pan down
 }
 
 /** A particle preset (D-202): how an emitter's particles look and move.
@@ -258,6 +278,35 @@ export function sanitizeLibrary(raw: unknown): Library {
   });
   out.cinematics = section(l.cinematics, "cinematics", (v, p) => {
     const o: CinematicDef = { kind: oneOf(v.kind ?? "scroll", `${p}.kind`, CINEMATIC_KINDS.map((k) => k.v)), file: "" };
+    if (o.kind === "comic") {
+      const panels = Array.isArray(v.panels) ? v.panels : fail(`${p}.panels`, "a comic page needs its panels");
+      if (panels.length === 0 || panels.length > 12) fail(`${p}.panels`, "a comic page has 1 to 12 panels");
+      const comic: Record<string, unknown> = { kind: "comic" };
+      comic.panels = panels.map((raw: unknown, i: number) => {
+        const q = `${p}.panels[${i}]`;
+        const c = (raw && typeof raw === "object" ? raw : fail(q, "expected a panel")) as Record<string, unknown>;
+        if (typeof c.file !== "string" || !SCENE_RE.test(c.file)) fail(`${q}.file`, "expected a .png, .jpg or .ogv in assets/scenes");
+        const out: ComicPanel = { file: c.file as string, seconds: num(c.seconds ?? 5, `${q}.seconds`, 0.5, 120), rect: [0, 0, 1, 1] };
+        if (!Array.isArray(c.rect) || c.rect.length !== 4) fail(`${q}.rect`, "expected [x, y, width, height]");
+        out.rect = (c.rect as unknown[]).map((n, j) => num(n, `${q}.rect[${j}]`, j < 2 ? -0.5 : 0.05, j < 2 ? 1.5 : 1.5)) as ComicPanel["rect"];
+        opt(out, c, "tilt", (x) => num(x, `${q}.tilt`, -20, 20));
+        opt(out, c, "from", (x) => oneOf(x, `${q}.from`, COMIC_FROM));
+        const view = (k: "view" | "view_to") => (x: unknown) => {
+          if (!Array.isArray(x) || x.length !== 3) fail(`${q}.${k}`, "expected [x, y, width]");
+          return (x as unknown[]).map((n, j) => num(n, `${q}.${k}[${j}]`, j < 2 ? 0 : 0.05, 1)) as [number, number, number];
+        };
+        opt(out, c, "view", view("view"));
+        if (c.view_to !== undefined && out.view === undefined) fail(`${q}.view_to`, "a view_to needs a view to start from");
+        opt(out, c, "view_to", view("view_to"));
+        if (out.view && /\.ogv$/.test(out.file)) fail(`${q}.view`, "a video is always shown whole");
+        opt(out, c, "page", bool(`${q}.page`));
+        return out;
+      });
+      opt(comic, v, "hold", (x) => num(x, `${p}.hold`, 0, 30));
+      opt(comic, v, "ink", bool(`${p}.ink`));
+      opt(comic, v, "skip", bool(`${p}.skip`));
+      return comic as unknown as CinematicDef;
+    }
     if (typeof v.file !== "string" || !SCENE_RE.test(v.file)) fail(`${p}.file`, "expected a .png, .jpg or .ogv in assets/scenes");
     o.file = v.file as string;
     if ((o.kind === "video") !== o.file.endsWith(".ogv")) fail(`${p}.file`, o.kind === "video" ? "a video is an .ogv file" : "a picture is a .png or .jpg file");
@@ -273,6 +322,13 @@ export function sanitizeLibrary(raw: unknown): Library {
     });
     if (o.sound === "") delete o.sound;
     if (o.loop === false) delete o.loop;
+    if (v.then !== undefined && v.then !== "") {
+      if (o.kind !== "scroll") fail(`${p}.then`, "only a scrolling picture changes to a second one");
+      if (typeof v.then !== "string" || !SCENE_RE.test(v.then) || v.then.endsWith(".ogv")) fail(`${p}.then`, "expected a .png or .jpg in assets/scenes");
+      o.then = v.then as string;
+      opt(o, v, "blur", (x) => num(x, `${p}.blur`, 0.05, 5));
+      opt(o, v, "down", (x) => num(x, `${p}.down`, 0.1, 60));
+    }
     return o;
   });
   out.panels = section(l.panels, "panels", (v, p) => sanitizePanel(v, p));

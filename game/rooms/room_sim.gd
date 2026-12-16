@@ -42,6 +42,17 @@ const EASE_SIN := 0.2079117
 ## (1 s, director): stepping back and forth over a zone edge no longer flickers.
 ## If she is still in the old camera's zone when it ends, it cuts then.
 const CUT_COOLDOWN := 60
+## While she fights (D-224), a cut out of the current camera waits up to
+## COMBAT_HOLD ticks, unless she goes COMBAT_MARGIN metres past its zone first.
+## A camera's combat_hold / combat_margin in room.json override them; 0 turns
+## the hold off. Fighting: a hunting enemy within COMBAT_NEAR metres.
+const COMBAT_HOLD := 40
+const COMBAT_MARGIN := 1.0
+const COMBAT_NEAR := 3.3
+## Enemy pressure (D-225): how many swipes may be wound up at once (each holds
+## its turn until its blow), and whether one may start out of the picture.
+const MAX_ATTACKERS := 1
+const OFFSCREEN_ATTACKS := false
 const WALK := 1.23           # m/s; the slow-walk clip's planted foot moves at this (D-022, D-023, +15% D-024)
 const RUN := 3.55            # m/s, holding RUN (R1 / Shift); the run clip's stride
 const WALK_BARE := 1.201     # m/s without her armor (D-121): that body's walk clip's stride
@@ -193,6 +204,11 @@ var cam := 0                 # the camera in use (its index in room.cameras)
 var hold_cam := -1           # the camera whose directions the held stick follows
 var prev_cam := -1           # the camera the last cut left (D-084)
 var cut_cool := 0            # ticks until a cut back to prev_cam may happen (D-084)
+var cut_wait := 0            # ticks a cut has been held back while fighting (D-224)
+var combat_hold := COMBAT_HOLD      # defaults for cameras without their own (training can tune them)
+var combat_margin := COMBAT_MARGIN
+var max_attackers := MAX_ATTACKERS
+var offscreen_attacks := OFFSCREEN_ATTACKS
 var hold_angles: Array = []  # the held stick's angle over the last HOLD_TICKS ticks (D-074)
 var hold_mask := 0
 var ease := false            # her walk is turning to a new camera's directions (D-099)
@@ -410,6 +426,10 @@ func _configure_training(data: Dictionary) -> void:
 	step_limit = _setting(data, "step", STEP_IN, 0, 0.8)
 	dodge_scale = _setting(data, "dodge", DODGE_SCALE, 0.25, 1.5)
 	dodge_cooldown = int(_setting(data, "cooldown", DODGE_COOL, 0, 45))
+	combat_hold = int(_setting(data, "cam_hold", COMBAT_HOLD, 0, 120))
+	combat_margin = _setting(data, "cam_margin", COMBAT_MARGIN, 0, 3)
+	max_attackers = int(_setting(data, "attackers", MAX_ATTACKERS, 1, 3))
+	offscreen_attacks = _setting(data, "offscreen", 1 if OFFSCREEN_ATTACKS else 0, 0, 1) == 1
 	attacks = ATTACKS.duplicate(true)
 	hit_stops = HIT_STOP.duplicate()
 	for move in attacks:
@@ -504,6 +524,7 @@ func enter(id: String, spawn: String) -> void:
 	cam = _camera_at(-1)
 	prev_cam = -1
 	cut_cool = 0
+	cut_wait = 0
 	hold_cam = -1
 	hold_mask = 0
 	hold_angles = []
@@ -630,6 +651,17 @@ func mark_entry(spawn: String = "") -> void:
 		var v = get(k)
 		entry[k] = v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v
 
+
+## The cinematic showing closes, and its end sets off its events (D-125).
+## A dev test run calls this to skip the opening one (D-232).
+func end_cinematic() -> void:
+	if cinematic == "":
+		return
+	var id := cinematic
+	cinematic = ""
+	cine_t = 0
+	events.append({"type": "cinematic_close"})
+	_trigger({"on": "cinematic_end", "cinematic": id}, {})
 
 ## Dev (F5, D-137): the room again as it was when she last came in. She is back
 ## at that spawn with what she carried and the life she had, the room's items,
@@ -851,9 +883,12 @@ func step(inputs: Array) -> void:
 			prev_cam = cam
 			cam = held
 			events.append({"type": "cut", "cam": held})
-	elif c != cam and not (c == prev_cam and cut_cool > 0):
+	elif c == cam:
+		cut_wait = 0
+	elif not (c == prev_cam and cut_cool > 0) and not _hold_cut():
 		prev_cam = cam
 		cut_cool = CUT_COOLDOWN
+		cut_wait = 0
 		cam = c
 		events.append({"type": "cut", "cam": c})
 	_after_tick()
@@ -1826,7 +1861,8 @@ func _switch_enemy(id: String, on: bool) -> void:
 
 ## How long a cinematic lasts, in ticks.
 func cinematic_ticks() -> int:
-	return maxi(int(float(Library.cinematic(cinematic).get("seconds", 5.0)) * 60.0), 1)
+	var p: Array = Library.cine_phases(Library.cinematic(cinematic))   # pan, then a blurred change of picture and a pan back (D-226)
+	return p[0] + 2 * p[1] + p[2]
 
 
 func _cinematic_tick(pressed: int) -> void:
@@ -1844,11 +1880,7 @@ func _cinematic_tick(pressed: int) -> void:
 	elif cine_t >= total and not bool(c.get("loop", false)):
 		done = true
 	if done:
-		var id := cinematic
-		cinematic = ""
-		cine_t = 0
-		events.append({"type": "cinematic_close"})
-		_trigger({"on": "cinematic_end", "cinematic": id}, {})
+		end_cinematic()
 		return
 	cine_t = mini(cine_t + 1, total) if c.get("kind", "scroll") == "scroll" else cine_t + 1
 
@@ -2637,6 +2669,42 @@ func camera_basis(i: int) -> Array:
 	return [-uz, ux, ux, uz]
 
 
+## While she fights, the current camera keeps the picture for a while after
+## she leaves its zone, so an exchange near the edge doesn't cut (D-224).
+## Counts the wait; true while the cut should still wait.
+func _hold_cut() -> bool:
+	var c: Dictionary = room.cameras[cam]
+	var hold := int(c.get("combat_hold", combat_hold))
+	if hold <= 0 or not _fighting():
+		return false
+	cut_wait += 1
+	return cut_wait <= hold and Geom.outside_by(c.zone, x, z) < float(c.get("combat_margin", combat_margin))
+
+
+## Whether the camera in use shows the point (px, py, pz) (D-225): in front of
+## it and inside its picture, a little in from the edges.
+func in_view(px: float, py: float, pz: float) -> bool:
+	var c: Dictionary = room.cameras[cam]
+	var f := Vector3(c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]).normalized()
+	var r := Vector3(-f.z, 0.0, f.x).normalized()
+	var u := r.cross(f)
+	var p := Vector3(px - c.pos[0], py - c.pos[1], pz - c.pos[2])
+	var depth := p.dot(f)
+	if depth <= 0.05:
+		return false
+	var half := tan(deg_to_rad(float(c.get("fov", 50.0))) / 2.0) * 0.95
+	var size: Array = room.get("size", [16, 9])
+	return absf(p.dot(u)) <= half * depth and absf(p.dot(r)) <= half * depth * float(size[0]) / float(size[1])
+
+
+## A hunting enemy is near enough to be fighting her (D-224).
+func _fighting() -> bool:
+	for e in enemies:
+		if e.aggro and not e.dead and Vector2(e.x - x, e.z - z).length() <= COMBAT_NEAR:
+			return true
+	return false
+
+
 ## The camera for where the player stands: the current one while its zone
 ## still holds the player, else the first whose zone does.
 func _camera_at(current: int) -> int:
@@ -2791,7 +2859,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

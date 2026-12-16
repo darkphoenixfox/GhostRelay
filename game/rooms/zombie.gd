@@ -76,6 +76,7 @@ const ATTACK_FACE := 0.7     # ...and this squarely ahead (cos: 45 degrees; 0.85
 const ATTACK_REACH := 1.15   # m: the blow lands on her within this (its hand gets 0.78 m out; 1.05 before D-210)...
 const ATTACK_CONE := 0.5     # ...and no further round than this (cos: 60 degrees either side)
 const ATTACK_COOL := 35      # ticks after a swipe before the next (50 before D-210)
+const WAIT_GAP := 1.3        # m: waiting for its turn to swipe, it stands just beyond ATTACK_REACH (D-225)
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
 const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
@@ -363,6 +364,10 @@ func step(sim, dt: float) -> void:
 		return
 	if sees:
 		var gap := her.distance_to(Vector2(x, z))
+		var turn := _has_turn(sim)
+		if not turn:   # another enemy's swipe has the turn, or she can't see this one: it waits out of reach
+			_walk(sim, sim.x, sim.z, WAIT_GAP, dt)
+			return
 		if gap <= ATTACK_FROM and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
 			if hit_back or _ready_for("attack"):
 				attack_t = 1
@@ -383,6 +388,19 @@ func step(sim, dt: float) -> void:
 		trail.pop_front()
 	var t: Vector2 = trail[0]
 	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## Whether it may start a swipe (D-225): fewer than sim.max_attackers other
+## swipes are before their blow, and the camera in use shows it (unless the
+## sim allows swipes from out of the picture).
+func _has_turn(sim) -> bool:
+	var busy := 0
+	for e in sim.enemies:
+		if e != self and e.attack_t > 0 and e.attack_t <= ATTACK_HIT:
+			busy += 1
+	if busy >= sim.max_attackers:
+		return false
+	return sim.offscreen_attacks or sim.in_view(x, 1.0 * SCALE, z)
 
 
 ## Whether it may do `what` now. The first time it wants to, it picks how long

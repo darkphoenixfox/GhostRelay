@@ -4,7 +4,8 @@
 ##            foot to its top over its seconds, then held until the interact
 ##            button (the glyph shows at its foot once it has stopped);
 ##            "still": a picture that stays for its seconds;
-##            "video": an Ogg Theora video (.ogv).
+##            "video": an Ogg Theora video (.ogv);
+##            "comic": a comic page whose panels come in one after another (D-227, comic_page.gd).
 ##   file     in assets/scenes
 ##   x, y, w  where a still or a video sits: its middle and its width, as shares
 ##            of the screen (0.5, 0.5, 1 = centred, as wide as the screen)
@@ -12,6 +13,9 @@
 ##   loop     a video starts again when it ends; with a still, it stays until the button
 ##   skip     the interact button closes it
 ##   sound    a file in assets/sfx played as it opens
+##   then     (scroll) a second picture: after the pan up the picture blurs
+##            out, changes to this one, sharpens and pans back down (D-226)
+##   blur     seconds each way of that blur (0.35); down: seconds of the pan down (1.5)
 ## A scrolling picture fills the screen's width (D-126): the director's
 ## pictures are 2160 x 3840, so at 1920 wide they are still sharper than the screen.
 extends CanvasLayer
@@ -19,11 +23,38 @@ extends CanvasLayer
 const ButtonHints = preload("res://game/view/button_hints.gd")
 const DIR := "res://assets/scenes/"
 const FADE := 0.25            # s it takes to come in and to go
+const Library = preload("res://game/rooms/library.gd")
+const ComicPage = preload("res://game/view/comic_page.gd")
+const BLUR_LOD := 6.0         # the backbuffer mip level at full blur: heavy (D-226)
+const BLUR_SHADER := """
+shader_type canvas_item;
+// The picture under it, blurred (D-226). The screen texture's mipmaps are
+// Gaussian-filtered; a few taps around each pixel smooth their steps.
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform float lod = 0.0;
+void fragment() {
+	vec2 px = SCREEN_PIXEL_SIZE * exp2(lod) * 0.75;
+	vec4 sum = textureLod(screen, SCREEN_UV, lod) * 4.0;
+	sum += textureLod(screen, SCREEN_UV + vec2(px.x, 0.0), lod) * 2.0;
+	sum += textureLod(screen, SCREEN_UV - vec2(px.x, 0.0), lod) * 2.0;
+	sum += textureLod(screen, SCREEN_UV + vec2(0.0, px.y), lod) * 2.0;
+	sum += textureLod(screen, SCREEN_UV - vec2(0.0, px.y), lod) * 2.0;
+	sum += textureLod(screen, SCREEN_UV + px, lod);
+	sum += textureLod(screen, SCREEN_UV - px, lod);
+	sum += textureLod(screen, SCREEN_UV + vec2(px.x, -px.y), lod);
+	sum += textureLod(screen, SCREEN_UV + vec2(-px.x, px.y), lod);
+	COLOR = vec4(sum.rgb / 16.0, 1.0);
+}
+"""
 
 var _root: Control
 var _black: ColorRect
 var _pic: TextureRect
 var _video: VideoStreamPlayer
+var _blur: ColorRect          # over the picture while it changes (D-226)
+var _comic: ComicPage         # a comic page (D-227)
+var _first: Texture2D         # the picture it opens on, and the one it changes to
+var _then: Texture2D
 var _hint: Control
 var _def := {}
 var _open := false
@@ -45,6 +76,18 @@ func _ready() -> void:
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode = TextureRect.STRETCH_SCALE
 	_root.add_child(_pic)
+	_comic = ComicPage.new()
+	_comic.visible = false
+	_root.add_child(_comic)
+	_blur = ColorRect.new()
+	_blur.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = BLUR_SHADER
+	_blur.material = mat
+	_blur.visible = false
+	_root.add_child(_blur)
 	_video = VideoStreamPlayer.new()
 	_video.expand = true
 	_video.visible = false
@@ -61,6 +104,9 @@ func open(def: Dictionary) -> void:
 	var path := DIR + str(def.get("file", ""))
 	var video: bool = def.get("kind", "scroll") == "video"
 	_pic.texture = null
+	_first = null
+	_then = null
+	_blur.visible = false
 	_video.stop()
 	_video.stream = null
 	if ResourceLoader.exists(path):
@@ -71,9 +117,17 @@ func open(def: Dictionary) -> void:
 			_video.play()
 		elif not video and res is Texture2D:
 			_pic.texture = res
-	_pic.visible = not video
+			_first = res
+	var then := DIR + str(def.get("then", ""))
+	if str(def.get("then", "")) != "" and ResourceLoader.exists(then):
+		_then = load(then)
+	var comic: bool = def.get("kind", "") == "comic"
+	_comic.visible = comic
+	if comic:
+		_comic.build(def)
+	_pic.visible = not video and not comic
 	_video.visible = video
-	_black.color.a = 1.0 if def.get("kind", "scroll") == "scroll" else clampf(float(def.get("back", 1.0)), 0.0, 1.0)
+	_black.color.a = 1.0 if def.get("kind", "scroll") in ["scroll", "comic"] else clampf(float(def.get("back", 1.0)), 0.0, 1.0)
 	var snd := "res://assets/sfx/" + str(def.get("sound", ""))
 	if str(def.get("sound", "")) != "" and ResourceLoader.exists(snd):
 		Audio.register_sfx("cine:" + snd, load(snd))
@@ -82,9 +136,17 @@ func open(def: Dictionary) -> void:
 	visible = true
 
 
+## Fully in at once, with no fade: a cinematic the game opens on must not
+## let the room show through first (D-227).
+func snap() -> void:
+	_a = 1.0
+	_root.modulate.a = 1.0
+
+
 func close() -> void:
 	_open = false
 	_video.stop()
+	_comic.stop()
 
 
 ## Whether it hides the room entirely (so looks can change unseen).
@@ -101,16 +163,37 @@ func show_at(t: int, total: int, dt: float) -> void:
 	var screen := get_viewport().get_visible_rect().size   # (wider or taller than 1920 x 1080 on other shapes)
 	var kind: String = _def.get("kind", "scroll")
 	_hint.position = Vector2(screen.x - 96.0, screen.y - 96.0)
+	if kind == "comic":
+		_hint.modulate.a = 1.0 if _def.get("skip", true) else 0.0   # X skips it
+		_blur.visible = false
+		_comic.show_at(t, screen, dt)
+		return
 	if kind == "scroll":
 		_hint.modulate.a = 1.0 if t >= total else 0.0
 		if _pic.texture == null:
 			return
-		var k := clampf(float(t) / maxf(total, 1), 0.0, 1.0)
+		var p: Array = Library.cine_phases(_def)
+		var pan: int = p[0]
+		var blur: int = p[1]
+		var k := clampf(float(t) / maxf(pan, 1), 0.0, 1.0)
 		k = k * k * (3.0 - 2.0 * k)   # eased at both ends
+		var amount := 0.0
+		var second := false
+		if blur > 0 and _then != null and t > pan:   # then blurs out, changes picture, sharpens and pans down (D-226)
+			var b := float(t - pan) / blur
+			second = b >= 1.0
+			if b < 2.0:
+				amount = b * b if b < 1.0 else (2.0 - b) * (2.0 - b)   # quick to build at the change, quick to clear after
+			var d := clampf(float(t - pan - 2 * blur) / maxf(p[2], 1), 0.0, 1.0)
+			k = 1.0 - d * d * (3.0 - 2.0 * d)
+		_pic.texture = _then if second else _first
+		_blur.visible = amount > 0.001
+		(_blur.material as ShaderMaterial).set_shader_parameter("lod", BLUR_LOD * amount)
 		_pic.size = Vector2(screen.x, screen.x * _pic.texture.get_height() / _pic.texture.get_width())
 		var travel := maxf(_pic.size.y - screen.y, 0.0)
 		_pic.position = Vector2(0.0, -travel * (1.0 - k))
 		return
+	_blur.visible = false
 	_hint.modulate.a = 1.0 if _def.get("loop", false) and kind == "still" else 0.0
 	# A still or a video: `w` of the screen wide, its middle at (x, y), in its own shape.
 	var shape := 16.0 / 9.0

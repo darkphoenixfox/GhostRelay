@@ -42,6 +42,8 @@ func _initialize() -> void:
 	test_inventory()
 	test_terminal()
 	test_cut_cooldown()
+	test_combat_cut_hold()
+	test_attack_turns()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -771,6 +773,83 @@ func test_cut_cooldown() -> void:
 	check(back_at > 0 and back_at <= RoomSim.CUT_COOLDOWN + 1, "after a second still in the old zone, it cuts back")
 
 
+## D-224: while fighting, a cut out of the current camera waits, unless she
+## goes the margin past its zone; out of a fight it cuts at once.
+func _cut_after(settings: Dictionary, at_x: float, fighting: bool) -> int:
+	var sim := RoomSim.new("training", "practice", settings)
+	sim.god = true
+	var a := sim.cam
+	sim.x = at_x
+	for i in 120:
+		if fighting:
+			var e = sim.enemies[0]
+			e.aggro = true
+			e.x = at_x - 3.0   # close enough to be a fight, too far to strike
+			e.z = sim.z
+		sim.step([0])
+		if sim.cam != a:
+			return i
+	return -1
+
+
+func test_combat_cut_hold() -> void:
+	check(RoomData.load_room("training").cameras.size() == 2, "the training room has a camera cut")
+	check(Geom.outside_by([[0, 0], [1, 0], [1, 1], [0, 1]], 1.5, 0.5) == 0.5 and Geom.outside_by([[0, 0], [1, 0], [1, 1], [0, 1]], 0.5, 0.5) == 0.0, "distance outside a zone")
+	check(_cut_after({"enemies": 1}, 1.3, false) == 0, "out of a fight the cut is immediate")
+	var held := _cut_after({"enemies": 1}, 1.3, true)
+	check(held == RoomSim.COMBAT_HOLD, "while fighting the cut waits COMBAT_HOLD ticks (%d)" % held)
+	check(_cut_after({"enemies": 1}, 1.3 + RoomSim.COMBAT_MARGIN, true) == 0, "past the margin it cuts at once")
+	check(_cut_after({"enemies": 1, "cam_hold": 0}, 1.3, true) == 0, "a hold of 0 turns it off")
+	check(_cut_after({"enemies": 1, "cam_hold": 10}, 1.3, true) == 10, "training tunes the hold")
+
+
+## D-225: the most swipes wound up at once, counted over a long fight; and
+## no swipe starts from outside the picture.
+## Every picture a cinematic shows is in assets/scenes.
+func _cine_files_exist(def: Dictionary) -> bool:
+	var files: Array = [def.get("then", "")]
+	if def.get("kind") == "comic":
+		files += def.get("panels", []).map(func(q): return q.file)
+	else:
+		files.append(def.get("file", "?"))
+	return files.all(func(f): return f == "" or ResourceLoader.exists("res://assets/scenes/" + f))
+
+
+func _most_swiping(settings: Dictionary, ticks: int) -> Array:
+	var sim := RoomSim.new("training", "practice", settings)
+	sim.god = true
+	var most := 0
+	var swings := 0
+	var unseen := 0
+	for e in sim.enemies:
+		e.aggro = true
+	for i in ticks:
+		var before := {}
+		for e in sim.enemies:
+			before[e.index] = e.attack_t
+		sim.step([0])
+		var busy := 0
+		for e in sim.enemies:
+			if e.attack_t > 0 and e.attack_t <= e.ATTACK_HIT:
+				busy += 1
+			if e.attack_t == 1 and before[e.index] != 1:
+				swings += 1
+				if not sim.in_view(e.x, 0.88, e.z):
+					unseen += 1
+		most = maxi(most, busy)
+	return [most, swings, unseen]
+
+
+func test_attack_turns() -> void:
+	var one := _most_swiping({"enemies": 3}, 900)
+	check(one[0] == 1 and one[1] >= 3, "with three enemies only one swipe winds up at a time (%d at most, %d swipes)" % [one[0], one[1]])
+	check(one[2] == 0, "no swipe starts outside the picture")
+	var three := _most_swiping({"enemies": 3, "attackers": 3}, 900)
+	check(three[0] >= 2, "allowing three lets swipes overlap again (%d at most)" % three[0])
+	var sim := RoomSim.new("training", "practice", {})
+	check(sim.in_view(0, 1, 0) and not sim.in_view(0, 1, 12) and not sim.in_view(30, 1, 0), "the camera's picture bounds what is in view")
+
+
 ## The terminal screen (D-089): START opens it on the inventory and the room
 ## waits; the cursor, tabs, examine, equip, and leaving.
 func test_terminal() -> void:
@@ -1071,6 +1150,7 @@ func test_zombie() -> void:
 	var sim := RoomSim.new("hall", "start")
 	check(sim.enemies.size() == 1 and sim.enemies[0].kind == "zombie", "the hall has its zombie")
 	sim.enemies[0].delay = 0   # (its hesitation has its own test: test_enemy_timing)
+	sim.offscreen_attacks = true   # (from the junction it arrives just below the picture: test_attack_turns covers that)
 	var z0 := Vector2(sim.enemies[0].x, sim.enemies[0].z)
 	for i in 120:
 		sim.step([0])
@@ -1277,6 +1357,7 @@ func test_zombie_chase() -> void:
 	away.enemies[0].aggro = true
 	away.enter("office", "from_hall")
 	check(not away.in_combat(), "another room is safe: nothing there hunts her yet")
+	sim.offscreen_attacks = true   # (it reaches her below the picture: test_attack_turns covers that)
 	var lost := false
 	for i in 60:   # she walks off west down the main corridor
 		sim.x = lerpf(4.5, -4.5, (i + 1) / 60.0)
@@ -2344,7 +2425,7 @@ func test_armor() -> void:
 		check(events.any(func(e): return e.when.on == "interact" and e.when.get("id", "") == d.id and e.get("if", []).any(func(c): return c.is == "has" and c.item == "armor" and c.get("not", false))),
 			"lab door %s needs her armor, in the room's data (D-124)" % d.id)
 	check(not RoomData.start().armored, "the world file starts her without armor")
-	check(events.any(func(e): return e.do.any(func(a): return a.do == "cinematic" and ResourceLoader.exists("res://assets/scenes/" + Library.cinematic(a.cinematic).get("file", "?")))), "taking the armor plays a cinematic whose picture exists (D-125)")
+	check(events.any(func(e): return e.do.any(func(a): return a.do == "cinematic" and _cine_files_exist(Library.cinematic(a.cinematic)))), "taking the armor plays a cinematic whose pictures exist (D-125)")
 	# Played through in the lab itself: code, armor, cinematic, then the door lets her out.
 	var play := RoomSim.new("start", "start")
 	play.armored = false
@@ -2493,21 +2574,33 @@ func test_mechanics() -> void:
 		s2.step([Buttons.RIGHT])
 	check(s2.warp_t == 0 and s2.visits.mechroom == 2 and absf(s2.x) < 0.001 and s2.backdrops.get("mechroom") == "dark" and s2.music == "combat.ogg", "she arrives at the spawn; the pad taken away, she does not walk; the paintings and the music are switched")
 	# A cinematic (D-125): the room waits; X jumps a scrolling picture to its end, then closes it.
-	room.events = [{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "cinematic", "cinematic": "armor_on"}]},
-		{"when": {"on": "cinematic_end", "cinematic": "armor_on"}, "do": [{"do": "set", "var": "seen", "value": 1}]}]
+	Library.extra = {"cinematics": {"pan": {"kind": "scroll", "file": "armor_on.png", "seconds": 7, "then": "armor_on_2.png", "blur": 0.35, "down": 3}}}
+	room.events = [{"when": {"on": "interact", "what": "mesh", "id": "switch"}, "do": [{"do": "cinematic", "cinematic": "pan"}]},
+		{"when": {"on": "cinematic_end", "cinematic": "pan"}, "do": [{"do": "set", "var": "seen", "value": 1}]}]
 	var s3 := RoomSim.new("mechroom", "mid")
 	s3.enemies.clear()
 	s3.fz = -1.0
 	s3.step([RoomSim.INTERACT])
 	s3.step([0])
-	check(s3.cinematic == "armor_on", "an event plays a cinematic")
+	check(s3.cinematic == "pan", "an event plays a cinematic")
 	var x3: float = s3.x
 	for i in 30:
 		s3.step([Buttons.RIGHT])
 	check(s3.x == x3 and s3.cine_t == 31, "the room waits behind it, and the pan counts on")
 	s3.step([0])
 	s3.step([RoomSim.INTERACT])
-	check(s3.cinematic == "armor_on" and s3.cine_t == s3.cinematic_ticks(), "X during the pan jumps to its top")
+	check(s3.cinematic == "pan" and s3.cine_t == s3.cinematic_ticks(), "X during the pan jumps to its end")
+	var phases: Array = Library.cine_phases(Library.cinematic("pan"))
+	check(phases[1] > 0 and phases[2] > 0 and s3.cinematic_ticks() == phases[0] + 2 * phases[1] + phases[2], "its second picture adds a blur each way and a pan down (D-226)")
+	check(Library.cine_phases({"kind": "scroll", "seconds": 2}) == [120, 0, 0], "a scroll without a second picture just pans")
+	var comic := {"kind": "comic", "panels": [{"file": "a.ogv", "seconds": 5}, {"file": "b.ogv", "seconds": 4}], "hold": 1}
+	check(Library.comic_times(comic) == [0, 342, 684], "a comic page's panels come one after another, then it holds (D-227)")
+	comic.panels[1].page = true
+	check(Library.comic_times(comic) == [0, 342 + roundi((Library.COMIC_INKED + Library.COMIC_FLIP) * 60.0), 684 + roundi((Library.COMIC_INKED + Library.COMIC_FLIP) * 60.0)], "a new page waits while the page before fades out (D-229)")
+	var armor: Dictionary = Library.cinematic("armor_on")
+	check(armor.get("kind") == "comic" and armor.panels.any(func(q): return q.has("view")), "putting the armor on is a comic page of cut pictures (D-229)")
+	var intro: Dictionary = Library.cinematic("intro")
+	check(intro.get("kind") == "comic" and not intro.panels.is_empty() and ResourceLoader.exists("res://assets/scenes/" + intro.panels[0].file), "the intro is a comic page of the tank videos")
 	s3.step([0])
 	s3.step([RoomSim.INTERACT])
 	check(s3.cinematic == "" and s3.vars.get("seen", 0) == 1, "X at the top closes it, and its end sets off an event")
@@ -2607,7 +2700,12 @@ func test_library() -> void:
 	for id in Library.ids("meshes"):
 		check(ResourceLoader.exists("res://" + str(Library.mesh(id).get("model", "?"))), "mesh %s: its model exists" % id)
 	for id in Library.ids("cinematics"):
-		check(ResourceLoader.exists("res://assets/scenes/" + str(Library.cinematic(id).get("file", "?"))), "cinematic %s: its file exists" % id)
+		var cine: Dictionary = Library.cinematic(id)
+		var files: Array = [cine.get("file", "?")] if cine.get("kind", "") != "comic" else cine.get("panels", []).map(func(q): return q.get("file", "?"))
+		if cine.get("then", "") != "":
+			files.append(cine.then)
+		for f in files:
+			check(ResourceLoader.exists("res://assets/scenes/" + str(f)), "cinematic %s: its file %s exists" % [id, f])
 	check(ItemKindsT.heal("blodex") == 50 and ItemKindsT.slot("blodex") == "belt" and ItemKindsT.stack("blodex") == 3, "the injector's numbers come from the Library")
 	check(ItemKindsT.slot("handgun") == "handgun" and ItemKindsT.rounds("handgun") == 10 and ItemKindsT.damage("handgun") == 3 and ItemKindsT.lay("handgun"), "and the handgun's")
 	check(ItemKindsT.worn("armor") and ItemKindsT.slot("armor") == "", "her armor is worn, not carried")

@@ -32,6 +32,24 @@ test("combat settings reject unsafe timings and match all eight default moves", 
   }
 });
 
+test("camera combat cut settings match the game and reach room.json (D-224)", () => {
+  const sim = fs.readFileSync(path.join(ROOT, "game/rooms/room_sim.gd"), "utf8");
+  const values = tuning({});
+  assert.equal(values.cam_hold, Number(sim.match(/^const COMBAT_HOLD := (.+)$/m)![1]));
+  assert.equal(values.cam_margin, Number(sim.match(/^const COMBAT_MARGIN := (.+)$/m)![1]));
+  assert.equal(values.attackers, Number(sim.match(/^const MAX_ATTACKERS := (.+)$/m)![1]));
+  assert.equal(values.offscreen, sim.match(/^const OFFSCREEN_ATTACKS := (.+)$/m)![1] === "true" ? 1 : 0);
+  const spec = read("assets/rooms/training/spec.json");
+  spec.cameras[1].combat_hold = 20;
+  spec.cameras[1].combat_margin = 0.5;
+  const cams = (deriveRoom(sanitizeSpec(spec)) as any).cameras;
+  assert.equal(cams[1].combat_hold, 20);
+  assert.equal(cams[1].combat_margin, 0.5);
+  assert.equal("combat_hold" in cams[0], false);
+  spec.cameras[1].combat_margin = 4;
+  assert.throws(() => sanitizeSpec(spec), SpecError);
+});
+
 test("the real specs pass the checks unchanged", () => {
   for (const r of ROOMS) {
     const spec = read(`assets/rooms/${r}/spec.json`);
@@ -445,6 +463,10 @@ test("the Library is checked, and the game's own passes unchanged (D-152)", asyn
   bad("cinematics", { kind: "still", file: "clip.ogv" });
   bad("cinematics", { kind: "still", file: "../x.png" });
   bad("cinematics", { kind: "still", file: "a.png", w: 2 });
+  bad("cinematics", { kind: "comic", panels: [] });   // D-227
+  bad("cinematics", { kind: "comic", panels: [{ file: "../x.ogv", seconds: 5, rect: [0, 0, 1, 1] }] });
+  bad("cinematics", { kind: "comic", panels: [{ file: "a.ogv", seconds: 5, rect: [0, 0, 1] }] });
+  bad("cinematics", { kind: "comic", panels: [{ file: "a.ogv", seconds: 5, rect: [0, 0, 1, 1], from: "behind" }] });
   bad("panels", { type: "keypad", code: "" });
   assert.throws(() => sanitizeLibrary({ ...lib, items: { "Bad Id": { type: "key", name: "x" } } }), SpecError);
   assert.throws(() => sanitizeLibrary({ ...lib, events: [{ when: { on: "nope" }, do: [] }] }), SpecError);

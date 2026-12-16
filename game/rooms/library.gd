@@ -71,6 +71,43 @@ static func cinematic(id: String) -> Dictionary:
 	return entry("cinematics", id)
 
 
+## A cinematic's timeline in ticks (D-226): [pan, blur, down]. A scroll with a
+## second picture (`then`) pans up, blurs out over `blur` seconds, changes
+## picture, sharpens over as long again, then pans back down over `down`.
+## Without one, blur and down are 0. Both the sim and the view read this.
+const CINE_BLUR := 0.35
+const CINE_DOWN := 1.5
+static func cine_phases(def: Dictionary) -> Array:
+	if def.get("kind", "") == "comic":
+		return [comic_times(def)[-1], 0, 0]
+	var pan := maxi(int(float(def.get("seconds", 5.0)) * 60.0), 1)
+	if def.get("kind", "scroll") != "scroll" or str(def.get("then", "")) == "":
+		return [pan, 0, 0]
+	return [pan, maxi(int(float(def.get("blur", CINE_BLUR)) * 60.0), 1), maxi(int(float(def.get("down", CINE_DOWN)) * 60.0), 1)]
+
+
+## A comic page (D-227): its panels come in one after another. Each slides
+## in over COMIC_SLIDE seconds and plays for its seconds before the next comes;
+## after the last, the whole page holds for `hold` seconds. Returns the tick
+## each panel comes in, then the tick it ends.
+const COMIC_SLIDE := 0.7
+const COMIC_HOLD := 2.0
+const COMIC_INKED := 2.3   # s a finished page stays before a new one: its last panel's ink (0.8 s) and a look at it (director)
+const COMIC_FLIP := 0.5   # s the page before takes to fade out (D-229, director: a fade, not a page turn)
+static func comic_times(def: Dictionary) -> Array:
+	var out := []
+	var t := 0
+	var first := true
+	for p in def.get("panels", []):
+		if p.get("page", false) and not first:   # the page before is seen inked, then fades out (D-229)
+			t += roundi((COMIC_INKED + COMIC_FLIP) * 60.0)
+		first = false
+		out.append(t)
+		t += roundi((COMIC_SLIDE + float(p.get("seconds", 5.0))) * 60.0)
+	out.append(t + roundi(float(def.get("hold", COMIC_HOLD)) * 60.0))
+	return out
+
+
 static func panel(id: String) -> Dictionary:
 	return entry("panels", id)
 

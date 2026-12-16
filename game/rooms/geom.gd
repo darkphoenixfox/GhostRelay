@@ -19,6 +19,25 @@ static func inside(poly: Array, x: float, z: float) -> bool:
 	return hit
 
 
+## How far (x, z) lies outside `poly`, in metres: 0 inside it (D-224).
+static func outside_by(poly: Array, x: float, z: float) -> float:
+	if inside(poly, x, z):
+		return 0.0
+	var best := INF
+	var n := poly.size()
+	for i in n:
+		var ax: float = poly[i][0]
+		var az: float = poly[i][1]
+		var ex: float = poly[(i + 1) % n][0] - ax
+		var ez: float = poly[(i + 1) % n][1] - az
+		var ln := ex * ex + ez * ez
+		var t := 0.0 if ln < 0.000001 else clampf(((x - ax) * ex + (z - az) * ez) / ln, 0.0, 1.0)
+		var dx := x - (ax + t * ex)
+		var dz := z - (az + t * ez)
+		best = minf(best, dx * dx + dz * dz)
+	return sqrt(best)
+
+
 ## Pushes a circle at (x, z) out of every edge of `poly` it overlaps; returns the new [x, z].
 static func push_out(poly: Array, x: float, z: float, r: float) -> Array:
 	var n := poly.size()

@@ -22,6 +22,16 @@ export const runningKick: Record<string, Field> = {
   runup: ["Run-up (ticks)", 12, 1, 60, 1],
   kick_range: ["Target range (m)", 4, 2, 5, .05],
 };
+// Keep in sync with RoomSim.COMBAT_HOLD and COMBAT_MARGIN (D-224). Cameras can override them.
+export const cuts: Record<string, Field> = {
+  cam_hold: ["Cut hold (ticks)", 40, 0, 120, 1],
+  cam_margin: ["Cut margin (m)", 1, 0, 3, .05],
+};
+// Keep in sync with RoomSim.MAX_ATTACKERS and OFFSCREEN_ATTACKS (D-225).
+export const pressure: Record<string, Field> = {
+  attackers: ["Attackers at once", 1, 1, 3, 1],
+  offscreen: ["Off-screen attacks", 0, 0, 1, 1],
+};
 export const cadence: Record<string, Field> = {
   follow: ["Follow-through", 7, 1, 15, 1],
 };
@@ -47,7 +57,7 @@ export function phases(id: string): Record<string, Field> {
   };
 }
 const fields: Record<string, Field> = {
-  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick,
+  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick, ...cuts, ...pressure,
 };
 for (const id of Object.keys(moves)) Object.assign(fields, phases(id));
 

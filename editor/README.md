@@ -59,8 +59,12 @@ Open **Combat** in the header. Run `scripts\training.ps1` from the project root 
 - **Apply to training** writes `temp/combat.json` on the editor server. Git ignores this file. Switching views follows the editor's auto-save preference.
 - Press **F5** in the game to restart with the latest settings and room layout.
 - **Save A** and **Save B** remember the full panel in this browser. Load either preset, apply it and press F5 to compare. **Reset defaults** also needs Apply and F5.
-- The room editor controls the `training` room's camera and enemy positions. The encounter takes the first N enemy entries in list order. Keep the `practice` spawn and leave the room disconnected from the campaign.
+- The room editor controls the `training` room's cameras and enemy positions. The encounter takes the first N enemy entries in list order. Keep the `practice` spawn and leave the room disconnected from the campaign.
 - Timing uses 60 ticks per second. Adjusting recovery scales the point where walking can resume. Retiming the double kick preserves the second contact within its active phase. Speed changes can cause foot sliding while experimenting.
+
+**Attackers at once** (1 by default) sets how many enemy swipes can wind up together; the rest wait at 1.3 m. **Off-screen attacks** at 1 lets enemies outside the picture start swipes, as before D-225.
+
+**Camera cuts** sets the default **Cut hold** (40 ticks) and **Cut margin** (1 m). While a hunting enemy is within 3.3 m, leaving a camera's zone waits for the hold before cutting, unless you go the margin past its edge first. A camera's own **Cuts while fighting** settings in the room editor override these defaults; **Default** clears them. The training room's cut is the dashed amber line between cameras a and b (D-224).
 
 Normal launches and release builds retain the gameplay defaults.
 

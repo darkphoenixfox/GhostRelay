@@ -720,6 +720,17 @@
  "events": [
   {
    "when": {
+    "on": "start"
+   },
+   "do": [
+    {
+     "do": "cinematic",
+     "cinematic": "intro"
+    }
+   ]
+  },
+  {
+   "when": {
     "on": "interact",
     "what": "door",
     "id": "door1"

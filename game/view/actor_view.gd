@@ -53,6 +53,10 @@ const PORT := Vector3(0.0, 0.085, 0.03)      # where casings leave it
 
 ## A foot lands (D-117).
 signal stepped(running: bool)
+## Her feet come down from a leap: the running kick's flip (D-230).
+signal landed
+## Where in a move's clip (its ticks) her feet come back to the floor.
+const LANDS := {"run_kick": 69.0}
 ## She coughs: where her mouth is, and the way she faces (on the floor, unit).
 signal coughed(at: Vector3, dir: Vector2)
 
@@ -72,6 +76,7 @@ var _swing := 0.0
 var _dodge_seen := 0
 var _dodge_n := 0
 var _step_at := -1.0          # how far into the moving clip she was last frame, -1 when not moving
+var _land_was := -1.0   # the clip tick she was at last frame, in a move that lands (D-230)
 var armor_shown = null        # the room view holds her old body through its fade (D-124); null = the sim's
 var _bare: Node3D             # the unarmored model, built the first time it is needed
 var _bare_player: AnimationPlayer
@@ -187,7 +192,12 @@ func show_sim(sim) -> void:
 			_play(sim.action, CHAIN_BLEND if _strike else INTO_STRIKE)
 			_player.seek(0.0, true)
 			_strike = true
+			_land_was = -1.0
 		var at: float = RoomSim.clip_pos(sim.action, sim.action_t, sim.attacks)
+		if LANDS.has(sim.action):
+			if _land_was >= 0.0 and _land_was < LANDS[sim.action] and at >= LANDS[sim.action]:
+				landed.emit()
+			_land_was = at
 		if sim.freeze > 0:
 			# Hold the actual contact frame even if the last render was early.
 			if not is_equal_approx(_player.current_animation_position, at / 60.0):

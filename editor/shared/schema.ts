@@ -56,6 +56,8 @@ export interface Camera {
   zone: Poly;
   aim_zone?: boolean;   // editor (D-069): looks at the middle of its zone, at look's height
   locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
+  combat_hold?: number;   // D-224: ticks a cut away waits while fighting; 0 = off. Absent: the game default
+  combat_margin?: number; // D-224: metres past the zone that cut at once while fighting
 }
 
 /** A door (D-052). `locked`: it starts locked; events unlock it (D-152). */
@@ -236,10 +238,12 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, c, "fov", (x) => num(x, `${path}.fov`, 5, 150));
     opt(o, c, "aim_zone", bool(`${path}.aim_zone`));
     opt(o, c, "locked", bool(`${path}.locked`));
+    opt(o, c, "combat_hold", (x) => Math.round(num(x, `${path}.combat_hold`, 0, 120)));
+    opt(o, c, "combat_margin", (x) => num(x, `${path}.combat_margin`, 0, 3));
     o.zone = poly(c.zone, `${path}.zone`);
     if (o.aim_zone && !o.locked) o.look = aimAt(o.zone, o.look);
     // Keep the key order build_room.py writes: id, pos, look, fov, zone.
-    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone, ...(o.aim_zone ? { aim_zone: true } : {}), ...(o.locked ? { locked: true } : {}) };
+    return { id: o.id, pos: o.pos, look: o.look, ...(o.fov !== undefined ? { fov: o.fov } : {}), zone: o.zone, ...fight(o), ...(o.aim_zone ? { aim_zone: true } : {}), ...(o.locked ? { locked: true } : {}) };
   });
   if (out.cameras.length === 0) fail("cameras", "a room needs at least one camera");
   if (new Set(out.cameras.map((c) => c.id)).size !== out.cameras.length) fail("cameras", "camera ids must differ");
@@ -428,6 +432,14 @@ export function inside(poly: Poly, x: number, z: number): boolean {
 
 // --- room.json ----------------------------------------------------------------
 
+/** A camera's own combat cut settings (D-224), only those it sets. */
+function fight(c: Camera): Partial<Camera> {
+  return {
+    ...(c.combat_hold !== undefined ? { combat_hold: c.combat_hold } : {}),
+    ...(c.combat_margin !== undefined ? { combat_margin: c.combat_margin } : {}),
+  };
+}
+
 /** room.json as build_room.py writes it (same keys, same order). */
 export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
   const props = spec.props ?? [];
@@ -435,7 +447,7 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
     id: spec.id,
     floor: spec.floor,
     obstacles: props.filter((p) => p.block).flatMap((p) => solids(p).map(footprint)),
-    cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone })),
+    cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone, ...fight(c) })),
     doors: spec.doors ?? [],
     enemies: spec.enemies ?? [],
     items: spec.items ?? [],

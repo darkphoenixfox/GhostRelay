@@ -4,7 +4,7 @@ Ghost Relay is a single-player cyberpunk action game. The player explores an aut
 
 ## Exploration
 
-A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. Tank controls are also available.
+A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). Tank controls are also available.
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
 
@@ -26,6 +26,8 @@ The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can
 
 With modern controls, an armoured fighter automatically faces a visible aggressive enemy within 2.5 m while walking or standing. Focus holds out to 3.3 m and breaks on cover or a fall. Landing or taking a hit can switch focus. Running allows free steering and tank controls retain manual facing.
 
+Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225).
+
 Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
 
 A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.
@@ -38,7 +40,7 @@ At zero health the character falls, SIGNAL LOST appears and the game restarts af
 
 Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F5** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger.
 
-The painted floor measures 8 by 6 metres. Each square spans one metre with 10 cm marks. The red axes cross at the centre. Use the grid to repeat these checks.
+The painted floor measures 8 by 6 metres. Each square spans one metre with 10 cm marks. The red axes cross at the centre. The dashed amber line one metre right of centre is a camera cut: camera a covers the left, camera b, a quarter turn away, the right. The `practice` spawn stands one metre from it. Use the grid to repeat these checks.
 
 1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.2 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
 2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F5** between runs. Watch the contact pose and the time before the next wind-up.
