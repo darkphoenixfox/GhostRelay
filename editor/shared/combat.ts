@@ -32,6 +32,11 @@ export const pressure: Record<string, Field> = {
   attackers: ["Attackers at once", 1, 1, 3, 1],
   offscreen: ["Off-screen attacks", 0, 0, 1, 1],
 };
+// Keep in sync with RoomSim.PERFECT_WINDOW and COUNTER_WINDOW (D-233).
+export const perfect: Record<string, Field> = {
+  perfect: ["Perfect dodge window (ticks)", 10, 0, 30, 1],
+  counter: ["Counter window (ticks)", 75, 0, 180, 1],
+};
 export const cadence: Record<string, Field> = {
   follow: ["Follow-through", 7, 1, 15, 1],
 };
@@ -57,7 +62,7 @@ export function phases(id: string): Record<string, Field> {
   };
 }
 const fields: Record<string, Field> = {
-  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick, ...cuts, ...pressure,
+  enemies: ["Enemies", 1, 0, 3, 1], god: ["Invincible", 0, 0, 1, 1], ...movement, ...cadence, ...runningKick, ...cuts, ...pressure, ...perfect,
 };
 for (const id of Object.keys(moves)) Object.assign(fields, phases(id));
 

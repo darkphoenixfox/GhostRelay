@@ -60,6 +60,12 @@ const SHAKE_KICK := 5.0
 const SHAKE_HEAVY := 11.0
 const SHAKE_HURT := 14.0
 const SHAKE_FADE := 9.0        # per second
+## Slow motion (D-233, D-234): the engine's time slows, so the room's fixed
+## ticks and every clip slow alike and the sim stays the same; [time scale,
+## real seconds]. A perfect dodge gets a moment of it, the fight's last blow a
+## longer one.
+const SLOW_PERFECT := [0.35, 0.3]
+const SLOW_LAST := [0.3, 0.5]
 ## Heavy metal doors (D-129): two recorded takes, played in turn as a door
 ## opens. Each starts so its loudest moment (seconds in, DOOR_PEAK) falls as
 ## the door starts to swing.
@@ -142,6 +148,7 @@ var _actor: Node3D
 var _fade: ColorRect
 var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
+var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _f5 := false              # F5 was down last frame (D-137)
 var _cursor := []             # where the keypad's and the terminal's cursors were last tick, for the beeps (D-130)
@@ -461,6 +468,16 @@ func _studio_light(rot_deg: Vector3, energy: float) -> void:
 	_cam.add_child(l)
 
 
+## Slows time to `scale` for `secs` real seconds (D-233).
+func _slow(scale: float, secs: float) -> void:
+	Engine.time_scale = minf(Engine.time_scale, scale) if _slow_end > 0 else scale
+	_slow_end = maxi(_slow_end, Time.get_ticks_msec() + roundi(secs * 1000.0))
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
 func _process(delta: float) -> void:
 	if PlayerInput.back_pressed():
 		_settings.open()
@@ -474,6 +491,9 @@ func _process(delta: float) -> void:
 	# The editor's reflection sliders show here when the room is saved (D-104).
 	if OS.is_debug_build() and Engine.get_process_frames() % 30 == 0 and _shown != "" and RoomData.spec_changed(sim.room_id):
 		_show_reflections()
+	if _slow_end > 0 and Time.get_ticks_msec() >= _slow_end:
+		_slow_end = 0
+		Engine.time_scale = 1.0
 	_acc += minf(delta, 0.1)
 	while _acc >= RoomSim.DT:
 		_acc -= RoomSim.DT
@@ -602,10 +622,13 @@ func _on_events() -> void:
 			"game_over":   # the game starts over (D-109)
 				get_tree().reload_current_scene()
 				return
+			"perfect_dodge":   # she slips a blow by a hair (D-233): time slows, and the air rushes past
+				_slow(SLOW_PERFECT[0], SLOW_PERFECT[1])
+				Audio.play("whoosh", -2.0, 0.62)
 			"swing":
 				var air: Array = WHOOSH.get(ev.move, [-5.0, 1.0])
 				Audio.play("whoosh", air[0], air[1] * randf_range(0.96, 1.04))
-				if ev.move in ["kick3", "run_kick"]:   # the effort of a finisher (D-134)
+				if ev.move in ["kick3", "run_kick"] or ev.get("counter", false):   # the effort of a finisher, or a counter (D-134, D-233)
 					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
 			"reload":   # the magazine drops out of the gun (D-168)
 				_actor.show_sim(sim)
@@ -657,6 +680,8 @@ func _on_events() -> void:
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor
 					_land(ev.freeze / 60.0 + ZOMBIE_LAND)
+				if ev.get("last", false):   # the fight's last blow (D-234)
+					_slow(SLOW_LAST[0], SLOW_LAST[1])
 
 
 ## Dev (D-137): the room as it was when she last came in. The sim puts it

@@ -89,6 +89,18 @@ const DODGE_AHEAD := 0.5      # cos: a direction this much ahead of her is no do
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CHAIN_DELAY := 7       # follow-through after hit-stop, or after the last active tick on a miss
 const DODGE_AFTER_HIT := 2   # defence remains available before the next attack
+## The perfect dodge (D-233): a dodge begun in the last PERFECT_WINDOW ticks
+## before an enemy's blow would land on her, with her in its reach and in front
+## of it, slips the blow: nothing hits her for the rest of that dodge, and the
+## view slows time for a moment. The first strike she begins within
+## COUNTER_WINDOW ticks of it is a counter: its wind-up plays at double pace,
+## and its blows take COUNTER_DAMAGE, stagger COUNTER_STUN times as long and
+## hold COUNTER_STOP more ticks of hit-stop.
+const PERFECT_WINDOW := 10
+const COUNTER_WINDOW := 75
+const COUNTER_DAMAGE := 2
+const COUNTER_STUN := 1.5
+const COUNTER_STOP := 4
 ## start / active / rec in ticks, as the game plays them (D-127).
 ## `clip`: the same three as the clip was baked (make_anims.py), measured: the
 ## wind-up ends where the limb is all but out, the strike where it starts
@@ -237,6 +249,10 @@ var dodge := ""               # the dodge under way: "dodge_back", "dodge_left",
 var dodge_t := 0              # ticks into it
 var dodge_n := 0              # dodges begun, so the view restarts the clip
 var dodge_cool := 0
+var perfect := false          # the dodge under way slipped a blow (D-233)
+var perfect_n := 0            # perfect dodges, for the view
+var counter_t := 0            # ticks left in which a strike begun is a counter
+var counter := false          # the move under way is a counter
 var dir_tick := -1000         # the tick the held direction last changed
 var dir_fx := 0.0             # the way she faced then
 var dir_fz := 1.0
@@ -406,6 +422,8 @@ var chain_delay := CHAIN_DELAY
 var step_limit := STEP_IN
 var dodge_scale := DODGE_SCALE
 var dodge_cooldown := DODGE_COOL
+var perfect_window := PERFECT_WINDOW
+var counter_window := COUNTER_WINDOW
 var training_count := -1
 
 func _setting(data: Dictionary, key: String, fallback: float, lo: float, hi: float) -> float:
@@ -426,6 +444,8 @@ func _configure_training(data: Dictionary) -> void:
 	step_limit = _setting(data, "step", STEP_IN, 0, 0.8)
 	dodge_scale = _setting(data, "dodge", DODGE_SCALE, 0.25, 1.5)
 	dodge_cooldown = int(_setting(data, "cooldown", DODGE_COOL, 0, 45))
+	perfect_window = int(_setting(data, "perfect", PERFECT_WINDOW, 0, 30))
+	counter_window = int(_setting(data, "counter", COUNTER_WINDOW, 0, 180))
 	combat_hold = int(_setting(data, "cam_hold", COMBAT_HOLD, 0, 120))
 	combat_margin = _setting(data, "cam_margin", COMBAT_MARGIN, 0, 3)
 	max_attackers = int(_setting(data, "attackers", MAX_ATTACKERS, 1, 3))
@@ -840,6 +860,8 @@ func step(inputs: Array) -> void:
 		guard = _guard_heading()
 	if dodge_cool > 0:
 		dodge_cool -= 1
+	if counter_t > 0 and dodge == "":   # the counter's chance counts down once her feet settle
+		counter_t -= 1
 	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and pressed & DODGE:
 		_begin_dodge(m, -1, guard)
 	if dodge != "":
@@ -1436,7 +1458,7 @@ func _shoot(t) -> void:
 	if struck.lying():
 		struck.make_room(self)
 	var body: Vector2 = struck.body_at()
-	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying(), "dead": struck.dead, "shot": true,
+	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying(), "dead": struck.dead, "shot": true, "last": _last_down(struck),
 		"body_x": body.x, "body_z": body.y,
 		"organic": struck.ORGANIC, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
@@ -2087,7 +2109,9 @@ func _begin(name: String, m: int, kick_target = null) -> void:
 		if gap > 0.0:
 			lunge = clampf(gap - STRIKE[name].limb - STEP_GAP, 0.0, step_limit)
 	lunge_step = lunge / float(attacks[name].start)
-	events.append({"type": "swing", "move": name})
+	counter = counter_t > 0   # the first strike after a perfect dodge (D-233)
+	counter_t = 0
+	events.append({"type": "swing", "move": name, "counter": counter})
 
 
 ## Turns her straight at the nearest standing enemy roughly ahead and within
@@ -2233,7 +2257,8 @@ func _kick_travel(travel: float, startup: int) -> void:
 
 func _attack_tick(m: int, pressed: int) -> void:
 	var a: Dictionary = attacks[action]
-	action_t += 1
+	var adv := 2 if counter and action_t + 2 <= a.start else 1   # a counter's wind-up at double pace (D-233)
+	action_t += adv
 	var blow := blow_at(action, action_t, attacks)
 	var rising := action == "run_kick" and blow == 0
 	if not rising and blow >= 0 and blow > hit_win:
@@ -2246,12 +2271,12 @@ func _attack_tick(m: int, pressed: int) -> void:
 	_queue(pressed)   # include a button pressed on the contact tick
 	_buffer(pressed)
 	if action != "run_kick" and action_t <= a.start and lunge > 0.0:
-		var st := minf(lunge, lunge_step)
+		var st := minf(lunge, lunge_step * adv)
 		_try_move(fx * st, fz * st)
 		lunge -= st
 	# Travel: the clip's own forward motion this tick.
 	var span: int = a.start + a.active
-	var c0 := clip_pos(action, action_t - 1, attacks)
+	var c0 := clip_pos(action, action_t - adv, attacks)
 	var c1 := clip_pos(action, action_t, attacks)
 	var tr: Array = root_motion().get(action, [])
 	if not tr.is_empty():
@@ -2367,14 +2392,19 @@ func _strike_enemies(blow: int) -> void:
 	var d := sqrt(dx * dx + dz * dz)
 	hit_win = blow
 	hit_t = action_t
-	e.take_hit(x, z, s.push, s.stun)
+	if counter:
+		e.take_hit(x, z, s.push, roundi(s.stun * COUNTER_STUN), COUNTER_DAMAGE)
+	else:
+		e.take_hit(x, z, s.push, s.stun)
 	if e.lying():
 		e.make_room(self)   # room behind for the fall (D-050)
 	var pause: int = mini(RISE_STOP, hit_stops[action]) if rising else hit_stops[action]
+	if counter:
+		pause += COUNTER_STOP
 	freeze = HIT_STOP_KO if e.lying() else pause
 	e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
 	var body: Vector2 = e.body_at()
-	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy, "ko": e.lying(), "dead": e.dead,
+	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
 		"organic": e.ORGANIC, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 
@@ -2398,7 +2428,7 @@ func _strike_ground(blow: int) -> void:
 		e.freeze = freeze + 1
 		var dir := d / l if l > 0.001 else Vector2(fx, fz)
 		var body: Vector2 = e.body_at()
-		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true,
+		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true, "last": _last_down(e),
 			"body_x": body.x, "body_z": body.y,
 			"organic": e.ORGANIC, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 		return
@@ -2722,6 +2752,8 @@ func _camera_at(current: int) -> int:
 func take_hit(e, damage: int) -> void:
 	if dead_t > 0 or door_t > 0:
 		return
+	if dodge != "" and perfect:   # she slipped this blow (D-233)
+		return
 	guard_index = e.index
 	if not god:
 		hp = maxi(hp - damage, 0)
@@ -2799,6 +2831,11 @@ func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 		dodge_z = fx
 	dodge_t = 0
 	dodge_n += 1
+	perfect = _slips_blow()
+	if perfect:
+		perfect_n += 1
+		counter_t = counter_window
+		events.append({"type": "perfect_dodge", "clip": dodge})
 	moving = false
 	running = false
 	run_t = 0
@@ -2814,10 +2851,35 @@ func _dodge_tick() -> void:
 	dodge_t += 1
 	if dodge_t >= tr.size():
 		dodge = ""
+		perfect = false
 		dodge_cool = dodge_cooldown
 		return
 	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * dodge_scale
 	_try_move(dodge_x * d, dodge_z * d)
+
+
+## Whether this blow ended the fight (D-234): `e` is dead for good and no
+## other enemy that has seen her is left alive. The view slows time for it.
+func _last_down(e) -> bool:
+	if not e.dead:
+		return false
+	for o in enemies:
+		if o != e and not o.dead and o.aggro:
+			return false
+	return true
+
+
+## Whether a dodge begun now slips a blow (D-233): an enemy's swipe lands
+## within perfect_window ticks, and she stands in its reach, in front of it.
+func _slips_blow() -> bool:
+	for e in enemies:
+		if e.attack_t <= 0 or e.attack_t >= e.ATTACK_HIT or e.ATTACK_HIT - e.attack_t > perfect_window:
+			continue
+		var to := Vector2(x - e.x, z - e.z)
+		var d := to.length()
+		if d <= e.ATTACK_REACH + 0.2 and (d < 0.001 or (e.fx * to.x + e.fz * to.y) / d >= e.ATTACK_CONE):
+			return true
+	return false
 
 
 ## How long a dodge's clip is, in ticks (for the view).
@@ -2859,7 +2921,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

@@ -44,6 +44,7 @@ func _initialize() -> void:
 	test_cut_cooldown()
 	test_combat_cut_hold()
 	test_attack_turns()
+	test_perfect_dodge()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -838,6 +839,93 @@ func _most_swiping(settings: Dictionary, ticks: int) -> Array:
 					unseen += 1
 		most = maxi(most, busy)
 	return [most, swings, unseen]
+
+
+## The perfect dodge (D-233): a dodge just before a swipe lands slips it, and
+## the next strike is a counter: a quicker wind-up and a harder blow.
+func test_perfect_dodge() -> void:
+	var setup := func(swing_left: int) -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		sim.armored = true
+		var e = sim.enemies[0]
+		e.x = 0.0
+		e.z = 0.0
+		e.fx = 0.0
+		e.fz = 1.0
+		e.aggro = true
+		e.roar = 0
+		e.sees = true
+		e.attack_t = e.ATTACK_HIT - swing_left
+		sim.x = 0.0
+		sim.z = 0.9
+		sim.fx = 0.0
+		sim.fz = -1.0
+		return [sim, e]
+	# Too early: an ordinary dodge, and no counter.
+	var early: Array = setup.call(25)
+	var se = early[0]
+	se.step([Buttons.CANCEL | Buttons.LEFT])
+	check(se.dodge != "" and not se.perfect and se.counter_t == 0, "a dodge long before the blow is an ordinary one")
+	var r: Array = setup.call(5)
+	var sim = r[0]
+	var e = r[1]
+	var hp0: int = sim.hp
+	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	check(sim.perfect and sim.events.any(func(v): return v.type == "perfect_dodge"), "a dodge in the last ticks of a swipe is perfect")
+	sim.x = 0.0   # (still in reach as the blow lands: it must not hit her)
+	sim.z = 0.9
+	for i in 8:
+		sim.step([0])
+	check(sim.hp == hp0 and sim.hurt == 0, "the blow she slipped does not land")
+	while sim.dodge != "":
+		sim.step([0])
+	check(sim.counter_t > 0, "her feet settle with the counter ready")
+	# The counter against an ordinary strike: the same punch, from the same spot.
+	e.attack_t = 0
+	e.stun = 0
+	e.cool = 200
+	sim.x = e.x
+	sim.z = e.z + 0.8
+	sim.fx = 0.0
+	sim.fz = -1.0
+	var hp_e: int = e.hp
+	var n := 0
+	sim.step([Buttons.ATTACK])
+	check(sim.counter, "the first strike is a counter")
+	while e.hp == hp_e and n < 40:
+		sim.step([0])
+		n += 1
+	check(e.hp == hp_e - RoomSim.COUNTER_DAMAGE, "a counter blow takes %d (took %d)" % [RoomSim.COUNTER_DAMAGE, hp_e - e.hp])
+	var plain: Array = setup.call(50)
+	var p2 = plain[0]
+	var e2 = plain[1]
+	e2.attack_t = 0
+	e2.cool = 200
+	p2.x = e2.x
+	p2.z = e2.z + 0.8
+	var h2: int = e2.hp
+	var n2 := 0
+	p2.step([Buttons.ATTACK])
+	while e2.hp == h2 and n2 < 40:
+		p2.step([0])
+		n2 += 1
+	check(not p2.counter and e2.hp == h2 - 1 and n < n2, "an ordinary punch takes 1 and lands later (%d ticks against the counter's %d)" % [n2, n])
+	# D-234: the blow that ends the fight says so.
+	var fin: Array = setup.call(50)
+	var f = fin[0]
+	var fe = fin[1]
+	fe.attack_t = 0
+	fe.cool = 200
+	fe.hp = 1
+	fe.getups = 0
+	f.x = fe.x
+	f.z = fe.z + 0.8
+	var last := false
+	f.step([Buttons.ATTACK])
+	for i in 30:
+		f.step([0])
+		last = last or f.events.any(func(v): return v.type == "hit" and v.get("last", false))
+	check(fe.dead and last, "the blow that kills the last enemy is flagged for the slow-motion beat")
 
 
 func test_attack_turns() -> void:

@@ -2178,3 +2178,13 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A test run (`--press` or `--screenshot`, without `--gr-title`, as D-209) ends the opening cinematic as soon as the game starts, through `RoomSim.end_cinematic()`, so its end events still run. `--gr-intro` keeps it for a test run that is about the intro. Normal starts, `--gr-play` and F5 at the start still play it.
 - (D-229, armor page) Director: the first page faded before its last panel could be seen inked. A new page now waits `COMIC_INKED` 2.3 s (the 0.8 s ink and 1.5 s to look at the inked page) before the 0.5 s fade.
 
+## D-233 — Perfect dodge and counter (2026-12-16)
+**Context:** the assessment's combat responsiveness list; director chose slow motion plus a counter.
+- A dodge begun within `PERFECT_WINDOW` 10 ticks before an enemy's swipe would land, with her within its reach (plus 0.2 m) and inside its cone, is perfect. Ordinary dodges keep D-217's rule: no invulnerability. A perfect one cannot be hit until it ends.
+- The first strike begun within `COUNTER_WINDOW` 75 ticks after her feet settle is a counter: its wind-up runs two ticks per tick (never skipping its first contact tick), and its blows deal `COUNTER_DAMAGE` 2, stagger 1.5× and add 4 ticks of hit-stop. Counter hits are heavy for sound and shake. Only that strike: the rest of the string is ordinary.
+- The view slows the engine clock to 0.35 for 0.3 real seconds and plays a low whoosh. Slowing `Engine.time_scale` slows the fixed ticks and every clip alike, so the sim stays deterministic; it is restored when the room leaves the tree.
+- Training exposes both windows (`perfect`, `counter`); 0 switches the perfect dodge off.
+
+## D-234 — The fight's last blow slows time (2026-12-16)
+- Director chose a short slow-motion beat. A hit, shot or sweep that kills an enemy for good, with no other enemy that has seen her still alive, flags `last`; the view slows time to 0.3 for 0.5 real seconds.
+

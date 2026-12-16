@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cadence, cuts, movement, pressure, moves, phases, previousTiming, runningKick, tuning, type Field, type Tuning } from "../../shared/combat.ts";
+import { cadence, cuts, movement, perfect, pressure, moves, phases, previousTiming, runningKick, tuning, type Field, type Tuning } from "../../shared/combat.ts";
 import type { GuardRef } from "./nav";
 import { api } from "./api";
 
@@ -101,6 +101,11 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
             <h2 className="font-semibold">Movement <span className="float-right text-xs text-zinc-500">Default</span></h2>
             <div>{sliders(movement)}</div>
             <p className="text-xs text-zinc-400">Walk and run speeds apply to healthy, armoured movement. Turn controls modern steering. Cooldown is in ticks.</p>
+          </section>
+          <section className={panel}>
+            <h2 className="font-semibold">Perfect dodge <span className="float-right text-xs text-zinc-500">Default</span></h2>
+            <div>{sliders(perfect)}</div>
+            <p className="text-xs text-zinc-400">A dodge started this many ticks or fewer before a swipe lands slips it: time slows a moment and nothing hits you for the rest of the dodge. The first strike within the counter window after it winds up twice as fast and hits for double, with a longer stagger. 0 turns it off.</p>
           </section>
           <section className={panel}>
             <h2 className="font-semibold">Camera cuts <span className="float-right text-xs text-zinc-500">Default</span></h2>
