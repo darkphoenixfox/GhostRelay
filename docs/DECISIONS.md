@@ -2434,3 +2434,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **How:** `Settings.pick_wait` (saved as `pick_wait` in `user://settings.cfg`) sets `RoomSim.pick_wait` to `PICK_WAIT` or 0 in `Settings.apply()`. The sim's rule and `pick_t` are unchanged. With the wait off the view shows YES / NO at once instead of a bar that never fills (`RoomMain._waited`).
 - **Menu:** seven rows now; they sit 0.08 of the panel apart (was 0.094) to stay clear of the hints.
 
+## D-279 — Tank controls are not offered for now (director)
+- **Why:** fighting with tank controls (D-154) is not possible yet; the director will decide how to solve it.
+- **Switch:** `Settings.TANK_OFFERED` (false). While it is off: the title goes from the logo straight to loading, without the modern / tank question (D-209); the settings menu's CONTROLS row is dimmed, shows MODERN without arrows, and the cursor skips it; a saved choice of tank in `user://settings.cfg` is ignored.
+- `--gr-tank` still picks tank controls for a test run. The tank code is unchanged; setting the switch back to true brings both choices back.
+

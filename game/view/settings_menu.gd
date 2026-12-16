@@ -140,6 +140,8 @@ func _process(delta: float) -> void:
 		return
 	if pressed & (Buttons.UP | Buttons.DOWN):
 		at = posmod(at + (1 if pressed & Buttons.DOWN else -1), ROWS.size())
+		if at == CONTROLS and not Settings.TANK_OFFERED:   # (dimmed, skipped: D-279)
+			at = posmod(at + (1 if pressed & Buttons.DOWN else -1), ROWS.size())
 		Audio.play_pool("beep", BEEP_DB - 7.0, 0.9)
 	var step := (1 if pressed & Buttons.RIGHT else 0) - (1 if pressed & Buttons.LEFT else 0)
 	if step != 0:
@@ -151,7 +153,8 @@ func _process(delta: float) -> void:
 			SHINE:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
 			CONTROLS:
-				Settings.tank = not Settings.tank
+				if Settings.TANK_OFFERED:
+					Settings.tank = not Settings.tank
 			PICK_WAIT:
 				Settings.pick_wait = not Settings.pick_wait
 		if at <= PICK_WAIT:
@@ -160,8 +163,9 @@ func _process(delta: float) -> void:
 	if pressed & Buttons.JUMP:
 		match at:
 			CONTROLS:
-				Settings.tank = not Settings.tank
-				Audio.play_pool("beep", BEEP_DB)
+				if Settings.TANK_OFFERED:
+					Settings.tank = not Settings.tank
+					Audio.play_pool("beep", BEEP_DB)
 			PICK_WAIT:
 				Settings.pick_wait = not Settings.pick_wait
 				Settings.apply()
@@ -187,5 +191,9 @@ func _show() -> void:
 			_bars[b][s].color = ON if s < levels[b] else OFF
 	_controls.text = "<  %s  >" % tr("SET_TANK" if Settings.tank else "SET_MODERN")
 	_controls.modulate.a = 1.0 if at == CONTROLS else 0.6
+	if not Settings.TANK_OFFERED:   # not offered for now (D-279): dimmed, no arrows
+		_controls.text = tr("SET_TANK" if Settings.tank else "SET_MODERN")
+		_controls.modulate.a = 0.25
+		_names[CONTROLS].modulate.a = 0.25
 	_pick_wait.text = "<  %s  >" % tr("SET_ON" if Settings.pick_wait else "SET_OFF")
 	_pick_wait.modulate.a = 1.0 if at == PICK_WAIT else 0.6

@@ -12,6 +12,10 @@ const PATH := "user://settings.cfg"
 const SECTION := "settings"
 const STEPS := 10
 const DEV_FLAGS := ["press", "screenshot"]
+## Tank controls are not offered for now (director, D-279): fighting with them
+## doesn't work yet. Off, the title doesn't ask, the settings menu's row is
+## dimmed, and a saved choice of tank is ignored; --gr-tank still picks them.
+const TANK_OFFERED := false
 
 var sfx := STEPS
 var music := STEPS
@@ -31,7 +35,7 @@ func _ready() -> void:
 		if cfg.load(PATH) == OK:
 			sfx = clampi(int(cfg.get_value(SECTION, "sfx", STEPS)), 0, STEPS)
 			music = clampi(int(cfg.get_value(SECTION, "music", STEPS)), 0, STEPS)
-			tank = bool(cfg.get_value(SECTION, "tank", false))
+			tank = TANK_OFFERED and bool(cfg.get_value(SECTION, "tank", false))
 			shine = clampi(int(cfg.get_value(SECTION, "shine", 6)), 0, STEPS)
 			pick_wait = bool(cfg.get_value(SECTION, "pick_wait", true))
 	if Config.flag("gr-tank"):

@@ -107,9 +107,12 @@ func _process(dt: float) -> void:
 			_start.modulate.a = 1.0 if int(_t * 2.0) % 2 == 0 else 0.2
 			if go and _t > FADE * 0.5:
 				Audio.play_pool("beep", BEEP_DB)
-				_step = Step.ASK
 				_t = 0.0
-				_ask_page.visible = true
+				if Settings.TANK_OFFERED:
+					_step = Step.ASK
+					_ask_page.visible = true
+				else:   # no question while tank controls are off (D-279)
+					_step = Step.LEAVING
 		Step.ASK:
 			var k := minf(_t / FADE, 1.0)
 			_logo_page.modulate.a = 1.0 - k
@@ -129,6 +132,8 @@ func _process(dt: float) -> void:
 				_t = 0.0
 		Step.LEAVING:
 			_ask_page.modulate.a = 1.0 - minf(_t / FADE, 1.0)
+			if not _ask_page.visible:   # straight from the logo (D-279)
+				_logo_page.modulate.a = _ask_page.modulate.a
 			if _t >= FADE:
 				set_process(false)
 				done.emit()
