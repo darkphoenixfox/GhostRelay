@@ -92,7 +92,6 @@ const ItemView = preload("res://game/view/item_view.gd")
 const EmitterView = preload("res://game/view/emitter_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
 const ProgramWindow = preload("res://game/view/program_window.gd")
-const HOLO_SPARK := Color(0.35, 0.8, 1.0)   # a training hologram's hit (D-257)
 const KeypadWindow = preload("res://game/view/keypad_window.gd")
 const CinematicWindow = preload("res://game/view/cinematic_window.gd")
 const Library = preload("res://game/rooms/library.gd")
@@ -605,7 +604,7 @@ func _on_events() -> void:
 			"pickup_take", "pickup_leave", "read_close", "ask_close":
 				_pickup.close()
 			"programs_open":   # the neural training's programs (D-257)
-				_programs.open(RoomSim.program_options(), sim.dead_t > 0)
+				_programs.open(sim.prog_options(), sim.dead_t > 0, ev.get("wave", false))
 			"programs_close":
 				_programs.close()
 			"wave":   # the next wave comes in (D-260)
@@ -730,8 +729,8 @@ func _on_events() -> void:
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok)
 					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
 						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz))
-				else:   # a training hologram breaks up in blue (D-257); a machine sparks
-					_fx.hit(at, ev.heavy, HOLO_SPARK if ev.get("look", "") == "hologram" else Color(1.0, 0.85, 0.5))
+				elif ev.get("look", "") != "hologram":   # a machine sparks; a training hologram shows no hit squares (D-261)
+					_fx.hit(at, ev.heavy, Color(1.0, 0.85, 0.5))
 				if ev.get("shot", false):   # a bullet (D-141): the gun's report is the sound
 					pass
 				elif ev.heavy or ev.ko or ev.dead:   # the end of a string, a knockdown, or the sweep that finishes it: a loud impact (D-132)

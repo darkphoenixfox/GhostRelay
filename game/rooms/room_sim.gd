@@ -372,6 +372,8 @@ var prog_back := {}           # her real self while it runs: {room, at: [x, z, f
 var prog_left := ""           # a program's room she has just quit: its state is wiped as she leaves it
 var wave_t := 0               # ticks left of the countdown to a program's next wave, 0 while it fights (D-260)
 var wave_n := 1               # the wave under way
+var wave_menu := false        # the programs window shows Reload / Exit simulation, between waves (D-261)
+var wave_pause := 0           # ticks since the wave was beaten, before that window opens
 var forced_cam := ""          # a camera an event holds the picture on, "" for none
 var control := true           # false: an event has taken the pad away
 var backdrops := {}           # room id -> the painting set an event switched it to
@@ -394,7 +396,8 @@ var _base_obstacles: Array = []
 # seconds unless it loops, and the button closes it if it may be skipped.
 const WARP_TICKS := 40        # an event's move to another room: to black, the room changes at half, and back
 const PROG_DEAD_TICKS := 120  # ticks from her fall in a program to the programs menu (D-257)
-const WAVE_TICKS := 600       # a program's room cleared: the countdown to its next wave (D-260)
+const WAVE_TICKS := 600       # Reload simulation chosen: the countdown to the next wave (D-260, D-261)
+const WAVE_ASK_TICKS := 60    # a wave beaten: a beat before Reload / Exit simulation is asked (D-261)
 const PROG_KEPT := ["belt", "gear", "equipped", "hp", "ammo", "mags", "danger_hits"]   # what a program sets aside and gives back
 var cinematic := ""           # the cinematic on show (a Library id), or ""
 var cine_t := 0               # ticks it has been up
@@ -1085,13 +1088,18 @@ func _wave_tick() -> void:
 		if wave_t == 0:
 			_next_wave()
 		return
-	if not enemies.is_empty() and enemies.all(func(e): return e.dead):
-		wave_t = WAVE_TICKS
+	if programs or dead_t > 0 or enemies.is_empty() or not enemies.all(func(e): return e.dead):
+		return
+	wave_pause += 1
+	if wave_pause == 1:
 		events.append({"type": "wave_clear", "n": wave_n})
+	elif wave_pause >= WAVE_ASK_TICKS:   # Reload simulation, or Exit simulation (D-261)
+		_open_programs(true)
 
 
 func _next_wave() -> void:
 	wave_n += 1
+	wave_pause = 0
 	killed.erase(room_id)
 	enemies.clear()
 	aim_at = -1
@@ -2123,13 +2131,19 @@ static func program_options() -> Array:
 	return Library.ids("programs") + [""]
 
 
-func _open_programs() -> void:
+## The window's lines as it stands: between waves "reload" and "" (D-261).
+func prog_options() -> Array:
+	return ["reload", ""] if wave_menu else program_options()
+
+
+func _open_programs(between_waves := false) -> void:
 	programs = true
+	wave_menu = between_waves
 	prog_at = 0
 	prog_t = 0
 	moving = false
 	running = false
-	events.append({"type": "programs_open"})
+	events.append({"type": "programs_open", "wave": between_waves})
 
 
 ## UP / DOWN choose a line, INTERACT takes it: a program starts (again), or
@@ -2138,7 +2152,7 @@ func _programs_tick(pressed: int) -> void:
 	if prog_t < pick_wait:
 		prog_t += 1
 		return
-	var n := program_options().size()
+	var n := prog_options().size()
 	if pressed & Buttons.UP:
 		prog_at = (prog_at + n - 1) % n
 	elif pressed & Buttons.DOWN:
@@ -2147,8 +2161,11 @@ func _programs_tick(pressed: int) -> void:
 		return
 	programs = false
 	events.append({"type": "programs_close"})
-	var id: String = program_options()[prog_at]
-	if id != "":
+	var id: String = prog_options()[prog_at]
+	wave_menu = false
+	if id == "reload":   # the next wave after the countdown (D-261)
+		wave_t = WAVE_TICKS
+	elif id != "":
 		_start_program(id)
 	elif program != "":
 		_end_program()
@@ -2166,6 +2183,7 @@ func _start_program(id: String) -> void:
 	program = id
 	wave_t = 0
 	wave_n = 1
+	wave_pause = 0
 	belt = []
 	gear = {"handgun": "", "melee": "", "utility": ""}
 	equipped = ""
@@ -2183,6 +2201,7 @@ func _end_program() -> void:
 	prog_left = str(Library.program(program).get("room", room_id))
 	program = ""
 	wave_t = 0
+	wave_pause = 0
 	for k in PROG_KEPT:
 		if prog_back.has(k):
 			var v = prog_back[k]
@@ -3363,6 +3382,6 @@ func in_combat() -> bool:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
-		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
+		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

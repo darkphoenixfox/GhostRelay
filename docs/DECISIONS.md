@@ -2324,3 +2324,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - In a program's room, once every enemy is dead `wave_t` counts `WAVE_TICKS` (600) down, shown at the top of the screen as "NEXT WAVE IN n" in the game's cyan. At 0 the program's enemies come back in full (`wave_n` + 1; their patrols seeded by the wave), and the items she took whose type is ammo or that heal lie where they were again. The gun, and anything else, stays taken. A beep marks the new wave.
 - The countdown runs on while she fights or is hit; dying opens the menu (D-257), which stops it, and any program chosen starts again at wave 1.
 
+## D-261 — Between waves: Reload or Exit simulation; no hit squares on holograms (director, 2026-12-16; amends D-260 and D-257)
+- A wave beaten: after a one-second beat (`WAVE_ASK_TICKS`) the programs window asks "Wave cleared" with Reload simulation and Exit simulation. Reload starts D-260's ten-second countdown to the next wave; Exit brings her back as Quit simulation does. The sim's `wave_menu` picks the window's lines (`prog_options()`).
+- Hitting a hologram no longer draws the street slice's hit sparks (white squares on screen); the hit sound and the hologram's own flicker are left. Machines still spark.
+

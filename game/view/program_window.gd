@@ -42,20 +42,26 @@ func _init() -> void:
 	visible = false
 
 
-## Opens on the sim's options (RoomSim.program_options(): program ids, "" for quit).
-func open(options: Array, failed: bool) -> void:
+## Opens on the sim's options (RoomSim.prog_options(): program ids, "" for quit;
+## between waves "reload" and "" for exit, D-261).
+func open(options: Array, failed: bool, wave := false) -> void:
 	for l in _rows:
 		l.queue_free()
 	_rows.clear()
 	_names.clear()
 	for id in options:
-		_names.append(tr(str(Library.program(id).get("name", id))) if id != "" else tr("PROGRAM_QUIT"))
+		if id == "reload":
+			_names.append(tr("PROGRAM_RELOAD"))
+		elif id == "":
+			_names.append(tr("PROGRAM_EXIT") if wave else tr("PROGRAM_QUIT"))
+		else:
+			_names.append(tr(str(Library.program(id).get("name", id))))
 	var n := options.size()
 	var h := 0.24 + n * ROW + 0.12   # the panel's height as a share of the screen
 	var top := 0.5 - h / 2.0
 	_anchor(_box, 0.3, 0.7, top, top + h)
 	var unit := 1.0 / h   # one screen share in the panel's own shares
-	_title.text = tr("PROGRAM_DIED") if failed else tr("PROGRAMS_TITLE")
+	_title.text = tr("PROGRAM_DIED") if failed else tr("PROGRAM_WAVE_CLEAR") if wave else tr("PROGRAMS_TITLE")
 	UI.set_color(_title, FAILED if failed else TITLE)
 	_anchor(_title, 0.0, 1.0, 0.06 * unit, 0.16 * unit)
 	for i in n:

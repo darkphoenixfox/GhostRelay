@@ -3721,8 +3721,13 @@ func test_programs() -> void:
 	sim.items.clear()
 	for e in sim.enemies:
 		e.dead = true
-	sim.step([0])
-	check(sim.wave_t == RoomSim.WAVE_TICKS - 0 or sim.wave_t == RoomSim.WAVE_TICKS, "the room cleared: the countdown to the next wave starts (%d)" % sim.wave_t)
+	for i in RoomSim.WAVE_ASK_TICKS:
+		sim.step([0])
+	check(sim.programs and sim.prog_options() == ["reload", ""] and sim.wave_t == 0, "the room cleared: Reload / Exit simulation is asked (D-261)")
+	for i in RoomSim.pick_wait + 1:
+		sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(not sim.programs and sim.wave_t == RoomSim.WAVE_TICKS - 1 or sim.wave_t == RoomSim.WAVE_TICKS, "Reload simulation: the countdown to the next wave starts (%d)" % sim.wave_t)
 	for i in RoomSim.WAVE_TICKS:
 		sim.step([0])
 	check(sim.wave_n == 2 and sim.enemies.size() == 3 and sim.enemies.all(func(e): return not e.dead), "ten seconds on, the next wave of three")

@@ -124,3 +124,6 @@ PROGRAM_THE_ONE,The One
 PROGRAM_QUIT,Quit simulation
 PROGRAM_DIED,Simulation failed
 PROGRAM_NEXT_WAVE,NEXT WAVE IN %d
+PROGRAM_RELOAD,Reload simulation
+PROGRAM_EXIT,Exit simulation
+PROGRAM_WAVE_CLEAR,Wave cleared
