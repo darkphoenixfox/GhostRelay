@@ -2215,3 +2215,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A camera can be marked `combat` ("Combat priority" under Cuts while fighting in the room editor). While she fights (an aggressive enemy within 3.3 m, D-224), a combat camera whose zone holds her is chosen over any other zone that holds her, and the cut to it goes at once, past the hold. Out of a fight the normal rules apply again; while her zone still holds her it keeps the picture.
 - To use it, overlap a combat camera's zone with the ordinary camera's where fights happen. No room uses it yet.
 
+## D-240 — Enemies close in from different sides (2026-12-16)
+- Assessment: enemies surround the player from different angles and reposition instead of queueing.
+- An enemy waiting for its turn to swipe (D-225) no longer stands on the straight line from where it is. It heads for a spot `WAIT_GAP` 1.3 m from her, pushed round her away from any other aggressive standing enemy closer round her than `FLANK_APART` 80°, plus its own lean of up to `FLANK_SHIFT` ±15°, re-picked from its seeded rng every 120–260 ticks so a crowd keeps shifting. A wall or a prop in the way tries places up to 60° further round either side; failing that it waits as before.
+- Measured with three enemies and her held in place: from one side, the closest two average 42–45° apart (28–30° before); from the training spawn, 73–81° (68° before).
+

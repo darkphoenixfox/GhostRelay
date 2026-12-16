@@ -77,6 +77,14 @@ const ATTACK_REACH := 1.15   # m: the blow lands on her within this (its hand ge
 const ATTACK_CONE := 0.5     # ...and no further round than this (cos: 60 degrees either side)
 const ATTACK_COOL := 35      # ticks after a swipe before the next (50 before D-210)
 const WAIT_GAP := 1.3        # m: waiting for its turn to swipe, it stands just beyond ATTACK_REACH (D-225)
+## Surrounding her (D-240): a waiting enemy keeps at least FLANK_APART round
+## from the others around her, and every FLANK_EVERY ticks (least, most) it
+## shifts its place by up to FLANK_SHIFT, so a crowd closes in from all sides
+## and keeps moving.
+const FLANK_APART := deg_to_rad(80.0)
+const FLANK_SHIFT := deg_to_rad(15.0)
+const FLANK_EVERY := [120, 260]
+const FLANK_NEAR := 0.2      # m from its place that counts as there
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
 const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
@@ -147,6 +155,8 @@ var freeze := 0              # hit-stop ticks left (D-056): it holds, then reels
 var attack_t := 0            # ticks into a swipe, 0 when not swiping (D-109)
 var attacks := 0             # swipes begun, so the view restarts the clip
 var cool := 0                # ticks until it may swipe again
+var flank := 0.0             # its own lean round her, radians (D-240)
+var flank_t := 0             # ticks until it shifts it
 
 
 func _init(spec: Dictionary) -> void:
@@ -365,8 +375,12 @@ func step(sim, dt: float) -> void:
 	if sees:
 		var gap := her.distance_to(Vector2(x, z))
 		var turn := _has_turn(sim)
-		if not turn:   # another enemy's swipe has the turn, or she can't see this one: it waits out of reach
-			_walk(sim, sim.x, sim.z, WAIT_GAP, dt)
+		if not turn:   # another enemy's swipe has the turn, or she can't see this one: it waits out of reach, round her (D-240)
+			var spot := _flank_spot(sim)
+			if spot.distance_to(Vector2(x, z)) > FLANK_NEAR and _walkable(sim, Vector2(x, z), spot):
+				_walk(sim, spot.x, spot.y, 0.0, dt)
+			else:
+				_walk(sim, sim.x, sim.z, WAIT_GAP, dt)
 			return
 		if gap <= ATTACK_FROM and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= ATTACK_FACE:
 			if hit_back or _ready_for("attack"):
@@ -388,6 +402,40 @@ func step(sim, dt: float) -> void:
 		trail.pop_front()
 	var t: Vector2 = trail[0]
 	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## Where it waits for its turn (D-240): WAIT_GAP from her, on its own side of
+## her, turned away from any other enemy closer round her than FLANK_APART,
+## plus its own lean, which it shifts now and then.
+func _flank_spot(sim) -> Vector2:
+	flank_t -= 1
+	if flank_t <= 0:
+		flank_t = rng.randi_range(FLANK_EVERY[0], FLANK_EVERY[1])
+		flank = rng.randf_range(-FLANK_SHIFT, FLANK_SHIFT)
+	var her := Vector2(sim.x, sim.z)
+	var mine := Vector2(x, z) - her
+	if mine.length() < 0.001:
+		mine = Vector2(fx, fz)
+	var a := mine.angle() + flank
+	for o in sim.enemies:
+		if o == self or o.lying() or not o.aggro:
+			continue
+		var theirs := Vector2(o.x, o.z) - her
+		if theirs.length() < 0.001:
+			continue
+		var diff := angle_difference(theirs.angle(), a)
+		if absf(diff) < FLANK_APART:
+			var away := 1.0 if diff >= 0.0 else -1.0
+			if absf(diff) < 0.001:
+				away = 1.0 if index > o.index else -1.0
+			a += away * (FLANK_APART - absf(diff))
+	# A wall or a prop where it would stand: the nearest place further round that it can reach.
+	var me := Vector2(x, z)
+	for k in [0, 1, -1, 2, -2, 3, -3]:
+		var p := her + Vector2.from_angle(a + k * deg_to_rad(20.0)) * WAIT_GAP
+		if Geom.inside(sim.room.floor, p.x, p.y) and _walkable(sim, me, p):
+			return p
+	return her + Vector2.from_angle(a) * WAIT_GAP
 
 
 ## Whether it may start a swipe (D-225): fewer than sim.max_attackers other
@@ -577,4 +625,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
-		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees]
+		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t]

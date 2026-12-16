@@ -49,6 +49,7 @@ func _initialize() -> void:
 	test_target_switch()
 	test_momentum()
 	test_combat_camera()
+	test_surround()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -1069,6 +1070,39 @@ func test_combat_camera() -> void:
 	for i in 5:
 		sim.step([0])
 	check(sim.cam == 1, "and it keeps the picture after, while her zone still holds")
+
+
+## D-240: a crowd that comes from one side spreads round her rather than queueing.
+func test_surround() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 3, "offscreen": 1})
+	sim.god = true
+	var home := Vector2(sim.x, sim.z - 1.2)   # (kept in the middle of the floor: blows shove her into the wall)
+	var k := 0
+	for e in sim.enemies:   # all from one side, in a line
+		e.aggro = true
+		e.x = home.x + 1.9 + 0.6 * k
+		e.z = home.y + 0.2 * (k - 1)
+		k += 1
+	var sum := 0.0
+	var n := 0
+	for i in 900:
+		sim.x = home.x
+		sim.z = home.y
+		sim.step([0])
+		var angles: Array = []
+		for e in sim.enemies:
+			var d := Vector2(e.x - sim.x, e.z - sim.z)
+			if not e.lying() and d.length() < 2.0:
+				angles.append(d.angle())
+		if angles.size() == 3:
+			var least := TAU
+			for p in 3:
+				for q in range(p + 1, 3):
+					least = minf(least, absf(angle_difference(angles[p], angles[q])))
+			sum += least
+			n += 1
+	var mean := rad_to_deg(sum / maxf(n, 1))
+	check(n > 300 and mean >= 38.0, "three enemies from one side spread round her (closest two %d degrees apart on average; 30 before)" % roundi(mean))
 
 
 func test_attack_turns() -> void:
