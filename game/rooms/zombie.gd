@@ -85,6 +85,14 @@ const FLANK_APART := deg_to_rad(80.0)
 const FLANK_SHIFT := deg_to_rad(15.0)
 const FLANK_EVERY := [120, 260]
 const FLANK_NEAR := 0.2      # m from its place that counts as there
+## Wising up to a beating (D-241): blows that come within BEAT_GAP ticks of
+## each other are one beating. Past BEAT_FREE blows each one staggers it
+## BEAT_DROP less, down to BEAT_LEAST of the stagger, so a string held on and
+## on leaves gaps for its counter (D-157).
+const BEAT_GAP := 60
+const BEAT_FREE := 6
+const BEAT_DROP := 0.15
+const BEAT_LEAST := 0.4
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
 const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
@@ -157,6 +165,8 @@ var attacks := 0             # swipes begun, so the view restarts the clip
 var cool := 0                # ticks until it may swipe again
 var flank := 0.0             # its own lean round her, radians (D-240)
 var flank_t := 0             # ticks until it shifts it
+var beat_n := 0              # blows in the beating it is taking (D-241)
+var beat_t := 0              # ticks since the last of them
 
 
 func _init(spec: Dictionary) -> void:
@@ -231,10 +241,17 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 		else:
 			dead = true
 		return
-	stun = stun_t
+	beat_n = beat_n + 1 if beat_t <= BEAT_GAP else 1
+	beat_t = 0
+	stun = roundi(stun_t * beat_share())
 	push = push_m
 	push_x = -fx
 	push_z = -fz
+
+
+## The share of a blow's stagger it takes, this far into a beating (D-241).
+func beat_share() -> float:
+	return maxf(1.0 - BEAT_DROP * maxi(beat_n - BEAT_FREE, 0), BEAT_LEAST)
 
 
 ## Down, getting up, or dead: not hittable and not in the way.
@@ -296,6 +313,10 @@ func local_to_world(p: Vector2) -> Vector2:
 
 func step(sim, dt: float) -> void:
 	moving = false
+	if beat_n > 0:
+		beat_t += 1
+		if beat_t > BEAT_GAP:
+			beat_n = 0
 	if freeze > 0:   # hit-stop: the blow's push, stagger and fall all wait
 		freeze -= 1
 		return
@@ -625,4 +646,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp,
-		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t]
+		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t]

@@ -32,7 +32,9 @@ The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can
 
 With modern controls, an armoured fighter automatically faces a visible aggressive enemy within 2.5 m while walking or standing. Focus holds out to 3.3 m and breaks on cover or a fall. Landing or taking a hit can switch focus. Running allows free steering and tank controls retain manual facing.
 
-Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225).
+Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225). The waiting enemies spread round you, at least 80° apart, and shift their places now and then (D-240).
+
+An enemy wises up to a long beating: blows less than a second apart count as one beating, and after the sixth each blow staggers it 15 % less, down to 40 %. A short string works as always; mashing on and on leaves gaps for its counter (D-241).
 
 Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
 

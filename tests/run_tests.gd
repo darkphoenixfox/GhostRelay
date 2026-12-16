@@ -50,6 +50,7 @@ func _initialize() -> void:
 	test_momentum()
 	test_combat_camera()
 	test_surround()
+	test_beating()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -1103,6 +1104,27 @@ func test_surround() -> void:
 			n += 1
 	var mean := rad_to_deg(sum / maxf(n, 1))
 	check(n > 300 and mean >= 38.0, "three enemies from one side spread round her (closest two %d degrees apart on average; 30 before)" % roundi(mean))
+
+
+## D-241: a beating held on and on staggers less, a short string the same.
+func test_beating() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	var e = sim.enemies[0]
+	e.hp = 999
+	e.max_hp = 999
+	var stuns: Array = []
+	for i in 12:
+		e.take_hit(e.x + 1.0, e.z, 0.0, 40)
+		stuns.append(e.stun)
+		for t in 20:
+			e.step(sim, RoomSim.DT)
+	check(stuns[0] == 40 and stuns[e.BEAT_FREE - 1] == 40, "the first %d blows of a beating stagger in full" % e.BEAT_FREE)
+	check(stuns[e.BEAT_FREE] < 40 and stuns[11] == roundi(40 * e.BEAT_LEAST), "after that less, down to %d%% (%s)" % [roundi(e.BEAT_LEAST * 100), str(stuns)])
+	e.stun = 0
+	for t in e.BEAT_GAP + 1:
+		e.step(sim, RoomSim.DT)
+	e.take_hit(e.x + 1.0, e.z, 0.0, 40)
+	check(e.stun == 40, "a rest and it staggers in full again")
 
 
 func test_attack_turns() -> void:

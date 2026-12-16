@@ -2220,3 +2220,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - An enemy waiting for its turn to swipe (D-225) no longer stands on the straight line from where it is. It heads for a spot `WAIT_GAP` 1.3 m from her, pushed round her away from any other aggressive standing enemy closer round her than `FLANK_APART` 80°, plus its own lean of up to `FLANK_SHIFT` ±15°, re-picked from its seeded rng every 120–260 ticks so a crowd keeps shifting. A wall or a prop in the way tries places up to 60° further round either side; failing that it waits as before.
 - Measured with three enemies and her held in place: from one side, the closest two average 42–45° apart (28–30° before); from the training spawn, 73–81° (68° before).
 
+## D-241 — Enemies wise up to a long beating (2026-12-16)
+- Assessment: enemies react to repeated attacks. A block or a dodge would need new zombie clips, so this works through what it already has: the stagger and its counter (D-157).
+- Blows less than `BEAT_GAP` 60 ticks apart are one beating. The first `BEAT_FREE` 6 stagger in full, so every route in the chain table is untouched; each later one staggers `BEAT_DROP` 15 % less, down to `BEAT_LEAST` 40 %. The shorter stagger runs out between blows and the enemy hits back at once. A second without a blow and it is fresh again.
+- Telegraphs: the swipe already gives a 30-tick wind-up with its whoosh and grunt (D-109, D-133); a clearer visual cue (an eye glint, a held anticipation pose) is an art decision left for the director.
+
