@@ -58,6 +58,7 @@ export interface Camera {
   locked?: boolean;     // editor only (D-077): its backdrop is painted; position, aim, fov and id stay
   combat_hold?: number;   // D-224: ticks a cut away waits while fighting; 0 = off. Absent: the game default
   combat_margin?: number; // D-224: metres past the zone that cut at once while fighting
+  combat?: boolean;       // D-239: preferred while fighting where its zone overlaps another's
 }
 
 /** A door (D-052). `locked`: it starts locked; events unlock it (D-152). */
@@ -240,6 +241,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, c, "locked", bool(`${path}.locked`));
     opt(o, c, "combat_hold", (x) => Math.round(num(x, `${path}.combat_hold`, 0, 120)));
     opt(o, c, "combat_margin", (x) => num(x, `${path}.combat_margin`, 0, 3));
+    opt(o, c, "combat", bool(`${path}.combat`));
     o.zone = poly(c.zone, `${path}.zone`);
     if (o.aim_zone && !o.locked) o.look = aimAt(o.zone, o.look);
     // Keep the key order build_room.py writes: id, pos, look, fov, zone.
@@ -437,6 +439,7 @@ function fight(c: Camera): Partial<Camera> {
   return {
     ...(c.combat_hold !== undefined ? { combat_hold: c.combat_hold } : {}),
     ...(c.combat_margin !== undefined ? { combat_margin: c.combat_margin } : {}),
+    ...(c.combat ? { combat: true } : {}),
   };
 }
 

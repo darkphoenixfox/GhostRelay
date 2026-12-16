@@ -2210,3 +2210,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - The walk and run clips play at her share of the pace she is heading for (never under 35 %), so the stride keeps up with the ground while she gets going or skids.
 - Dedicated running-stop and pivot clips, and a combat-ready idle near enemies, would read better: left for the director.
 
+## D-239 — Cameras with combat priority (2026-12-16)
+- Assessment: combat priority and a combat camera override. Hold and transition margin are D-224; an encounter can already hold the picture on one camera with the `camera` event action (D-152), which is the override; enemies already wait to swing until the camera shows them (D-225), which covers the visibility requirement for attacks.
+- A camera can be marked `combat` ("Combat priority" under Cuts while fighting in the room editor). While she fights (an aggressive enemy within 3.3 m, D-224), a combat camera whose zone holds her is chosen over any other zone that holds her, and the cut to it goes at once, past the hold. Out of a fight the normal rules apply again; while her zone still holds her it keeps the picture.
+- To use it, overlap a combat camera's zone with the ordinary camera's where fights happen. No room uses it yet.
+

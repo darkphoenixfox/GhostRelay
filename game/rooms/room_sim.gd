@@ -939,7 +939,7 @@ func step(inputs: Array) -> void:
 			events.append({"type": "cut", "cam": held})
 	elif c == cam:
 		cut_wait = 0
-	elif not (c == prev_cam and cut_cool > 0) and not _hold_cut():
+	elif not (c == prev_cam and cut_cool > 0) and (_to_combat_cam(c) or not _hold_cut()):
 		prev_cam = cam
 		cut_cool = CUT_COOLDOWN
 		cut_wait = 0
@@ -2799,9 +2799,20 @@ func _fighting() -> bool:
 	return false
 
 
+## A cut to a camera with combat priority as a fight starts goes at once (D-239).
+func _to_combat_cam(c: int) -> bool:
+	return room.cameras[c].get("combat", false) and Geom.inside(room.cameras[c].zone, x, z) and _fighting()
+
+
 ## The camera for where the player stands: the current one while its zone
 ## still holds the player, else the first whose zone does.
 func _camera_at(current: int) -> int:
+	if _fighting():   # a fight prefers a combat camera whose zone holds her (D-239)
+		if current >= 0 and room.cameras[current].get("combat", false) and Geom.inside(room.cameras[current].zone, x, z):
+			return current
+		for i in room.cameras.size():
+			if room.cameras[i].get("combat", false) and Geom.inside(room.cameras[i].zone, x, z):
+				return i
 	if current >= 0 and Geom.inside(room.cameras[current].zone, x, z):
 		return current
 	for i in room.cameras.size():

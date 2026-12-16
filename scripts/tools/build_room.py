@@ -430,7 +430,7 @@ def main():
         co = camera(c)
         sc.camera = co
         cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"],
-                     **{k: c[k] for k in ("combat_hold", "combat_margin") if k in c}})   # D-224
+                     **{k: c[k] for k in ("combat_hold", "combat_margin", "combat") if k in c}})   # D-224, D-239
         if json_only:
             continue
         sc.render.filepath = os.path.join(folder, "cam_%s.png" % c["id"])

@@ -48,6 +48,7 @@ func _initialize() -> void:
 	test_buffer_and_branches()
 	test_target_switch()
 	test_momentum()
+	test_combat_camera()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -1042,6 +1043,32 @@ func test_momentum() -> void:
 		sim.step([Buttons.RIGHT | Buttons.RUN])
 	sim.step([Buttons.LEFT | Buttons.RUN])
 	check(sim.move_speed < sim.run_speed * 0.5, "turning straight back at a run costs her pace (%.2f m/s)" % sim.move_speed)
+
+
+## D-239: where two cameras' zones overlap, a fight picks the one with combat priority.
+func test_combat_camera() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	sim.armored = true
+	var b: Dictionary = sim.room.cameras[1]
+	b.zone = sim.room.cameras[0].zone.duplicate(true)   # the same floor: both hold her
+	b.combat = true
+	sim.step([0])
+	check(sim.cam == 0, "out of a fight the first camera keeps the picture")
+	var e = sim.enemies[0]
+	e.aggro = true
+	e.roar = 0
+	e.cool = 999
+	e.hold = 999
+	e.intent = "walk"
+	e.x = sim.x + 1.5
+	e.z = sim.z
+	sim.step([0])
+	sim.step([0])
+	check(sim.cam == 1, "a fight cuts to the combat camera")
+	e.dead = true
+	for i in 5:
+		sim.step([0])
+	check(sim.cam == 1, "and it keeps the picture after, while her zone still holds")
 
 
 func test_attack_turns() -> void:

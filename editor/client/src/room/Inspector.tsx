@@ -411,7 +411,9 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               min={0} max={120} step={5} unit=" ticks" value={c.combat_hold ?? cuts.cam_hold[1]} {...C((q, v) => (q.combat_hold = Math.round(v)))} />
             <Slider icon={Ruler} label="Margin" tip="Going this far past the zone's edge cuts at once, even while the hold lasts"
               min={0} max={3} step={0.05} unit=" m" value={c.combat_margin ?? cuts.cam_margin[1]} {...C((q, v) => (q.combat_margin = v))} />
-            <Hint>Keep the player and the fight in frame for the margin beyond this zone. Unset values use the game's defaults (D-224).</Hint>
+            <Toggle icon={Swords} label="Combat priority" tip="Where this camera's zone overlaps another's, a fight picks this one" value={c.combat}
+              onChange={(v) => C((q) => (v ? (q.combat = true) : delete q.combat)).onChange(v)} />
+            <Hint>Keep the player and the fight in frame for the margin beyond this zone. Unset values use the game's defaults (D-224). Combat priority (D-239): overlap this zone with another camera's, and a fight there cuts to this one.</Hint>
           </Section>
           {vertex}
         </>
