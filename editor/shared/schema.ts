@@ -95,8 +95,9 @@ export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
 /** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
 /** `scale` (D-195): its size against the model's own, along its own x, y and z; absent = 1, 1, 1. */
 /** `dynamic` (D-268): the player pushes it by walking into it and her blows send it sliding; `weight` in kg (absent = 20).
- *  `foot` (D-270): the model's own footprint [across, along] in m, measured by the editor; its body against walls. */
-export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string; scale?: Vec3; dynamic?: boolean; weight?: number; foot?: [number, number] }
+ *  `foot` (D-270): the model's own footprint [across, along] in m, measured by the editor; its body against walls.
+ *  `rise` (D-271): the model's bottom and top over its origin, measured too: how tall it is, for toppling. `round`: on its side it rolls. */
+export interface Mesh { id: string; type: string; pos: Vec3; yaw?: number; state?: string; scale?: Vec3; dynamic?: boolean; weight?: number; foot?: [number, number]; rise?: [number, number]; round?: boolean }
 /** A particle emitter (D-202) on a surface: the floor, a wall, the ceiling or a
  *  prop's face. `normal` is the way the surface faces (unit); particles leave
  *  along it. `preset` is a Library particle preset; `rate` and `size` scale
@@ -312,6 +313,8 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
         o.dynamic = true;
         opt(o, m, "weight", (x) => num(x, `meshes[${i}].weight`, 0.5, 1000));
         opt(o, m, "foot", (x) => vec(x, 2, `meshes[${i}].foot`, 0.01, 50) as [number, number]);
+        opt(o, m, "rise", (x) => vec(x, 2, `meshes[${i}].rise`, -50, 50) as [number, number]);
+        if (m.round === true) o.round = true;
       }
       return o;
     });

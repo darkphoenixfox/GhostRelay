@@ -133,8 +133,8 @@ interface Props {
   focusRef?: { current: ((p: Vec3) => void) | null };
   /** Set by the view (D-266): the height that puts mesh i's model, as loaded, on the surface under it; null before it has loaded. */
   dropRef?: { current: ((i: number) => number | null) | null };
-  /** Set by the view (D-270): mesh i's model's own footprint [across, along] in m (unturned, unscaled); null before it has loaded. */
-  footRef?: { current: ((i: number) => [number, number] | null) | null };
+  /** Set by the view (D-270, D-271): mesh i's model's own footprint [across, along] and its bottom and top over its origin, in m (unturned, unscaled); null before it has loaded. */
+  footRef?: { current: ((i: number) => { foot: [number, number]; rise: [number, number] } | null) | null };
   commit: (s: RoomSpec) => void;
   view: ViewMode;
   camIndex: number;
@@ -789,7 +789,7 @@ export default function Viewport(p: Props) {
       g.updateMatrixWorld(true);
       if (box.isEmpty()) return null;
       const r = (v: number) => Math.round(v * 1000) / 1000;
-      return [r(box.max.x - box.min.x), r(box.max.z - box.min.z)];
+      return { foot: [r(box.max.x - box.min.x), r(box.max.z - box.min.z)], rise: [r(box.min.y - g.position.y), r(box.max.y - g.position.y)] };
     };
   }, [p.footRef]);
 

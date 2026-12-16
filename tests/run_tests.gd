@@ -90,6 +90,7 @@ func _initialize() -> void:
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
 	test_think()
+	test_topple_roll()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2123,6 +2124,66 @@ func _box_sim(weight: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, m]
+
+
+## D-271: a blow off a mesh's middle turns it; a hard enough one on a tall,
+## light mesh tips it over the way it was hit; a round one on its side rolls.
+func test_topple_roll() -> void:
+	var k = _box_sim(2.0)
+	var sim = k[0]
+	var m: Dictionary = k[1]
+	m["foot"] = [0.4, 0.4]
+	m["rise"] = [0.0, 1.2]   # a tall, light thing
+	sim._refresh_blocks()
+	sim.z = -1.5 + 0.2 + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.05
+	var z0: float = m.pos[2]
+	sim._begin("kick1", 0)
+	sim._strike_enemies(0)
+	check(not (m.get("tip", []) as Array).is_empty() and m.tip[1] < -0.9, "a kick tips a tall, light mesh over, away from her (%s)" % str(m.get("tip")))
+	check(m.pos[2] < z0 - 0.5, "it lies where it fell, its middle out the way it went (%.2f -> %.2f)" % [z0, m.pos[2]])
+	for i in RoomSim.TIP_TICKS + 5:
+		sim._step_meshes()
+	check(int(m.tip[2]) == RoomSim.TIP_TICKS, "it has fallen all the way over")
+	var heavy = _box_sim(200.0)
+	heavy[1]["foot"] = [0.4, 0.4]
+	heavy[1]["rise"] = [0.0, 1.2]
+	heavy[0]._refresh_blocks()
+	heavy[0].z = -1.5 + 0.2 + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.05
+	heavy[0]._begin("kick1", 0)
+	heavy[0]._strike_enemies(0)
+	check((heavy[1].get("tip", []) as Array).is_empty(), "a heavy one stays on its feet")
+	# Off its middle: it turns.
+	var t = _box_sim(5.0)
+	t[0].x = 0.3
+	t[0]._begin("kick1", 0)
+	t[0]._strike_enemies(0)
+	check(absf(float(t[1].get("spin", 0.0))) > 0.5, "a kick off its middle turns it (%.2f rad/s)" % float(t[1].get("spin", 0.0)))
+	var y0: float = float(t[1].get("yaw", 0))
+	for i in 30:
+		t[0]._step_meshes()
+	check(absf(float(t[1].yaw) - y0) > 5.0, "and it turns as it slides (%.1f°)" % (float(t[1].yaw) - y0))
+	var straight = _box_sim(5.0)
+	straight[0]._begin("kick1", 0)
+	straight[0]._strike_enemies(0)
+	check(absf(float(straight[1].get("spin", 0.0))) < 0.01, "a kick through its middle doesn't")
+	# A round one on its side rolls across, further than it would slide.
+	var rolls := []
+	for round in [true, false]:
+		var b = _box_sim(5.0)
+		var bm: Dictionary = b[1]
+		bm["foot"] = [0.3, 0.3]
+		bm["rise"] = [0.0, 0.9]
+		bm["tip"] = [0.0, -1.0, RoomSim.TIP_TICKS, 0.3, 0.9]   # lying along z
+		if round:
+			bm["round"] = true
+		bm.pos = [-2.0, 0.0, -1.5]
+		b[0]._refresh_blocks()
+		bm.v = [2.0, 0.0]   # across its length
+		for i in 120:
+			b[0]._step_meshes()
+		rolls.append([bm.pos[0] + 2.0, float(bm.get("roll", 0.0))])
+	check(rolls[0][0] > rolls[1][0] * 2.0 and absf(rolls[0][1]) > 1.0 and rolls[1][1] == 0.0, "a round one rolls further than a square one slides, and turns as it rolls (%s)" % str(rolls))
+	check(sim.mesh_at["training/%d" % m.index].tip.size() == 5, "how it lies is kept for the room")
 
 
 ## D-269: X three times with nothing to use, and she stops to think; moving ends it.

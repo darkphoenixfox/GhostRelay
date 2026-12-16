@@ -79,7 +79,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [ctx, setCtx] = useState<{ x: number; y: number; floor: [number, number] | null; surface?: { pos: Vec3; normal: Vec3 } | null } | null>(null);   // the right-click menu (D-193)
   const focusRef = useRef<((p: Vec3) => void) | null>(null);
   const dropRef = useRef<((i: number) => number | null) | null>(null);   // a mesh onto the surface under it (D-266)
-  const footRef = useRef<((i: number) => [number, number] | null) | null>(null);   // a mesh model's footprint (D-270)
+  const footRef = useRef<((i: number) => { foot: [number, number]; rise: [number, number] } | null) | null>(null);   // a mesh model's footprint and height (D-270, D-271)
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);

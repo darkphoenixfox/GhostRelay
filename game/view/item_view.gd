@@ -135,6 +135,9 @@ void fragment() {
 
 ## A fixed thing's shadow on the floor (D-123): a soft dark patch under and
 ## around its footprint, the same wherever she stands.
+var _shade: Node3D   # the floor shadow, when it has one
+
+
 func _ground_shade(b: Array) -> void:
 	var w: float = b[0] + SHADE_SOFT * 2.0
 	var d: float = b[1] + SHADE_SOFT * 2.0
@@ -158,6 +161,26 @@ func _ground_shade(b: Array) -> void:
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	q.material_override = mat
 	add_child(q)
+	_shade = q
+
+
+## Its model casts a shadow, or doesn't (a fixed thing's shadow is painted, D-123;
+## one that has fallen over casts its own, D-271).
+func cast_shadows(on: bool) -> void:
+	if _model == null or _casting == on:
+		return
+	_casting = on
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on or not _shadowless else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+var _casting := false
+
+
+## Its floor shadow on or off: off while a dynamic mesh lies on its side (D-271).
+func show_shade(on: bool) -> void:
+	if _shade != null:
+		_shade.visible = on
 
 
 ## A mesh in one of its type's states (D-152). The state's look: "same",

@@ -721,6 +721,8 @@ func _on_events() -> void:
 				_shake = maxf(_shake, SHAKE_SHOT)
 				_actor.show_sim(sim)   # (the gun where it is this tick)
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
+			"mesh_topple":   # it goes over (D-271): a heavy knock as it lands
+				Audio.play_pool("hit_ender", -4.0, randf_range(0.7, 0.8))
 			"mesh_hit":   # a blow sends a dynamic mesh sliding (D-268)
 				var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
 				Audio.play_pool("hit_light", snd[0] - 2.0, snd[1] * randf_range(0.8, 0.9))
@@ -825,11 +827,13 @@ func _draw() -> void:
 	# picture goes quickly to black, the change is made unseen, and it comes back. A state
 	# that only plays an animation is entered at once, in full view.
 	var differs: bool = _actor.armor_shown != null and _actor.armor_shown != sim.armored
-	for v in _mesh_views:   # dynamic ones where they were pushed or kicked to (D-268)
+	for v in _mesh_views:   # dynamic ones as the sim has them: pushed, kicked, turned, over on their side, rolled (D-268, D-271)
 		var dm: Dictionary = sim.meshes[v.index]
 		if dm.get("dynamic", false):
-			v.position.x = dm.pos[0]
-			v.position.z = dm.pos[2]
+			v.transform = _dyn_transform(v, dm)
+			var up := (dm.get("tip", []) as Array).is_empty()
+			v.show_shade(up)   # on its side: its own shadow instead of the soft patch
+			v.cast_shadows(not up)
 	for v in _mesh_views:
 		var st: String = sim.mesh_state(sim.meshes[v.index])
 		if st != v.shown_state():
@@ -1097,7 +1101,7 @@ func _make_room_lights(room: Dictionary) -> void:
 		d.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
 		d.layers = 1 | LIGHT_LAYER
 		d.shadow_enabled = not _off("shadows")
-		d.shadow_caster_mask = FIGHTER_LAYER
+		d.shadow_caster_mask = FIGHTER_LAYER | ItemView.FIXED_LAYER   # fixed things cast none, but one fallen over does (D-271)
 		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		d.directional_shadow_max_distance = 25.0
 		d.shadow_blur = 1.0
@@ -1140,6 +1144,88 @@ func _aim_room_lights(target: Vector3) -> void:
 			sum += -d.global_transform.basis.z * d.light_energy
 			total += d.light_energy
 	ContactShadow.lean = Vector2(sum.x, sum.z) / total if total > 0.001 else Vector2.ZERO
+
+
+## Where a dynamic mesh's model stands, and how it is turned (D-271). On its
+## side it turns about the edge of its base the way it fell, easing over as it
+## falls (TIP_TICKS), until the next point of the model meets the floor (a
+## chair rests on its back and its wheels); a round one then turns about its
+## length as it rolls.
+func _dyn_transform(v: Node3D, dm: Dictionary) -> Transform3D:
+	var sc: Array = dm.get("scale", [1, 1, 1])
+	var basis := Basis(Vector3.UP, deg_to_rad(float(dm.get("yaw", 0)))).scaled(Vector3(sc[0], sc[1], sc[2]))
+	var at := Vector3(dm.pos[0], dm.pos[1], dm.pos[2])
+	var tip: Array = dm.get("tip", [])
+	if tip.is_empty():
+		return Transform3D(basis, at)
+	var dir := Vector3(tip[0], 0.0, tip[1])
+	var tall: float = tip[4]
+	var fall := _fall_rest(v, basis, dir)   # [the edge it goes over, from its origin; how far it turns]
+	var edge: Vector3 = fall[0]
+	var pivot := Vector3(at.x, at.y + edge.y, at.z) - dir * tall / 2.0   # where the sim has that edge
+	var k := minf(float(tip[2]) / RoomSim.TIP_TICKS, 1.0)
+	var over := Basis(Vector3.UP.cross(dir).normalized(), float(fall[1]) * k * k)   # falling faster as it goes
+	var t := Transform3D(over * basis, pivot + over * -edge)
+	if dm.get("round", false) and float(dm.get("roll", 0.0)) != 0.0:   # about its length, through its middle
+		var mid := t * (basis.inverse() * (-edge + dir * tall / 2.0))
+		var roll := Basis(dir, float(dm.roll))
+		t = Transform3D(roll * t.basis, mid + roll * (t.origin - mid))
+	return t
+
+
+## The model's points (a few thousand at most), from its node's origin: kept on the view.
+func _fall_points(v: Node3D) -> PackedVector3Array:
+	if v.has_meta("fall_pts"):
+		return v.get_meta("fall_pts")
+	var pts := PackedVector3Array()
+	var inv := v.global_transform.affine_inverse()
+	for mi in v.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh == null or not mi.visible:
+			continue
+		var to := inv * (mi as MeshInstance3D).global_transform
+		for si in mesh.get_surface_count():
+			var verts: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			var every := maxi(verts.size() / 3000, 1)
+			for k in range(0, verts.size(), every):
+				pts.append(to * verts[k])
+	v.set_meta("fall_pts", pts)
+	return pts
+
+
+## How it goes over the way `dir` (D-271), as it is turned and sized (`basis`):
+## the edge of its base that way (from its origin) and the turn about it until
+## another of its points meets the floor (90° for a box). Kept per way.
+func _fall_rest(v: Node3D, basis: Basis, dir: Vector3) -> Array:
+	var kept: Dictionary = v.get_meta("fall_rest", {})
+	var key := "%.2f %.2f %.1f" % [dir.x, dir.z, basis.get_euler().y]
+	if kept.has(key):
+		return kept[key]
+	var pts := _fall_points(v)
+	var lo := INF
+	for p in pts:
+		lo = minf(lo, (basis * p).y)
+	var front := -INF   # the edge: its furthest point that way, on the floor
+	for p in pts:
+		var q := basis * p
+		if q.y < lo + 0.03:
+			front = maxf(front, q.dot(dir))
+	var turn := PI / 2.0
+	if pts.size() > 0:
+		turn = PI
+		for p in pts:
+			var q := basis * p
+			var b := q.y - lo
+			if b > 0.02:
+				turn = minf(turn, atan2(b, q.dot(dir) - front))
+		turn = clampf(turn, 0.3, PI * 0.75)
+	else:
+		front = 0.0
+		lo = 0.0
+	var r := [dir * front + Vector3.UP * lo, turn]
+	kept[key] = r
+	v.set_meta("fall_rest", kept)
+	return r
 
 
 ## The room as boxes for the shadows (D-033): floor, a face up each wall,

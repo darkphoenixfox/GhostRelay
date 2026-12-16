@@ -434,6 +434,14 @@ const MESH_HIT := {"light": 1.6, "kick": 3.2, "heavy": 4.5}   # m/s a blow gives
 const MESH_FRICTION := 5.0    # m/s² it slows by as it slides
 const MESH_BOUNCE := 0.35     # of its speed kept, turned back, when it meets a wall, a prop or a body
 const MESH_STOP := 3          # ticks of hit-stop when a blow lands on a mesh only
+const GRAVITY := 9.8
+const TIP_TICKS := 24         # ticks it takes to fall over onto its side (D-271)
+const TIP_K := 1.0            # how readily a blow tips it: the speed that just lifts its middle over its base's edge, times this
+const SPIN_K := 0.5           # how much a blow off its middle turns it
+const SPIN_MAX := 10.0        # rad/s, the fastest it turns
+const SPIN_FRICTION := 14.0   # rad/s² its turn slows by
+const PUSH_TWIST := 0.5       # how much pushing it off its middle turns it
+const ROLL_FRICTION := 0.8    # m/s² a round thing on its side slows by, rolling (sliding is MESH_FRICTION)
 const GUN_SIDE := 0.16        # m: the muzzle is this far to her side of her middle (measured from the aiming pose, D-265)...
 const SHOT_SLACK := 0.12      # ...and a bullet's line takes a body this much wider than its footprint, so one that looks on it lands
 const LYING_AIM_Y := 0.25     # m: the height of a body on the floor, where her aim goes when it is locked on one (D-265)
@@ -638,10 +646,14 @@ func enter(id: String, spawn: String, at: Array = []) -> void:
 		m["index"] = i
 		m["kind"] = str(m.get("type", ""))
 		if m.get("dynamic", false):   # pushed or kicked about earlier: where it was left (D-268)
-			var left: Array = mesh_at.get("%s/%d" % [id, i], [])
-			if left.size() == 2:
-				m.pos = [left[0], m.pos[1], left[1]]
+			var left = mesh_at.get("%s/%d" % [id, i], null)
+			if left is Dictionary:   # as it was left: where, turned how, on its side, rolled (D-271)
+				m.pos = [left.p[0], m.pos[1], left.p[1]]
+				m.yaw = left.yaw
+				m["tip"] = (left.tip as Array).duplicate()
+				m["roll"] = left.roll
 			m["v"] = [0.0, 0.0]
+			m["spin"] = 0.0
 		meshes.append(m)
 	_base_obstacles = room.obstacles
 	_refresh_blocks()
@@ -3495,7 +3507,7 @@ func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
-		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.get("v", null)), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])
 
 
@@ -3523,26 +3535,126 @@ func _dyn_foot(m: Dictionary) -> Vector2:
 	return Vector2(float(f[0]) * float(sc[0]), float(f[1]) * float(sc[2]))
 
 
-## Half the box that holds its footprint as it is turned, x and z.
-func _dyn_half(m: Dictionary) -> Vector2:
-	var f := _dyn_foot(m) / 2.0
-	var a := deg_to_rad(float(m.get("yaw", 0)))
-	var c := absf(cos(a))
-	var sn := absf(sin(a))
-	return Vector2(c * f.x + sn * f.y, sn * f.x + c * f.y)
+## Its model's bottom and top over its origin, at its size (`rise`, measured by
+## the editor, D-271); empty when not measured: it can't topple.
+func _dyn_rise(m: Dictionary) -> Array:
+	var r: Array = m.get("rise", [])
+	if r.size() != 2:
+		return []
+	var sy := float(m.get("scale", [1, 1, 1])[1])
+	return [float(r[0]) * sy, float(r[1]) * sy]
 
 
-## Its body against walls and props (D-270): a pill along the longer side of
-## its footprint, turned as it is, as round as the shorter side. [ax, az, r]:
-## the segment runs from -(ax, az) to (ax, az) about its middle.
-func _dyn_pill(m: Dictionary) -> Array:
+## What it covers of the floor (D-271), as a box: [u, length along u, length
+## across]: u is a unit direction on the floor. Standing: its footprint, turned
+## as it is. On its side: as long as it is tall the way it fell, and across,
+## as wide as its footprint was that way.
+func _dyn_rect(m: Dictionary) -> Array:
 	var f := _dyn_foot(m)
 	var a := deg_to_rad(float(m.get("yaw", 0)))
 	var across := Vector2(cos(a), -sin(a))   # its own x on the floor (Godot's turn about y)
 	var along := Vector2(sin(a), cos(a))     # its own z
-	if f.x >= f.y:
-		return [across.x * (f.x - f.y) / 2.0, across.y * (f.x - f.y) / 2.0, f.y / 2.0]
-	return [along.x * (f.y - f.x) / 2.0, along.y * (f.y - f.x) / 2.0, f.x / 2.0]
+	var tip: Array = m.get("tip", [])
+	if tip.is_empty():
+		return [across, f.x, f.y]
+	var dir := Vector2(tip[0], tip[1])
+	var side := Vector2(-dir.y, dir.x)
+	return [dir, float(tip[4]), absf(side.dot(across)) * f.x + absf(side.dot(along)) * f.y]
+
+
+## Half the box that holds what it covers, x and z.
+func _dyn_half(m: Dictionary) -> Vector2:
+	var r := _dyn_rect(m)
+	var u: Vector2 = r[0]
+	var v := Vector2(-u.y, u.x)
+	return Vector2(absf(u.x) * r[1] + absf(v.x) * r[2], absf(u.y) * r[1] + absf(v.y) * r[2]) / 2.0
+
+
+## Its body against walls and props (D-270): a pill along the longer side of
+## what it covers, as round as the shorter side. [ax, az, r]: the segment runs
+## from -(ax, az) to (ax, az) about its middle.
+func _dyn_pill(m: Dictionary) -> Array:
+	var r := _dyn_rect(m)
+	var u: Vector2 = r[0]
+	var v := Vector2(-u.y, u.x)
+	if r[1] >= r[2]:
+		return [u.x * (r[1] - r[2]) / 2.0, u.y * (r[1] - r[2]) / 2.0, r[2] / 2.0]
+	return [v.x * (r[2] - r[1]) / 2.0, v.y * (r[2] - r[1]) / 2.0, r[1] / 2.0]
+
+
+## Its turn's resistance, over its weight: (length² + width²) / 12, as a box's.
+func _dyn_inertia(m: Dictionary) -> float:
+	var r := _dyn_rect(m)
+	return maxf((r[1] * r[1] + r[2] * r[2]) / 12.0, 0.01)
+
+
+## A shove of `amount` (m/s, or m for a push) along `dir` at the point `at`:
+## off its middle, it turns it too (D-271). Returns the turn in radians per
+## unit of amount.
+func _dyn_twist(m: Dictionary, dir: Vector2, at: Vector2) -> float:
+	var r := at - Vector2(m.pos[0], m.pos[2])
+	return (r.y * dir.x - r.x * dir.y) / _dyn_inertia(m)
+
+
+## Turns it by `rad` about its middle, if its body still fits there; false if not.
+func _turn_mesh(m: Dictionary, rad: float) -> bool:
+	var was: float = float(m.get("yaw", 0))
+	var tip: Array = m.get("tip", [])
+	m.yaw = was + rad_to_deg(rad)
+	if not tip.is_empty():   # on its side, the way it lies turns with it
+		var d := Vector2(tip[0], tip[1]).rotated(-rad)   # (a turn about y takes +z toward +x)
+		tip[0] = d.x
+		tip[1] = d.y
+	var p := _dyn_pill(m)
+	var c := Vector2(m.pos[0], m.pos[2])
+	var q: Array = Geom.push_pill(room.floor, _solid_for(m), c.x, c.y, -p[0], -p[1], p[0], p[1], p[2])
+	if Vector2(q[0], q[1]).distance_to(c) > 0.02:   # no room to turn
+		m.yaw = was
+		if not tip.is_empty():
+			var d := Vector2(tip[0], tip[1]).rotated(rad)
+			tip[0] = d.x
+			tip[1] = d.y
+		return false
+	m.pos = [q[0], m.pos[1], q[1]]
+	_keep_mesh(m)
+	return true
+
+
+## Where a dynamic mesh is left, for when she comes back (D-268, D-271).
+func _keep_mesh(m: Dictionary) -> void:
+	mesh_at["%s/%d" % [room_id, m.index]] = {"p": [m.pos[0], m.pos[2]], "yaw": m.get("yaw", 0), "tip": (m.get("tip", []) as Array).duplicate(), "roll": m.get("roll", 0.0)}
+	_refresh_blocks()
+
+
+## The walls' insides, the props and every other mesh's block: what a dynamic mesh's pill is kept out of.
+func _solid_for(m: Dictionary) -> Array:
+	var solid: Array = _base_obstacles.duplicate()
+	for q in meshes:
+		if q == m or not _mesh_there(q):
+			continue
+		var h := _dyn_half(q) if q.get("dynamic", false) else _half_block(q)
+		if h.x > 0.0:
+			var qc := Vector2(q.pos[0], q.pos[2])
+			solid.append([[qc.x - h.x, qc.y - h.y], [qc.x + h.x, qc.y - h.y], [qc.x + h.x, qc.y + h.y], [qc.x - h.x, qc.y + h.y]])
+	return solid
+
+
+## It goes over onto its side, away from `dir` (D-271): it turns about the
+## edge of its base on that side and ends lying the way it fell.
+func _topple(m: Dictionary, dir: Vector2) -> void:
+	var rise := _dyn_rise(m)
+	var r := _dyn_rect(m)
+	var u: Vector2 = r[0]
+	var v := Vector2(-u.y, u.x)
+	var base: float = absf(dir.dot(u)) * r[1] + absf(dir.dot(v)) * r[2]   # its base, the way it falls
+	var tall: float = rise[1] - rise[0]
+	m.tip = [dir.x, dir.y, 0, base, tall]   # [way x, way z, ticks since it began to fall, base, height]
+	var c: Vector2 = Vector2(m.pos[0], m.pos[2]) + dir * (base + tall) / 2.0   # its middle as it lies
+	var p := _dyn_pill(m)
+	var q: Array = Geom.push_pill(room.floor, _solid_for(m), c.x, c.y, -p[0], -p[1], p[0], p[1], p[2])
+	m.pos = [q[0], m.pos[1], q[1]]
+	_keep_mesh(m)
+	events.append({"type": "mesh_topple", "id": str(m.get("id", "")), "x": q[0], "z": q[1]})
 
 
 ## She moves by `mv` (one tick): every dynamic mesh she walks into goes ahead
@@ -3557,7 +3669,9 @@ func _push_meshes(mv: Vector2) -> Vector2:
 		mv *= 1.0 / (1.0 + _mesh_weight(m) / PUSH_REF)
 		pen = _pen_body(c, half, Vector2(x, z) + mv)
 		if pen != Vector2.ZERO and pen.dot(mv) > 0.0:
-			_move_mesh(m, pen, false)
+			var went := _move_mesh(m, pen, false)
+			if went.length() > 0.0001:   # pushed off its middle, it turns (D-271)
+				_turn_mesh(m, clampf(_dyn_twist(m, went.normalized(), Vector2(x, z)) * went.length() * PUSH_TWIST, -0.05, 0.05))
 	return mv
 
 
@@ -3587,15 +3701,7 @@ func _pen(c: Vector2, half: Vector2, at: Vector2) -> Vector2:
 func _move_mesh(m: Dictionary, d: Vector2, her := true) -> Vector2:
 	var c := Vector2(m.pos[0], m.pos[2])
 	var half := _dyn_half(m)
-	# Walls, props and other meshes: its pill is pushed clear of them, as bodies are (D-270).
-	var solid: Array = _base_obstacles.duplicate()
-	for q in meshes:
-		if q == m or not _mesh_there(q):
-			continue
-		var h := _dyn_half(q) if q.get("dynamic", false) else _half_block(q)
-		if h.x > 0.0:
-			var qc := Vector2(q.pos[0], q.pos[2])
-			solid.append([[qc.x - h.x, qc.y - h.y], [qc.x + h.x, qc.y - h.y], [qc.x + h.x, qc.y + h.y], [qc.x - h.x, qc.y + h.y]])
+	var solid := _solid_for(m)   # walls, props and other meshes: its pill is pushed clear of them, as bodies are (D-270)
 	var pill := _dyn_pill(m)
 	var went := Vector2.ZERO
 	for step in [d, Vector2(d.x, 0.0), Vector2(0.0, d.y)]:
@@ -3611,8 +3717,10 @@ func _move_mesh(m: Dictionary, d: Vector2, her := true) -> Vector2:
 			break
 	if went.length() > 0.000001:
 		m.pos = [c.x + went.x, m.pos[1], c.y + went.y]
-		mesh_at["%s/%d" % [room_id, m.index]] = [m.pos[0], m.pos[2]]
-		_refresh_blocks()
+		var tip: Array = m.get("tip", [])
+		if m.get("round", false) and not tip.is_empty():   # a round thing on its side rolls as it goes (D-271)
+			m.roll = float(m.get("roll", 0.0)) + went.dot(Vector2(-tip[1], tip[0])) / maxf(float(tip[3]) / 2.0, 0.02)
+		_keep_mesh(m)
 	return went
 
 
@@ -3642,7 +3750,20 @@ func _strike_meshes(s: Dictionary, rising: bool) -> bool:
 		if ahead < -HIT_BACK or ahead > s.reach + r or side > s.width + r:
 			continue
 		var speed := power / (1.0 + _mesh_weight(m) / HIT_REF)
+		var face := Vector2(fx, fz)
 		m.v = [fx * speed, fz * speed]
+		# Off its middle, it turns (D-271).
+		m.spin = clampf(float(m.get("spin", 0.0)) + speed * _dyn_twist(m, face, Vector2(x, z)) * SPIN_K, -SPIN_MAX, SPIN_MAX)
+		# Hard enough to lift its middle over the edge of its base: it goes over.
+		var rise := _dyn_rise(m)
+		if not rise.is_empty() and (m.get("tip", []) as Array).is_empty():
+			var box := _dyn_rect(m)
+			var u: Vector2 = box[0]
+			var base: float = absf(face.dot(u)) * box[1] + absf(face.dot(Vector2(-u.y, u.x))) * box[2]
+			var tall: float = rise[1] - rise[0]
+			if tall > 0.05 and speed >= TIP_K * sqrt(GRAVITY * (sqrt(tall * tall + base * base) - tall)):
+				_topple(m, face)
+				m.v = [fx * speed * 0.4, fz * speed * 0.4]
 		hit = true
 		events.append({"type": "mesh_hit", "id": str(m.get("id", "")), "x": m.pos[0], "z": m.pos[2], "heavy": s.get("heavy", false) or counter, "move": action})
 	return hit
@@ -3651,6 +3772,15 @@ func _strike_meshes(s: Dictionary, rising: bool) -> bool:
 ## Each tick: sliding meshes move on, bounce off what stops them, and slow down.
 func _step_meshes() -> void:
 	for m in _dynamic():
+		var tip: Array = m.get("tip", [])
+		if not tip.is_empty() and int(tip[2]) < TIP_TICKS:   # still falling over
+			tip[2] = int(tip[2]) + 1
+		var w := float(m.get("spin", 0.0))
+		if w != 0.0:   # turning (D-271): stopped by what it would turn into
+			if not _turn_mesh(m, w * DT):
+				w = -w * MESH_BOUNCE
+			w = move_toward(w, 0.0, SPIN_FRICTION * DT)
+			m.spin = w if absf(w) > 0.05 else 0.0
 		var v := Vector2(m.v[0], m.v[1])
 		if v == Vector2.ZERO:
 			continue
@@ -3660,8 +3790,19 @@ func _step_meshes() -> void:
 			v.x = -v.x * MESH_BOUNCE
 		if absf(went.y - d.y) > 0.00001:
 			v.y = -v.y * MESH_BOUNCE
-		var sp := v.length()
-		sp = maxf(sp - MESH_FRICTION * DT, 0.0)
-		v = v.normalized() * sp if sp > 0.02 else Vector2.ZERO
+		if m.get("round", false) and not tip.is_empty():   # on its side, it rolls across and slides along (D-271)
+			var side := Vector2(-tip[1], tip[0])
+			var along := Vector2(tip[0], tip[1])
+			var rv := v.dot(side)
+			var sv := v.dot(along)
+			rv = move_toward(rv, 0.0, ROLL_FRICTION * DT)
+			sv = move_toward(sv, 0.0, MESH_FRICTION * DT)
+			v = side * rv + along * sv
+			if v.length() < 0.02:
+				v = Vector2.ZERO
+		else:
+			var sp := v.length()
+			sp = maxf(sp - MESH_FRICTION * DT, 0.0)
+			v = v.normalized() * sp if sp > 0.02 else Vector2.ZERO
 		m.v = [v.x, v.y]
 
