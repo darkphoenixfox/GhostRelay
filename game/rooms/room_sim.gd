@@ -77,7 +77,7 @@ const PIVOT_KEEP := 0.35
 ## at a run she plays the run stop, its own travel carrying her; after
 ## STOP_LOCK ticks the stick takes her out of it. (Armoured and not injured:
 ## the other bodies and the limp keep the skid, D-238.)
-const STRAFE_SPEED := 0.75
+const STRAFE_SPEED := 0.55
 const STRAFE_COS := 0.6
 const STOP_LOCK := 10
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)

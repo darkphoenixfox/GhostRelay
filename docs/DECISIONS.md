@@ -2283,4 +2283,5 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Director: the feet are very far apart when sidestepping. The game reproduced the clips faithfully: the longer sidesteps (D-251) spread the feet up to 0.94 m (left) and 1.07 m (right), from a 0.6 m combat stance.
 - Director chose to narrow them in the bake. `make_anims.py` gains `"narrow"`: the share of each foot's sideways distance from the hips that is kept. Each leg turns at the hip to bring the ankle in, the foot keeps its own turn on the floor, and a sideways root clip's travel shrinks by the same share, so the planted foot stays planted.
 - 0.55 on both sidesteps and the combat idle (so stepping and standing match): sideways spread now 0.18 m standing, at most 0.47 m (left) and 0.58 m (right) mid-step; a step travels 0.28 and 0.37 m. The stance's front-back stagger (0.5 m) is unchanged. Every other clip is untouched.
+- With the shorter strides the strafe would have stepped at about twice the clips' pace, so `STRAFE_SPEED` goes from 0.75 to 0.55 m/s (steps at about 1.6× left and 1.25× right).
 

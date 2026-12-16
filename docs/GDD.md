@@ -12,7 +12,7 @@ Approach and face an object to interact. Doors connect rooms through transition 
 
 With modern controls you get up to pace over a twelfth of a second walking and a sixth running. Letting go at a run plays the run stop: you brake over about 0.75 m into a stance, and after a sixth of a second the stick takes you out of it (injured, you skid instead). Turning straight back at a run costs most of your pace (D-238, D-247).
 
-Facing an opponent you stand in a fighting stance, and walking sideways (within about 50° of straight across) sidesteps round it at 0.75 m/s, still facing it (D-247).
+Facing an opponent you stand in a fighting stance, and walking sideways (within about 50° of straight across) sidesteps round it at 0.55 m/s, still facing it (D-247).
 
 ## Combat and failure
 
