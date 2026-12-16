@@ -722,10 +722,11 @@ func _on_events() -> void:
 				if ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
 					Audio.play_pool("grunt", GRUNT_SWING_DB, randf_range(0.8, 0.9))
-			"enemy_whoosh":
-				Audio.play("ninja_sword_miss", NINJA_BLADE_DB, randf_range(0.92, 1.08))
+			"enemy_whoosh":   # the termininja's blades only; a zombie's blow lands as a punch, in "hurt" (D-282)
+				if ev.get("base", "") == "ninja":
+					Audio.play("ninja_sword_miss", NINJA_BLADE_DB, randf_range(0.92, 1.08))
 			"enemy_blow":
-				if ev.landed:
+				if ev.landed and ev.get("base", "") == "ninja":
 					Audio.play("ninja_sword_hit", NINJA_BLADE_DB, randf_range(0.94, 1.06))
 			"hurt":   # a blow lands on her: blood off her far side, and the thud
 				_blood.hit(Vector3(ev.x, 1.25, ev.z), Vector2(ev.dx, ev.dz), ev.dead, _floor_ok, _blood.NEON)   # her blood is neon blue (D-110)

@@ -2449,3 +2449,6 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - The editor's Training tab has a **Fight music** choice (the combat themes, or a file in the music folder).
 - The One plays `boss_1.ogg`, from the director's `Boss 1.m4a`, at -11.7 dB (the file averages -14.3 dB, about as loud as the other themes).
 
+## D-282 — A zombie's blow lands as a punch, not a blade (director; corrects D-274)
+- D-274's blade sounds (`ninja_sword_miss` as a blow comes, `ninja_sword_hit` as it lands) played for every enemy's blow, zombies' too. They now play for the termininja only. A zombie's blow that lands on her plays the heavy punch impact (`hit_heavy`, D-128) alone, as before D-274.
+
