@@ -10,19 +10,62 @@ Approach and face an object to interact. Doors connect rooms through transition 
 
 ## Combat and failure
 
-Players can chain punches into kicks, use a running kick, dodge and use ranged attacks. When an opening kick connects, tap punch during impact or recovery for a hook. Leave the stick neutral to stay on the same opponent or steer toward another in modern controls.
+Players can fight at close range, dodge and use ranged attacks. In modern controls, leave the stick neutral to stay on the same opponent or steer toward another. When several enemies overlap the strike, the aimed opponent takes priority if within reach.
+
+### Melee routes
+
+- Chain up to three punches. Switch to the kick chain after the second or third punch. The second kick lands two blows, so three punches followed by three kicks can land seven hits.
+- Open with a kick and tap punch during contact or recovery for the finishing hook. The kick must connect with an enemy. A kick chained from punches cannot lead back into the hook.
+- Near a vulnerable fallen opponent, either strike becomes a sweep if there is no standing target ahead.
 
 The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in. The rising leg can land one light hit before the heavy finishing kick. Each leg checks its own contact.
 
-With modern controls, an armoured fighter automatically faces a nearby hostile opponent while walking or standing. Hold a side or backward direction, then press dodge. The direction is relative to that opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Running allows free steering and tank controls retain manual facing.
+The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can also trigger it. Only the finishing strike can activate props.
 
-A side or back dodge can interrupt recovery. Grounded hits allow an earlier exit than misses. Jumping kicks must reach their landing phase. A strike tapped near the end of a dodge comes out as the dodge finishes. Enemy hesitation, attack timing, stagger and recovery shape the opportunities to strike or retreat.
+### Facing and dodging
+
+With modern controls, an armoured fighter automatically faces a visible aggressive enemy within 2.5 m while walking or standing. Focus holds out to 3.3 m and breaks on cover or a fall. Landing or taking a hit can switch focus. Running allows free steering and tank controls retain manual facing.
+
+Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
+
+A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.
+
+### Defeat
 
 At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. How a mind transfers to another body remains undecided.
+
+## Combat training
+
+Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F5** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger.
+
+The painted floor measures 8 by 6 metres. Each square spans one metre with 10 cm marks. The red axes cross at the centre. Use the grid to repeat these checks.
+
+1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.2 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
+2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F5** between runs. Watch the contact pose and the time before the next wind-up.
+3. **Crowding**. With three enemies, walk sideways near one, hold the direction and dodge. Check that the fighter keeps facing the opponent and that enemies move smoothly as they pass each other, recoil and stand up.
+
+### Default melee timing
+
+The simulation runs at 60 ticks per second. Hit-stop freezes the attacker and victim at contact while the rest of the room continues. It adds time to the move and pauses the dodge buffer. Knockdowns hold for 14 ticks. On a miss, the seven ticks of follow-through begin after the active window.
+
+| Move | Startup | Active | Recovery | Normal hit-stop |
+| --- | ---: | ---: | ---: | ---: |
+| Punch 1 | 5 | 4 | 10 | 8 |
+| Punch 2 | 10 | 4 | 13 | 9 |
+| Punch 3 (hook) | 14 | 4 | 16 | 11 |
+| Kick 1 | 13 | 5 | 21 | 10 |
+| Kick 2 | 16 | 12 | 23 | 8 |
+| Kick 3 | 19 | 4 | 25 | 12 |
+| Running kick (finisher) | 27 | 9 | 34 | 12 |
+| Sweep | 16 | 6 | 22 | 9 |
+
+Counting from tick 1 and excluding hit-stop, kick 2 strikes on ticks 17 and 26. The running kick checks the rising leg on ticks 7–24 during startup and the finisher on ticks 28–36. Each can hit once. The rising hit pushes the enemy 6 cm and pauses for up to five ticks.
 
 ## Presentation and authoring
 
 Real-time 3D actors move through painted camera views. Depth data lets scenery obscure actors. Unpainted cameras can show live 3D blockouts so the director can test layout and movement before painting.
+
+The training room uses a fixed painted view with matching depth. The renderer projects the stored distance along the camera axis directly into the depth buffer. When testing backdrop changes, watch for intermittent black horizontal lines across the floor and speckles on the walls during movement and shadow changes (D-223).
 
 The [design editor](../editor/README.md) defines the world map, room geometry, cameras, lights, spawns and interactions. The Library holds shared definitions. Events combine triggers, conditions and actions to express behaviour locally or across rooms.
 

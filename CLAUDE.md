@@ -21,6 +21,12 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 - **Original content only.** The genre can follow the arcade classics, but never copy their names, characters, art, music or levels. Record every asset's source and license in `assets/CREDITS.md`.
 - **Log decisions.** Every non-trivial technical or design choice gets a `D-xxx` entry in `docs/DECISIONS.md`. The log is append-only: supersede old entries, never edit them.
 
+## Combat and training
+
+- Read [melee routes and timing](docs/GDD.md#melee-routes) and D-215 through D-223. Keep default timings in `game/rooms/room_sim.gd`, the Combat panel in `editor/shared/combat.ts` and the GDD table in sync. The actor view follows the simulation's clip position, including the contact hold. Check both running kick windows when changing startup.
+- Only debug launches with both `--gr-room=training` and `--gr-training` load `temp/combat.json`. Use [Apply and F5](editor/README.md#combat-training) for tuning and room layout changes. Restart for script or shader changes. Check for local overrides before comparing defaults.
+- Preserve the disconnected training room's `practice` spawn and the camera alignment with the painted grid and depth. In `game/view/shaders/backdrop.gdshader`, packed depth is axial distance. Keep camera ray reconstruction confined to reflections (D-223).
+
 ## Commands
 ```powershell
 scripts\training.ps1                  # Combat panel settings, debug only. F5 reloads the encounter (D-215)
@@ -55,7 +61,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-tank`: tank controls for this run (D-154). `--press=back` opens the settings menu.
 - `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).
 - `--gr-input`: shows what the game reads from the pad and keys (held buttons, raw pad buttons, walk/run, and which camera's directions the stick follows, D-099).
-- `--gr-room=<id>` / `--gr-spawn=<id>`: start in that room at that spawn (D-021; default hall/start).
+- `--gr-room=<id>` / `--gr-spawn=<id>` select a room and spawn. A normal new game finds the room with the `start` spawn.
 - `--gr-street`: the old side-scrolling beat 'em up slice (D-001 to D-020), kept for its combat.
 - `--gr-sprite`: the sprite look on test (D-016): low-res pixels, toon shading, ink outline, poses held at 15 fps.
 - `--gr-boxes`: the box placeholder rig for the player instead of the kunoichi (D-015).
