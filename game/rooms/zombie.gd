@@ -90,7 +90,7 @@ const FLANK_NEAR := 0.2      # m from its place that counts as there
 ## BEAT_DROP less, down to BEAT_LEAST of the stagger, so a string held on and
 ## on leaves gaps for its counter (D-157).
 const BEAT_GAP := 60
-const BEAT_FREE := 6
+const BEAT_FREE := 7
 const BEAT_DROP := 0.15
 const BEAT_LEAST := 0.4
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)

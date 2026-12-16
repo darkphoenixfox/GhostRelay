@@ -2225,3 +2225,6 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Blows less than `BEAT_GAP` 60 ticks apart are one beating. The first `BEAT_FREE` 6 stagger in full, so every route in the chain table is untouched; each later one staggers `BEAT_DROP` 15 % less, down to `BEAT_LEAST` 40 %. The shorter stagger runs out between blows and the enemy hits back at once. A second without a blow and it is fresh again.
 - Telegraphs: the swipe already gives a 30-tick wind-up with its whoosh and grunt (D-109, D-133); a clearer visual cue (an eye glint, a held anticipation pose) is an art decision left for the director.
 
+## D-242 — A beating's free blows match the longest route (2026-12-16)
+- Supersedes D-241's `BEAT_FREE` 6: three punches and three kicks land seven blows (the second kick lands two), so the seventh would have staggered less. `BEAT_FREE` is 7, which keeps D-241's promise that every route in the chain table staggers in full.
+

@@ -22,6 +22,7 @@ While you face an opponent in a fight, hold the stick at another enemy within 3.
 
 - Chain up to three punches. Switch to the kick chain after the second or third punch. The second kick lands two blows, so three punches followed by three kicks can land seven hits.
 - Open with a kick and tap punch during contact or recovery for the finishing hook. The kick must connect with an enemy. A kick chained from punches cannot lead back into the hook.
+- After the second kick, tap punch for the hook (D-235). A string switches between punches and kicks once at most.
 - Near a vulnerable fallen opponent, either strike becomes a sweep if there is no standing target ahead.
 
 The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in. The rising leg can land one light hit before the heavy finishing kick. Each leg checks its own contact.
@@ -34,7 +35,7 @@ With modern controls, an armoured fighter automatically faces a visible aggressi
 
 Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225). The waiting enemies spread round you, at least 80° apart, and shift their places now and then (D-240).
 
-An enemy wises up to a long beating: blows less than a second apart count as one beating, and after the sixth each blow staggers it 15 % less, down to 40 %. A short string works as always; mashing on and on leaves gaps for its counter (D-241).
+An enemy wises up to a long beating: blows less than a second apart count as one beating, and after the seventh (the longest route) each blow staggers it 15 % less, down to 40 %. A short string works as always; mashing on and on leaves gaps for its counter (D-241).
 
 Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
 
