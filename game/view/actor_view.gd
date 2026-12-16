@@ -248,6 +248,8 @@ func show_sim(sim) -> void:
 		want = "combat_idle"
 	if sim.aiming:   # the gun is up (D-141)
 		want = ["gun_back", "gun_aim", "gun_walk"][sim.aim_move + 1]
+	elif sim.think_t > 0:   # X three times with nothing to use: she stops to think (D-269)
+		want = "think"
 	if STEPS.has(_anim) and want == _anim:   # a foot came down since last frame
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:
@@ -381,6 +383,8 @@ func _show_bare(sim) -> void:
 	var turn: String = sim.turn_clip()
 	if turn != "":
 		want = turn
+	elif sim.think_t > 0 and _bare_player.has_animation("think"):   # (D-269)
+		want = "think"
 	if want != _bare_anim:
 		_bare_player.play(want, TURN_BLEND if turn != "" else LOOP_BLEND)
 		_bare_anim = want

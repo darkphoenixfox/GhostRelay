@@ -89,6 +89,7 @@ func _initialize() -> void:
 	test_blow_hits_all_in_reach()
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
+	test_think()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2122,6 +2123,32 @@ func _box_sim(weight: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, m]
+
+
+## D-269: X three times with nothing to use, and she stops to think; moving ends it.
+func test_think() -> void:
+	var sim := RoomSim.new("training", "practice")
+	sim.enemies.clear()
+	sim.items.clear()
+	for i in 2:
+		sim.step([RoomSim.INTERACT])
+		sim.step([0])
+	check(sim.think_t == 0, "two presses: not yet")
+	sim.step([RoomSim.INTERACT])
+	sim.step([0])
+	check(sim.think_t > 0, "the third: she thinks")
+	for i in 30:
+		sim.step([0])
+	check(sim.think_t > 30, "and goes on thinking while she stands")
+	sim.step([Buttons.LEFT])
+	check(sim.think_t == 0, "a step ends it")
+	sim.step([RoomSim.INTERACT])
+	for i in RoomSim.THINK_GAP + 5:
+		sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.think_t == 0, "presses too far apart don't count")
 
 
 func test_dynamic_mesh() -> void:

@@ -2369,3 +2369,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Blows:** every blow in the same reach as D-262 sends each dynamic mesh in it off the way she faces, at 1.6 m/s for punches, 3.2 for kicks, 4.5 for heavy blows and counters, divided by 1 + weight / 20 kg. It slides, loses 5 m/s² to friction, and bounces back off whatever stops it with 35 % of its speed. A blow on a mesh alone holds 3 ticks of hit-stop and makes a hit sound.
 - **Simple, deterministic physics** in the sim (D-005): it slides without turning. Where it was left is kept per room (`mesh_at`) and is in the state hash, with the speed.
 
+## D-269 — She stops to think: X three times with nothing to use (director)
+- The director's Mixamo clip `Thinking.fbx` (`source/anims/mixamo/kuno_thinking.fbx`, 4.2 s) is baked as `think` into both bodies: `make_anims.py` for the armored one, `build_enemy.py` (`kuno_bare/build.json`) for the one without armor. It plays once, not looped.
+- In the sim, an X press with nothing in reach to use and no door under her counts (`think_n`); the next must come within `THINK_GAP` (40 ticks). On the third, `think_t` runs for the clip's length (`THINK_TICKS` 254) while she stands; any step, action, aim or blow ends it at once. Not while aiming, dodging or hurt.
+

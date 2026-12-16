@@ -328,6 +328,9 @@ var knock := 0.0             # m still to be shoved back by a blow (D-127)
 var enemies: Array = []      # this room's enemies (D-037), from room.json, back at their places each visit
 var sight_walls: Array = []  # what blocks sight: the room's outline and every tall prop's footprint
 var still_t := IDLE_RELAX    # ticks standing with nothing under way
+var think_n := 0              # X pressed with nothing to use, in a row (D-269)
+var think_gap := 0            # ticks left for the next such press to count
+var think_t := 0              # ticks into the thinking clip, 0 when not thinking
 var relaxed := false          # standing long enough, with room, for the swaying idle
 var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
 var hp := MAX_HP              # life points (D-109)
@@ -418,6 +421,9 @@ const AIM_TURN := 0.3         # how much of the way to her target she turns each
 const SHOT_TICKS := 16        # ticks from one shot to the next
 const SHOT_PUSH := 0.12       # m a shot shoves it back
 const SHOT_STUN := 30         # ticks it staggers
+const THINK_PRESSES := 3      # X this many times with nothing to use: she stops to think (D-269)
+const THINK_GAP := 40         # ticks allowed between those presses
+const THINK_TICKS := 254      # the thinking clip's length (make_anims.py "think", 128 frames at 30 fps)
 # Dynamic meshes (D-268): flagged in the editor, with a weight in kg. She pushes
 # them by walking into them, and her blows send them sliding.
 const MESH_WEIGHT := 20.0     # kg, when none is set
@@ -979,6 +985,17 @@ func step(inputs: Array) -> void:
 			running = false
 			_use(t)
 			return
+		if not aiming and dodge == "" and hurt == 0 and not room.doors.any(func(d): return Geom.inside(d.zone, x, z)):
+			think_n = think_n + 1 if think_gap > 0 else 1   # nothing here: the third press makes her think (D-269)
+			think_gap = THINK_GAP
+			if think_n >= THINK_PRESSES:
+				think_n = 0
+				think_t = 1
+				moving = false
+				running = false
+				events.append({"type": "think"})
+	if think_gap > 0:
+		think_gap -= 1
 	var guard := Vector2.ZERO
 	if not armored or tank or aiming or reload_t > 0 or not control:
 		guard_index = -1
@@ -1027,6 +1044,8 @@ func step(inputs: Array) -> void:
 		strafe = 0
 		stop_t = 0
 	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
+	if think_t > 0:   # thinking until the clip ends, or she does anything (D-269)
+		think_t = think_t + 1 if still_t > 0 and hurt == 0 and think_t < THINK_TICKS else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = guard == Vector2.ZERO and still_t >= IDLE_RELAX and _room_all_round()
 	_step_enemies()
@@ -3476,7 +3495,7 @@ func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
-		mesh_at, meshes.map(func(m): return m.get("v", null)), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.get("v", null)), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])
 
 
