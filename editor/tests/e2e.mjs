@@ -68,7 +68,7 @@ try {
   await page.getByRole("button", { name: "Current timing", exact: true }).click();
   check(await page.locator("#punch1_stop").inputValue() === "8", "current timing restores the heavier jab");
   await page.getByRole("button", { name: "Running kick", exact: true }).click();
-  check(await page.locator("#runup").inputValue() === "12" && await page.locator("#kick_range").inputValue() === "4", "running kick exposes the shorter run-up and extended range");
+  check(await page.locator("#runup").inputValue() === "24" && await page.locator("#kick_range").inputValue() === "4", "running kick exposes the shorter run-up and extended range");
   await page.getByRole("button", { name: "Kick 2", exact: true }).click();
   await page.locator("#kick2_start").press("ArrowRight");
   await page.getByText("Save A", { exact: true }).click();

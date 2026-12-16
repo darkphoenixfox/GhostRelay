@@ -1493,7 +1493,7 @@ func test_room_attacks() -> void:
 
 func test_run_kick() -> void:
 	# Check the actual run-up input boundary with an enemy ahead.
-	for run_ticks in [11, 12, 30]:
+	for run_ticks in [RoomSim.RUN_KICK_AFTER - 1, RoomSim.RUN_KICK_AFTER, 40]:
 		var sim := RoomSim.new("hall", "start")
 		sim.tank = true
 		sim.enemies[0].x = sim.x + 3.8
@@ -1502,7 +1502,7 @@ func test_run_kick() -> void:
 		for i in run_ticks:
 			sim.step([Buttons.UP | Buttons.RUN])
 		sim.step([Buttons.UP | Buttons.RUN | Buttons.SPECIAL])
-		var want := "run_kick" if run_ticks >= 12 else "kick1"
+		var want := "run_kick" if run_ticks >= RoomSim.RUN_KICK_AFTER else "kick1"
 		check(sim.action == want, "kick after %d ticks of running: %s (got %s)" % [run_ticks, want, sim.action])
 	# A stationary target checks travel independently of enemy pursuit.
 	for distance in [1.4, 2.5, 3.5, 4.0, 4.2]:
@@ -1511,7 +1511,7 @@ func test_run_kick() -> void:
 		enemy.x = sim.x + distance
 		enemy.z = sim.z
 		enemy.freeze = 100
-		sim.run_t = 12
+		sim.run_t = RoomSim.RUN_KICK_AFTER
 		sim.step([Buttons.SPECIAL])
 		var leap := sim.action == "run_kick"
 		var contacts := []
@@ -1546,7 +1546,7 @@ func test_run_kick() -> void:
 	foe.x = closing.x + 3.8
 	foe.z = closing.z
 	foe.freeze = 100
-	closing.run_t = 12
+	closing.run_t = RoomSim.RUN_KICK_AFTER
 	closing.step([Buttons.SPECIAL])
 	foe.x -= 0.6
 	for i in RoomSim.ATTACKS.run_kick.start + RoomSim.RISE_STOP + 1:

@@ -28,7 +28,7 @@ While you face an opponent in a fight, hold the stick at another enemy within 3.
 - After the second kick, tap punch for the hook (D-235). A string switches between punches and kicks once at most.
 - Near a vulnerable fallen opponent, either strike becomes a sweep if there is no standing target ahead.
 
-The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.2 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in. The rising leg can land one light hit before the heavy finishing kick. Each leg checks its own contact.
+The opening jab stays quick. Hits hold the contact pose and then play seven ticks of follow-through before the next queued attack. To launch a running kick, run toward an enemy for 0.4 seconds and press kick within four metres. The leap closes the gap and shortens if the target steps in. The rising leg can land one light hit before the heavy finishing kick. Each leg checks its own contact.
 
 The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can also trigger it. Only the finishing strike can activate props.
 
@@ -62,7 +62,7 @@ Run `scripts\training.ps1` from the project root. The isolated room starts with 
 
 The painted floor measures 8 by 6 metres. Each square spans one metre with 10 cm marks. The red axes cross at the centre. The dashed amber line one metre right of centre is a camera cut: camera a covers the left, camera b, a quarter turn away, the right. The `practice` spawn stands one metre from it. Use the grid to repeat these checks.
 
-1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.2 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
+1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.4 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
 2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F5** between runs. Watch the contact pose and the time before the next wind-up.
 3. **Crowding**. With three enemies, walk sideways near one, hold the direction and dodge. Check that the fighter keeps facing the opponent and that enemies move smoothly as they pass each other, recoil and stand up.
 

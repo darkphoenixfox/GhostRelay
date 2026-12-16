@@ -2288,3 +2288,6 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-253 — The sidestep narrowing reverted (2026-12-16)
 - Director: revert the sidestep change. D-252 is undone: the sidesteps and combat idle are baked as the clips are again (D-251), the bake loses `"narrow"`, and `STRAFE_SPEED` is back to 0.75 m/s.
 
+## D-254 — A longer run-up for the running kick (2026-12-16)
+- Director: double the running needed for the running backflip kick. `RUN_KICK_AFTER` goes from 12 to 24 ticks (0.4 s of running before kick is the running kick); the Combat panel's run-up default and the GDD follow. Supersedes the 12-tick run-up.
+

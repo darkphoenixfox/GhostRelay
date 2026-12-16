@@ -20,7 +20,7 @@ export const moves: Record<string, [string, number, number, number, number]> = {
   drop_kick: ["Drop kick", 40, 12, 56, 16],
 };
 export const runningKick: Record<string, Field> = {
-  runup: ["Run-up (ticks)", 12, 1, 60, 1],
+  runup: ["Run-up (ticks)", 24, 1, 60, 1],
   kick_range: ["Target range (m)", 4, 2, 5, .05],
 };
 // Keep in sync with RoomSim.COMBAT_HOLD and COMBAT_MARGIN (D-224). Cameras can override them.
