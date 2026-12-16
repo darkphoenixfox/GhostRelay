@@ -2339,3 +2339,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A room can now set `shadow` (0 to 1, absent = 1) in its spec: the editor's room Inspector has a "Shadow strength" slider, `build_room.py` and the editor's room.json carry it only when it is not 1, so other rooms are unchanged. The game scales the shadow catcher's darkening (`strength` in `shadow_catcher.gdshader`) and the contact shadows (`ContactShadow.strength`) by it.
 - The training room is set to 0.45: soft grey shadows that still ground the characters.
 
+## D-264 — A zombie that starts lying down is placed with its whole body inside the room (director)
+- A "Starts lying down" spawn (D-197) lies as its fall ends: its feet at the marker, its body up to `FALL_LEN` behind it. A marker near a wall left the body through the wall (the office's `zombie_laying`, 1.15 m from the wall facing away from it, lay about three quarters behind it).
+- When such a zombie is made, the sim pushes its lying body (the same pill a fall uses, `Geom.push_pill`, D-050) inside the floor and out of the props, moving the marker as little as needed. The office's moves 1.15 m into the room. Standing spawns are untouched.
+

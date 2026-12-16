@@ -87,6 +87,7 @@ func _initialize() -> void:
 	test_combat_feel()
 	test_melee_flow()
 	test_blow_hits_all_in_reach()
+	test_lying_spawn_inside()
 	test_reload_room()
 	test_handgun()
 	test_run_kick_needs_target()
@@ -2104,6 +2105,24 @@ func _facing_zombie(gap: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, e]
+
+
+## A zombie that starts lying down with its feet by a wall: the whole body is
+## moved inside the room, not just its feet (D-264).
+func test_lying_spawn_inside() -> void:
+	var sim := RoomSim.new("hall", "start")
+	sim.room = sim.room.duplicate(true)
+	var floor: Array = sim.room.floor
+	var low := INF
+	for p in floor:
+		low = minf(low, float(p[1]))
+	sim._add_enemy(9, {"kind": "zombie", "pos": [0.0, low + 0.3], "yaw": 0, "down": true})
+	var e = sim.enemies[-1]
+	var far := Vector2(e.x, e.z) - Vector2(e.fx, e.fz) * (RoomSim.Zombie.FALL_LEN + RoomSim.Zombie.FALL_R)
+	check(e.lying() and far.y >= low - 0.01, "a lying spawn by the wall: its head end inside the room (%.2f, wall %.2f)" % [far.y, low])
+	var up := RoomSim.new("hall", "start")
+	up._add_enemy(9, {"kind": "zombie", "pos": [0.0, low + 0.3], "yaw": 0})
+	check(is_equal_approx(up.enemies[-1].z, low + 0.3), "a standing spawn stays where it was put")
 
 
 ## Two zombies side by side in front of her: one jab strikes both (D-262).

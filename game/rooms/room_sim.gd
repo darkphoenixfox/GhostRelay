@@ -690,6 +690,11 @@ func emitter_lit(spec: Dictionary) -> bool:
 func _add_enemy(i: int, spec: Dictionary) -> void:
 	var e = Zombie.new(spec)
 	e.index = i
+	if e.asleep:   # it starts lying down: its whole body inside the room and clear of props, not just its feet (D-264)
+		var p: Array = Geom.push_pill(room.floor, room.get("obstacles", []), e.x, e.z,
+			0.0, 0.0, -e.fx * Zombie.FALL_LEN, -e.fz * Zombie.FALL_LEN, Zombie.FALL_R)
+		e.x = p[0]
+		e.z = p[1]
 	e.seed_patrol(hash([room_id, i, visits.get(room_id, 0)]))
 	enemies.append(e)
 
