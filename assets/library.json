@@ -85,6 +85,20 @@
     0.7,
     1.5
    ]
+  },
+  "desk_chair_bloody": {
+   "name": "desk_chair_bloody",
+   "model": "assets/models/props/chair_bloody.glb",
+   "desc": "A bloodied expensive desk chair",
+   "block": [
+    0.5,
+    0.5
+   ],
+   "show": {
+    "dialog": {
+     "flat": "keep"
+    }
+   }
   }
  },
  "enemies": {
@@ -204,7 +218,6 @@
     {
      "file": "armor_on.png",
      "seconds": 0.9,
-     "after": 1.7,
      "rect": [
       0.6,
       0.03,
@@ -212,7 +225,8 @@
       0.94
      ],
      "tilt": 1.2,
-     "from": "right"
+     "from": "right",
+     "after": 1.7
     },
     {
      "file": "armor_on_2.png",
@@ -284,7 +298,6 @@
     {
      "file": "armor_on_2.png",
      "seconds": 0.9,
-     "after": 1.9,
      "rect": [
       0.03,
       0.03,
@@ -292,10 +305,11 @@
       0.94
      ],
      "tilt": -1.2,
-     "from": "left"
+     "from": "left",
+     "after": 1.9
     }
    ],
-   "hold": 1.0
+   "hold": 1
   },
   "intro": {
    "kind": "comic",

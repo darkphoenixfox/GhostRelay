@@ -681,6 +681,31 @@
     1.15
    ],
    "yaw": 180
+  },
+  {
+   "id": "glass_phone1",
+   "type": "desk_chair_bloody",
+   "pos": [
+    -1,
+    0.667,
+    -0.65
+   ],
+   "yaw": 150,
+   "scale": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "dynamic": true,
+   "weight": 8,
+   "foot": [
+    1.165,
+    1.123
+   ],
+   "rise": [
+    -0.954,
+    0.951
+   ]
   }
  ],
  "emitters": [
