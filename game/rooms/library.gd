@@ -103,7 +103,7 @@ static func comic_times(def: Dictionary) -> Array:
 			t += roundi((COMIC_INKED + COMIC_FLIP) * 60.0)
 		first = false
 		out.append(t)
-		t += roundi((COMIC_SLIDE + float(p.get("seconds", 5.0))) * 60.0)
+		t += roundi((COMIC_SLIDE + float(p.get("seconds", 5.0)) + float(p.get("after", 0.0))) * 60.0)   # (after: inked, before the next, D-249)
 	out.append(t + roundi(float(def.get("hold", COMIC_HOLD)) * 60.0))
 	return out
 

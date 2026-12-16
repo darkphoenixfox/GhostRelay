@@ -102,6 +102,7 @@ export interface ComicPanel {
   view?: [number, number, number];        // a picture cut to part of it (D-229): its point at the panel's middle, x and y as shares, and the share of its width shown
   view_to?: [number, number, number];     // where that view has moved by the end of its seconds: a pan, a zoom or both
   page?: boolean;                         // it starts a new page: the earlier panels leave
+  after?: number;                         // seconds it stays, inked, before the next comes (D-249)
 }
 export interface CinematicDef {
   kind: "scroll" | "still" | "video" | "comic";
@@ -298,6 +299,7 @@ export function sanitizeLibrary(raw: unknown): Library {
         opt(out, c, "view", view("view"));
         if (c.view_to !== undefined && out.view === undefined) fail(`${q}.view_to`, "a view_to needs a view to start from");
         opt(out, c, "view_to", view("view_to"));
+        opt(out, c, "after", (x) => num(x, `${q}.after`, 0, 30));
         if (out.view && /\.ogv$/.test(out.file)) fail(`${q}.view`, "a video is always shown whole");
         opt(out, c, "page", bool(`${q}.page`));
         return out;

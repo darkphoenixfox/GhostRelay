@@ -417,7 +417,8 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           {c.kind === "comic" && (c.panels ?? []).map((q, i) => {
             const P = (f: (p: ComicPanel, v: any) => void) => (v: any) => put<CinematicDef>((d) => f(d.panels![i], v));
             const nums: [string, number, number, number, number, (p: ComicPanel, v: number) => void, string?][] = [
-              ["Seconds it plays", q.seconds, 0.5, 30, 0.1, (p, v) => (p.seconds = v), "Before the next panel comes: a video's length"],
+              ["Seconds it plays", q.seconds, 0.5, 30, 0.1, (p, v) => (p.seconds = v), "Before it turns to ink: a video's length"],
+              ["Seconds inked", q.after ?? 0, 0, 30, 0.1, (p, v) => { if (v > 0) p.after = v; else delete p.after; }, "How long it stays, inked, before the next panel comes"],
               ["Left", q.rect[0], -0.2, 1, 0.01, (p, v) => (p.rect[0] = v), "Shares of the screen's width"],
               ["Top", q.rect[1], -0.2, 1, 0.01, (p, v) => (p.rect[1] = v), "Shares of the screen's height"],
               ["Width", q.rect[2], 0.05, 1.2, 0.01, (p, v) => (p.rect[2] = v)],

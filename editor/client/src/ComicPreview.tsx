@@ -22,7 +22,7 @@ export function comicTimes(def: CinematicDef): number[] {
   (def.panels ?? []).forEach((p, i) => {
     if (p.page && i > 0) t += INKED + FLIP;
     out.push(t);
-    t += SLIDE + p.seconds;
+    t += SLIDE + p.seconds + (p.after ?? 0);
   });
   out.push(t + (def.hold ?? HOLD));
   return out;
