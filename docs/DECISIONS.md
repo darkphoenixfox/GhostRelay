@@ -2343,3 +2343,4 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A "Starts lying down" spawn (D-197) lies as its fall ends: its feet at the marker, its body up to `FALL_LEN` behind it. A marker near a wall left the body through the wall (the office's `zombie_laying`, 1.15 m from the wall facing away from it, lay about three quarters behind it).
 - When such a zombie is made, the sim pushes its lying body (the same pill a fall uses, `Geom.push_pill`, D-050) inside the floor and out of the props, moving the marker as little as needed. The office's moves 1.15 m into the room. Standing spawns are untouched.
 
+- Correction: the office marker was 0.45 m from the wall (z -2.55, wall at -3), not 1.15 m; 1.15 m is how far it was moved in.
