@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://smvp5s0jhrdb"
-path="res://.godot/imported/Image_0.jpg-a2593646f5c41662fdb5661410b9c100.ctex"
+uid="uid://duuraet1yigqq"
+path="res://.godot/imported/Image_2.jpg-24ed22b7a3a7c36ecd90e2766e952d6d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/characters/kunoichi/textures/Image_0.jpg"
-dest_files=["res://.godot/imported/Image_0.jpg-a2593646f5c41662fdb5661410b9c100.ctex"]
+source_file="res://assets/models/characters/kunoichi/textures/Image_2.jpg"
+dest_files=["res://.godot/imported/Image_2.jpg-24ed22b7a3a7c36ecd90e2766e952d6d.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

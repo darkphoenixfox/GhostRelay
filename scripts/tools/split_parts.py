@@ -1,6 +1,6 @@
 """Splits a Mixamo-rigged character into swappable body parts (D-013).
 
-    blender --background --python scripts/tools/split_parts.py -- <in.fbx|glb> <out_dir> [height_m] [--cloth <spec.json>]
+    blender --background --python scripts/tools/split_parts.py -- <in.fbx|glb> <out_dir> [height_m] [--cloth <spec.json>] [--tex-max <px>]
 
 - Scales the character to `height_m` (default 1.7) standing on the ground.
 - Gives every face to one part by its vertices' bone weights: head, torso,
@@ -52,6 +52,11 @@ def main():
         i = args.index("--cloth")
         cloth = os.path.abspath(args[i + 1])
         args = args[:i] + args[i + 2:]
+    tex_max = 0   # --tex-max: no image larger than this on a side (D-259; 4096 for the main character)
+    if "--tex-max" in args:
+        i = args.index("--tex-max")
+        tex_max = int(args[i + 1])
+        args = args[:i] + args[i + 2:]
     src, out = os.path.abspath(args[0]), os.path.abspath(args[1])
     height = float(args[2]) if len(args) > 2 else 1.7
     os.makedirs(out, exist_ok=True)
@@ -73,6 +78,11 @@ def main():
     for pb in arm.pose.bones:
         pb.matrix_basis.identity()
     bpy.context.view_layer.update()
+    for im in bpy.data.images:
+        if tex_max and max(im.size) > tex_max:
+            k = tex_max / max(im.size)
+            print("image %s %dx%d -> %dx%d" % (im.name, im.size[0], im.size[1], int(im.size[0] * k), int(im.size[1] * k)))
+            im.scale(int(im.size[0] * k), int(im.size[1] * k))
 
     # Scale to height, feet on the ground; then apply the scale everywhere.
     lo = min((o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices)
