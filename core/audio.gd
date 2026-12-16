@@ -93,14 +93,15 @@ func play_pool(pool: String, volume_db: float = 0.0, pitch: float = 1.0) -> int:
 ## fades out. With `jump` the change is at once: the old track stops and this
 ## one starts from its beginning at full level. Without it this one fades in,
 ## carrying on from where it last stopped.
-func music(path: String, jump: bool = false, db: float = MUSIC_DB) -> void:
+## Without `loop` the track plays once: `music_ended` says when it has (D-277).
+func music(path: String, jump: bool = false, db: float = MUSIC_DB, loop: bool = true) -> void:
 	if path == _music_path:
 		return
 	_music_path = path
 	if not _tracks.has(path):
 		var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null
 		if stream is AudioStreamOggVorbis:
-			stream.loop = true
+			stream.loop = loop
 		var p := AudioStreamPlayer.new()
 		p.stream = stream
 		p.bus = MUSIC_BUS
@@ -111,6 +112,16 @@ func music(path: String, jump: bool = false, db: float = MUSIC_DB) -> void:
 			var t: Dictionary = _tracks[k]
 			t.level = 1.0 if k == path else 0.0
 			_apply(t, k == path)
+
+
+## Whether the track at `path`, playing at full level without a loop, has
+## come to its end (D-277).
+func music_ended(path: String) -> bool:
+	if not _tracks.has(path):
+		return false
+	var t: Dictionary = _tracks[path]
+	var p: AudioStreamPlayer = t.player
+	return p.stream != null and t.level >= 1.0 and not p.playing and not p.stream_paused
 
 
 ## How loud the track at `path` is, 0 silent to 1 full.

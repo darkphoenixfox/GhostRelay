@@ -13,6 +13,9 @@ const CHOSEN := Color("4f9dff")   # the chosen answer, as in the dialogs (D-206)
 const SOFT := Color(0.72, 0.82, 0.88)
 const BEEP_DB := -8.0
 const HINT_SCALE := 1.6
+## The title's theme (D-277), looping and fading in; the rooms' music fades it out.
+const INTRO := "res://assets/music/intro.ogg"
+const INTRO_DB := -10.0      # the file averages -16 dB, as loud as the rooms' themes
 
 ## Done: the controls are chosen (and saved); the game can load.
 signal done
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_ask_page.modulate.a = 0.0
 	_ask_page.visible = false
 	_logo_page.modulate.a = 0.0
+	Audio.music(INTRO, false, INTRO_DB)
 
 
 func _build_logo() -> void:

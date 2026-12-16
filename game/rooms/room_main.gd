@@ -14,7 +14,11 @@ const ActorView = preload("res://game/view/actor_view.gd")
 const ZombieView = preload("res://game/view/zombie_view.gd")
 const Zombie = preload("res://game/rooms/zombie.gd")
 const UI = preload("res://core/ui/ui.gd")
-const MUSIC := "res://assets/music/exploration.ogg"
+## The themes and their levels (D-107, D-108, D-277), set so all four play about
+## equally loud: the exploration themes play one after the other; each fight
+## takes the next combat theme, looping.
+const MUSIC := [["res://assets/music/exploration.ogg", -11.9], ["res://assets/music/exploration_2.ogg", -10.0]]
+const MUSIC_COMBAT := [["res://assets/music/combat.ogg", -8.9], ["res://assets/music/combat_2.ogg", -9.8]]
 ## Step sounds (D-117): a pool of single steps, quieter the further she is from the camera.
 const STEP_FILES := "res://assets/sfx/steps/step_%02d.wav"
 const STEP_DB := -4.0          # a walking step right by the camera
@@ -96,8 +100,6 @@ const DOOR_DB := -3.0
 const BEEP_FILES := "res://assets/sfx/beeps/beep_%02d.wav"
 const BEEP_DB := -8.0
 const BEEP_MOVE_DB := -15.0
-const MUSIC_COMBAT := "res://assets/music/combat.ogg"
-const MUSIC_COMBAT_DB := -8.9   # the file is 3 dB quieter than the exploration theme
 const ItemView = preload("res://game/view/item_view.gd")
 const EmitterView = preload("res://game/view/emitter_view.gd")
 const PickupWindow = preload("res://game/view/pickup_window.gd")
@@ -168,6 +170,10 @@ var _actor: Node3D
 var _fade: ColorRect
 var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
+## Which theme plays (D-277): static, so it carries on through a room change.
+static var _explore_track := 0
+static var _combat_track := -1
+static var _fighting_music := false
 var _kick := Vector2.ZERO     # the heavy blow's push on the picture, px at 1080 high (D-237)
 var _slow_scale := 1.0
 var _tint := 0.0              # how far the focus tint is in, 0 to 1
@@ -582,10 +588,20 @@ func _process(delta: float) -> void:
 	_screen.modulate = Color.WHITE.lerp(FOCUS_TINT, _tint)
 	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
 		Audio.music("res://assets/music/" + sim.music)
-	elif sim.in_combat():   # hunted: straight into the combat theme (D-108)
-		Audio.music(MUSIC_COMBAT, true, MUSIC_COMBAT_DB)
+	elif sim.in_combat():   # hunted: straight into the combat theme (D-108), the next one each fight (D-277)
+		if not _fighting_music:
+			_fighting_music = true
+			_combat_track = (_combat_track + 1) % MUSIC_COMBAT.size()
+		Audio.music(MUSIC_COMBAT[_combat_track][0], true, MUSIC_COMBAT[_combat_track][1])
 	else:   # safe again: it fades out and the exploration theme comes back (D-107)
-		Audio.music(MUSIC)
+		_fighting_music = false
+		var track: Array = MUSIC[_explore_track]
+		if Audio.music_ended(track[0]):   # it has played through: the next one (D-277)
+			_explore_track = (_explore_track + 1) % MUSIC.size()
+			track = MUSIC[_explore_track]
+			Audio.music(track[0], true, track[1], false)
+		else:
+			Audio.music(track[0], false, track[1], MUSIC.size() < 2)
 
 
 ## How loud a step is, `dist` metres from the camera (D-117).

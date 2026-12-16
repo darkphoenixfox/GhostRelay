@@ -2420,3 +2420,12 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Painting:** `training_grid.mjs` now draws a dashed amber line on every zone edge that crosses the floor, not only the first camera's. The four paintings, depths and `env.png` are regenerated from the cameras, so the grid stays aligned (D-223).
 - The cut hold and margin (D-224) are unchanged and apply to each cut. The `practice` spawn stays where it was, in a's quarter.
 
+## D-277 — Second exploration and combat themes, and the title's theme (director)
+- **Tracks:** the director's `exploration music 2.m4a`, `cmbat music 2.m4a` and `Intro.m4a`, converted like D-107 to `assets/music/exploration_2.ogg` (4:15), `combat_2.ogg` (2:52) and `intro.ogg` (4:14).
+- **Exploration:** the two themes play one after the other. Each plays once (no loop) and, when it ends at full level, the other starts from its beginning. A fight still pauses the one playing, and it fades back in from where it stopped (D-107).
+- **Combat:** each new fight takes the next combat theme, from its beginning at once (D-108), looping while the fight lasts.
+- **Which one:** `RoomMain` keeps the turn in static variables, so it carries on through room changes. It is the view's choice: the sim is untouched.
+- **Title:** `intro.ogg` loops on the title screen (D-209), fading in; when the rooms start, their theme fades it out.
+- **Levels:** set from each file's average loudness, so the five play about equally loud: exploration -11.9 dB (D-107's level), exploration 2 -10, combat -8.9 (D-108), combat 2 -9.8, intro -10.
+- **Audio:** `Audio.music()` takes a `loop` flag, and `Audio.music_ended(path)` tells when a track that doesn't loop has played through.
+
