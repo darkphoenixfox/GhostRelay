@@ -2194,3 +2194,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - New route: kick 2 + punch queues the hook (punch 3). Each string may change between the punch and kick chains once (`switched`); D-139's punch-to-kick links and D-217's opening-kick-to-hook count as that change. This keeps every route finite and replaces D-217's narrower "a kick reached through a punch chain cannot link back" with one general rule.
 - Directional attacks (a different move for a held direction) need new clips: left for the director.
 
+## D-236 — Switching opponents with the stick (2026-12-16)
+- Assessment: deliberate target switching. Retention (D-217), aimed strikes (D-217) and facing a close enemy while walking (D-220) were already there; walking while she faces an opponent is the strafe.
+- With modern controls, armoured and not running, the stick held within `SWITCH_COS` (about 20°) of another aggressive, standing, visible enemy within `GUARD_LEAVE` 3.3 m for `SWITCH_TICKS` 6 ticks makes it the faced opponent and the melee target. A brief push or sweeping past an enemy does not switch.
+- No on-screen marker for the engaged enemy (director): her facing shows it.
+

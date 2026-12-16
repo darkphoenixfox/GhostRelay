@@ -12,6 +12,8 @@ Approach and face an object to interact. Doors connect rooms through transition 
 
 Players can fight at close range, dodge and use ranged attacks. In modern controls, leave the stick neutral to stay on the same opponent or steer toward another. When several enemies overlap the strike, the aimed opponent takes priority if within reach.
 
+While you face an opponent in a fight, hold the stick at another enemy within 3.3 m (within about 20 degrees) for a tenth of a second to turn to it instead (D-236). Running ignores it.
+
 ### Melee routes
 
 - Chain up to three punches. Switch to the kick chain after the second or third punch. The second kick lands two blows, so three punches followed by three kicks can land seven hits.

@@ -240,6 +240,12 @@ var queued := ""             # the next move, pressed during this one
 const GUARD_FORWARD := 0.82  # diagonals count as sidesteps, straight ahead never does
 const GUARD_ENTER := 2.5     # automatic close combat facing for modern controls
 const GUARD_LEAVE := 3.3     # a wider release radius prevents switching at the edge
+## Switching on purpose (D-236): the stick held within SWITCH_COS of another
+## enemy in reach of the guard for SWITCH_TICKS makes it the one she faces.
+const SWITCH_COS := 0.94     # about 20 degrees
+const SWITCH_TICKS := 6
+var switch_to := -1
+var switch_t := 0
 var guard_index := -1
 var opening_kick := false
 var melee_target := -1       # enemy spawn index, retained within a string
@@ -868,7 +874,7 @@ func step(inputs: Array) -> void:
 	if not armored or tank or aiming or reload_t > 0 or not control:
 		guard_index = -1
 	elif action == "" and dodge == "" and hurt == 0:
-		guard = _guard_heading()
+		guard = _guard_heading(m)
 	if dodge_cool > 0:
 		dodge_cool -= 1
 	if counter_t > 0 and dodge == "":   # the counter's chance counts down once her feet settle
@@ -2592,7 +2598,8 @@ func _move_tank(m: int) -> void:
 
 ## Keep the last opponent in a crowd until it falls, breaks line of sight
 ## or moves out of range. Movement still follows the camera, including cuts.
-func _guard_heading() -> Vector2:
+func _guard_heading(m := 0) -> Vector2:
+	_steer_guard(m)
 	var chosen := -1
 	var best := GUARD_ENTER
 	var heading := Vector2.ZERO
@@ -2894,6 +2901,36 @@ func _last_down(e) -> bool:
 	return true
 
 
+## The stick held at another enemy than the one she faces turns her to it
+## (D-236): it must stay on that one for SWITCH_TICKS.
+func _steer_guard(m: int) -> void:
+	var w := _stick(m)
+	var pick := -1
+	if guard_index >= 0 and not w.is_empty() and not (m & Buttons.RUN):
+		var dir := Vector2(w[0], w[1])
+		var best := SWITCH_COS
+		for e in enemies:
+			if e.index == guard_index or not e.aggro or e.lying() or not e.open():
+				continue
+			var d := Vector2(e.x - x, e.z - z)
+			var l := d.length()
+			if l < 0.001 or l > GUARD_LEAVE or not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+				continue
+			if dir.dot(d / l) > best:
+				best = dir.dot(d / l)
+				pick = e.index
+	if pick < 0 or pick != switch_to:
+		switch_to = pick
+		switch_t = 0
+		return
+	switch_t += 1
+	if switch_t >= SWITCH_TICKS:
+		guard_index = pick
+		melee_target = pick
+		switch_to = -1
+		switch_t = 0
+
+
 ## Whether a dodge begun now slips a blow (D-233): an enemy's swipe lands
 ## within perfect_window ticks, and she stands in its reach, in front of it.
 func _slips_blow() -> bool:
@@ -2946,7 +2983,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

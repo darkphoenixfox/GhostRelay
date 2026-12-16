@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_attack_turns()
 	test_perfect_dodge()
 	test_buffer_and_branches()
+	test_target_switch()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -981,6 +982,39 @@ func test_buffer_and_branches() -> void:
 	u.step([0])
 	u.step([Buttons.ATTACK])
 	check(u.queued != "punch3", "a kick reached from the punches does not branch back to the hook")
+
+
+## D-236: holding the stick at another enemy turns her focus to it.
+func test_target_switch() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 2})
+	sim.armored = true
+	sim.step([0])
+	var b: Array = sim.camera_basis(sim.cam)
+	var up := Vector2(b[2], b[3])
+	var right := Vector2(b[0], b[1])
+	var a = sim.enemies[0]
+	var o = sim.enemies[1]
+	for e in [a, o]:
+		e.aggro = true
+		e.roar = 0
+		e.cool = 999
+		e.hold = 999
+		e.intent = "walk"
+	a.x = sim.x + right.x * 1.4
+	a.z = sim.z + right.y * 1.4
+	o.x = sim.x + up.x * 2.0
+	o.z = sim.z + up.y * 2.0
+	sim.step([0])
+	check(sim.guard_index == a.index, "she faces the nearer enemy")
+	sim.step([Buttons.UP])
+	sim.step([Buttons.UP])
+	check(sim.guard_index == a.index, "a brief push at the other does not switch")
+	for i in RoomSim.SWITCH_TICKS + 2:
+		sim.step([Buttons.UP])
+	check(sim.guard_index == o.index, "holding the stick at the other enemy switches to it")
+	for i in 20:
+		sim.step([0])
+	check(sim.guard_index == o.index, "and she keeps it, though the first is nearer")
 
 
 func test_attack_turns() -> void:
