@@ -156,6 +156,8 @@ MIXAMO = {
     "combat_idle": {"file": "kuno_combat_idle.fbx", "map": [(1, 0), (90, 178)]},
     "sidestep_left": {"file": "kuno_sidestep_left.fbx", "map": [(1, 0), (25, 48)], "root": "side"},
     "sidestep_right": {"file": "kuno_sidestep_right.fbx", "map": [(1, 0), (26, 50)], "root": "side"},
+    # Backing off from an opponent in the stance, a step at a time (D-255).
+    "step_back": {"file": "kuno_step_back.fbx", "map": [(1, 0), (25, 48)], "root": True},
     "run_stop": {"file": "kuno_run_stop.fbx", "map": [(1, 0), (28, 54)], "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.
     # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.

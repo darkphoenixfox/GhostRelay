@@ -78,6 +78,7 @@ const PIVOT_KEEP := 0.35
 ## STOP_LOCK ticks the stick takes her out of it. (Armoured and not injured:
 ## the other bodies and the limp keep the skid, D-238.)
 const STRAFE_SPEED := 0.75
+const BACKSTEP_SPEED := 0.6   # m/s backing off from an opponent in the stance (D-255)
 const STRAFE_COS := 0.6
 const STOP_LOCK := 10
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
@@ -263,7 +264,7 @@ var walk_z := 0.0
 var walk_tick := -9
 var move_speed := 0.0        # m/s she is moving at now (D-238)
 var pace := 1.0              # that as a share of the pace she is heading for, for the view's clip speed
-var strafe := 0              # sidestepping: -1 left, 1 right, 0 not (D-247)
+var strafe := 0              # sidestepping: -1 left, 1 right, 2 stepping back (D-255), 0 not (D-247)
 var strafe_pos := 0.0        # where in the sidestep clip she is, in its ticks
 var strafe_rate := 1.0       # its ticks a tick of hers
 var stop_t := 0              # ticks into the run stop, 0 when not stopping (D-247)
@@ -2759,6 +2760,9 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 	if tracking and not back and not running and not injured() and absf(fx * wx + fz * wz) < STRAFE_COS:
 		_strafe_tick(1 if fx * wz - fz * wx > 0.0 else -1)
 		return
+	if tracking and back and not running and not injured() and guard_index >= 0:   # backing off in the stance (D-255)
+		_strafe_tick(2)
+		return
 	strafe = 0
 	var speed := run_speed if running else walk_speed
 	if not armored:
@@ -2778,9 +2782,10 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 	_try_move(wx * move_speed * DT, wz * move_speed * DT)
 
 
-## A tick of the sidestep (D-247): side 1 to her right, -1 to her left.
+## A tick of the sidestep (D-247): side 1 to her right, -1 to her left, 2 a step back (D-255).
 func _strafe_tick(side: int) -> void:
-	var clip := "sidestep_right" if side > 0 else "sidestep_left"
+	var clip: String = ["sidestep_left", "", "sidestep_right", "step_back"][side + 1]
+	var speed := BACKSTEP_SPEED if side == 2 else STRAFE_SPEED
 	var tr: Array = root_motion().get(clip, [])
 	if tr.size() < 2:
 		strafe = 0
@@ -2790,7 +2795,7 @@ func _strafe_tick(side: int) -> void:
 	if strafe != side:
 		strafe_pos = 0.0
 	strafe = side
-	strafe_rate = STRAFE_SPEED * n / (stride * 60.0) if stride > 0.001 else 1.0
+	strafe_rate = speed * n / (stride * 60.0) if stride > 0.001 else 1.0
 	var p0 := strafe_pos
 	var p1 := p0 + strafe_rate
 	var d: float
@@ -2800,8 +2805,11 @@ func _strafe_tick(side: int) -> void:
 	else:
 		d = absf(_root_at(tr, p1)) - absf(_root_at(tr, p0))
 	strafe_pos = p1
-	move_speed = STRAFE_SPEED
+	move_speed = speed
 	pace = 1.0
+	if side == 2:
+		_try_move(-fx * d, -fz * d)
+		return
 	var right := Vector2(-fz, fx)
 	_try_move(right.x * d * side, right.y * d * side)
 

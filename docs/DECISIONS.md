@@ -2291,3 +2291,7 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-254 — A longer run-up for the running kick (2026-12-16)
 - Director: double the running needed for the running backflip kick. `RUN_KICK_AFTER` goes from 12 to 24 ticks (0.4 s of running before kick is the running kick); the Combat panel's run-up default and the GDD follow. Supersedes the 12-tick run-up.
 
+## D-255 — Stepping back in the stance (2026-12-16)
+- Director added a combat step back clip. Baked as `step_back` (25 frames, a 0.58 m step back, from and to the fighting stance).
+- Facing an opponent, walking away from it without running, armoured and not injured, she steps back instead of the backward walk: the clip loops and its own travel moves her, like the sidesteps (D-247), at `BACKSTEP_SPEED` 0.6 m/s (the clip at about 0.8× its pace), still facing it. `strafe` 2 marks it. Running, injured, or with no opponent she keeps the backward walk (D-159).
+

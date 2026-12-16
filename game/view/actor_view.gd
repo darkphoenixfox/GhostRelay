@@ -225,7 +225,7 @@ func show_sim(sim) -> void:
 		want = "run" if sim.running else "walk"
 	else:
 		want = "idle" if sim.relaxed else "idle0"
-	if sim.moving and sim.back:   # backing away (tank controls): its own clips (D-159)
+	if sim.moving and sim.back and sim.strafe != 2:   # backing away (tank controls): its own clips (D-159)
 		want = "walk_back"
 	elif not sim.moving and sim.turning != 0:   # turning on the spot: her feet step round under her (D-162)
 		want = "turn_left" if sim.turning < 0 else "turn_right"
@@ -234,7 +234,7 @@ func show_sim(sim) -> void:
 	elif sim.stop_t > 0:   # pulling up from a run (D-247)
 		want = "run_stop"
 	elif sim.moving and sim.strafe != 0:   # sidestepping round an opponent (D-247)
-		want = "sidestep_right" if sim.strafe > 0 else "sidestep_left"
+		want = ["sidestep_left", "", "sidestep_right", "step_back"][sim.strafe + 1]   # or backing off in the stance (D-255)
 	elif want == "idle0" and sim.guard_index >= 0:   # squared up to an opponent (D-247)
 		want = "combat_idle"
 	if sim.aiming:   # the gun is up (D-141)
@@ -272,7 +272,7 @@ func show_sim(sim) -> void:
 		_strike = false
 	if _anim == "run_stop" and want == _anim and sim.freeze == 0:   # in step with its travel in the game (D-247)
 		_follow(float(sim.stop_t - 1), 1.0)
-	elif _anim.begins_with("sidestep") and want == _anim and sim.freeze == 0:
+	elif (_anim.begins_with("sidestep") or _anim == "step_back") and want == _anim and sim.freeze == 0:
 		_follow(sim.strafe_pos, sim.strafe_rate)
 	if _anim.begins_with("turn_") and want == _anim and sim.freeze == 0:   # in step with the game's turning, so a planted foot stays put (D-162)
 		_follow(float((sim.turn_t + 1) % int(sim.turn_data(_anim)[2])), 1.0)

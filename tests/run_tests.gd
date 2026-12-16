@@ -1322,6 +1322,16 @@ func test_footwork() -> void:
 	check(absf(moved - RoomSim.STRAFE_SPEED) < 0.15, "at the strafe's pace (%.2f m in a second)" % moved)
 	var face := Vector2(t.fx, t.fz)
 	check(face.dot(up) > 0.95, "still facing it")
+	# Pulling back from it, she steps back in the stance (D-255).
+	var q0 := Vector2(t.x, t.z)
+	for i in 60:
+		t.step([Buttons.DOWN])
+		e.x = t.x + up.x * 1.6
+		e.z = t.z + up.y * 1.6
+	var away := q0 - Vector2(t.x, t.z)
+	check(t.strafe == 2 and t.moving, "pulling back from an opponent, she steps back (strafe %d)" % t.strafe)
+	check(absf(away.length() - RoomSim.BACKSTEP_SPEED) < 0.15 and away.normalized().dot(up) > 0.9, "away from it, at the back step's pace (%.2f m in a second)" % away.length())
+	check(Vector2(t.fx, t.fz).dot(up) > 0.95, "still facing it while backing off")
 
 
 func test_attack_turns() -> void:
