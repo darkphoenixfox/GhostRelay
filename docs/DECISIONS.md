@@ -2204,3 +2204,9 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Light shake 3 → 1.5, kick shake 5 → 3.5. A heavy blow (finisher, counter, knockdown, kill) also pushes the picture 14 px (at 1080 high) the way the blow went as seen from the camera in use (across, and half as much up the screen for away), springing back over about 0.2 s, and layers the recorded heavy hit pitched low at −5 dB under the impact.
 - Enemy reactions by weight (a light recoil against a whole-body stagger) need new zombie clips: left for the director.
 
+## D-238 — Movement has weight: getting up to pace, skids and pivots (2026-12-16)
+- Assessment: acceleration and deceleration, running stops and sharp pivots, without foot sliding.
+- Modern controls, any body: walking reaches pace over `ACCEL_WALK` 5 ticks and running over `ACCEL_RUN` 10, from the pace she already has. Letting go of the stick at a run (above 1.3× walking pace) skids her on along her last heading, losing run pace over `STOP_TICKS` 8 ticks; at a walk she stops at once. Turning back sharper than `PIVOT_COS` (about 107°) at a run cuts her pace to `PIVOT_KEEP` 35 % before it builds again. Strikes, dodges and aiming stop her dead, as before. Tank controls are unchanged.
+- The walk and run clips play at her share of the pace she is heading for (never under 35 %), so the stride keeps up with the ground while she gets going or skids.
+- Dedicated running-stop and pivot clips, and a combat-ready idle near enemies, would read better: left for the director.
+

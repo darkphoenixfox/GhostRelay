@@ -47,6 +47,7 @@ func _initialize() -> void:
 	test_perfect_dodge()
 	test_buffer_and_branches()
 	test_target_switch()
+	test_momentum()
 	test_greybox_gradient()
 	test_greybox_shapes()
 	test_mesh_size()
@@ -1015,6 +1016,32 @@ func test_target_switch() -> void:
 	for i in 20:
 		sim.step([0])
 	check(sim.guard_index == o.index, "and she keeps it, though the first is nearer")
+
+
+## D-238: she gets up to pace, skids to a stop from a run and loses pace on a sharp pivot.
+func test_momentum() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	sim.armored = true
+	sim.step([Buttons.RIGHT | Buttons.RUN])
+	check(sim.move_speed > 0.0 and sim.move_speed < sim.run_speed * 0.2, "the first tick of a run is slow (%.2f m/s)" % sim.move_speed)
+	for i in RoomSim.ACCEL_RUN:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	check(is_equal_approx(sim.move_speed, sim.run_speed), "full pace after %d ticks" % RoomSim.ACCEL_RUN)
+	var x0: float = sim.x
+	var z0: float = sim.z
+	sim.step([0])
+	check(sim.moving and sim.move_speed < sim.run_speed and Vector2(sim.x - x0, sim.z - z0).length() > 0.01, "letting go at a run, she skids on")
+	var n := 0
+	while sim.moving and n < 30:
+		sim.step([0])
+		n += 1
+	check(n <= RoomSim.STOP_TICKS, "and stops within %d ticks (%d)" % [RoomSim.STOP_TICKS, n])
+	sim = RoomSim.new("training", "practice", {"enemies": 0})   # (from the start: no camera cut on the way)
+	sim.armored = true
+	for i in 15:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	sim.step([Buttons.LEFT | Buttons.RUN])
+	check(sim.move_speed < sim.run_speed * 0.5, "turning straight back at a run costs her pace (%.2f m/s)" % sim.move_speed)
 
 
 func test_attack_turns() -> void:

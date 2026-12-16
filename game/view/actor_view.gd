@@ -32,6 +32,7 @@ const BARE_TURNS := "res://assets/models/anims/bare.glb"   # this body's turns o
 const BARE_SCALE := RoomSim.BARE_SCALE
 const BARE_STEPS := {"walk": [0.083, 0.633], "run": [0.2, 0.5]}
 const FIGHTER_LAYER := 2
+const MIN_PACE := 0.35   # the slowest a walk or run clip plays while she gets up to pace (D-238)
 ## The handgun in her hands (D-141): shown while she aims. It sits in her right
 ## hand (GRIP of the way from the wrist to the first knuckle, then GUN_AT) and
 ## always points level, the way she faces; a shot kicks it up RECOIL_DEG and it
@@ -163,6 +164,8 @@ func show_sim(sim) -> void:
 		return
 	_trail.active = sim.action != ""
 	_player.speed_scale = 0.0 if sim.freeze > 0 else 1.0   # hit-stop (D-056)
+	if sim.moving and sim.freeze == 0 and sim.action == "":   # getting up to pace or skidding: the stride keeps up with her (D-238)
+		_player.speed_scale = maxf(sim.pace, MIN_PACE)
 	_flinch.hold = sim.freeze > 0
 	if sim.hurt_n != _hurt_n:   # a blow landed (D-109): she reels, or falls when her life is out
 		_hurt_n = sim.hurt_n
@@ -352,7 +355,7 @@ func _show_bare(sim) -> void:
 			_bare_player.seek(at, true)
 		return
 	# (this body has no backward walk: its walk plays in reverse, D-154)
-	_bare_player.speed_scale = -RoomSim.TANK_BACK if sim.moving and sim.back else 1.0
+	_bare_player.speed_scale = -RoomSim.TANK_BACK if sim.moving and sim.back else (maxf(sim.pace, MIN_PACE) if sim.moving else 1.0)
 	if BARE_STEPS.has(want):   # her steps sound here too (D-117)
 		var now := _bare_player.current_animation_position
 		if _bare_step >= 0.0:

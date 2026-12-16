@@ -63,6 +63,14 @@ const RADIUS := 0.28         # the body's footprint: a pill this wide (D-050)...
 const PILL_FRONT := 0.25     # ...running from this far ahead of her centre
 const PILL_BACK := 0.1       # to this far behind (her kicks and punches lean forward)
 const TURN := 0.22           # how much of the way to its heading the body turns each tick
+## Weight (D-238): she gets up to pace over ACCEL_WALK / ACCEL_RUN ticks; let go
+## of the stick at a run and she skids to a stop over STOP_TICKS; turn sharply
+## back (within PIVOT_COS) at a run and her pace drops to PIVOT_KEEP of it.
+const ACCEL_WALK := 5
+const ACCEL_RUN := 10
+const STOP_TICKS := 8
+const PIVOT_COS := -0.3
+const PIVOT_KEEP := 0.35
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
 const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
 ## Tank controls (D-154): left / right turn her where she stands, up walks the
@@ -230,6 +238,8 @@ var ease := false            # her walk is turning to a new camera's directions 
 var walk_x := 0.0            # the way she walked on tick walk_tick, a unit vector
 var walk_z := 0.0
 var walk_tick := -9
+var move_speed := 0.0        # m/s she is moving at now (D-238)
+var pace := 1.0              # that as a share of the pace she is heading for, for the view's clip speed
 var door_t := 0              # counts down through a door
 var door: Dictionary = {}
 var events: Array = []
@@ -910,6 +920,9 @@ func step(inputs: Array) -> void:
 					break
 	if action == "" and not aiming and dodge == "":
 		_move(m, guard)
+	else:
+		move_speed = 0.0
+		pace = 1.0
 	still_t = still_t + 1 if action == "" and not moving and not aiming and dodge == "" else 0
 	_try_move(0.0, 0.0)   # turning on the spot swings her pill too: keep it clear
 	relaxed = guard == Vector2.ZERO and still_t >= IDLE_RELAX and _room_all_round()
@@ -2639,6 +2652,16 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 			guard = side if side.dot(guard) >= 0.0 else -side
 		_turn_toward(guard.x, guard.y, turn_rate)
 	if w.is_empty():
+		if move_speed > walk_speed * 1.3 and walk_tick == tick - 1 and armored:   # stopping from a run: a short skid (D-238)
+			move_speed = maxf(move_speed - run_speed / float(STOP_TICKS), 0.0)
+			pace = move_speed / run_speed
+			moving = true
+			running = true
+			walk_tick = tick
+			_try_move(walk_x * move_speed * DT, walk_z * move_speed * DT)
+			return
+		move_speed = 0.0
+		pace = 1.0
 		moving = false
 		run_t = 0
 		ease = false
@@ -2659,6 +2682,7 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 			var wl := sqrt(wx * wx + wz * wz)
 			wx /= wl
 			wz /= wl
+	var was := Vector2(walk_x, walk_z) if walk_tick == tick - 1 else Vector2.ZERO
 	walk_x = wx
 	walk_z = wz
 	walk_tick = tick
@@ -2676,7 +2700,15 @@ func _move(m: int, guard := Vector2.ZERO) -> void:
 		speed = RUN_HURT if running else WALK_HURT
 	if back:
 		speed = WALK_BACK_HURT if injured() else WALK_BACK
-	_try_move(wx * speed * DT, wz * speed * DT)
+	# Up to pace, and a sharp turn back at a run costs it (D-238).
+	if was != Vector2.ZERO and was.dot(Vector2(wx, wz)) < PIVOT_COS and move_speed > walk_speed * 1.3:
+		move_speed *= PIVOT_KEEP
+	if move_speed < speed:
+		move_speed = minf(move_speed + speed / float(ACCEL_RUN if running else ACCEL_WALK), speed)
+	else:
+		move_speed = maxf(move_speed - run_speed / float(STOP_TICKS), speed)
+	pace = move_speed / speed if speed > 0.0 else 1.0
+	_try_move(wx * move_speed * DT, wz * move_speed * DT)
 
 
 ## Moves the body by (dx, dz), kept on the floor and out of obstacles.
@@ -2983,7 +3015,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed])

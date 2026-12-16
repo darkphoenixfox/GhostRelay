@@ -8,6 +8,10 @@ A new game starts without armour. Fixed camera angles frame each room. In modern
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
 
+## Movement
+
+With modern controls you get up to pace over a twelfth of a second walking and a sixth running. Letting go at a run skids you to a stop over eight ticks, and turning straight back at a run costs most of your pace (D-238).
+
 ## Combat and failure
 
 Players can fight at close range, dodge and use ranged attacks. In modern controls, leave the stick neutral to stay on the same opponent or steer toward another. When several enemies overlap the strike, the aimed opponent takes priority if within reach.
