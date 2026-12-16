@@ -71,6 +71,9 @@ const HEAVY_LAYER_DB := -5.0  # a deep thump under a heavy impact
 ## longer one.
 const SLOW_PERFECT := [0.35, 0.3]
 const SLOW_LAST := [0.3, 0.5]
+## In focus (D-245) the picture is tinted slightly blue, easing in and out over FOCUS_TINT_EASE real seconds.
+const FOCUS_TINT := Color(0.84, 0.92, 1.0)
+const FOCUS_TINT_EASE := 0.2
 ## Heavy metal doors (D-129): two recorded takes, played in turn as a door
 ## opens. Each starts so its loudest moment (seconds in, DOOR_PEAK) falls as
 ## the door starts to swing.
@@ -155,6 +158,7 @@ var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
 var _kick := Vector2.ZERO     # the heavy blow's push on the picture, px at 1080 high (D-237)
 var _slow_scale := 1.0
+var _tint := 0.0              # how far the focus tint is in, 0 to 1
 var _focus_on := Config.flag("gr-focus")
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
@@ -547,6 +551,9 @@ func _process(delta: float) -> void:
 	var ft := Time.get_ticks_msec() / 1000.0
 	_kick = _kick.move_toward(Vector2.ZERO, _kick.length() * minf(delta / KICK_BACK * 3.0, 1.0) + delta * 4.0)
 	_screen.position = Vector2(sin(ft * 83.0), cos(ft * 97.0)) * jolt + _kick * _screen.size.y / 1080.0
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	_tint = move_toward(_tint, 1.0 if sim.focus_t > 0 else 0.0, real / FOCUS_TINT_EASE)
+	_screen.modulate = Color.WHITE.lerp(FOCUS_TINT, _tint)
 	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
 		Audio.music("res://assets/music/" + sim.music)
 	elif sim.in_combat():   # hunted: straight into the combat theme (D-108)

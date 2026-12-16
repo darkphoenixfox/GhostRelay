@@ -2240,3 +2240,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - A blow can only kill her if it is her second (or later) blow taken while already in DANGER (`danger_hits`). Any other blow leaves her at least 1 life point, so a blow from above DANGER, however big, at worst puts her in DANGER, and the first blow there does not kill either. Healing out of DANGER resets the count. God mode is unchanged.
 - With the zombie's 20: DANGER after five blows, dead after seven.
 
+## D-245 — Focus tints the picture and makes her untouchable (2026-12-16)
+- Director: during a perfect dodge's focus, tint the whole screen slightly blue; while she leaves afterimages she cannot be hurt.
+- While `focus_t` lasts no blow reaches her (`take_hit` returns at once). Afterimages are drawn only in focus, so the two match.
+- The composited room picture is multiplied by `FOCUS_TINT` (0.84, 0.92, 1.0), easing in and out over 0.2 real seconds. The HUD is not tinted.
+

@@ -2843,6 +2843,8 @@ func take_hit(e, damage: int) -> void:
 		return
 	if dodge != "" and perfect:   # she slipped this blow (D-233)
 		return
+	if focus_t > 0:   # nothing touches her in focus, while she leaves afterimages (D-245)
+		return
 	guard_index = e.index
 	if not god:
 		# Two blows from DANGER to death (D-244): a blow while she is not yet in
