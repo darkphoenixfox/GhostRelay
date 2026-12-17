@@ -143,3 +143,4 @@ BUG_HINT,"Drag on the picture to mark it. Right-click undoes. Ctrl+Enter sends."
 BUG_CANCEL,CANCEL
 BUG_SEND,SEND
 BUG_SAVED,Report saved: %s
+BUG_FAILED,Report not saved: %s

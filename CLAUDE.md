@@ -76,7 +76,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--seed=N`
 - `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
 - **F5** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
-- **F7** anywhere (desktop): report an issue, a screenshot to mark up and a description, saved to `reports/` next to the game (D-283).
+- **F7** anywhere (desktop): report an issue, a screenshot to mark up and a description, saved as a zip in `reports/` next to the game (D-283, D-285).
 
 ## Rooms are data (D-152)
 - Nothing about one room or one item goes in code. Item, mesh and enemy types, cinematics and panels are in `assets/library.json`; what happens is events (WHEN / IF / DO) in the room's `spec.json` or the Library. Both are edited in the design editor.

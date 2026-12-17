@@ -2467,3 +2467,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Files beside it:** `world.png`, the room's picture without the HUD, and `log.txt`, this session's Godot log, with its errors and warnings.
 - Fields are read by name and the ones a sim lacks are left out, so the report keeps working as the sims change; it never writes to them (D-005).
 - `reports/` gets a `.gdignore`, so Godot neither imports the pictures in a run from source nor packs them into a build.
+
+## D-285 — An issue report is one zip (director; changes D-283, D-284)
+- Send writes `reports/<date>_<time>.zip` instead of a folder: `report.json`, `screenshot.png`, `annotated.png` (when marked), `world.png` (in the rooms and the street) and `log.txt`. One file per report, easy to send on. `report.json`'s `files` lists what is in the zip.
+- If the zip can't be written, the corner line says so (`BUG_FAILED`) and the error goes to the log.
+- The window lets go of the screenshots and the state it took when it closes.

@@ -2,10 +2,10 @@
 ## The key takes a screenshot of that frame at once, pauses everything (the
 ## tree and the sound), and opens a window over it: the screenshot to mark up
 ## with rectangles and arrows, a box to say what is wrong, and Send. A report is
-## a folder of its own in `reports/` next to the game (the project folder when it
-## runs from source, the exe's folder in a build): the screenshot as it was,
-## the screenshot with the marks, and report.json with the text, the marks and
-## where the game was (room, camera, position, flags, commit).
+## one zip in `reports/` next to the game (the project folder when it runs from
+## source, the exe's folder in a build): the screenshot as it was, with the
+## marks, the room's picture without the HUD, the session's log, and
+## report.json with the text, the marks and the game's state (D-284, D-285).
 ## Desktop only: a browser build has nowhere next to the game to write.
 extends Node
 
@@ -78,6 +78,9 @@ func close() -> void:
 	_layer = null
 	_canvas = null
 	_text = null
+	_shot = null
+	_world_shot = null
+	_game = {}
 	var audio := get_node_or_null("/root/Audio")
 	if audio != null:
 		audio.process_mode = _audio_mode
@@ -238,43 +241,48 @@ func _send() -> void:
 	if not is_open():
 		return
 	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
-	var dir := folder().path_join(stamp)
+	var path := folder().path_join(stamp + ".zip")
 	var n := 2
-	while DirAccess.dir_exists_absolute(dir):   # two in the same second
-		dir = folder().path_join("%s_%d" % [stamp, n])
+	while FileAccess.file_exists(path):   # two in the same second
+		path = folder().path_join("%s_%d.zip" % [stamp, n])
 		n += 1
-	DirAccess.make_dir_recursive_absolute(dir)
-	_shot.save_png(dir.path_join("screenshot.png"))
-	var marked := _canvas.marks.size() > 0
-	if marked:
-		_canvas.burn(_shot).save_png(dir.path_join("annotated.png"))
+	var files := {"screenshot.png": _shot.save_png_to_buffer()}
+	if not _canvas.marks.is_empty():
+		files["annotated.png"] = _canvas.burn(_shot).save_png_to_buffer()
 	if _world_shot != null:
-		_world_shot.save_png(dir.path_join("world.png"))
-	var logged := _copy_log(dir.path_join("log.txt"))
+		files["world.png"] = _world_shot.save_png_to_buffer()
+	var session_log := _log()
+	if not session_log.is_empty():
+		files["log.txt"] = session_log
 	var report := {
 		"description": _text.text.strip_edges(),
 		"time": Time.get_datetime_string_from_system(false, true),
-		"files": {"screenshot": "screenshot.png", "annotated": "annotated.png" if marked else "",
-			"world": "world.png" if _world_shot != null else "", "log": "log.txt" if logged else ""},
+		"files": files.keys(),
 		"marks": _canvas.marks.map(func(m): return {"kind": m.kind, "from": [roundi(m.a.x), roundi(m.a.y)],
 			"to": [roundi(m.b.x), roundi(m.b.y)], "colour": m.colour.to_html(false)}),
 		"game": _game,
 	}
-	var f := FileAccess.open(dir.path_join("report.json"), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(report, "  ", false))
-		f.close()
-	print("BugReport: saved to %s" % dir)
+	files["report.json"] = JSON.stringify(report, "  ", false).to_utf8_buffer()
+	var zip := ZIPPacker.new()
+	if zip.open(path) != OK:
+		push_error("BugReport: can't write %s" % path)
+		close()
+		_show_toast(tr("BUG_FAILED") % path)
+		return
+	for name in files:
+		zip.start_file(name)
+		zip.write_file(files[name])
+		zip.close_file()
+	zip.close()
+	print("BugReport: saved to %s" % path)
 	close()
-	_show_toast(tr("BUG_SAVED") % dir)
+	_show_toast(tr("BUG_SAVED") % path)
 
 
 ## This session's log (Godot's file log): the errors and warnings leading up to it.
-static func _copy_log(to: String) -> bool:
+static func _log() -> PackedByteArray:
 	var path := str(ProjectSettings.get_setting("debug/file_logging/log_path", "user://logs/godot.log"))
-	if not FileAccess.file_exists(path):
-		return false
-	return DirAccess.copy_absolute(ProjectSettings.globalize_path(path), to) == OK
+	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 
 
 # --- what the game was doing (read only: the sims are never touched, D-005) ---
