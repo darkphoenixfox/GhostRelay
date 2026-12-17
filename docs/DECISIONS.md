@@ -2452,3 +2452,8 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 ## D-282 — A zombie's blow lands as a punch, not a blade (director; corrects D-274)
 - D-274's blade sounds (`ninja_sword_miss` as a blow comes, `ninja_sword_hit` as it lands) played for every enemy's blow, zombies' too. They now play for the termininja only. A zombie's blow that lands on her plays the heavy punch impact (`hit_heavy`, D-128) alone, as before D-274.
 
+
+## D-283 — F7 reports an issue from inside the game (director)
+- **What:** F7 takes a screenshot of that frame at once, pauses the game (the tree, and the sound: the Audio autoload is made pausable while the window is open) and opens the **Report an issue** window over it: the screenshot to mark with rectangles and arrows (three colours, Undo, Clear, right-click undoes), a box for what is wrong, Cancel and Send (Ctrl+Enter sends). Closing gives back the pause, the sound and the mouse as they were.
+- **Where reports go:** a folder per report, `reports/<date>_<time>/`, next to the game: the project folder when it runs from source, the exe's folder in a build (`user://reports` if that can't be written). In it: `screenshot.png` as caught, `annotated.png` with the marks (when there are any), and `report.json`: the text, the marks in screenshot pixels, and where the game was (room, camera, position, life, tick, flags, window, fps, the commit when run from source). `reports/` is git-ignored.
+- **How:** the `BugReport` autoload (`core/bug_report.gd`), on layer 120 over everything. It only reads the sims (D-005). Desktop builds only, debug and release, so testers' builds can report too; the browser build has nowhere to write next to the game.

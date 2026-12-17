@@ -20,6 +20,7 @@ I18n="*res://core/i18n.gd"
 PlayerInput="*res://core/player_input.gd"
 Audio="*res://core/audio.gd"
 Settings="*res://core/settings.gd"
+BugReport="*res://core/bug_report.gd"
 
 [display]
 

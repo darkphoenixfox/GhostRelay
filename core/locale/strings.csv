@@ -132,3 +132,14 @@ PROGRAM_RELOAD,Reload simulation
 PROGRAM_DIFFICULTY,Change difficulty
 PROGRAM_EXIT,Exit simulation
 PROGRAM_WAVE_CLEAR,Wave cleared
+# --- Issue report (F7, D-283) ---
+BUG_TITLE,REPORT AN ISSUE
+BUG_RECT,RECTANGLE
+BUG_ARROW,ARROW
+BUG_UNDO,UNDO
+BUG_CLEAR,CLEAR
+BUG_PLACEHOLDER,"What is wrong? What did you do, what happened, and what did you expect?"
+BUG_HINT,"Drag on the picture to mark it. Right-click undoes. Ctrl+Enter sends."
+BUG_CANCEL,CANCEL
+BUG_SEND,SEND
+BUG_SAVED,Report saved: %s
