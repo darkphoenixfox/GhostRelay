@@ -18,6 +18,8 @@ const MARKS := [UI.RED, UI.YELLOW, UI.CYAN]
 const TOAST_S := 3.0             # s the "saved" line stays after a send
 
 var _shot: Image                 # the frame F7 caught
+var _world_shot: Image           # the room's picture alone, without the HUD (rooms only)
+var _game: Dictionary            # what the game was doing then (_context)
 var _layer: CanvasLayer
 var _canvas: Canvas
 var _text: TextEdit
@@ -53,7 +55,11 @@ func _input(event: InputEvent) -> void:
 func open() -> void:
 	_shot = get_viewport().get_texture().get_image()
 	_shot.convert(Image.FORMAT_RGBA8)
+	var game := get_node_or_null("/root/Main/Game")
+	var vp = game.get("_vp") if game != null else null
+	_world_shot = (vp as SubViewport).get_texture().get_image() if vp is SubViewport else null
 	_was_paused = get_tree().paused
+	_game = _context()
 	get_tree().paused = true
 	var audio := get_node_or_null("/root/Audio")
 	if audio != null:   # the Audio autoload always runs (D-154); pausable, its players pause with the tree
@@ -221,6 +227,10 @@ static func folder() -> String:
 	if DirAccess.make_dir_recursive_absolute(dir) != OK:
 		dir = ProjectSettings.globalize_path("user://reports")
 		DirAccess.make_dir_recursive_absolute(dir)
+	if not FileAccess.file_exists(dir.path_join(".gdignore")):   # in the project, Godot must not import the pictures
+		var f := FileAccess.open(dir.path_join(".gdignore"), FileAccess.WRITE)
+		if f != null:
+			f.close()
 	return dir
 
 
@@ -238,51 +248,163 @@ func _send() -> void:
 	var marked := _canvas.marks.size() > 0
 	if marked:
 		_canvas.burn(_shot).save_png(dir.path_join("annotated.png"))
+	if _world_shot != null:
+		_world_shot.save_png(dir.path_join("world.png"))
+	var logged := _copy_log(dir.path_join("log.txt"))
 	var report := {
 		"description": _text.text.strip_edges(),
 		"time": Time.get_datetime_string_from_system(false, true),
-		"screenshot": "screenshot.png",
-		"annotated": "annotated.png" if marked else "",
+		"files": {"screenshot": "screenshot.png", "annotated": "annotated.png" if marked else "",
+			"world": "world.png" if _world_shot != null else "", "log": "log.txt" if logged else ""},
 		"marks": _canvas.marks.map(func(m): return {"kind": m.kind, "from": [roundi(m.a.x), roundi(m.a.y)],
 			"to": [roundi(m.b.x), roundi(m.b.y)], "colour": m.colour.to_html(false)}),
-		"game": _context(),
+		"game": _game,
 	}
 	var f := FileAccess.open(dir.path_join("report.json"), FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify(report, "  "))
+		f.store_string(JSON.stringify(report, "  ", false))
 		f.close()
 	print("BugReport: saved to %s" % dir)
 	close()
 	_show_toast(tr("BUG_SAVED") % dir)
 
 
-## Where the game was: read only, the sims are never touched (D-005).
+## This session's log (Godot's file log): the errors and warnings leading up to it.
+static func _copy_log(to: String) -> bool:
+	var path := str(ProjectSettings.get_setting("debug/file_logging/log_path", "user://logs/godot.log"))
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.copy_absolute(ProjectSettings.globalize_path(path), to) == OK
+
+
+# --- what the game was doing (read only: the sims are never touched, D-005) ---
+
+## Everything worth knowing about the moment F7 was pressed, taken then.
 func _context() -> Dictionary:
 	var out := {
-		"engine": Engine.get_version_info().string,
-		"debug_build": OS.is_debug_build(),
-		"os": OS.get_name(),
-		"window": [get_window().size.x, get_window().size.y],
-		"fps": Engine.get_frames_per_second(),
-		"flags": OS.get_cmdline_user_args(),
+		"build": _build_info(),
+		"settings": _pick(get_node_or_null("/root/Settings"), ["sfx", "music", "shine", "pick_wait", "tank"]),
+		"render": _render_info(),
 		"paused_before": _was_paused,
+	}
+	var game := get_node_or_null("/root/Main/Game")
+	var sim = game.get("sim") if game != null else null
+	if sim == null:
+		out["mode"] = "title" if game == null else "loading"
+	elif sim.get("room_id") != null:
+		out["mode"] = "rooms"
+		_room_info(out, game, sim)
+	else:
+		out["mode"] = "street"
+		out["street"] = _pick(sim, ["tick", "phase", "phase_t", "score", "cam_x", "locked", "lock_index", "group_index", "god"])
+		out["players"] = sim.players.map(func(p): return _pick(p, ["x", "y", "z", "hp", "hp_max", "state", "t", "facing", "stun"]))
+		out["enemies"] = sim.enemies.map(func(e): return _pick(e, ["id", "kind", "active", "x", "y", "z", "hp", "hp_max", "state", "t", "facing", "stun"]))
+	return out
+
+
+func _build_info() -> Dictionary:
+	var out := {
+		"engine": Engine.get_version_info().string,
+		"debug": OS.is_debug_build(),
+		"os": "%s %s" % [OS.get_name(), OS.get_version()],
+		"cpu": OS.get_processor_name(),
+		"gpu": "%s (%s)" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version()],
+		"renderer": str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "")),
+		"flags": OS.get_cmdline_user_args(),
 	}
 	var commit := _commit()
 	if commit != "":
 		out["commit"] = commit
-	var game := get_node_or_null("/root/Main/Game")
-	var sim = game.get("sim") if game != null else null
-	if sim != null and sim.get("room_id") != null:
-		out["room"] = sim.room_id
-		out["camera"] = str(game.get("_shown"))
-		out["pos"] = [snappedf(sim.x, 0.01), snappedf(sim.z, 0.01)]
-		out["hp"] = sim.get("hp")
-		out["tick"] = sim.get("tick")
-	elif game != null:
-		out["mode"] = "street"
-	else:
-		out["mode"] = "title"
 	return out
+
+
+func _render_info() -> Dictionary:
+	var win := get_window()
+	return {
+		"window": [win.size.x, win.size.y],
+		"screen": [DisplayServer.screen_get_size(win.current_screen).x, DisplayServer.screen_get_size(win.current_screen).y],
+		"fullscreen": win.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN],
+		"fps": Performance.get_monitor(Performance.TIME_FPS),
+		"frame_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		"video_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"memory_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1),
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+	}
+
+
+func _room_info(out: Dictionary, game: Node, sim) -> void:
+	var cams: Array = sim.room.get("cameras", [])
+	out["room"] = {
+		"id": sim.room_id,
+		"shown": str(game.get("_shown")),   # room:camera on screen
+		"camera": cams[sim.cam] if sim.cam >= 0 and sim.cam < cams.size() else sim.cam,
+		"forced_cam": sim.get("forced_cam"),
+		"tick": sim.tick,
+		"visits": sim.get("visits"),
+		"music": sim.get("music"),
+	}
+	out["player"] = _pick(sim, ["x", "z", "fx", "fz", "hp", "armored", "god", "tank", "control", "moving", "running",
+		"move_speed", "action", "action_t", "queued", "dodge", "dodge_t", "perfect", "focus_t", "hurt", "freeze",
+		"dead_t", "danger_hits", "strafe", "aiming", "aim_at", "equipped", "gear", "belt", "ammo", "spare", "mags",
+		"areas_in", "melee_target", "guard_index"])
+	out["screen"] = _pick(sim, ["menu", "menu_tab", "panel", "pickup", "offer", "ask", "reading", "message",
+		"cinematic", "programs", "program", "wave_n", "wave_t", "wave_menu", "door_t", "warp_t", "warp"])
+	var px: float = sim.x
+	var pz: float = sim.z
+	out["enemies"] = sim.enemies.map(func(e):
+		var d := _pick(e, ["index", "id", "kind", "base", "look", "x", "z", "fx", "fz", "hp", "max_hp", "dead",
+			"intent", "hold", "aggro", "sees", "stun", "attack_t", "cool", "floor_t", "asleep", "ground_hp", "getups",
+			"freeze", "beat_n", "flank"])
+		d["dist"] = snappedf(Vector2(e.x - px, e.z - pz).length(), 0.01)
+		return d)
+	out["items"] = sim.items.map(func(i): return _pick(i, ["index", "kind", "id", "pos"]))
+	out["meshes"] = sim.meshes.map(func(m):
+		var d := _pick(m, ["index", "id", "type", "kind", "pos"])
+		if sim.has_method("mesh_state"):
+			d["state"] = sim.mesh_state(m)
+		var moved = sim.mesh_at.get("%s/%s" % [sim.room_id, m.get("index", "")])
+		if moved != null:
+			d["moved_to"] = _plain(moved)
+		return d)
+	out["events"] = _pick(sim, ["vars", "fired", "timers", "door_locks", "mesh_states", "enemy_on", "killed", "taken",
+		"queue", "later"])
+
+
+## The fields of an object or dictionary that it has, as plain JSON values.
+static func _pick(from, keys: Array) -> Dictionary:
+	var out := {}
+	if from == null:
+		return out
+	for k in keys:
+		var v = from.get(k) if from is Object else (from as Dictionary).get(k)
+		if v != null:
+			out[k] = _plain(v)
+	return out
+
+
+static func _plain(v):
+	match typeof(v):
+		TYPE_FLOAT:
+			return snappedf(v, 0.001)
+		TYPE_VECTOR2, TYPE_VECTOR2I:
+			return [_plain(float(v.x)), _plain(float(v.y))]
+		TYPE_VECTOR3, TYPE_VECTOR3I:
+			return [_plain(float(v.x)), _plain(float(v.y)), _plain(float(v.z))]
+		TYPE_COLOR:
+			return v.to_html()
+		TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY, TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_INT32_ARRAY:
+			return Array(v).map(func(x): return _plain(x))
+		TYPE_DICTIONARY:
+			var d := {}
+			for k in v:
+				d[str(k)] = _plain(v[k])
+			return d
+		TYPE_OBJECT:
+			return str(v)
+	return v
 
 
 ## The checked-out commit when the game runs from source ("" in a build).
