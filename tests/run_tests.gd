@@ -4241,7 +4241,7 @@ func test_programs() -> void:
 		sim.step([b])
 		sim.step([0])
 	press.call(RoomSim.INTERACT)   # YES
-	check(sim.programs and RoomSim.program_options() == ["warmup", "combat", "the_one", ""], "YES opens the programs, then Quit simulation")
+	check(sim.programs and RoomSim.program_options() == ["warmup", "combat", "the_one", "glitch", ""], "YES opens the programs, then Quit simulation")
 	# Her real self: hurt, a handgun with rounds, a healing item.
 	sim.programs = false
 	sim.hp = 40
@@ -4464,6 +4464,15 @@ func test_alter_ego() -> void:
 	check(swings.has("punch2") or swings.has("kick2") or swings.has("kick1_link"), "it goes on down her strings: %s" % [swings.keys()])
 	check(hurt > 0, "its blows land on her (%d)" % hurt)
 	check(dodges > 0, "it dodges back from her blows (%d)" % dodges)
+	# The glitched program (D-326): two AlterEgos, a gun, two magazines, two injectors, after The One.
+	var g := RoomSim.new("training", "practice", {"enemies": 0})
+	check(RoomSim.program_options().find("glitch") == RoomSim.program_options().find("the_one") + 1, "the glitched program comes after The One")
+	g._start_program("glitch")
+	for i in RoomSim.WARP_TICKS + 1:
+		g.step([0])
+	var its: Array = g.items.map(func(it): return it.kind)
+	its.sort()
+	check(g.enemies.map(func(e): return e.kind) == ["alter_ego", "alter_ego"] and its == ["blodex", "blodex", "handgun", "magazine", "magazine"], "it brings two AlterEgos, a gun, two magazines and two injectors: %s" % [its])
 
 
 ## The rooms' loose things (D-291): kicked, every one moves, and none leaves the floor.

@@ -1042,6 +1042,77 @@
     }
    ],
    "music": "boss_1.ogg"
+  },
+  "glitch": {
+   "name": "PROGRAM_GLITCH",
+   "room": "training",
+   "spawn": "practice",
+   "enemies": [
+    {
+     "kind": "alter_ego",
+     "pos": [
+      -1.2,
+      -2.4
+     ],
+     "yaw": 15
+    },
+    {
+     "kind": "alter_ego",
+     "pos": [
+      1.2,
+      -2.4
+     ],
+     "yaw": -15
+    }
+   ],
+   "items": [
+    {
+     "kind": "handgun",
+     "pos": [
+      -4.1,
+      0,
+      -2.9
+     ],
+     "yaw": -30
+    },
+    {
+     "kind": "magazine",
+     "pos": [
+      4.1,
+      0,
+      -2.9
+     ],
+     "yaw": 20
+    },
+    {
+     "kind": "magazine",
+     "pos": [
+      3.6,
+      0,
+      -3.1
+     ],
+     "yaw": -15
+    },
+    {
+     "kind": "blodex",
+     "pos": [
+      -4.1,
+      0,
+      2.9
+     ],
+     "yaw": 40
+    },
+    {
+     "kind": "blodex",
+     "pos": [
+      4.1,
+      0,
+      2.9
+     ],
+     "yaw": -10
+    }
+   ],
+   "music": "boss_1.ogg"
   }
  },
  "particles": {

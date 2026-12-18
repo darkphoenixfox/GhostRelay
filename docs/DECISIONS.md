@@ -2811,3 +2811,12 @@ The director: a new enemy with the hero's model and moveset, its reds (bandana, 
 - **Sound and blood:** your swing and your effort grunt a shade lower, silent on seeing you, and it bleeds your neon blue.
 - **Library:** `alter_ego`: 16 life, 14 damage, hesitates at most 0.5 s, eager 0.5. Sight 10 m, field of view 140°, hears 5 m. The editor offers the base.
 - A test checks its numbers and its strings' targets, and in six fights that it opens with your moves, goes on down your strings, lands blows and dodges.
+
+## D-326: a glitched fourth training program with two AlterEgos (2026-12-18)
+The director: a new VR training difficulty whose name is a string of glitched characters, with 2 AlterEgos, 2 healing items, 1 gun and 2 magazines.
+- **`glitch`** in the Library's programs, after The One. Its name `PROGRAM_GLITCH` is `∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦`: "ALTER EGO" garbled.
+  - It is built only from glyphs and combining marks the UI font (Oxanium) has, so it shows as written.
+- **Enemies:** two AlterEgos (D-325), side by side 2.4 m ahead. They come in their own blue bodies, not the hologram look the other programs use, so they read as you.
+- **Items:** the handgun, two magazines and two healing injectors, in the corners as The One's.
+- **Music:** the boss music, as The One. The director did not ask for it; it can be removed in the editor's Training tab.
+- The tests check it comes after The One and brings what it should.
