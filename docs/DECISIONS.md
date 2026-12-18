@@ -2472,3 +2472,12 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - Send writes `reports/<date>_<time>.zip` instead of a folder: `report.json`, `screenshot.png`, `annotated.png` (when marked), `world.png` (in the rooms and the street) and `log.txt`. One file per report, easy to send on. `report.json`'s `files` lists what is in the zip.
 - If the zip can't be written, the corner line says so (`BUG_FAILED`) and the error goes to the log.
 - The window lets go of the screenshots and the state it took when it closes.
+
+## D-286 — Unused pictures and textures removed (director: "clean up unused resources"; nothing that is shown changes)
+- **How they were found:** Godot's own dependency list for every model (`ResourceLoader.get_dependencies`), the paths the code builds (room pictures, doors, sounds, music, cinematics, effects) and the Library and rooms' data. Every picture a model uses stays, the termininja's six included.
+- **Removed (13 files, about 30 MB), each an earlier version of a picture still in use, under an old name:**
+  - `kuno_bare_texture.png`, `_texture_normal.png`, `_texture_metallic-texture_roughness.png`: the unarmored body's 2048 px textures from before D-256's 4096 px ones.
+  - `kunoichi/preview.png`: `split_parts.py`'s preview, which it writes again.
+  - Door paintings from before doors were named by id (D-075): start's `door_to_hall.png` and `frame_to_hall.png` (now `door_door1`), hall's `door_to_lab.png` and `_frame` (now `door_to_start`), office's `hall_door_1.png`, `hall_door_1_frame.png`, `back_office_door_1.png`, `backu_office_door_1_frame.png` (now `door_to_hall`) and `office_door_1.json`, the fit of a door that now has its own look.
+- **Why it matters beyond size:** `room_images()` loads every picture in a room's folder as you come in (D-148), so the old door paintings took memory and load time in the start room, the hall and the office.
+- They are in the git history if wanted again.
