@@ -203,6 +203,7 @@ func _build_map(page: Control) -> void:
 	page.add_child(panel)
 	panel.add_child(_label(tr("INV_MAP_TITLE"), 24, TEXT, Vector2(30, 18), Vector2(800, 36), HORIZONTAL_ALIGNMENT_LEFT))
 	_bigmap = _MapView.new()
+	_bigmap.legend = true
 	_bigmap.position = Vector2(30, 70)
 	_bigmap.size = Vector2(1702, 720)
 	panel.add_child(_bigmap)
@@ -568,9 +569,13 @@ class PickupWindowText:
 
 
 ## A map of the rooms she has been in, placed as world.json places them, her
-## room brighter, an arrow where she stands.
+## room brighter, an arrow where she stands. The doors of those rooms are
+## marked on their walls (D-308): open, locked for now, or sealed.
 class _MapView extends Control:
+	const DOOR_COLORS := {"open": Color(0.3, 0.55, 1.0), "locked": Color(1.0, 0.8, 0.2), "shut": Color(0.95, 0.25, 0.25)}
 	var rooms := {}      # id -> PackedVector2Array of the floor in map space
+	var doors: Array = []   # [map point a, map point b, state]
+	var legend := false     # the big map names the colours
 	var her := Vector2.ZERO
 	var her_dir := Vector2.DOWN
 	var here := ""
@@ -578,6 +583,7 @@ class _MapView extends Control:
 
 	func load_world(sim) -> void:
 		rooms.clear()
+		doors.clear()
 		var f := FileAccess.open("res://assets/rooms/world.json", FileAccess.READ)
 		_world = (JSON.parse_string(f.get_as_text()) if f != null else {}).get("rooms", {})
 		var seen: Array = sim.visits.keys()
@@ -591,7 +597,44 @@ class _MapView extends Control:
 			for p in room.get("floor", []):
 				poly.append(_to_map(id, Vector2(p[0], p[1])))
 			rooms[id] = poly
+			for d in room.get("doors", []):   # each door: a stretch of its wall, as wide as the doorway
+				_mark(id, room.floor, _middle(d.zone), _along(d.zone), sim.door_state(id, d))
+			for pr in RoomData.spec(id).get("props", []):   # a sealed way through is a prop (D-299)
+				if str(pr.get("name", "")).begins_with("shut_"):
+					_mark(id, room.floor, Vector2(pr.pos[0], pr.pos[2]), float(pr.size[0]), "shut")
 		queue_redraw()
+
+	static func _middle(zone: Array) -> Vector2:
+		var c := Vector2.ZERO
+		for p in zone:
+			c += Vector2(p[0], p[1])
+		return c / maxf(zone.size(), 1)
+
+	## The doorway's width: the zone's longer side.
+	static func _along(zone: Array) -> float:
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for p in zone:
+			lo = Vector2(minf(lo.x, p[0]), minf(lo.y, p[1]))
+			hi = Vector2(maxf(hi.x, p[0]), maxf(hi.y, p[1]))
+		return maxf(hi.x - lo.x, hi.y - lo.y)
+
+	## A door at `at` (room space), `width` wide, on the nearest wall of the floor.
+	func _mark(id: String, floor: Array, at: Vector2, width: float, state: String) -> void:
+		var best := INF
+		var a := Vector2.ZERO
+		var b := Vector2.ZERO
+		for i in floor.size():
+			var p := Vector2(floor[i][0], floor[i][1])
+			var q := Vector2(floor[(i + 1) % floor.size()][0], floor[(i + 1) % floor.size()][1])
+			var on := Geometry2D.get_closest_point_to_segment(at, p, q)
+			if on.distance_to(at) < best and p.distance_to(q) > 0.001:
+				best = on.distance_to(at)
+				var dir := (q - p).normalized()
+				a = on - dir * width / 2.0
+				b = on + dir * width / 2.0
+		if best < INF:
+			doors.append([_to_map(id, a), _to_map(id, b), state])
 
 	func set_her(sim) -> void:
 		var at := _to_map(sim.room_id, Vector2(sim.x, sim.z))
@@ -633,6 +676,17 @@ class _MapView extends Control:
 			draw_colored_polygon(pts, fill)
 			pts.append(pts[0])
 			draw_polyline(pts, Color(0.36, 0.78, 0.92), 3.0 if id == here else 2.0)
+		for dr in doors:
+			draw_line(dr[0] * k + off, dr[1] * k + off, DOOR_COLORS[dr[2]], maxf(4.0, 0.35 * k))
+		if legend:
+			var font := ThemeDB.fallback_font
+			var y := size.y - 14.0
+			var x := 10.0
+			for st in ["open", "locked", "shut"]:
+				draw_line(Vector2(x, y - 7), Vector2(x + 26, y - 7), DOOR_COLORS[st], 6.0)
+				var word := tr("INV_MAP_" + st.to_upper())
+				draw_string(font, Vector2(x + 34, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.75, 0.88, 0.95))
+				x += 60.0 + font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var at := her * k + off
 		var d := her_dir.normalized() if her_dir.length() > 0.001 else Vector2.DOWN
 		var side := Vector2(-d.y, d.x)

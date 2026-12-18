@@ -483,6 +483,7 @@ var pick_t := 0               # ticks the window has been open, up to PICK_WAIT
 const PICK_WAIT := 60         # ticks before it takes an answer (D-173): a button already going down does not settle it unread
 static var pick_wait := PICK_WAIT   # (the tests set 0: they answer at once)
 var visits := {}              # room id -> times entered
+var dev_open := {}            # dev (F5, D-309): rooms whose doors open whatever their locks and events say
 # Locks, the keypad, reading and messages (D-085). Each window pauses the room.
 var pin := ""                 # the digits typed so far on a keypad panel
 var pad_at := 4               # the keypad's highlighted key (PAD_KEYS index)
@@ -853,6 +854,14 @@ func end_cinematic() -> void:
 	cine_t = 0
 	events.append({"type": "cinematic_close"})
 	_trigger({"on": "cinematic_end", "cinematic": id}, {})
+
+## Dev (F5, D-309): every door of this room opens, whatever its lock, key,
+## code or the events before it ask for. Locks are taken off for good.
+func open_doors() -> void:
+	dev_open[room_id] = true
+	for d in room.doors:
+		door_locks["%s/%s" % [room_id, d.id]] = false
+
 
 ## Dev (F10, D-137): the room again as it was when she last came in. She is back
 ## at that spawn with what she carried and the life she had, the room's items,
@@ -1249,9 +1258,11 @@ func step(inputs: Array) -> void:
 			moving = false
 			running = false
 			# The room's events for this door first; then a lock holds her; else she goes through.
-			if _trigger({"on": "interact", "what": "door", "id": d.id}, {"what": "door", "id": d.id, "kind": ""}):
+			# Dev (F5, D-309): in a room opened up, every door just opens: no lock, no key, no code.
+			var forced := dev_open.has(room_id)
+			if not forced and _trigger({"on": "interact", "what": "door", "id": d.id}, {"what": "door", "id": d.id, "kind": ""}):
 				break
-			if _locked(d):
+			if not forced and _locked(d):
 				_say("LOCK_SHUT")
 				break
 			door = d
@@ -1913,8 +1924,35 @@ func _shoot(t) -> void:
 
 
 ## Whether a door is locked: as placed in the editor, unless an event locked or unlocked it since.
-func _locked(d: Dictionary) -> bool:
-	return bool(door_locks.get("%s/%s" % [room_id, d.id], bool(d.get("locked", false))))
+func _locked(d: Dictionary, rid := "") -> bool:
+	return bool(door_locks.get("%s/%s" % [room_id if rid == "" else rid, d.id], bool(d.get("locked", false))))
+
+
+## How the map shows a door of room `rid` (D-308): "open", "locked" (locked for
+## now: some event unlocks it) or "shut" (locked, and nothing ever unlocks it).
+func door_state(rid: String, d: Dictionary) -> String:
+	if dev_open.has(rid) or not _locked(d, rid):
+		return "open"
+	return "locked" if _unlockable(rid, str(d.id)) else "shut"
+
+
+static var _unlocks := {}   # "room/door" -> true for every door some event unlocks (D-308)
+
+
+## Whether any event, in any room or the Library, unlocks this door.
+static func _unlockable(rid: String, door_id: String) -> bool:
+	if _unlocks.is_empty():
+		_unlocks["-"] = true   # (built once)
+		var lists := [["", Library.events()]]
+		for id in DirAccess.get_directories_at("res://assets/rooms/"):
+			lists.append([id, RoomData.load_room(id).get("events", [])])
+		for pair in lists:
+			for ev in pair[1]:
+				for a in (ev as Dictionary).get("do", []):
+					if str(a.get("do", "")) == "unlock":
+						var where := str(a.get("room", ""))
+						_unlocks["%s/%s" % [where if where != "" else pair[0], a.get("door", "")]] = true
+	return _unlocks.has("%s/%s" % [rid, door_id]) or _unlocks.has("/" + door_id)   # (a Library event names no room: any room's door of that id)
 
 
 func _say(key: String, arg := "") -> void:

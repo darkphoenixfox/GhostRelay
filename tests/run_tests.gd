@@ -384,8 +384,10 @@ func test_rooms_built() -> void:
 		if room.is_empty():
 			continue
 		for c in room.cameras:
-			if not RoomData.painted(id, c.id):
-				continue   # drawn live as a greybox until painted (D-065): needs no images
+			if not RoomData.pictured(id, c.id):
+				continue   # drawn live as a greybox (D-065): needs no images
+			if not RoomData.painted(id, c.id):   # its lit greybox render shows until it is painted (D-307)
+				check(RoomData.image(id, c.id, false).ends_with("cam_%s.png" % c.id), "room %s camera %s shows its greybox render" % [id, c.id])
 			for depth in [false, true]:
 				var png := RoomData.image(id, c.id, depth)
 				check(ResourceLoader.exists(png), "room %s camera %s image: %s" % [id, c.id, png])
@@ -2891,6 +2893,7 @@ func test_handgun() -> void:
 	test_aim_lock()
 	test_dev_keys()
 	test_door_over_things()
+	test_door_states()
 	test_aim_low()
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
@@ -4029,6 +4032,32 @@ func test_door_over_things() -> void:
 	t.fx = -1.0
 	t.fz = 0.0
 	check(t._target_in_reach().get("id", "") == "noticeboard", "beside the door, the noticeboard can still be read")
+
+
+## The map's door states (D-308) and F5's open doors (D-309).
+func test_door_states() -> void:
+	var sim = RoomSim.new("lz_security", "from_lz_armory")
+	sim.enemies = []
+	var by := {}
+	for d in sim.room.doors:
+		by[d.id] = d
+	check(sim.door_state("lz_security", by.to_lz_east_b3) == "open", "an unlocked door is open on the map")
+	check(sim.door_state("lz_security", by.to_lz_armory) == "locked", "the armory door, which its keypad unlocks, is locked for now")
+	var fake := {"id": "nowhere", "locked": true}
+	check(sim.door_state("lz_security", fake) == "shut", "a locked door nothing unlocks is sealed")
+	# F5: through the armory door with no code.
+	sim.x = -3.34
+	sim.z = -3.5
+	sim.step([RoomSim.INTERACT])
+	check(sim.door_t == 0, "without F5 the locked door holds (its keypad comes up)")
+	sim.panel = ""
+	sim.message = ""
+	sim.open_doors()
+	sim.x = -3.34
+	sim.z = -3.5
+	sim.step([0])
+	sim.step([RoomSim.INTERACT])
+	check(sim.door_t > 0 and sim.door_state("lz_security", by.to_lz_armory) == "open", "with F5 it opens: no code, and the map shows it open")
 
 
 ## F6 and F4 (D-302): infinite ammo and no damage.

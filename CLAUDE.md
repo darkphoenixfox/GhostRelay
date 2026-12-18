@@ -76,6 +76,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--seed=N`
 - `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
 - **F10** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
+- **F5** in the rooms (debug builds): every door of the room opens, whatever its lock, key, code or events ask for (D-309).
 - **F4** / **F6** in the rooms (debug builds): no damage / infinite ammo for the gun in hand, each on and off, shown top right. They outlast F10 (D-302).
 - **F7** anywhere (desktop): report an issue, a screenshot to mark up and a description, saved as a zip in `reports/` next to the game (D-283, D-285).
 

@@ -2643,3 +2643,21 @@ The director found two things they couldn't interact with. In the morgue, the dr
 
 ## D-306: the dev room reload is F10, not F5 (2026-12-18)
 The director moved D-137's room reload from F5 to F10. It works as before, in debug builds of the rooms, and for the training encounter (D-215). The editor's Combat panel and the guides say F10.
+
+## D-307: before a camera is painted, the game shows its lit greybox render (2026-12-18)
+The director: running the game on greyboxes, the rooms should look like their lit exports, not the flat live greybox. A camera without a painting now shows its exported render, `cam_<id>.png` with `cam_<id>_depth.png`, as its backdrop, as a painting would show (`RoomData.pictured`). Those renders come from the editor's export or `build_room.py`, and almost every drafted room has them. The live greybox (D-065) is still drawn for a camera with no render.
+- **Out of date:** a render shows the room as it was when it was exported. After changing a room's layout or cameras, export it again.
+- **Imports:** the room test now also checks these renders import lossless. It found `mt_offices/cam_a.png` set to be compressed once Godot saw it used in 3D, and that is fixed.
+- Reflections (D-101) still need a painting.
+
+## D-308: the in-game map marks the doors, coloured by their state (2026-12-18)
+The director: the map should show discovered doors, red when locked shut, yellow when locked for now, blue when open.
+- **Discovered:** the doors of every room you have been in, each drawn as a stretch of its wall as wide as the doorway.
+- **States** (`RoomSim.door_state`):
+  - **Open (blue):** the door isn't locked.
+  - **Locked (yellow):** it is locked, and some event in any room or the Library unlocks it: a key, a keypad, a lever.
+  - **Sealed (red):** it is locked and nothing ever unlocks it. The sealed ways through that are only props (`shut_*`, D-299) are sealed too.
+- The big map has a legend: Open, Locked, Sealed. The map is redrawn each time the menu opens, so a door you unlock turns blue.
+
+## D-309: debug key F5 opens every door of the room (2026-12-18)
+The director asked for a key that opens all the doors in the current room, with every requirement met: items, codes and earlier interactions. F5, in debug builds of the rooms, unlocks every door of the room for good. Going through them skips their events too: no keypad, no key check, no message, no cinematic. It shows "DOORS OPEN (F5)" top right for two seconds. F10 still reloads the room (D-306).

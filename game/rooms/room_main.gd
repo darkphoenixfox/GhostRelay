@@ -189,6 +189,7 @@ var _door_n := 0              # doors opened, to take the door sounds in turn (D
 var _f10 := false             # F10 was down last frame (D-137)
 var _f4 := false              # F4 and F6 were down last frame (D-302)
 var _f6 := false
+var _f5 := false              # F5 was down last frame (D-309)
 var _dev_god := false         # dev, F4: no damage, kept across restarts (D-302)
 var _dev_ammo := false        # dev, F6: infinite ammo
 var _dev_label: Label         # says which of the two are on
@@ -516,6 +517,13 @@ func _build_view() -> void:
 		layer.add_child(_input_label)
 
 
+## Dev (D-309): a word top right for a moment, under the switches that are on.
+func _dev_flash(text: String) -> void:
+	_show_dev()
+	_dev_label.text += ("\n" if _dev_label.text != "" else "") + text
+	get_tree().create_timer(2.0).timeout.connect(_show_dev)
+
+
 ## Dev (D-302): which of F4's no damage and F6's infinite ammo are on, top right.
 func _show_dev() -> void:
 	var on: PackedStringArray = []
@@ -599,6 +607,13 @@ func _process(delta: float) -> void:
 	if f10 and not _f10:
 		_reload_room()
 	_f10 = f10
+	# Dev (D-309): F5 opens every door of this room, whatever it asks for.
+	var f5 := OS.is_debug_build() and Input.is_key_pressed(KEY_F5)
+	if f5 and not _f5:
+		sim.open_doors()
+		Audio.play_pool("beep", BEEP_MOVE_DB, 1.2)
+		_dev_flash(tr("DEV_DOORS_OPEN"))
+	_f5 = f5
 	# Dev (D-302): F4 switches damage to her off and on, F6 infinite ammo.
 	var f4 := OS.is_debug_build() and Input.is_key_pressed(KEY_F4)
 	if f4 and not _f4:
@@ -1123,9 +1138,10 @@ func _show_camera() -> void:
 	_cam.fov = c.fov
 	_cam.position = Vector3(c.pos[0], c.pos[1], c.pos[2])
 	_cam.look_at(Vector3(c.look[0], c.look[1], c.look[2]))
-	# A painted camera shows its picture with the depth image; an unpainted one
-	# shows the room drawn live (D-065), which needs no exported images.
-	var painted := RoomData.painted(sim.room_id, c.id)
+	# A painted camera shows its picture with the depth image. Before it is
+	# painted, its exported lit greybox render does (D-307); with neither, the
+	# room is drawn live (D-065).
+	var painted := RoomData.pictured(sim.room_id, c.id)
 	_backdrop_quad.visible = painted
 	if _greybox == null or _greybox.get_meta("room", "") != sim.room_id:
 		Body.set_env(RoomData.env(sim.room_id))   # what her latex reflects in this room (D-160)

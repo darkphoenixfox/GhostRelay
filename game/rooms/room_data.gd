@@ -92,6 +92,15 @@ static func painted(id: String, cam: String) -> bool:
 	return ResourceLoader.exists(DIR % id + "cam_%s_paint.png" % cam)
 
 
+## Whether a camera has a picture to show as its backdrop (D-307): its painting,
+## or else the lit greybox render the editor or build_room.py exported, with
+## its depth. Without one it is drawn live (D-065).
+static func pictured(id: String, cam: String) -> bool:
+	if painted(id, cam):
+		return true
+	return ResourceLoader.exists(DIR % id + "cam_%s.png" % cam) and ResourceLoader.exists(DIR % id + "cam_%s_depth.png" % cam)
+
+
 static var _specs := {}
 
 
