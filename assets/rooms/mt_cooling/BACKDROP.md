@@ -1,0 +1,49 @@
+# Cooling plant (`mt_cooling`)
+
+Act III, The Mast. Draft room (D-290): primitives only, ready for its backdrops.
+
+**In play:** Three valves, opened in the order on the restart chart, cool the servers and release the heat lock.
+
+## The room
+
+The Mast's cooling plant: two tall chiller towers, a tangle of insulated pipes painted blue and red, three big valve wheels on the north wall stencilled PRIMARY, BYPASS and RETURN, a restart chart on the west wall, steel grating over a coolant sump. Steam from a split pipe. Amber work lights and red warning lamps.
+
+Size: 9 m wide (x) by 9 m deep (z), walls 5.0 m high. North is the far wall (z = -4.5), south the near wall (z = +4.5).
+
+Doors:
+- to **Server floor**: the door to the server floor
+
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (barrel, bucket, gas_canister, valve_wheel).
+
+## Camera a
+
+From (-4.2, 4.75, 0.0) looking at (-1.511, 0.6, -2.603), field of view 60 degrees vertical, 1920x1080.
+
+From high on the west wall, halfway along, looking north-east: the blue and red pipes and the three valve wheels under their stencilled labels on the north wall (left), the sump grating, the split pipe steaming on the east wall, the second chiller tower on the right.
+
+In view, nearest first:
+- a tall chiller tower, frost-streaked steel (right, 2.6 m)
+- insulated pipes along the north wall, painted blue and red (centre, 5.3 m)
+- stencilled labels over the three valve wheels: PRIMARY, BYPASS, RETURN (centre, 6.0 m)
+- a split pipe on the east wall, hissing steam (right, 6.5 m)
+- steel grating over a coolant sump (right, 6.7 m)
+
+## Camera b
+
+From (4.2, 4.75, 4.2) looking at (1.41, 0.6, 1.706), field of view 60 degrees vertical, 1920x1080.
+
+From high in the south-east corner, looking north-west: the second chiller tower just below, the sump grating and the three valve wheels under the pipes on the right, the first chiller, the door to the server floor and the restart chart on the far west wall.
+
+In view, nearest first:
+- a second chiller tower (centre, 4.0 m)
+- a split pipe on the east wall, hissing steam (right, 4.7 m)
+- a tall chiller tower, frost-streaked steel (centre, 6.8 m)
+- steel grating over a coolant sump (centre, 7.7 m)
+- the door to the server floor (centre, 8.9 m)
+- a laminated restart chart on the west wall (centre, 8.9 m)
+
+## Paint notes
+
+- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
+- Doors are painted closed; the door transition shows them opening.
+- Glass props (see-through) need the glass layer in the PSD (D-042).

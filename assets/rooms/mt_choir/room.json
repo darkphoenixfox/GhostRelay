@@ -1,0 +1,1304 @@
+{
+ "id": "mt_choir",
+ "floor": [
+  [
+   -7.0,
+   8.0
+  ],
+  [
+   7.0,
+   8.0
+  ],
+  [
+   7.0,
+   -8.0
+  ],
+  [
+   -7.0,
+   -8.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -5.8,
+    -4.8
+   ],
+   [
+    -4.2,
+    -4.8
+   ],
+   [
+    -4.2,
+    -3.2
+   ],
+   [
+    -5.8,
+    -3.2
+   ]
+  ],
+  [
+   [
+    4.2,
+    -4.8
+   ],
+   [
+    5.8,
+    -4.8
+   ],
+   [
+    5.8,
+    -3.2
+   ],
+   [
+    4.2,
+    -3.2
+   ]
+  ],
+  [
+   [
+    -5.8,
+    0.7
+   ],
+   [
+    -4.2,
+    0.7
+   ],
+   [
+    -4.2,
+    2.3
+   ],
+   [
+    -5.8,
+    2.3
+   ]
+  ],
+  [
+   [
+    4.2,
+    0.7
+   ],
+   [
+    5.8,
+    0.7
+   ],
+   [
+    5.8,
+    2.3
+   ],
+   [
+    4.2,
+    2.3
+   ]
+  ],
+  [
+   [
+    -5.8,
+    5.2
+   ],
+   [
+    -4.2,
+    5.2
+   ],
+   [
+    -4.2,
+    6.8
+   ],
+   [
+    -5.8,
+    6.8
+   ]
+  ],
+  [
+   [
+    4.2,
+    5.2
+   ],
+   [
+    5.8,
+    5.2
+   ],
+   [
+    5.8,
+    6.8
+   ],
+   [
+    4.2,
+    6.8
+   ]
+  ],
+  [
+   [
+    1.1,
+    -4.5
+   ],
+   [
+    0.9526279441628827,
+    -3.95
+   ],
+   [
+    0.5500000000000002,
+    -3.5473720558371173
+   ],
+   [
+    6.735557395310444e-17,
+    -3.4
+   ],
+   [
+    -0.5499999999999998,
+    -3.5473720558371173
+   ],
+   [
+    -0.9526279441628827,
+    -3.95
+   ],
+   [
+    -1.1,
+    -4.5
+   ],
+   [
+    -0.9526279441628828,
+    -5.05
+   ],
+   [
+    -0.5500000000000005,
+    -5.452627944162883
+   ],
+   [
+    -2.0206672185931328e-16,
+    -5.6
+   ],
+   [
+    0.5500000000000002,
+    -5.452627944162883
+   ],
+   [
+    0.9526279441628823,
+    -5.050000000000001
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -6.7,
+    7.75,
+    -2.667
+   ],
+   "look": [
+    -2.926,
+    0.6,
+    -6.446
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -7.0,
+     -2.667
+    ],
+    [
+     7.0,
+     -2.667
+    ],
+    [
+     7.0,
+     -8.0
+    ],
+    [
+     -7.0,
+     -8.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    6.7,
+    7.75,
+    2.667
+   ],
+   "look": [
+    2.926,
+    0.6,
+    -1.112
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -7.0,
+     2.667
+    ],
+    [
+     7.0,
+     2.667
+    ],
+    [
+     7.0,
+     -2.667
+    ],
+    [
+     -7.0,
+     -2.667
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    -6.7,
+    7.75,
+    7.7
+   ],
+   "look": [
+    -2.804,
+    0.6,
+    4.046
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -7.0,
+     8.0
+    ],
+    [
+     7.0,
+     8.0
+    ],
+    [
+     7.0,
+     2.667
+    ],
+    [
+     -7.0,
+     2.667
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    7.85,
+    7.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    1.119
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -6.0,
+     7.0
+    ],
+    [
+     6.0,
+     7.0
+    ],
+    [
+     6.0,
+     -7.0
+    ],
+    [
+     -6.0,
+     -7.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_choir_antechamber",
+   "zone": [
+    [
+     -0.9,
+     8.0
+    ],
+    [
+     0.9,
+     8.0
+    ],
+    [
+     0.9,
+     7.45
+    ],
+    [
+     -0.9,
+     7.45
+    ]
+   ],
+   "to": "mt_choir_antechamber",
+   "spawn": "from_mt_choir"
+  },
+  {
+   "id": "to_mt_uplink",
+   "zone": [
+    [
+     -0.6,
+     -8.0
+    ],
+    [
+     0.6,
+     -8.0
+    ],
+    [
+     0.6,
+     -7.45
+    ],
+    [
+     -0.6,
+     -7.45
+    ]
+   ],
+   "to": "mt_uplink",
+   "spawn": "from_mt_choir",
+   "locked": true
+  }
+ ],
+ "enemies": [],
+ "items": [],
+ "meshes": [
+  {
+   "id": "patron_core",
+   "type": "patron_core",
+   "pos": [
+    0.0,
+    0.6,
+    -4.5
+   ],
+   "yaw": 0,
+   "state": "whole"
+  }
+ ],
+ "emitters": [
+  {
+   "id": "core_sparks",
+   "preset": "sparks",
+   "pos": [
+    0.0,
+    1.4,
+    -4.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "core_smoke",
+   "preset": "smoke",
+   "pos": [
+    0.0,
+    1.6,
+    -4.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "off": true,
+   "cold": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "music",
+     "track": "boss_1.ogg"
+    }
+   ]
+  },
+  {
+   "name": "The Patron speaks: 8+ bodies lost",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 8
+    },
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "A voice from every cable at once:\n\n_\"THERE YOU ARE. We've done this so many times, Noor, I've stopped telling us apart. Come closer. There's hardly any of you left to argue with.\"_",
+     "note": false
+    },
+    {
+     "do": "stop"
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The Patron speaks: 4+ bodies lost",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 4
+    },
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "A voice from every cable at once:\n\n_\"Look at them all, Noor. Every body you dropped, I carried home. Do you still count them? I do. Give me this one and we can stop counting.\"_",
+     "note": false
+    },
+    {
+     "do": "stop"
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The Patron speaks: 1+ bodies lost",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 1
+    },
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "A voice from every cable at once:\n\n_\"Noor. You died on the way up. I felt it. Every time you wake, a little more of you is me. Why fight what you're becoming?\"_",
+     "note": false
+    },
+    {
+     "do": "stop"
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The Patron speaks: no bodies lost",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "A voice from every cable at once, almost gentle:\n\n_\"Noor. One body, all the way up. I couldn't have trained you better. That body is mine. I built it to come home in.\"_",
+     "note": false
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "hit",
+    "what": "mesh",
+    "id": "patron_core"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "add",
+     "var": "core_hits",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/core_hit.mp3"
+    }
+   ]
+  },
+  {
+   "name": "The core cracks",
+   "when": {
+    "on": "var",
+    "var": "core_hits"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "core_hits",
+     "op": ">=",
+     "value": 4
+    },
+    {
+     "is": "var",
+     "var": "mt_core_cracked",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "patron_core",
+     "state": "cracked",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_core_cracked",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/core_crack.mp3"
+    },
+    {
+     "do": "hurt",
+     "value": 10
+    },
+    {
+     "do": "message",
+     "text": "The glass cracks. The voice screams through the cables, and through me.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The core breaks: the uplink opens",
+   "when": {
+    "on": "var",
+    "var": "core_hits"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "core_hits",
+     "op": ">=",
+     "value": 8
+    },
+    {
+     "is": "var",
+     "var": "mt_core_broken",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "patron_core",
+     "state": "broken",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_core_broken",
+     "value": 1
+    },
+    {
+     "do": "unlock",
+     "door": "to_mt_uplink",
+     "room": ""
+    },
+    {
+     "do": "music",
+     "track": ""
+    },
+    {
+     "do": "sound",
+     "file": "room/core_break.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The core breaks. The cyan dies out of every cable in the hall. Behind it, the cable falls away from a narrow door.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "patron_core"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "patron_core",
+     "state": "whole"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The Patron's core. It hums against my teeth.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "patron_core"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "patron_core",
+     "state": "cracked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Cracked. Something inside is still awake.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "patron_core"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "patron_core",
+     "state": "broken"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Dark glass. Whatever's left of the Patron isn't in here any more. It's in the uplink.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_uplink"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_uplink",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Cable has grown over the door like a fist. It's all feeding the core.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cocoons_0"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "My face. And again. And again. I stop counting at forty.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "var",
+    "var": "mt_core_cracked"
+   },
+   "do": [
+    {
+     "do": "emitter_on",
+     "emitter": "core_sparks",
+     "room": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "var",
+    "var": "mt_core_broken"
+   },
+   "do": [
+    {
+     "do": "emitter_off",
+     "emitter": "core_sparks",
+     "room": ""
+    },
+    {
+     "do": "emitter_on",
+     "emitter": "core_smoke",
+     "room": ""
+    }
+   ],
+   "once": true
+  }
+ ],
+ "spawns": {
+  "from_mt_choir_antechamber": [
+   0.0,
+   7.1,
+   180
+  ],
+  "from_mt_uplink": [
+   0.0,
+   -7.1,
+   0
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    2.5,
+    -4.5
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 1.3,
+   "range": 12
+  },
+  {
+   "pos": [
+    0.0,
+    7.7,
+    4.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.4,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -5.25,
+    7.8,
+    -6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -5.25,
+    7.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -5.25,
+    7.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -5.25,
+    7.8,
+    6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -1.75,
+    7.8,
+    -6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -1.75,
+    7.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -1.75,
+    7.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -1.75,
+    7.8,
+    6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.75,
+    7.8,
+    -6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.75,
+    7.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.75,
+    7.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.75,
+    7.8,
+    6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    5.25,
+    7.8,
+    -6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    5.25,
+    7.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    5.25,
+    7.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    5.25,
+    7.8,
+    6.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    0.05,
+    1.5
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 8.0,
+ "props": [
+  {
+   "name": "door_mt_choir_antechamber",
+   "pos": [
+    0.0,
+    0.0,
+    7.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "door_mt_uplink",
+   "pos": [
+    0.0,
+    0.0,
+    -7.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "tower_0",
+   "pos": [
+    -5.0,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "tower_1",
+   "pos": [
+    5.0,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "tower_2",
+   "pos": [
+    -5.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "tower_3",
+   "pos": [
+    5.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "tower_4",
+   "pos": [
+    -5.0,
+    0.0,
+    6.0
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "tower_5",
+   "pos": [
+    5.0,
+    0.0,
+    6.0
+   ],
+   "size": [
+    1.6,
+    7.0,
+    1.6
+   ]
+  },
+  {
+   "name": "cocoons_0",
+   "pos": [
+    -3.0,
+    1.6,
+    -1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.8
+   ]
+  },
+  {
+   "name": "cocoons_1",
+   "pos": [
+    3.0,
+    1.6,
+    -1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.8
+   ]
+  },
+  {
+   "name": "cocoons_2",
+   "pos": [
+    -3.0,
+    1.6,
+    3.8
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.8
+   ]
+  },
+  {
+   "name": "cocoons_3",
+   "pos": [
+    3.0,
+    1.6,
+    3.8
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.8
+   ]
+  },
+  {
+   "name": "vault",
+   "pos": [
+    0.0,
+    7.5,
+    0.0
+   ],
+   "size": [
+    14.0,
+    0.5,
+    16.0
+   ]
+  },
+  {
+   "name": "plinth",
+   "pos": [
+    0.0,
+    0.0,
+    -4.5
+   ],
+   "size": [
+    2.2,
+    0.6,
+    2.2
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "veins",
+   "pos": [
+    0.0,
+    0.0,
+    2.0
+   ],
+   "size": [
+    2.0,
+    0.1,
+    10.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

@@ -6,6 +6,7 @@ What each camera sees: [`assets/rooms/lz_observation/BACKDROP.md`](../../assets/
 
 To make:
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
+- `cam_b_paint.png` (1920x1080) over `cam_b.png`, keeping its framing and depth
 - the glass layer in the PSD for the see-through props (D-042)
 - `env.png` follows from the paintings (room_env.py, D-160)
 

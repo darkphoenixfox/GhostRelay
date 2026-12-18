@@ -13,19 +13,28 @@ Size: 5 m wide (x) by 6 m deep (z), walls 3.0 m high. North is the far wall (z =
 Doors:
 - to **Security wing**: the steel door to security
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, crate).
 
 ## Camera a
 
-From (-2.15, 2.75, 2.7) looking at (0.6, 0.7, -2.1), field of view 60 degrees vertical, 1920x1080.
+From (-2.2, 2.75, 0.0) looking at (0.083, 0.6, -1.979), field of view 60 degrees vertical, 1920x1080.
 
-From the door's corner: gun racks on the north wall, the workbench on the left, ammunition crates on the right, vests on hooks; one caged lamp.
+On the west wall at the middle, looking north-east: the gun racks on the north wall, the vests on hooks on the east wall.
 
 In view, nearest first:
-- the steel door to security (left, 2.6 m)
-- olive ammunition crates (right, 3.4 m)
-- body armour vests hanging on hooks (right, 5.2 m)
-- steel gun racks along the north wall, mostly empty (centre, 6.0 m)
+- steel gun racks along the north wall, mostly empty (centre, 3.8 m)
+- body armour vests hanging on hooks (right, 3.9 m)
+
+## Camera b
+
+From (2.2, 2.75, 2.7) looking at (-0.208, 0.6, 0.874), field of view 60 degrees vertical, 1920x1080.
+
+From the south-east corner looking north-west: the ammunition crates in the foreground, the workbench, the door to security on the west wall.
+
+In view, nearest first:
+- a workbench with a vice and tools (centre, 4.4 m)
+- steel gun racks along the north wall, mostly empty (right, 5.1 m)
+- the steel door to security (centre, 5.3 m)
 
 ## Paint notes
 

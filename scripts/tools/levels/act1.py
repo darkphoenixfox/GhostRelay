@@ -131,8 +131,8 @@ exit_shaft = R("lz_exit_shaft", "Lift shaft", w=4, d=4, colors=LAZ_DARK,
 keep_link(lab_storage, "to_lz_corridor", corridor, "s", 0.0,
           zone=[[-0.55, -7.75], [0.55, -7.75], [0.55, -7.2], [-0.55, -7.2]], spawn=[0.0, -6.85, 180],
           label_b="the decontamination airlock door back to Lab Storage, steel with a round window")
-keep_link(hall, "to_lz_stairwell", stairwell, "w", 0.0,
-          zone=[[6.0, -5.1], [6.0, -3.9], [5.45, -3.9], [5.45, -5.1]], spawn=[5.1, -4.5, -90],
+keep_link(hall, "to_lz_stairwell", stairwell, "s", 2.2,
+          zone=[[6.0, -3.2], [6.0, -2.0], [5.45, -2.0], [5.45, -3.2]], spawn=[5.1, -2.6, -90],
           label_b="a fire door to the hall, with a heavy bolt on this side")
 bolted(hall, stairwell)
 link(corridor, "w", 2.0, cafeteria, "e", 0.0, label_a="double swing doors with porthole windows, CAFETERIA above",
@@ -141,22 +141,22 @@ link(corridor, "e", -1.0, medbay, "w", 0.0, label_a="a white door with a red cro
 link(corridor, "w", -5.5, morgue, "e", 2.0, label_a="a heavy steel door marked MORTUARY, NO ENTRY", label_b="the steel door to the corridor")
 link(corridor, "n", 0.0, stairwell, "s", -1.5, label_a="a fire door to the stairwell, B4 painted beside it", label_b="the fire door to the corridor")
 link(cafeteria, "n", 3.0, kitchen, "s", 1.5, label_a="a swing door to the kitchen behind the counter", label_b="the swing door to the cafeteria")
-link(stairwell, "e", -1.0, generator, "w", 2.0, label_a="a yellow-striped plant room door, DANGER HIGH VOLTAGE", label_b="the plant room door to the stairwell")
-link(stairwell, "n", 2.0, research, "s", -3.0, lock_a=True, label_a="the top of the stairs behind the red security shutter",
+link(stairwell, "e", -1.0, generator, "w", -3.6, label_a="a yellow-striped plant room door, DANGER HIGH VOLTAGE", label_b="the plant room door to the stairwell")
+link(stairwell, "n", 2.0, research, "s", -0.5, lock_a=True, label_a="the top of the stairs behind the red security shutter",
      label_b="the stairwell door, B3")
 link(research, "n", -3.0, observation, "s", 0.0, label_a="a narrow door marked OBSERVATION", label_b="the door to the lab")
 link(research, "n", 2.5, tank_hall, "s", 0.0, lock_a=True, label_a="a pressure door marked TENANT: VATS, with coolant warning lights",
      label_b="the pressure door to the lab")
 link(research, "e", -2.0, server, "w", 0.0, label_a="a server room door with a card reader (dead)", label_b="the door to the lab")
 link(research, "w", 0.0, dorms, "e", 3.0, label_a="a plain door marked STAFF QUARTERS", label_b="the door to the lab")
-link(research, "e", 2.0, security, "w", 1.5, lock_a=True, label_a="a reinforced door with an Orison card reader: SECURITY",
+link(research, "e", 2.0, security, "w", -1.0, lock_a=True, label_a="a reinforced door with an Orison card reader: SECURITY",
      label_b="the reinforced door to the lab")
 link(security, "e", 0.0, armory, "w", 0.0, lock_a=True, label_a="a steel door with a keypad: ARMORY", label_b="the steel door to security")
 link(security, "s", 2.0, maintenance, "n", 0.0, label_a="a service door marked MAINTENANCE", label_b="the service door to security")
 link(maintenance, "s", 0.0, stairwell, "e", 2.5, label_a="a floor hatch with a ladder down (drawn as a hatch in the south wall)",
      label_b="a maintenance hatch high on the wall, a ladder up to it")
 bolted(stairwell, maintenance)
-link(security, "n", -2.0, checkpoint, "s", 0.0, label_a="a heavy door to the checkpoint", label_b="the door to security")
+link(security, "n", 2.6, checkpoint, "s", 0.0, label_a="a heavy door to the checkpoint", label_b="the door to security")
 link(checkpoint, "n", 0.0, lift_lobby, "s", 0.0, lock_a=True, label_a="the barricade's steel gate", label_b="the gate to the checkpoint")
 link(lift_lobby, "n", 0.0, exit_shaft, "s", 0.0, lock_a=True, label_a="the heavy service lift doors", label_b="the lift doors", width=1.8)
 
@@ -233,11 +233,11 @@ cf.cams = None
 
 k = kitchen
 k.prop("prep_1", -1.6, 0.0, 0.9, 3.0, 0.92, STEEL, desc="a stainless steel prep counter")
-k.prop("hobs", 0.6, -2.55, 3.2, 0.8, 0.92, DARK, desc="an industrial range of hobs under an extractor hood")
-k.prop("hood", 0.6, -2.55, 3.2, 0.9, 0.6, STEEL, y=2.1, block=False, desc="the extractor hood")
-k.prop("freezer", 2.6, 0.2, 0.8, 2.2, 2.3, [0.7, 0.8, 0.85], desc="the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside")
+k.prop("hobs", 0.3, -2.55, 3.2, 0.8, 0.92, DARK, desc="an industrial range of hobs under an extractor hood")
+k.prop("hood", 0.3, -2.55, 3.2, 0.9, 0.6, STEEL, y=2.1, block=False, desc="the extractor hood")
+k.prop("freezer", 2.6, -1.2, 0.8, 2.2, 2.3, [0.7, 0.8, 0.85], desc="the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside")
 k.light(-0.5, 0, COLD, power=180, energy=0.7)
-k.light(2.4, 0.2, [0.6, 0.8, 1.0], power=80, energy=0.5, y=1.5)
+k.light(2.2, -1.2, [0.6, 0.8, 1.0], power=60, energy=0.35, y=1.5)
 k.item("fuse", 1.9, 1.2, yaw=40)
 k.item("blodex", -1.6, 1.0, y=0.92, yaw=-10)
 k.enemy("grey_brute", 1.0, 0.8, yaw=180, id="cook")
@@ -310,7 +310,7 @@ g.see = {
 rs = research
 for i, (x, z) in enumerate(((-2.5, 0.5), (1.5, 0.5), (-2.5, 2.6), (1.5, 2.6))):
     rs.prop(f"bench_{i}", x, z, 2.6, 0.9, 0.92, WHITE, desc="a lab bench with centrifuges, racks of sample tubes and a smashed monitor")
-rs.prop("hoods", -3.5, -3.55, 2.6, 0.8, 2.3, STEEL, desc="fume hoods along the north wall")
+rs.prop("hoods", -4.55, -2.0, 0.8, 2.6, 2.3, STEEL, desc="fume hoods along the west wall")
 rs.prop("fridges", 4.6, 0.3, 0.7, 2.2, 2.0, WHITE, desc="specimen fridges with cracked glass doors")
 rs.prop("terminal", -4.75, 2.4, 0.5, 1.0, 1.1, DARK, desc="a terminal on a stand, its screen still lit with a log")
 rs.prop("terminal_screen", -4.6, 2.4, 0.06, 0.8, 0.5, SCREEN, y=1.1, emit=3, block=False, desc="the terminal's screen")
@@ -331,10 +331,6 @@ rs.see = {
     "a": "From the south-east corner looking north-west: the lab benches, the fume hoods on the north wall, the lever plate by the pressure door (north wall, right of centre), the observation door (north wall, left), the terminal on the west wall.",
     "b": "From the north-west corner looking south-east: the benches, the specimen fridges on the east wall, the server door and the security door (east wall), the stairwell door (south wall, left).",
 }
-rs.cams = [
-    ("a", [4.6, 2.95, 3.6], [-1.5, 0.7, -1.5], [[0.0, 4.0], [5.0, 4.0], [5.0, -4.0], [0.0, -4.0]]),
-    ("b", [-4.6, 2.95, -3.6], [1.5, 0.7, 1.5], [[-5.0, 4.0], [0.0, 4.0], [0.0, -4.0], [-5.0, -4.0]]),
-]
 
 ob = observation
 ob.prop("window", 0, -1.97, 5.6, 0.06, 1.6, GLASS, y=0.9, glass=True, block=False, desc="the long sloped observation window; beyond it, far below, the tank hall's green-lit vats")
@@ -505,3 +501,160 @@ ex.light(0, 0, WARM, power=100, energy=0.8)
 ex.on({"on": "enter_room"}, {"do": "control", "on": False}, msg("The lift groans upward, past the weld, past B1. Rain hammers on the roof long before you reach it."),
       {"do": "wait", "seconds": 2.0}, {"do": "move", "room": "lt_subway", "spawn": "from_lazaret"}, name="End of Act I: up to Lowtide", once=True)
 ex.see = {"a": "Inside the lift car from a top corner: scratched steel walls, the control panel, the grille ceiling."}
+
+
+# --- Light, particles and loose things (D-290) ------------------------------------------
+TONES = {corridor: EMERGENCY, medbay: COLD, cafeteria: WARM, kitchen: COLD, morgue: [0.85, 1.0, 0.95], stairwell: EMERGENCY,
+         generator: EMERGENCY, research: COLD, observation: SICK, tank_hall: SICK, server: NEON_CYAN, dorms: WARM,
+         security: COLD, armory: WARM, maintenance: AMBER, checkpoint: [1.0, 0.97, 0.9], lift_lobby: COLD, exit_shaft: WARM}
+for room, tone in TONES.items():
+    room.tone = tone
+corridor.fight_cam = False   # 3.2 m wide: the stretch cameras already see the whole width
+
+corridor.emitter("ceil_sparks", "sparks", 0.9, -2.0, y=2.95, normal=(0, -1, 0), rate=0.6)
+kitchen.emitter("hob_fire", "fire", 0.0, -2.55, y=0.92, rate=0.6, size=0.7)
+kitchen.emitter("hob_smoke", "fire_smoke", 0.0, -2.55, y=1.2, rate=0.6)
+generator.emitter("cut_cable", "sparks", 2.0, 1.5, y=0.2, rate=0.8)
+generator.emitter("gen_exhaust", "smoke", -1.5, -1.5, y=2.4, off=True, cold=True)
+stairwell.emitter("shutter_motor", "sparks", 2.0, -3.8, y=5.4, normal=(0, -1, 0), rate=0.5)
+generator.on({"on": "var", "var": "power"}, {"do": "emitter_on", "emitter": "gen_exhaust", "room": ""},
+             {"do": "emitter_off", "emitter": "shutter_motor", "room": "lz_stairwell"}, cond=[var("power")], once=True,
+             name="Powered: the generators smoke, the shutter motor stops sparking")
+research.emitter("monitor_sparks", "sparks", 1.5, 0.5, y=1.1, rate=0.4)
+tank_hall.emitter("vat_leak", "gas", -2.8, -4.0, y=0.3, rate=0.5)
+server.emitter("floor_fog_1", "smoke", 0.8, 0.0, rate=0.5, size=1.5)
+server.emitter("floor_fog_2", "smoke", 0.8, 2.2, rate=0.4, size=1.5)
+checkpoint.emitter("bodies_fire", "fire", 1.0, 1.5, y=0.2, rate=0.4, size=0.6)
+checkpoint.emitter("bodies_smoke", "fire_smoke", 1.0, 1.5, y=0.4, rate=0.7)
+security.emitter("monitor_sparks", "sparks", -1.5, -3.1, y=1.6, normal=(0, 0, 1), rate=0.3)
+
+corridor.physics("iv_1", "iv_stand", 1.2, 3.0, yaw=20)
+corridor.physics("box_1", "cardboard_box", -1.15, -0.8, yaw=10)
+corridor.physics("canister_1", "gas_canister", 1.25, -5.0)
+corridor.physics("bucket_1", "bucket", -1.2, 6.3)
+medbay.physics("iv_1", "iv_stand", -1.2, -2.5)
+medbay.physics("iv_2", "iv_stand", 1.1, -2.5, yaw=40)
+medbay.physics("cart_1", "med_cart", -2.6, 2.0, yaw=90)
+medbay.physics("stool_1", "stool", 0.3, 2.0)
+cafeteria.physics("chair_1", "plastic_chair", -2.5, 0.5, yaw=10)
+cafeteria.physics("chair_2", "plastic_chair", 0.5, 0.55, yaw=190)
+cafeteria.physics("chair_3", "plastic_chair", -2.0, 3.25, yaw=160)
+cafeteria.physics("chair_4", "plastic_chair", 1.3, -1.5, yaw=-30)
+cafeteria.physics("trash_1", "trash_can", 4.0, 3.6)
+kitchen.physics("bucket_1", "bucket", -0.4, 2.3)
+kitchen.physics("stool_1", "stool", -0.6, 0.9)
+kitchen.physics("box_1", "cardboard_box", -2.4, 2.4, yaw=15)
+morgue.physics("cart_1", "med_cart", 1.9, -2.9)
+morgue.physics("bucket_1", "bucket", -1.5, 3.3)
+stairwell.physics("bucket_1", "bucket", 2.6, 1.0)
+stairwell.physics("box_1", "cardboard_box", 0.6, 0.6, yaw=30)
+generator.physics("barrel_1", "barrel", 2.7, -0.4)
+generator.physics("barrel_2", "barrel", 2.75, 0.35)
+generator.physics("canister_1", "gas_canister", 0.5, 4.0)
+research.physics("chair_1", "office_chair", -0.6, 1.55, yaw=70)
+research.physics("chair_2", "office_chair", 3.1, 1.6, yaw=-120)
+research.physics("box_1", "cardboard_box", 3.9, -3.2)
+research.physics("cart_1", "med_cart", -2.0, -1.0, yaw=30)
+observation.physics("chair_1", "office_chair", -1.1, -0.7, yaw=170)
+observation.physics("chair_2", "office_chair", 1.1, -0.6, yaw=200)
+tank_hall.physics("canister_1", "gas_canister", -4.4, -5.3)
+tank_hall.physics("canister_2", "gas_canister", -4.4, -4.7)
+tank_hall.physics("cart_1", "med_cart", 4.2, 3.6, yaw=90)
+tank_hall.physics("iv_1", "iv_stand", 1.5, 3.0)
+server.physics("box_1", "cardboard_box", 2.8, 2.7)
+server.physics("chair_1", "office_chair", -3.0, -2.0, yaw=200)
+dorms.physics("chair_1", "plastic_chair", 1.6, 3.4, yaw=-90)
+dorms.physics("stool_1", "stool", -0.7, 3.3)
+dorms.physics("bucket_1", "bucket", -2.2, 4.4)
+dorms.physics("box_1", "cardboard_box", 2.4, 4.4, yaw=20)
+security.physics("chair_1", "office_chair", -0.8, -1.5, yaw=180)
+security.physics("chair_2", "office_chair", 0.8, -1.4, yaw=150)
+security.physics("trash_1", "trash_can", 3.4, 2.9)
+armory.physics("crate_1", "crate", 0.6, -1.7, yaw=10)
+armory.physics("box_1", "cardboard_box", -1.6, -1.9)
+maintenance.physics("bucket_1", "bucket", 1.3, 2.5)
+maintenance.physics("canister_1", "gas_canister", -1.4, 3.6)
+checkpoint.physics("cone_1", "traffic_cone", 2.0, 3.0)
+checkpoint.physics("cone_2", "traffic_cone", 2.7, 3.4)
+checkpoint.physics("barrel_1", "barrel", 4.0, -2.0)
+checkpoint.physics("barrel_2", "barrel", 2.6, -2.2)
+checkpoint.physics("crate_1", "crate", -2.0, -2.3, yaw=20)
+lift_lobby.physics("box_1", "cardboard_box", -3.2, -2.0)
+lift_lobby.physics("trash_1", "trash_can", 2.8, -2.2)
+
+# --- What each camera sees (D-290), for the cameras the kit places --------------------
+FIGHT = "High over the middle of the south wall, wide: the whole floor at once, for fights. "
+corridor.see = {
+    "a": "Hung on the west side halfway up the corridor, looking north: the north stretch, the morgue's steel door on the left, the crate barricade, the sparking ceiling panel, the stairwell fire door at the end under the B4 sign.",
+    "b": "On the east side at the corridor's middle, looking north: the medbay door on the right, the cafeteria's double doors behind on the left, the crate barricade ahead.",
+    "c": "From the south end by the decontamination door, looking north: the overturned gurney on the right, the long blood smear, the IV stand, the cafeteria doors on the left.",
+}
+medbay.see = {
+    "a": "From the south-west corner looking north-east: the west bed and its torn curtain, the middle bed, the cork board on the west wall, the door to the corridor on the left.",
+    "b": "From the south-east corner looking north-west: the nurse's station in the foreground, the east bed, the glass drug cabinet on the east wall glowing faintly.",
+}
+cafeteria.see = {
+    "a": "From the south-west corner looking north-east: the western tables with their trays, the noticeboard on the west wall, the serving counter along the north wall.",
+    "b": "From the south-east corner looking north-west: the stacked-table barricade in the foreground, the dead vending machine on the east wall, the double doors to the corridor, the kitchen's swing door behind the counter.",
+    "fight": FIGHT + "All four tables, the counter, the barricade and both doors.",
+}
+kitchen.see = {
+    "a": "From the west wall at the room's middle, looking north-east: the prep counter below, the range under its hood on the north wall with a burner still alight, the walk-in freezer's door on the east wall spilling blue light.",
+    "b": "From the south-east corner by the door, looking north-west: the freezer door close on the right, the prep counter, the hob fire and hood beyond.",
+}
+morgue.see = {
+    "a": "From the west wall at the room's middle, looking north-east: the upper body drawers beside the camera, the first autopsy table under the surgical lamp, the north wall's tiles.",
+    "b": "From the south-east corner looking north-west: the steel door to the corridor on the right, the sheet-covered table, the wall of eight drawers on the far left, the clipboard on the east wall.",
+}
+stairwell.see = {
+    "a": "Very high on the west wall at the middle, looking north-east: the landing below, the second flight climbing along the north wall to the red shutter and its sparking motor; the plant room door on the east wall. Variant 'powered': white light from the landing, the shutter raised, no sparks.",
+    "b": "High in the south-east corner looking north-west: the corridor and hall fire doors in the south wall below, the first flight climbing the west wall to the landing, B4 painted on the concrete. Variant 'powered' as for a.",
+}
+generator.see = {
+    "a": "High on the west wall at the middle, looking north-east: the first generator below, the fuse box on the north wall, the catwalk along the east wall, cable trays overhead. Variant 'powered': green status lights, work lights on, exhaust smoke from the generator.",
+    "b": "High in the south-east corner looking north-west: the steel drums and the catwalk on the right, both generators, the sparking cut cable, the plant room door on the west wall. Variant 'powered' as for a.",
+}
+research.see = {
+    "a": "From the south-west corner looking north-east: the western benches, the fume hoods along the west wall, the terminal glowing, the observation door in the north wall.",
+    "b": "From the south-east corner looking north-west: the eastern benches with the sparking monitor, the specimen fridges on the east wall, the lever plate and the pressure door to the vats in the north wall.",
+    "fight": FIGHT + "All four benches, the lever plate, every door.",
+}
+observation.see = {
+    "a": "From the south-west corner looking north-east: the long sloped window and the green-lit vats far below, the desk with the coolant diagram.",
+    "b": "From the south-east corner looking north-west: the window, the desk with the glowing data pad, the two office chairs.",
+}
+tank_hall.see = {
+    "a": "High on the west wall, north third, looking north-east: the north vats, the dead guard slumped against the north wall, the green gas leaking from a broken vat.",
+    "b": "High on the east wall at the middle, looking north-west: the middle vats of both rows, the glass and fluid across the floor, the feed pipes above.",
+    "c": "High in the south-west corner looking north-east: the pressure door from the lab in the south wall, the nearest vats, the IV stand and cart, the observation window high on the south wall behind.",
+}
+server.see = {"a": "From the south-east corner, high: the two rows of server racks running away along the north-west, fog curling off the floor, the console terminal in the far corner, the door to the lab on the west wall, and close on the right, against the east wall, the relay node in its cage of cables, glowing cyan."}
+dorms.see = {
+    "a": "On the west wall at the middle, looking north-east: the northern bunks of both walls, bunk-lamp light pools, the far end in shadow.",
+    "b": "From the south-east corner looking north-west: the lockers and the kettle table in the foreground, the curtained bunk with the photo, the door to the lab on the east wall.",
+    "fight": FIGHT + "Both lines of bunks and the floor between them.",
+}
+security.see = {
+    "a": "From the south-west corner looking north-east: the holding cell beside the camera, the console desk under the CCTV wall, the reinforced door to the lab in the west wall.",
+    "b": "From the south-east corner looking north-west: the CCTV monitors (one sparking), the Orison logo, the checkpoint door in the north wall, the armory door and the captain's safe on the east wall.",
+    "fight": FIGHT + "The desk, the monitors, the cell and every door.",
+}
+armory.see = {
+    "a": "On the west wall at the middle, looking north-east: the gun racks on the north wall, the vests on hooks on the east wall.",
+    "b": "From the south-east corner looking north-west: the ammunition crates in the foreground, the workbench, the door to security on the west wall.",
+}
+maintenance.see = {
+    "a": "On the west wall, north third, looking north-east: the relay node glowing in its alcove beside the camera, the orange tool lockers, the service door to security at the north end.",
+    "b": "On the east wall at the middle, looking north: pipes and ducts on both walls, the floor grate over the sump, steam from a cracked joint.",
+    "c": "From the south-west corner looking north-east: the hatch end, the bucket and gas canister, the grate and the steam beyond.",
+}
+checkpoint.see = {
+    "a": "On the west wall at the middle, looking north-east: the sandbag walls flanking the steel gate under the Orison banner, the gate control post, the floodlight on the west side.",
+    "b": "From the south-east corner looking north-west: the traffic cones, the burning bodies under their scorch mark, the guard booth, the door to security in the south wall.",
+    "fight": FIGHT + "The whole floodlit checkpoint: barricade, gate, booth, bodies.",
+}
+lift_lobby.see = {
+    "a": "From the south-west corner looking north-east: the bench, the evacuation map on the west wall, the lift doors with Orison's stencilled order.",
+    "b": "From the south-east corner looking north-west: the dead plant in the foreground, the lift doors and their key switch, the trash can.",
+    "fight": FIGHT + "The lobby from wall to wall and the lift doors.",
+}

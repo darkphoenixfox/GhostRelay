@@ -1,0 +1,704 @@
+{
+ "id": "mt_elevator_hall",
+ "floor": [
+  [
+   -5.0,
+   3.0
+  ],
+  [
+   5.0,
+   3.0
+  ],
+  [
+   5.0,
+   -3.0
+  ],
+  [
+   -5.0,
+   -3.0
+  ]
+ ],
+ "wall_h": 3.5,
+ "colors": {
+  "floor": [
+   0.15,
+   0.15,
+   0.16
+  ],
+  "wall": [
+   0.3,
+   0.3,
+   0.32
+  ]
+ },
+ "props": [
+  {
+   "name": "door_mt_atrium",
+   "pos": [
+    0.0,
+    0.0,
+    2.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_mt_rnd_lab",
+   "pos": [
+    -1.0,
+    0.0,
+    -2.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_mt_archive",
+   "pos": [
+    3.2,
+    0.0,
+    -2.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_mt_offices",
+   "pos": [
+    -4.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_mt_boardroom",
+   "pos": [
+    4.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "public_lift",
+   "pos": [
+    -3.8,
+    0.0,
+    -2.96
+   ],
+   "size": [
+    1.4,
+    2.4,
+    0.06
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ]
+  },
+  {
+   "name": "cable_spill",
+   "pos": [
+    -3.2,
+    0.0,
+    -1.8
+   ],
+   "size": [
+    2.6,
+    0.4,
+    2.0
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "key_panel",
+   "pos": [
+    0.3,
+    1.1,
+    -2.94
+   ],
+   "size": [
+    0.4,
+    0.5,
+    0.08
+   ],
+   "color": [
+    0.6,
+    0.48,
+    0.25
+   ]
+  },
+  {
+   "name": "bench",
+   "pos": [
+    1.5,
+    0.0,
+    2.4
+   ],
+   "size": [
+    2.0,
+    0.45,
+    0.5
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true
+  },
+  {
+   "name": "art",
+   "pos": [
+    0.0,
+    1.0,
+    2.96
+   ],
+   "size": [
+    2.4,
+    1.2,
+    0.04
+   ],
+   "color": [
+    0.4,
+    0.3,
+    0.5
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -2.5,
+    3.2,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 180,
+   "energy": 0.7,
+   "range": 7.0,
+   "name": "lamp_0"
+  },
+  {
+   "pos": [
+    2.5,
+    3.2,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 180,
+   "energy": 0.6,
+   "range": 7.0,
+   "name": "lamp_1"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    0.0,
+    3.3,
+    -1.5
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    0.0,
+    3.3,
+    1.5
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -4.7,
+    3.25,
+    2.7
+   ],
+   "look": [
+    -2.5,
+    0.6,
+    0.5
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     -3.0
+    ],
+    [
+     -5.0,
+     3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     0.0,
+     -3.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    4.7,
+    3.25,
+    2.7
+   ],
+   "look": [
+    2.5,
+    0.6,
+    0.5
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     0.0,
+     -3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     5.0,
+     3.0
+    ],
+    [
+     5.0,
+     -3.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_atrium",
+   "zone": [
+    [
+     -0.6,
+     3.0
+    ],
+    [
+     0.6,
+     3.0
+    ],
+    [
+     0.6,
+     2.45
+    ],
+    [
+     -0.6,
+     2.45
+    ]
+   ],
+   "to": "mt_atrium",
+   "spawn": "from_mt_elevator_hall"
+  },
+  {
+   "id": "to_mt_rnd_lab",
+   "zone": [
+    [
+     -1.9,
+     -3.0
+    ],
+    [
+     -0.1,
+     -3.0
+    ],
+    [
+     -0.1,
+     -2.45
+    ],
+    [
+     -1.9,
+     -2.45
+    ]
+   ],
+   "to": "mt_rnd_lab",
+   "spawn": "from_mt_elevator_hall",
+   "locked": true
+  },
+  {
+   "id": "to_mt_archive",
+   "zone": [
+    [
+     2.6,
+     -3.0
+    ],
+    [
+     3.8,
+     -3.0
+    ],
+    [
+     3.8,
+     -2.45
+    ],
+    [
+     2.6,
+     -2.45
+    ]
+   ],
+   "to": "mt_archive",
+   "spawn": "from_mt_elevator_hall"
+  },
+  {
+   "id": "to_mt_offices",
+   "zone": [
+    [
+     -5.0,
+     -0.6
+    ],
+    [
+     -5.0,
+     0.6
+    ],
+    [
+     -4.45,
+     0.6
+    ],
+    [
+     -4.45,
+     -0.6
+    ]
+   ],
+   "to": "mt_offices",
+   "spawn": "from_mt_elevator_hall"
+  },
+  {
+   "id": "to_mt_boardroom",
+   "zone": [
+    [
+     5.0,
+     -0.8
+    ],
+    [
+     5.0,
+     0.8
+    ],
+    [
+     4.45,
+     0.8
+    ],
+    [
+     4.45,
+     -0.8
+    ]
+   ],
+   "to": "mt_boardroom",
+   "spawn": "from_mt_elevator_hall"
+  }
+ ],
+ "spawns": {
+  "from_mt_atrium": [
+   0.0,
+   2.1,
+   180
+  ],
+  "from_mt_rnd_lab": [
+   -1.0,
+   -2.1,
+   0
+  ],
+  "from_mt_archive": [
+   3.2,
+   -2.1,
+   0
+  ],
+  "from_mt_offices": [
+   -4.1,
+   0.0,
+   90
+  ],
+  "from_mt_boardroom": [
+   4.1,
+   0.0,
+   -90
+  ]
+ },
+ "meshes": [
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    3.4,
+    0.0,
+    2.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "bin_1",
+   "type": "trash_can",
+   "pos": [
+    -2.0,
+    0.0,
+    2.4
+   ],
+   "yaw": 60,
+   "dynamic": true,
+   "weight": 6,
+   "foot": [
+    0.46,
+    0.46
+   ],
+   "rise": [
+    0.0,
+    0.75
+   ],
+   "round": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "grey_guard",
+   "pos": [
+    2.0,
+    0.5
+   ],
+   "yaw": -90,
+   "patrol": [
+    [
+     -1.5,
+     1.1
+    ],
+    [
+     3.5,
+     1.1
+    ],
+    [
+     3.5,
+     0.5
+    ],
+    [
+     -1.5,
+     0.5
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "name": "The private lift: both executive keys",
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_rnd_lab"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_rnd_lab",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "exec_key",
+     "count": 2
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_mt_rnd_lab",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_lift_open",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/key_turn.mp3"
+    },
+    {
+     "do": "message",
+     "text": "Two keys, two turns. The brass doors slide open. The lift goes up as far as the labs.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_rnd_lab"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_rnd_lab",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "exec_key",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "One key turns. The second slot is still empty.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_rnd_lab"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_rnd_lab",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The private lift. Two key slots: EXECUTIVE ACCESS, TWO KEYS REQUIRED.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "public_lift"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "The shaft is solid cable, as far up as I can see. Nobody is taking this lift.",
+     "arg": ""
+    }
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "lift_sparks",
+   "preset": "sparks",
+   "pos": [
+    -3.8,
+    2.2,
+    -2.8
+   ],
+   "normal": [
+    0,
+    -1,
+    0.3
+   ],
+   "rate": 0.4
+  }
+ ]
+}

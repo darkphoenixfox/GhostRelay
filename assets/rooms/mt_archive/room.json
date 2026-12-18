@@ -1,0 +1,587 @@
+{
+ "id": "mt_archive",
+ "floor": [
+  [
+   -3.0,
+   4.0
+  ],
+  [
+   3.0,
+   4.0
+  ],
+  [
+   3.0,
+   -4.0
+  ],
+  [
+   -3.0,
+   -4.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -2.15,
+    -3.6
+   ],
+   [
+    -1.25,
+    -3.6
+   ],
+   [
+    -1.25,
+    0.3999999999999999
+   ],
+   [
+    -2.15,
+    0.3999999999999999
+   ]
+  ],
+  [
+   [
+    -0.45,
+    -3.6
+   ],
+   [
+    0.45,
+    -3.6
+   ],
+   [
+    0.45,
+    0.3999999999999999
+   ],
+   [
+    -0.45,
+    0.3999999999999999
+   ]
+  ],
+  [
+   [
+    1.25,
+    -3.6
+   ],
+   [
+    2.15,
+    -3.6
+   ],
+   [
+    2.15,
+    0.3999999999999999
+   ],
+   [
+    1.25,
+    0.3999999999999999
+   ]
+  ],
+  [
+   [
+    -2.4000000000000004,
+    2.0
+   ],
+   [
+    -0.8,
+    2.0
+   ],
+   [
+    -0.8,
+    2.8
+   ],
+   [
+    -2.4000000000000004,
+    2.8
+   ]
+  ],
+  [
+   [
+    1.0,
+    1.5
+   ],
+   [
+    2.2,
+    1.5
+   ],
+   [
+    2.2,
+    2.5
+   ],
+   [
+    1.0,
+    2.5
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -2.7,
+    2.75,
+    0.0
+   ],
+   "look": [
+    -0.501,
+    0.6,
+    -2.072
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     3.0,
+     -4.0
+    ],
+    [
+     -3.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    2.7,
+    2.75,
+    3.7
+   ],
+   "look": [
+    0.408,
+    0.6,
+    1.731
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     4.0
+    ],
+    [
+     3.0,
+     4.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     -3.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_elevator_hall",
+   "zone": [
+    [
+     -0.6,
+     4.0
+    ],
+    [
+     0.6,
+     4.0
+    ],
+    [
+     0.6,
+     3.45
+    ],
+    [
+     -0.6,
+     3.45
+    ]
+   ],
+   "to": "mt_elevator_hall",
+   "spawn": "from_mt_archive"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "relapse",
+   "pos": [
+    0.85,
+    -2.5
+   ],
+   "yaw": 180,
+   "id": "ar_relapse",
+   "down": true
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    0.0,
+    0.0,
+    1.2
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "box_2",
+   "type": "cardboard_box",
+   "pos": [
+    -0.85,
+    0.0,
+    0.9
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "stool_1",
+   "type": "stool",
+   "pos": [
+    -1.6,
+    0.0,
+    3.2
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "id": "stacks",
+   "poly": [
+    [
+     -3.0,
+     -0.8
+    ],
+    [
+     3.0,
+     -0.8
+    ],
+    [
+     3.0,
+     -4.0
+    ],
+    [
+     -3.0,
+     -4.0
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "stacks"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "ar_relapse"
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "enemy_dead",
+    "enemy": "ar_relapse"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Another one with my face. It was reading the files, like me.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "door_log"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "RECORDS: DOOR LOG, LAST TEN ENTRIES.\n\n_\"VEY H. (EXEC) / ACHTERBERG R. #5527 / ACHTERBERG R. #5527 / SECURITY OVERRIDE / ACHTERBERG R. #5527 / VEY H. (EXEC) / [NO BADGE] / [NO BADGE] / [NO BADGE] / [NO BADGE]\"_\n\nWhatever came in last didn't need a badge.",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "noor_file"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A personnel file, PROJECT TENANT, open at its first page:\n\n_\"NAME: NOOR \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\nSTATUS: \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 (see addendum)\nASSIGNED: The Lazaret, B4. Clearance \u2588\u2588\nINTAKE / START DATE: 14 March\nCONSENT: on file. Witnessed: H. Vey\nNOTES: \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588. Selected for continuity of \u2588\u2588\u2588\u2588\u2588\u2588. \u2588\u2588\u2588\u2588\u2588\u2588 has no next of kin.\"_\n\nThe addendum has been torn out. Noor. The name sits in my mouth like it's been there before.",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "noor_file"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "mt_noor_named",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Noor. I say it out loud. Nothing answers, but it doesn't feel wrong.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "noor_file"
+   },
+   "do": [
+    {
+     "do": "set",
+     "var": "mt_noor_named",
+     "value": 1
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_mt_elevator_hall": [
+   0.0,
+   3.1,
+   180
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    -1.6,
+    1.2,
+    2.4
+   ],
+   "color": [
+    0.8,
+    1.0,
+    0.7
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -1.5,
+    2.8,
+    -2.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.5,
+    2.8,
+    -2.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.5,
+    2.8,
+    2.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.233,
+    1.4,
+    3.479
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.0,
+ "props": [
+  {
+   "name": "door_mt_elevator_hall",
+   "pos": [
+    0.0,
+    0.0,
+    3.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "shelves_0",
+   "pos": [
+    -1.7,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    2.4,
+    4.0
+   ]
+  },
+  {
+   "name": "shelves_1",
+   "pos": [
+    0.0,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    2.4,
+    4.0
+   ]
+  },
+  {
+   "name": "shelves_2",
+   "pos": [
+    1.7,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    2.4,
+    4.0
+   ]
+  },
+  {
+   "name": "desk",
+   "pos": [
+    -1.6,
+    0.0,
+    2.4
+   ],
+   "size": [
+    1.6,
+    0.76,
+    0.8
+   ]
+  },
+  {
+   "name": "noor_file",
+   "pos": [
+    -1.6,
+    0.76,
+    2.4
+   ],
+   "size": [
+    0.4,
+    0.03,
+    0.3
+   ]
+  },
+  {
+   "name": "door_log",
+   "pos": [
+    1.4,
+    1.2,
+    3.95
+   ],
+   "size": [
+    0.5,
+    0.4,
+    0.06
+   ]
+  },
+  {
+   "name": "boxes",
+   "pos": [
+    1.6,
+    0.0,
+    2.0
+   ],
+   "size": [
+    1.2,
+    0.5,
+    1.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

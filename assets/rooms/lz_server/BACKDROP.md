@@ -13,13 +13,13 @@ Size: 7 m wide (x) by 7 m deep (z), walls 3.0 m high. North is the far wall (z =
 Doors:
 - to **B3 research lab**: the door to the lab
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (relay_node).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, office_chair, relay_node).
 
 ## Camera a
 
 From (3.2, 2.75, 3.2) looking at (-1.5, 0.6, -1.5), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner, high: the two rows of server racks running away along the north-west, fog over the raised floor, the console terminal in the far corner, the door to the lab on the west wall, and close on the right, against the east wall, the relay node in its cage of cables, glowing cyan.
+From the south-east corner, high: the two rows of server racks running away along the north-west, fog curling off the floor, the console terminal in the far corner, the door to the lab on the west wall, and close on the right, against the east wall, the relay node in its cage of cables, glowing cyan.
 
 In view, nearest first:
 - a cage of cables on the east wall around the relay node, glowing cyan (right, 2.6 m)

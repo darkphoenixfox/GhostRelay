@@ -1,0 +1,504 @@
+{
+ "id": "lt_clinic",
+ "floor": [
+  [
+   -3.0,
+   3.5
+  ],
+  [
+   3.0,
+   3.5
+  ],
+  [
+   3.0,
+   -3.5
+  ],
+  [
+   -3.0,
+   -3.5
+  ]
+ ],
+ "wall_h": 3.0,
+ "colors": {
+  "floor": [
+   0.07,
+   0.08,
+   0.09
+  ],
+  "wall": [
+   0.14,
+   0.13,
+   0.16
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lt_market",
+   "pos": [
+    0.0,
+    0.0,
+    -3.46
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "chair",
+   "pos": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "size": [
+    0.8,
+    1.0,
+    2.0
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ],
+   "block": true
+  },
+  {
+   "name": "lamp",
+   "pos": [
+    0.5,
+    2.4,
+    0.5
+   ],
+   "size": [
+    0.8,
+    0.2,
+    0.8
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  },
+  {
+   "name": "coolers",
+   "pos": [
+    2.3,
+    0.0,
+    -2.6
+   ],
+   "size": [
+    0.8,
+    0.6,
+    0.6
+   ],
+   "color": [
+    0.2,
+    0.4,
+    0.6
+   ],
+   "block": true
+  },
+  {
+   "name": "price_board",
+   "pos": [
+    -2.97,
+    1.2,
+    -1.0
+   ],
+   "size": [
+    0.04,
+    1.0,
+    1.4
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  },
+  {
+   "name": "curtain",
+   "pos": [
+    -1.2,
+    0.2,
+    1.8
+   ],
+   "size": [
+    0.04,
+    2.0,
+    2.4
+   ],
+   "color": [
+    0.7,
+    0.75,
+    0.8
+   ]
+  },
+  {
+   "name": "shelves",
+   "pos": [
+    2.6,
+    0.0,
+    1.5
+   ],
+   "size": [
+    0.7,
+    2.0,
+    2.0
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.5,
+    2.5,
+    0.5
+   ],
+   "color": [
+    1.0,
+    1.0,
+    0.97
+   ],
+   "power": 250,
+   "energy": 1.1,
+   "range": 7.0,
+   "name": "surgical_lamp"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -1.5,
+    2.8,
+    -1.75
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -1.5,
+    2.8,
+    1.75
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    1.5,
+    2.8,
+    -1.75
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -2.7,
+    2.75,
+    0.0
+   ],
+   "look": [
+    -0.464,
+    0.6,
+    -2.033
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     3.0,
+     -3.5
+    ],
+    [
+     -3.0,
+     -3.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    2.7,
+    2.75,
+    3.2
+   ],
+   "look": [
+    0.358,
+    0.6,
+    1.291
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     3.5
+    ],
+    [
+     3.0,
+     3.5
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     -3.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    2.85,
+    3.3
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.502
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -2.0,
+     2.5
+    ],
+    [
+     2.0,
+     2.5
+    ],
+    [
+     2.0,
+     -2.5
+    ],
+    [
+     -2.0,
+     -2.5
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_market",
+   "zone": [
+    [
+     -0.6,
+     -3.5
+    ],
+    [
+     0.6,
+     -3.5
+    ],
+    [
+     0.6,
+     -2.95
+    ],
+    [
+     -0.6,
+     -2.95
+    ]
+   ],
+   "to": "lt_market",
+   "spawn": "from_lt_clinic"
+  }
+ ],
+ "spawns": {
+  "from_lt_market": [
+   0.0,
+   -2.6,
+   0
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    2.6,
+    1.0,
+    1.0
+   ],
+   "yaw": 20
+  },
+  {
+   "kind": "blodex",
+   "pos": [
+    2.6,
+    1.0,
+    2.0
+   ],
+   "yaw": -30
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    -2.2,
+    0.0,
+    2.6
+   ],
+   "yaw": 50
+  }
+ ],
+ "meshes": [
+  {
+   "id": "iv",
+   "type": "iv_stand",
+   "pos": [
+    -0.4,
+    0.0,
+    0.3
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.5,
+    0.5
+   ],
+   "rise": [
+    0.0,
+    1.9
+   ]
+  },
+  {
+   "id": "cart",
+   "type": "med_cart",
+   "pos": [
+    1.4,
+    0.0,
+    2.2
+   ],
+   "yaw": 90,
+   "dynamic": true,
+   "weight": 20,
+   "foot": [
+    0.7,
+    0.45
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ]
+  },
+  {
+   "id": "bucket",
+   "type": "bucket",
+   "pos": [
+    -1.2,
+    0.0,
+    -1.5
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0.0,
+    0.35
+   ],
+   "round": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "picker_bruiser",
+   "pos": [
+    1.2,
+    -0.8
+   ],
+   "yaw": 0,
+   "id": "clinic_doc"
+  },
+  {
+   "kind": "picker",
+   "pos": [
+    -1.8,
+    0.0
+   ],
+   "yaw": 0
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enemy_sees",
+    "enemy": "clinic_doc"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "\"That's the clean one. Don't mark the skin.\"",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "price_board"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A work order pinned over the prices, copied to every Picker crew in Lowtide:\n\n_\"Something came up the old Lazaret lift. Tenant stock: clean, no wire in it anywhere. Bring it in whole. Alive pays triple. Don't damage the spine. - Doc Marrow\"_",
+     "note": true
+    }
+   ]
+  }
+ ]
+}

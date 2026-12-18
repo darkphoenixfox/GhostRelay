@@ -1,0 +1,845 @@
+{
+ "id": "mt_lobby",
+ "floor": [
+  [
+   -6.0,
+   5.0
+  ],
+  [
+   6.0,
+   5.0
+  ],
+  [
+   6.0,
+   -5.0
+  ],
+  [
+   -6.0,
+   -5.0
+  ]
+ ],
+ "wall_h": 6.0,
+ "colors": {
+  "floor": [
+   0.15,
+   0.15,
+   0.16
+  ],
+  "wall": [
+   0.3,
+   0.3,
+   0.32
+  ]
+ },
+ "props": [
+  {
+   "name": "door_mt_atrium",
+   "pos": [
+    0.0,
+    0.0,
+    -4.96
+   ],
+   "size": [
+    1.6,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_mt_security",
+   "pos": [
+    5.96,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "revolving",
+   "pos": [
+    0.0,
+    0.0,
+    4.96
+   ],
+   "size": [
+    6.0,
+    3.2,
+    0.06
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "reception",
+   "pos": [
+    -3.0,
+    0.0,
+    -0.5
+   ],
+   "size": [
+    3.6,
+    1.1,
+    1.0
+   ],
+   "color": [
+    0.78,
+    0.76,
+    0.72
+   ],
+   "block": true
+  },
+  {
+   "name": "holo",
+   "pos": [
+    -3.0,
+    0.0,
+    -2.2
+   ],
+   "size": [
+    1.0,
+    0.6,
+    1.0
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "turnstiles_w",
+   "pos": [
+    -2.0,
+    0.0,
+    -3.2
+   ],
+   "size": [
+    2.4,
+    1.0,
+    0.5
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true
+  },
+  {
+   "name": "turnstiles_e",
+   "pos": [
+    2.0,
+    0.0,
+    -3.2
+   ],
+   "size": [
+    2.4,
+    1.0,
+    0.5
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true
+  },
+  {
+   "name": "sofas",
+   "pos": [
+    3.2,
+    0.0,
+    1.8
+   ],
+   "size": [
+    2.4,
+    0.7,
+    0.9
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true
+  },
+  {
+   "name": "planter_w",
+   "pos": [
+    -5.2,
+    0.0,
+    3.6
+   ],
+   "size": [
+    0.9,
+    1.0,
+    0.9
+   ],
+   "color": [
+    0.78,
+    0.76,
+    0.72
+   ],
+   "block": true
+  },
+  {
+   "name": "planter_e",
+   "pos": [
+    5.2,
+    0.0,
+    3.6
+   ],
+   "size": [
+    0.9,
+    1.0,
+    0.9
+   ],
+   "color": [
+    0.78,
+    0.76,
+    0.72
+   ],
+   "block": true
+  },
+  {
+   "name": "veins",
+   "pos": [
+    -1.0,
+    0.0,
+    0.5
+   ],
+   "size": [
+    6.0,
+    0.01,
+    4.0
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "directory",
+   "pos": [
+    5.95,
+    0.8,
+    2.0
+   ],
+   "size": [
+    0.04,
+    1.6,
+    1.2
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "emit": 1
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -3.0,
+    5.7,
+    -0.5
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 250,
+   "energy": 0.8,
+   "range": 9,
+   "name": "lamp_0"
+  },
+  {
+   "pos": [
+    2.5,
+    3.0,
+    3.5
+   ],
+   "color": [
+    0.6,
+    0.7,
+    0.9
+   ],
+   "power": 200,
+   "energy": 0.6,
+   "range": 8,
+   "name": "lamp_1"
+  },
+  {
+   "pos": [
+    0.0,
+    2.5,
+    4.2
+   ],
+   "color": [
+    0.55,
+    0.65,
+    0.95
+   ],
+   "power": 220,
+   "energy": 0.6,
+   "range": 8,
+   "name": "storm_through_doors"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -4.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -4.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    0.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    0.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    4.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_5",
+   "pos": [
+    4.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "directory_glow",
+   "pos": [
+    5.476,
+    1.6,
+    1.841
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "power": 70,
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    -2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -6.0,
+     -5.0
+    ],
+    [
+     -6.0,
+     5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     -2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    1.7,
+    0.6,
+    0.446
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     -5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     2.0,
+     -5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     6.0,
+     5.0
+    ],
+    [
+     6.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    5.85,
+    4.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.518
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -5.0,
+     4.0
+    ],
+    [
+     5.0,
+     4.0
+    ],
+    [
+     5.0,
+     -4.0
+    ],
+    [
+     -5.0,
+     -4.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_atrium",
+   "zone": [
+    [
+     -0.8,
+     -5.0
+    ],
+    [
+     0.8,
+     -5.0
+    ],
+    [
+     0.8,
+     -4.45
+    ],
+    [
+     -0.8,
+     -4.45
+    ]
+   ],
+   "to": "mt_atrium",
+   "spawn": "from_mt_lobby",
+   "locked": true
+  },
+  {
+   "id": "to_mt_security",
+   "zone": [
+    [
+     6.0,
+     -2.6
+    ],
+    [
+     6.0,
+     -1.4
+    ],
+    [
+     5.45,
+     -1.4
+    ],
+    [
+     5.45,
+     -2.6
+    ]
+   ],
+   "to": "mt_security",
+   "spawn": "from_mt_lobby"
+  }
+ ],
+ "spawns": {
+  "from_mt_atrium": [
+   0.0,
+   -4.1,
+   0
+  ],
+  "from_mt_security": [
+   5.1,
+   -2.0,
+   -90
+  ],
+  "from_bridge": [
+   0.0,
+   3.8,
+   180
+  ],
+  "start": [
+   0.8,
+   3.4,
+   180
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    3.2,
+    0.7,
+    1.8
+   ],
+   "yaw": 20
+  }
+ ],
+ "meshes": [
+  {
+   "id": "chair_1",
+   "type": "office_chair",
+   "pos": [
+    -0.6,
+    0.0,
+    -1.5
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    1.05
+   ]
+  },
+  {
+   "id": "bin_1",
+   "type": "trash_can",
+   "pos": [
+    4.8,
+    0.0,
+    0.0
+   ],
+   "yaw": 60,
+   "dynamic": true,
+   "weight": 6,
+   "foot": [
+    0.46,
+    0.46
+   ],
+   "rise": [
+    0.0,
+    0.75
+   ],
+   "round": true
+  },
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    -4.8,
+    0.0,
+    2.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "cone_1",
+   "type": "traffic_cone",
+   "pos": [
+    3.5,
+    0.0,
+    -4.2
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -3.0,
+    -1.4
+   ],
+   "yaw": 180,
+   "id": "receptionist",
+   "down": true,
+   "wake_sees": true
+  },
+  {
+   "kind": "grey_guard",
+   "pos": [
+    2.0,
+    -2.5
+   ],
+   "yaw": 90,
+   "patrol": [
+    [
+     -2.0,
+     -2.7
+    ],
+    [
+     4.0,
+     -2.7
+    ],
+    [
+     4.0,
+     -3.3
+    ],
+    [
+     -2.0,
+     -3.3
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "name": "Arrival from the bridge: control back",
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "control",
+     "on": true
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "The Mast. The beacon in my HUD stops drifting: it's somewhere above me, very high.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_atrium"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_atrium",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The turnstiles are locked down. A red sign: LOCKDOWN. RELEASE AT SECURITY.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "directory"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "LABS 40-44. SERVERS 61. EXECUTIVE 70. Someone has scratched a word over the top floor: CHOIR.",
+     "arg": ""
+    }
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "holo_sparks",
+   "preset": "sparks",
+   "pos": [
+    -3.0,
+    0.6,
+    -2.2
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.4
+  }
+ ]
+}

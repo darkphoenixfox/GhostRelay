@@ -40,12 +40,10 @@ def merge_keep(room):
     """An existing room: its spec with this draft's new doors, spawns, meshes, items, enemies and events."""
     path = os.path.join(ROOMS, room.id, "spec.json")
     spec = json.load(open(path, encoding="utf-8"))
-    doors = {d["id"] for d in spec.get("doors", [])}
-    for d in room.doors:
-        if d["id"] not in doors:
-            spec.setdefault("doors", []).append(d)
+    mine = {d["id"]: d for d in room.doors}   # the draft's own doors (and their spawns) follow the draft
+    spec["doors"] = [mine.pop(d["id"], d) for d in spec.get("doors", [])] + list(mine.values())
     for k, v in room.spawns.items():
-        spec.setdefault("spawns", {}).setdefault(k, v)
+        spec.setdefault("spawns", {})[k] = v
     for key, idk in (("meshes", "id"), ("items", "id"), ("enemies", "id")):
         have = {x.get(idk) for x in spec.get(key, []) if x.get(idk)}
         for x in getattr(room, key):
@@ -120,15 +118,18 @@ def backdrop_md(room, rooms_by_id, act_name):
     lines += ["Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, "
               "and meshes (" + (", ".join(sorted({m['type'] for m in room.meshes})) or "none") + ").", ""]
     for cam in room.camera_list():
-        cid, pos, look, zone = cam
+        cid, pos, look, zone = cam[:4]
+        extra = cam[4] if len(cam) > 4 else {}
+        fov = extra.get("fov", room.fov)
         lines += [f"## Camera {cid}", "",
-                  f"From ({pos[0]}, {pos[1]}, {pos[2]}) looking at ({look[0]}, {look[1]}, {look[2]}), field of view {room.fov} degrees vertical, 1920x1080.", ""]
+                  f"From ({pos[0]}, {pos[1]}, {pos[2]}) looking at ({look[0]}, {look[1]}, {look[2]}), field of view {fov} degrees vertical, 1920x1080."
+                  + (" A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up." if extra.get("combat") else ""), ""]
         if room.see.get(cid):
             lines += [room.see[cid], ""]
         seen = []
         for p in room.props:
             c = [p["pos"][0], p["pos"][1] + p["size"][1] / 2, p["pos"][2]]
-            ok, dist = in_view(cam, c, room.fov)
+            ok, dist = in_view(cam, c, fov)
             if ok and p["name"] in room.desc:
                 seen.append((dist, f"- {room.desc[p['name']]} ({where(screen_x(cam, c), room)}, {dist:.1f} m)"))
         if seen:
@@ -222,11 +223,11 @@ def main():
                 if digest(old) != drafted:
                     skipped.append(room.id)
                     continue
-                if old == text:
-                    continue
-            open(spec_path, "w", encoding="utf-8", newline="\n").write(text)
-            open(mark, "w").write(digest(text) + "\n")
             open(os.path.join(folder, "BACKDROP.md"), "w", encoding="utf-8", newline="\n").write(backdrop_md(room, by_id, name))
+            if os.path.exists(spec_path) and open(spec_path, encoding="utf-8").read() == text:
+                continue
+            open(spec_path, "w", encoding="utf-8", newline="\n").write(text)
+            open(mark, "w", newline="\n").write(digest(text) + "\n")
             build.append(room.id)
         layout(rooms, act)
     write_todo_backdrops(acts)

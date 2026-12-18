@@ -1,0 +1,3 @@
+body = cyl(0.14, 0.78, segs=24, z0=0) | mat("gas", color=(0.8,0.15,0.1), metallic=0.5, roughness=0.4)
+shoulder = sphere(0.14) | move(0,0,0.78) | mat("gas2", color=(0.8,0.15,0.1), metallic=0.5, roughness=0.4)
+valve = cyl(0.03, 0.08, segs=12, z0=0.9) | mat("brass", color=(0.8,0.65,0.3), metallic=0.9, roughness=0.3)

@@ -92,6 +92,7 @@ func _initialize() -> void:
 	test_blow_hits_all_in_reach()
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
+	test_room_loose_things()
 	test_think()
 	test_topple_roll()
 	test_termininja()
@@ -4234,3 +4235,47 @@ func test_tenant() -> void:
 	check(e.base == "tenant" and e.max_hp == 9 and e.getups == 0 and e.look == "greywire" and e.moves.size() == 2, "a Tenant: her body's numbers, two moves, no getting up, the Greywire look")
 	check(e.moves.any(func(m): return m.clip == "kick1") and e.moves.any(func(m): return m.clip == "punch2"), "it fights with her kick and her punch")
 	Library.extra = {}
+
+
+## The rooms' loose things (D-291): kicked, every one moves, and none leaves the floor.
+func test_room_loose_things() -> void:
+	var n := 0
+	var still: Array = []
+	var off: Array = []
+	for id in _room_ids():
+		var room := RoomData.load_room(id)
+		if room.is_empty() or room.spawns.is_empty():
+			continue
+		for i in room.get("meshes", []).size():
+			if not room.meshes[i].get("dynamic", false):
+				continue
+			var sim := RoomSim.new(id, room.spawns.keys()[0])
+			sim.enemies.clear()
+			var m: Dictionary = {}
+			for q in sim.meshes:
+				if q.index == i:
+					m = q
+			if m.is_empty():
+				continue
+			n += 1
+			var half: Vector2 = sim._dyn_half(m)
+			var to := Vector2(-m.pos[0], -m.pos[2]).normalized()   # kicked toward the room's middle
+			if to == Vector2.ZERO:
+				to = Vector2(0, -1)
+			var d := maxf(half.x, half.y) + RoomSim.RADIUS + 0.05
+			sim.x = m.pos[0] - to.x * d
+			sim.z = m.pos[2] - to.y * d
+			sim.fx = to.x
+			sim.fz = to.y
+			var from := Vector2(m.pos[0], m.pos[2])
+			sim._begin("kick1", 0)
+			sim._strike_enemies(0)
+			for t in 120:
+				sim._step_meshes()
+			if Vector2(m.pos[0], m.pos[2]).distance_to(from) < 0.05:
+				still.append("%s/%s" % [id, m.id])
+			if not Geom.inside(sim.room.floor, m.pos[0], m.pos[2]):
+				off.append("%s/%s" % [id, m.id])
+	check(n > 0, "the rooms have loose things (%d)" % n)
+	check(still.is_empty(), "a kick moves every loose thing (still: %s)" % str(still))
+	check(off.is_empty(), "none leaves the floor (%s)" % str(off))

@@ -1,0 +1,484 @@
+{
+ "id": "mt_uplink",
+ "floor": [
+  [
+   -3.5,
+   3.5
+  ],
+  [
+   3.5,
+   3.5
+  ],
+  [
+   3.5,
+   -3.5
+  ],
+  [
+   -3.5,
+   -3.5
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    0.6,
+    -1.2
+   ],
+   [
+    0.5196152422706632,
+    -0.9
+   ],
+   [
+    0.30000000000000004,
+    -0.6803847577293368
+   ],
+   [
+    3.6739403974420595e-17,
+    -0.6
+   ],
+   [
+    -0.2999999999999999,
+    -0.6803847577293367
+   ],
+   [
+    -0.5196152422706632,
+    -0.9
+   ],
+   [
+    -0.6,
+    -1.2
+   ],
+   [
+    -0.5196152422706632,
+    -1.4999999999999998
+   ],
+   [
+    -0.30000000000000027,
+    -1.719615242270663
+   ],
+   [
+    -1.1021821192326178e-16,
+    -1.7999999999999998
+   ],
+   [
+    0.30000000000000004,
+    -1.7196152422706632
+   ],
+   [
+    0.519615242270663,
+    -1.5000000000000002
+   ]
+  ],
+  [
+   [
+    -2.5013139720814417,
+    -0.7781088913245535
+   ],
+   [
+    -1.5486860279185588,
+    -0.2281088913245536
+   ],
+   [
+    -1.898686027918559,
+    0.3781088913245535
+   ],
+   [
+    -2.8513139720814413,
+    -0.17189110867544644
+   ]
+  ],
+  [
+   [
+    -0.55,
+    0.25
+   ],
+   [
+    0.55,
+    0.25
+   ],
+   [
+    0.55,
+    0.95
+   ],
+   [
+    -0.55,
+    0.95
+   ]
+  ],
+  [
+   [
+    1.5486860279185588,
+    -0.2281088913245536
+   ],
+   [
+    2.5013139720814417,
+    -0.7781088913245535
+   ],
+   [
+    2.8513139720814413,
+    -0.17189110867544644
+   ],
+   [
+    1.898686027918559,
+    0.3781088913245535
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.2,
+    3.75,
+    0.0
+   ],
+   "look": [
+    -0.768,
+    0.6,
+    -2.212
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     0.0
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     3.5,
+     -3.5
+    ],
+    [
+     -3.5,
+     -3.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.2,
+    3.75,
+    3.2
+   ],
+   "look": [
+    0.652,
+    0.6,
+    1.123
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     3.5
+    ],
+    [
+     3.5,
+     3.5
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     -3.5,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_choir",
+   "zone": [
+    [
+     -0.6,
+     3.5
+    ],
+    [
+     0.6,
+     3.5
+    ],
+    [
+     0.6,
+     2.95
+    ],
+    [
+     -0.6,
+     2.95
+    ]
+   ],
+   "to": "mt_choir",
+   "spawn": "from_mt_uplink"
+  }
+ ],
+ "enemies": [],
+ "items": [],
+ "events": [
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Three consoles. The Patron's voice is thin now, coming from all three at once: \"Choose, then.\"",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Ending 1",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_sever"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Sever the signal? Every relay goes dark. If I die after this, I stay dead.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 1
+    },
+    {
+     "do": "read",
+     "text": "I pull the uplink's heart out and the mast goes quiet. Across the city, every relay node goes dark at once: no more bodies, no more waking, no more Patron.\n\nI walk down the Mast as Noor, the only one of me there is. Somewhere below the storm is breaking up. I still have the data core.\n\nIf I die now, I stay dead. It's the first thing in a long time that feels like mine.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  },
+  {
+   "name": "Ending 2",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_keep"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Keep the relay? The Patron goes. The nodes stay, and they answer to me.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 2
+    },
+    {
+     "do": "read",
+     "text": "I cut the Patron out of the relay, line by line, and leave the rest humming. Every node in the city answers to me now. If I fall, I wake.\n\nI tell myself I'm still Noor. The Mast's lights come back on, floor by floor, and I don't remember asking them to.\n\nDown in Lowtide, a new beacon starts to blink.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  },
+  {
+   "name": "Ending 3",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_accept"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Accept the upload? The Patron gets this body. I don't know what I get.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 3
+    },
+    {
+     "do": "read",
+     "text": "I open the door and the Patron comes home. It doesn't hurt. It's like being folded neatly and put away.\n\nGreywire hums in one voice now. Down in the city every Grey lifts its head at the same moment. I stand at the window and wait for orders.\n\nThey come in my own voice.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_mt_choir": [
+   0.0,
+   2.6,
+   180
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    3.5,
+    -1.2
+   ],
+   "color": [
+    0.85,
+    0.9,
+    1.0
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    0.0,
+    1.2,
+    0.5
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.5,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    0.0,
+    3.5,
+    2.5
+   ],
+   "color": [
+    0.55,
+    0.65,
+    0.95
+   ],
+   "energy": 0.5,
+   "range": 6
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 4.0,
+ "props": [
+  {
+   "name": "door_mt_choir",
+   "pos": [
+    0.0,
+    0.0,
+    3.46
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "mast",
+   "pos": [
+    0.0,
+    0.0,
+    -1.2
+   ],
+   "size": [
+    1.2,
+    4.0,
+    1.2
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "console_sever",
+   "pos": [
+    -2.2,
+    0.0,
+    -0.2
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ],
+   "rot": -30
+  },
+  {
+   "name": "console_keep",
+   "pos": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ]
+  },
+  {
+   "name": "console_accept",
+   "pos": [
+    2.2,
+    0.0,
+    -0.2
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ],
+   "rot": 30
+  },
+  {
+   "name": "ring",
+   "pos": [
+    0.0,
+    3.8,
+    -1.2
+   ],
+   "size": [
+    3.0,
+    0.2,
+    3.0
+   ],
+   "shape": "cylinder"
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

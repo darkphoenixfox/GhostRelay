@@ -1,0 +1,2 @@
+body = cone(0.2, 0.23, 0.72) | align_z0(0) | shell(0.012, open_top=true) | mat("can", color=(0.3,0.33,0.3), metallic=0.7, roughness=0.5)
+lid = cyl(0.235, 0.04, segs=24, z0=0.71) | mat("lid", color=(0.25,0.27,0.25), metallic=0.7, roughness=0.5)

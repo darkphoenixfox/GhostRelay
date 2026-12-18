@@ -1,0 +1,616 @@
+{
+ "id": "mt_roof_garden",
+ "floor": [
+  [
+   -6.0,
+   5.0
+  ],
+  [
+   6.0,
+   5.0
+  ],
+  [
+   6.0,
+   -5.0
+  ],
+  [
+   -6.0,
+   -5.0
+  ]
+ ],
+ "wall_h": 6.0,
+ "colors": {
+  "floor": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "wall": [
+   0.1,
+   0.1,
+   0.12
+  ]
+ },
+ "props": [
+  {
+   "name": "door_mt_vey_office",
+   "pos": [
+    0.0,
+    0.0,
+    4.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "balustrade_n",
+   "pos": [
+    0.0,
+    0.0,
+    -4.96
+   ],
+   "size": [
+    12.0,
+    1.6,
+    0.06
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "balustrade_w",
+   "pos": [
+    -5.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.06,
+    1.6,
+    10.0
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "balustrade_e",
+   "pos": [
+    5.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.06,
+    1.6,
+    10.0
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "bed_w",
+   "pos": [
+    -3.8,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    2.4,
+    0.6,
+    4.0
+   ],
+   "color": [
+    0.25,
+    0.2,
+    0.15
+   ],
+   "block": true
+  },
+  {
+   "name": "bed_e",
+   "pos": [
+    3.0,
+    0.0,
+    2.5
+   ],
+   "size": [
+    3.0,
+    0.6,
+    2.0
+   ],
+   "color": [
+    0.25,
+    0.2,
+    0.15
+   ],
+   "block": true
+  },
+  {
+   "name": "tree",
+   "pos": [
+    0.5,
+    0.0,
+    -2.8
+   ],
+   "size": [
+    0.5,
+    4.0,
+    0.5
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "memorial",
+   "pos": [
+    0.5,
+    0.0,
+    -1.9
+   ],
+   "size": [
+    1.0,
+    0.9,
+    0.5
+   ],
+   "color": [
+    0.35,
+    0.34,
+    0.32
+   ],
+   "block": true
+  },
+  {
+   "name": "nest",
+   "pos": [
+    5.3,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.0,
+    2.4,
+    2.0
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "paths",
+   "pos": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "size": [
+    2.0,
+    0.01,
+    7.0
+   ],
+   "color": [
+    0.35,
+    0.34,
+    0.32
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    4.8,
+    1.2,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 1.0,
+   "range": 7.0,
+   "name": "lamp_0"
+  },
+  {
+   "pos": [
+    0.0,
+    5.7,
+    0.0
+   ],
+   "color": [
+    0.6,
+    0.7,
+    0.9
+   ],
+   "power": 300,
+   "energy": 0.6,
+   "range": 12,
+   "name": "lamp_1"
+  },
+  {
+   "pos": [
+    0.0,
+    4.0,
+    -4.5
+   ],
+   "color": [
+    0.55,
+    0.65,
+    0.95
+   ],
+   "power": 350,
+   "energy": 0.8,
+   "range": 12,
+   "name": "storm_light"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -4.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -4.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    -4.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    0.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    4.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_5",
+   "pos": [
+    4.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    -2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -6.0,
+     -5.0
+    ],
+    [
+     -6.0,
+     5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     -2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    1.7,
+    0.6,
+    0.446
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     -5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     2.0,
+     -5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     6.0,
+     5.0
+    ],
+    [
+     6.0,
+     -5.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_vey_office",
+   "zone": [
+    [
+     -0.6,
+     5.0
+    ],
+    [
+     0.6,
+     5.0
+    ],
+    [
+     0.6,
+     4.45
+    ],
+    [
+     -0.6,
+     4.45
+    ]
+   ],
+   "to": "mt_vey_office",
+   "spawn": "from_mt_roof_garden"
+  }
+ ],
+ "spawns": {
+  "from_mt_vey_office": [
+   0.0,
+   4.1,
+   180
+  ],
+  "relay": [
+   3.8,
+   -2.0,
+   -90
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    -3.0,
+    0.0,
+    3.5
+   ],
+   "yaw": 10
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    3.0,
+    0.0,
+    4.0
+   ],
+   "yaw": -30
+  }
+ ],
+ "meshes": [
+  {
+   "id": "relay_node",
+   "type": "relay_node",
+   "pos": [
+    4.8,
+    0.0,
+    -2.0
+   ],
+   "yaw": -90
+  },
+  {
+   "id": "bucket_1",
+   "type": "bucket",
+   "pos": [
+    -4.5,
+    0.0,
+    3.5
+   ],
+   "yaw": -60,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0.0,
+    0.35
+   ],
+   "round": true
+  },
+  {
+   "id": "chair_1",
+   "type": "plastic_chair",
+   "pos": [
+    1.5,
+    0.0,
+    0.3
+   ],
+   "yaw": 60,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.46,
+    0.5
+   ],
+   "rise": [
+    0.0,
+    0.82
+   ]
+  }
+ ],
+ "events": [
+  {
+   "name": "Relay node: sync and save",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "relay_node"
+   },
+   "do": [
+    {
+     "do": "ask",
+     "text": "RELAY_ASK",
+     "no_var": ""
+    },
+    {
+     "do": "sync",
+     "spawn": "relay"
+    },
+    {
+     "do": "message",
+     "text": "RELAY_SYNCED",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "memorial"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A brass plaque, polished where a thumb has rubbed it:\n\n_\"LISE VEY\n2162 - 2171\nShe asked for a garden at the top of the world.\"_",
+     "note": true
+    }
+   ]
+  }
+ ]
+}

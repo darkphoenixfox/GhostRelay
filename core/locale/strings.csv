@@ -183,3 +183,27 @@ MESH_DATA_CASE,sealed case
 DESC_DATA_CASE,A sealed containment case.
 MESH_PATRON_CORE,the Patron's core
 DESC_PATRON_CORE,"The Patron's core: a column of light and cable, beating like a heart."
+MESH_OFFICE_CHAIR,office chair
+DESC_OFFICE_CHAIR,An office chair on castors.
+MESH_PLASTIC_CHAIR,chair
+DESC_PLASTIC_CHAIR,A cheap plastic chair.
+MESH_STOOL,stool
+DESC_STOOL,A bar stool.
+MESH_CRATE,crate
+DESC_CRATE,A wooden supply crate.
+MESH_CARDBOARD_BOX,cardboard box
+DESC_CARDBOARD_BOX,A taped-up cardboard box.
+MESH_TRASH_CAN,trash can
+DESC_TRASH_CAN,A metal trash can.
+MESH_BARREL,barrel
+DESC_BARREL,A steel drum.
+MESH_TRAFFIC_CONE,traffic cone
+DESC_TRAFFIC_CONE,A traffic cone.
+MESH_BUCKET,bucket
+DESC_BUCKET,A bucket.
+MESH_GAS_CANISTER,gas canister
+DESC_GAS_CANISTER,A pressurised gas canister.
+MESH_IV_STAND,IV stand
+DESC_IV_STAND,"An IV stand on wheels, a bag still hanging from it."
+MESH_MED_CART,medical cart
+DESC_MED_CART,A medical cart with drawers.

@@ -124,14 +124,14 @@
   {
    "id": "a",
    "pos": [
-    -3.15,
+    -3.2,
     3.75,
-    -4.2
+    0.0
    ],
    "look": [
-    0.84,
-    0.7,
-    -0.675
+    -0.838,
+    0.6,
+    -2.287
    ],
    "fov": 60,
    "zone": [
@@ -156,14 +156,14 @@
   {
    "id": "b",
    "pos": [
-    3.15,
+    3.2,
     3.75,
     4.2
    ],
    "look": [
-    -0.84,
-    0.7,
-    0.675
+    0.749,
+    0.6,
+    2.01
    ],
    "fov": 60,
    "zone": [
@@ -192,19 +192,19 @@
    "zone": [
     [
      -3.5,
-     1.4
+     -4.2
     ],
     [
      -3.5,
-     2.6
+     -3.0
     ],
     [
      -2.95,
-     2.6
+     -3.0
     ],
     [
      -2.95,
-     1.4
+     -4.2
     ]
    ],
    "to": "lz_stairwell",
@@ -261,6 +261,102 @@
    ],
    "yaw": 0,
    "state": "dead"
+  },
+  {
+   "id": "barrel_1",
+   "type": "barrel",
+   "pos": [
+    2.7,
+    0.0,
+    -0.4
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "barrel_2",
+   "type": "barrel",
+   "pos": [
+    2.75,
+    0.0,
+    0.35
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "canister_1",
+   "type": "gas_canister",
+   "pos": [
+    0.5,
+    0.0,
+    4.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 15,
+   "foot": [
+    0.3,
+    0.3
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ],
+   "round": true
+  }
+ ],
+ "emitters": [
+  {
+   "id": "cut_cable",
+   "preset": "sparks",
+   "pos": [
+    2.0,
+    0.2,
+    1.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.8
+  },
+  {
+   "id": "gen_exhaust",
+   "preset": "smoke",
+   "pos": [
+    -1.5,
+    2.4,
+    -1.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "off": true,
+   "cold": true
   }
  ],
  "events": [
@@ -473,12 +569,40 @@
      "set": "powered"
     }
    ]
+  },
+  {
+   "name": "Powered: the generators smoke, the shutter motor stops sparking",
+   "when": {
+    "on": "var",
+    "var": "power"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "power",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "emitter_on",
+     "emitter": "gen_exhaust",
+     "room": ""
+    },
+    {
+     "do": "emitter_off",
+     "emitter": "shutter_motor",
+     "room": "lz_stairwell"
+    }
+   ],
+   "once": true
   }
  ],
  "spawns": {
   "from_lz_stairwell": [
    -2.6,
-   2.0,
+   -3.6,
    90
   ]
  },
@@ -510,6 +634,48 @@
    ],
    "energy": 0.6,
    "range": 7.0
+  },
+  {
+   "pos": [
+    -1.75,
+    3.8,
+    -3.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -1.75,
+    3.8,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    1.75,
+    3.8,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.55,
+   "range": 6.0
   }
  ],
  "depth_far": 64.0,
@@ -520,7 +686,7 @@
    "pos": [
     -3.46,
     0.0,
-    2.0
+    -3.6
    ],
    "size": [
     1.2,

@@ -1,0 +1,855 @@
+{
+ "id": "mt_choir_antechamber",
+ "floor": [
+  [
+   -5.0,
+   5.0
+  ],
+  [
+   5.0,
+   5.0
+  ],
+  [
+   5.0,
+   -5.0
+  ],
+  [
+   -5.0,
+   -5.0
+  ]
+ ],
+ "wall_h": 5.0,
+ "colors": {
+  "floor": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "wall": [
+   0.1,
+   0.1,
+   0.12
+  ]
+ },
+ "props": [
+  {
+   "name": "door_mt_server_floor",
+   "pos": [
+    0.0,
+    0.0,
+    4.96
+   ],
+   "size": [
+    1.6,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_mt_vey_office",
+   "pos": [
+    -4.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_mt_arena",
+   "pos": [
+    4.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_mt_choir",
+   "pos": [
+    0.0,
+    0.0,
+    -4.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "cable_w",
+   "pos": [
+    -4.6,
+    0.0,
+    -2.5
+   ],
+   "size": [
+    0.8,
+    4.5,
+    4.0
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "cable_e",
+   "pos": [
+    4.6,
+    0.0,
+    2.8
+   ],
+   "size": [
+    0.8,
+    4.5,
+    3.5
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "mound_1",
+   "pos": [
+    -2.5,
+    0.0,
+    2.8
+   ],
+   "size": [
+    1.8,
+    1.0,
+    1.4
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "mound_2",
+   "pos": [
+    2.6,
+    0.0,
+    -2.8
+   ],
+   "size": [
+    1.4,
+    1.2,
+    1.4
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "loops",
+   "pos": [
+    0.0,
+    3.8,
+    0.0
+   ],
+   "size": [
+    7.0,
+    1.0,
+    7.0
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "seams",
+   "pos": [
+    0.0,
+    0.2,
+    -4.96
+   ],
+   "size": [
+    2.2,
+    3.6,
+    0.04
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "emit": 2
+  },
+  {
+   "name": "red_lamp",
+   "pos": [
+    4.96,
+    2.6,
+    0.0
+   ],
+   "size": [
+    0.04,
+    0.3,
+    0.3
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "emit": 3
+  },
+  {
+   "name": "marble",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    0.01,
+    10.0
+   ],
+   "color": [
+    0.06,
+    0.06,
+    0.07
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    4.7,
+    -3.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 200,
+   "energy": 0.8,
+   "range": 7.0,
+   "name": "lamp_0"
+  },
+  {
+   "pos": [
+    4.0,
+    2.5,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "power": 100,
+   "energy": 0.5,
+   "range": 7.0,
+   "name": "lamp_1"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -3.333,
+    4.8,
+    -3.333
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -3.333,
+    4.8,
+    0.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    -3.333,
+    4.8,
+    3.333
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    0.0,
+    4.8,
+    0.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    0.0,
+    4.8,
+    3.333
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_5",
+   "pos": [
+    3.333,
+    4.8,
+    -3.333
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_6",
+   "pos": [
+    3.333,
+    4.8,
+    3.333
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "seams_glow",
+   "pos": [
+    0.0,
+    2.0,
+    -4.46
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 70,
+   "energy": 0.5,
+   "range": 3.0
+  },
+  {
+   "name": "red_lamp_glow",
+   "pos": [
+    4.46,
+    2.75,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "power": 70,
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -4.7,
+    4.75,
+    0.0
+   ],
+   "look": [
+    -2.04,
+    0.6,
+    -2.632
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     0.0
+    ],
+    [
+     5.0,
+     0.0
+    ],
+    [
+     5.0,
+     -5.0
+    ],
+    [
+     -5.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    4.7,
+    4.75,
+    4.7
+   ],
+   "look": [
+    1.949,
+    0.6,
+    2.163
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     5.0
+    ],
+    [
+     5.0,
+     5.0
+    ],
+    [
+     5.0,
+     0.0
+    ],
+    [
+     -5.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    4.85,
+    4.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    0.123
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -4.0,
+     4.0
+    ],
+    [
+     4.0,
+     4.0
+    ],
+    [
+     4.0,
+     -4.0
+    ],
+    [
+     -4.0,
+     -4.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_server_floor",
+   "zone": [
+    [
+     -0.8,
+     5.0
+    ],
+    [
+     0.8,
+     5.0
+    ],
+    [
+     0.8,
+     4.45
+    ],
+    [
+     -0.8,
+     4.45
+    ]
+   ],
+   "to": "mt_server_floor",
+   "spawn": "from_mt_choir_antechamber"
+  },
+  {
+   "id": "to_mt_vey_office",
+   "zone": [
+    [
+     -5.0,
+     -0.6
+    ],
+    [
+     -5.0,
+     0.6
+    ],
+    [
+     -4.45,
+     0.6
+    ],
+    [
+     -4.45,
+     -0.6
+    ]
+   ],
+   "to": "mt_vey_office",
+   "spawn": "from_mt_choir_antechamber"
+  },
+  {
+   "id": "to_mt_arena",
+   "zone": [
+    [
+     5.0,
+     -0.8
+    ],
+    [
+     5.0,
+     0.8
+    ],
+    [
+     4.45,
+     0.8
+    ],
+    [
+     4.45,
+     -0.8
+    ]
+   ],
+   "to": "mt_arena",
+   "spawn": "from_mt_choir_antechamber",
+   "locked": true
+  },
+  {
+   "id": "to_mt_choir",
+   "zone": [
+    [
+     -0.9,
+     -5.0
+    ],
+    [
+     0.9,
+     -5.0
+    ],
+    [
+     0.9,
+     -4.45
+    ],
+    [
+     -0.9,
+     -4.45
+    ]
+   ],
+   "to": "mt_choir",
+   "spawn": "from_mt_choir_antechamber",
+   "locked": true
+  }
+ ],
+ "spawns": {
+  "from_mt_server_floor": [
+   0.0,
+   4.1,
+   180
+  ],
+  "from_mt_vey_office": [
+   -4.1,
+   0.0,
+   90
+  ],
+  "from_mt_arena": [
+   4.1,
+   0.0,
+   -90
+  ],
+  "from_mt_choir": [
+   0.0,
+   -4.1,
+   0
+  ]
+ },
+ "meshes": [
+  {
+   "id": "crate_1",
+   "type": "crate",
+   "pos": [
+    -4.2,
+    0.0,
+    4.2
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 25,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.6
+   ]
+  },
+  {
+   "id": "bin_1",
+   "type": "trash_can",
+   "pos": [
+    3.8,
+    0.0,
+    3.8
+   ],
+   "yaw": 60,
+   "dynamic": true,
+   "weight": 6,
+   "foot": [
+    0.46,
+    0.46
+   ],
+   "rise": [
+    0.0,
+    0.75
+   ],
+   "round": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "relapse_elder",
+   "pos": [
+    0.0,
+    -2.0
+   ],
+   "yaw": 0,
+   "id": "an_elder"
+  },
+  {
+   "kind": "hollow_stalker",
+   "pos": [
+    -2.0,
+    1.0
+   ],
+   "yaw": 90,
+   "patrol": [
+    [
+     -3.0,
+     1.8
+    ],
+    [
+     3.0,
+     1.8
+    ],
+    [
+     3.0,
+     1.2
+    ],
+    [
+     -3.0,
+     1.2
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enemy_sees",
+    "enemy": "an_elder"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "An old Relapse, its cable gone white. It wears my face like a mask it's tired of.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_arena"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_arena",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "vey_badge",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_mt_arena",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "LOCK_USED",
+     "arg": "vey_badge"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_arena"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_arena",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "LOCK_NEEDS",
+     "arg": "vey_badge"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_choir"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_choir",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The Choir's doors won't move. Something on the other side of the badge door is holding the seal.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "cable_sparks",
+   "preset": "sparks",
+   "pos": [
+    2.6,
+    1.2,
+    -2.8
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.3
+  }
+ ]
+}

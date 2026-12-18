@@ -2508,3 +2508,18 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
 - **Nothing in code is about one room:** every puzzle is events and Library entries. New Library items (fuse, data core, cards and keys, valve handle, bolt cutters) and meshes (relay node, lever with an up/down state, fuse box, valve, data case, the Patron's core) have Forma placeholder models (`source/forma/`). Item kinds without their own model yet borrow one.
 - **Placeholders are tracked in `ToDo/`**, one file per piece: backdrops and door paintings per room, models, enemies (stats now, models and behaviour wanted), music (Suno prompts), sfx (events already name the files; a missing file is skipped), comics and effects. `ToDo/README.md` is the director's review list.
 - The room tests now check that every spawn is in a camera's zone, that what a room places is in the Library with a model, and that each room runs for a second.
+
+## D-291 — Drafted rooms: more cameras, a fight camera, motivated light, particles and loose things with physics (director: "add room lights, particles and cameras as the editor allows"; "make rooms alive by adding 3d models with physics enabled")
+- **Cameras:**
+  - Two or more per room past 4.5 m, one per 5.5 m of its long side. Each looks across its stretch at most 40° off the room's axis, so neighbours face at most about 80° apart and no cut is harsh (D-099).
+  - Big rooms with a fight get a combat camera (D-239): high over the south wall, 72° wide. Its zone keeps 1 m from the walls, so walking to a door cuts back to the room's own camera.
+- **Light:** every room keeps its motivated lights. The kit adds ceiling lights in the room's tone where there are few (one per 14 m²), and a soft glow before every glowing prop.
+- **Particles:**
+  - They are placed only where the room's description has them: sparks, steam, smoke, a fire, a gas leak. A fire brings its own warm light.
+  - Some start off and are switched by events as the story moves.
+  - Emitters use the existing presets (rate, size, off, cold), so nothing new needs approving under the no-placeholder-effects rule.
+- **Physics props:**
+  - 12 loose things (`PHYSICS` in `kit.py`): office and plastic chairs, a stool, a crate, a box, a trash can, a barrel, a cone, a bucket, a gas canister, an IV stand and a medical cart.
+  - Each is a Library mesh with a Forma placeholder model, placed as a dynamic mesh with its weight, footprint, height and roundness, so it is pushed, kicked, toppled and rolled (D-268 to D-271).
+  - The painted rooms are left as the director made them.
+- `check_specs.ts` now also checks spawns standing in furniture, spawns that no camera's zone covers, loose things in doorways, on spawns or inside furniture, and where an event's `move` goes. It reports harsh cuts as warnings, since the painted rooms have some by the director's choice. It found and fixed seven Act I doors whose spawns stood in furniture.

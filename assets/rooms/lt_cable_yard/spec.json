@@ -1,0 +1,943 @@
+{
+ "id": "lt_cable_yard",
+ "floor": [
+  [
+   -7.0,
+   6.0
+  ],
+  [
+   7.0,
+   6.0
+  ],
+  [
+   7.0,
+   -6.0
+  ],
+  [
+   -7.0,
+   -6.0
+  ]
+ ],
+ "wall_h": 7.0,
+ "colors": {
+  "floor": [
+   0.07,
+   0.08,
+   0.09
+  ],
+  "wall": [
+   0.14,
+   0.13,
+   0.16
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lt_server_cafe",
+   "pos": [
+    -6.96,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_lt_bridge_gate",
+   "pos": [
+    3.0,
+    0.0,
+    -5.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "tram",
+   "pos": [
+    0.5,
+    0.0,
+    4.8
+   ],
+   "size": [
+    8.0,
+    3.0,
+    2.2
+   ],
+   "color": [
+    0.55,
+    0.45,
+    0.2
+   ],
+   "block": true
+  },
+  {
+   "name": "tram_cab",
+   "pos": [
+    -4.2,
+    0.0,
+    4.8
+   ],
+   "size": [
+    1.4,
+    3.0,
+    2.2
+   ],
+   "color": [
+    0.5,
+    0.4,
+    0.18
+   ],
+   "block": true
+  },
+  {
+   "name": "platform",
+   "pos": [
+    0.5,
+    0.0,
+    3.4
+   ],
+   "size": [
+    9.0,
+    0.2,
+    0.6
+   ],
+   "color": [
+    0.35,
+    0.34,
+    0.32
+   ]
+  },
+  {
+   "name": "spool_1",
+   "pos": [
+    -3.5,
+    0.0,
+    -2.5
+   ],
+   "size": [
+    2.4,
+    1.6,
+    2.4
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "spool_2",
+   "pos": [
+    2.0,
+    0.0,
+    -0.5
+   ],
+   "size": [
+    2.0,
+    1.4,
+    2.0
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "pylon",
+   "pos": [
+    5.5,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    0.8,
+    6.5,
+    0.8
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "block": true
+  },
+  {
+   "name": "barrel",
+   "pos": [
+    -5.5,
+    0.0,
+    1.5
+   ],
+   "size": [
+    0.7,
+    1.0,
+    0.7
+   ],
+   "color": [
+    0.4,
+    0.2,
+    0.1
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "camp",
+   "pos": [
+    5.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.35
+   ],
+   "block": true
+  },
+  {
+   "name": "bridge_lights",
+   "pos": [
+    0.0,
+    0.0,
+    -5.97
+   ],
+   "size": [
+    14.0,
+    7.0,
+    0.04
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.15
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -5.5,
+    1.3,
+    1.5
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.2
+   ],
+   "power": 150,
+   "energy": 1.0,
+   "range": 7.0,
+   "name": "barrel_glow"
+  },
+  {
+   "pos": [
+    2.0,
+    5.0,
+    -3.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 200,
+   "energy": 0.6,
+   "range": 7.0,
+   "name": "pylon_neon"
+  },
+  {
+   "pos": [
+    0.0,
+    4.0,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.6,
+   "range": 7.0,
+   "name": "tram_lamp"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -5.25,
+    6.8,
+    -4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -5.25,
+    6.8,
+    4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    -1.75,
+    6.8,
+    -4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    -1.75,
+    6.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    -1.75,
+    6.8,
+    4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_5",
+   "pos": [
+    1.75,
+    6.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_6",
+   "pos": [
+    1.75,
+    6.8,
+    4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_7",
+   "pos": [
+    5.25,
+    6.8,
+    -4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_8",
+   "pos": [
+    5.25,
+    6.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_9",
+   "pos": [
+    5.25,
+    6.8,
+    4.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -6.7,
+    6.75,
+    5.7
+   ],
+   "look": [
+    -3.312,
+    0.6,
+    2.312
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -7.0,
+     -6.0
+    ],
+    [
+     -7.0,
+     6.0
+    ],
+    [
+     -2.333,
+     6.0
+    ],
+    [
+     -2.333,
+     -6.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    2.033,
+    6.75,
+    5.7
+   ],
+   "look": [
+    2.033,
+    0.6,
+    0.909
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.333,
+     -6.0
+    ],
+    [
+     -2.333,
+     6.0
+    ],
+    [
+     2.333,
+     6.0
+    ],
+    [
+     2.333,
+     -6.0
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    6.7,
+    6.75,
+    5.7
+   ],
+   "look": [
+    3.312,
+    0.6,
+    2.312
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     2.333,
+     -6.0
+    ],
+    [
+     2.333,
+     6.0
+    ],
+    [
+     7.0,
+     6.0
+    ],
+    [
+     7.0,
+     -6.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    6.85,
+    5.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.191
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -6.0,
+     5.0
+    ],
+    [
+     6.0,
+     5.0
+    ],
+    [
+     6.0,
+     -5.0
+    ],
+    [
+     -6.0,
+     -5.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_server_cafe",
+   "zone": [
+    [
+     -7.0,
+     -2.6
+    ],
+    [
+     -7.0,
+     -1.4
+    ],
+    [
+     -6.45,
+     -1.4
+    ],
+    [
+     -6.45,
+     -2.6
+    ]
+   ],
+   "to": "lt_server_cafe",
+   "spawn": "from_lt_cable_yard"
+  },
+  {
+   "id": "to_lt_bridge_gate",
+   "zone": [
+    [
+     2.4,
+     -6.0
+    ],
+    [
+     3.6,
+     -6.0
+    ],
+    [
+     3.6,
+     -5.45
+    ],
+    [
+     2.4,
+     -5.45
+    ]
+   ],
+   "to": "lt_bridge_gate",
+   "spawn": "from_lt_cable_yard"
+  }
+ ],
+ "spawns": {
+  "from_lt_server_cafe": [
+   -6.1,
+   -2.0,
+   90
+  ],
+  "from_lt_bridge_gate": [
+   3.0,
+   -5.1,
+   0
+  ],
+  "tram": [
+   -2.0,
+   2.8,
+   180
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    5.0,
+    0.0,
+    0.2
+   ],
+   "yaw": 40
+  }
+ ],
+ "meshes": [
+  {
+   "id": "barrel",
+   "type": "barrel",
+   "pos": [
+    -6.2,
+    0.0,
+    3.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "cone_1",
+   "type": "traffic_cone",
+   "pos": [
+    0.5,
+    0.0,
+    -3.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "cone_2",
+   "type": "traffic_cone",
+   "pos": [
+    -0.8,
+    0.0,
+    -4.6
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "canister",
+   "type": "gas_canister",
+   "pos": [
+    6.2,
+    0.0,
+    3.2
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 15,
+   "foot": [
+    0.3,
+    0.3
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ],
+   "round": true
+  },
+  {
+   "id": "crate",
+   "type": "crate",
+   "pos": [
+    -6.0,
+    0.0,
+    -4.5
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 25,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.6
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "picker",
+   "pos": [
+    -4.6,
+    0.6
+   ],
+   "yaw": 90,
+   "id": "cy_fire",
+   "down": true,
+   "wake_sees": true
+  },
+  {
+   "kind": "picker_bruiser",
+   "pos": [
+    0.0,
+    2.3
+   ],
+   "yaw": 90,
+   "patrol": [
+    [
+     -3.0,
+     2.6
+    ],
+    [
+     3.0,
+     2.6
+    ],
+    [
+     3.0,
+     2.0
+    ],
+    [
+     -3.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "kind": "grey_runner",
+   "pos": [
+    0.0,
+    -4.0
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "sweeper",
+   "pos": [
+    3.0,
+    -3.0
+   ],
+   "yaw": 180,
+   "id": "cy_sweep",
+   "off": true
+  }
+ ],
+ "events": [
+  {
+   "name": "Off the tram: control back",
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "control",
+     "on": true
+    }
+   ]
+  },
+  {
+   "name": "With the pass, a sweeper follows",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "pass",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "spawn",
+     "enemy": "cy_sweep"
+    },
+    {
+     "do": "message",
+     "text": "A sweeper on my trail. They know someone took a pass from the post.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The tram back to the depot",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "tram_cab"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "tram_key",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Take the tram back to the depot?",
+     "no_var": ""
+    },
+    {
+     "do": "control",
+     "on": false
+    },
+    {
+     "do": "sound",
+     "file": "room/tram_run.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The tram lurches off into the rain, back toward the market.",
+     "arg": ""
+    },
+    {
+     "do": "wait",
+     "seconds": 2.0
+    },
+    {
+     "do": "move",
+     "room": "lt_tram_depot",
+     "spawn": "tram"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "tram_cab"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "The controls are locked to a key switch.",
+     "arg": ""
+    }
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "barrel_fire",
+   "preset": "fire_smoke",
+   "pos": [
+    -5.5,
+    1.0,
+    1.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ]
+}

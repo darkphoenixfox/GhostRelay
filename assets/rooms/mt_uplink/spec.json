@@ -1,0 +1,424 @@
+{
+ "id": "mt_uplink",
+ "floor": [
+  [
+   -3.5,
+   3.5
+  ],
+  [
+   3.5,
+   3.5
+  ],
+  [
+   3.5,
+   -3.5
+  ],
+  [
+   -3.5,
+   -3.5
+  ]
+ ],
+ "wall_h": 4.0,
+ "colors": {
+  "floor": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "wall": [
+   0.1,
+   0.1,
+   0.12
+  ]
+ },
+ "props": [
+  {
+   "name": "door_mt_choir",
+   "pos": [
+    0.0,
+    0.0,
+    3.46
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "mast",
+   "pos": [
+    0.0,
+    0.0,
+    -1.2
+   ],
+   "size": [
+    1.2,
+    4.0,
+    1.2
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "console_sever",
+   "pos": [
+    -2.2,
+    0.0,
+    -0.2
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true,
+   "rot": -30
+  },
+  {
+   "name": "console_keep",
+   "pos": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true
+  },
+  {
+   "name": "console_accept",
+   "pos": [
+    2.2,
+    0.0,
+    -0.2
+   ],
+   "size": [
+    1.1,
+    1.0,
+    0.7
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true,
+   "rot": 30
+  },
+  {
+   "name": "ring",
+   "pos": [
+    0.0,
+    3.8,
+    -1.2
+   ],
+   "size": [
+    3.0,
+    0.2,
+    3.0
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "shape": "cylinder"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    3.5,
+    -1.2
+   ],
+   "color": [
+    0.85,
+    0.9,
+    1.0
+   ],
+   "power": 250,
+   "energy": 0.8,
+   "range": 7.0,
+   "name": "lamp_0"
+  },
+  {
+   "pos": [
+    0.0,
+    1.2,
+    0.5
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 100,
+   "energy": 0.5,
+   "range": 7.0,
+   "name": "lamp_1"
+  },
+  {
+   "pos": [
+    0.0,
+    3.5,
+    2.5
+   ],
+   "color": [
+    0.55,
+    0.65,
+    0.95
+   ],
+   "power": 150,
+   "energy": 0.5,
+   "range": 6,
+   "name": "storm_through_ring"
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.2,
+    3.75,
+    0.0
+   ],
+   "look": [
+    -0.768,
+    0.6,
+    -2.212
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     0.0
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     3.5,
+     -3.5
+    ],
+    [
+     -3.5,
+     -3.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.2,
+    3.75,
+    3.2
+   ],
+   "look": [
+    0.652,
+    0.6,
+    1.123
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     3.5
+    ],
+    [
+     3.5,
+     3.5
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     -3.5,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_choir",
+   "zone": [
+    [
+     -0.6,
+     3.5
+    ],
+    [
+     0.6,
+     3.5
+    ],
+    [
+     0.6,
+     2.95
+    ],
+    [
+     -0.6,
+     2.95
+    ]
+   ],
+   "to": "mt_choir",
+   "spawn": "from_mt_uplink"
+  }
+ ],
+ "spawns": {
+  "from_mt_choir": [
+   0.0,
+   2.6,
+   180
+  ]
+ },
+ "events": [
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Three consoles. The Patron's voice is thin now, coming from all three at once: \"Choose, then.\"",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Ending 1",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_sever"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Sever the signal? Every relay goes dark. If I die after this, I stay dead.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 1
+    },
+    {
+     "do": "read",
+     "text": "I pull the uplink's heart out and the mast goes quiet. Across the city, every relay node goes dark at once: no more bodies, no more waking, no more Patron.\n\nI walk down the Mast as Noor, the only one of me there is. Somewhere below the storm is breaking up. I still have the data core.\n\nIf I die now, I stay dead. It's the first thing in a long time that feels like mine.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  },
+  {
+   "name": "Ending 2",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_keep"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Keep the relay? The Patron goes. The nodes stay, and they answer to me.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 2
+    },
+    {
+     "do": "read",
+     "text": "I cut the Patron out of the relay, line by line, and leave the rest humming. Every node in the city answers to me now. If I fall, I wake.\n\nI tell myself I'm still Noor. The Mast's lights come back on, floor by floor, and I don't remember asking them to.\n\nDown in Lowtide, a new beacon starts to blink.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  },
+  {
+   "name": "Ending 3",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "console_accept"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "ending",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Accept the upload? The Patron gets this body. I don't know what I get.",
+     "no_var": ""
+    },
+    {
+     "do": "set",
+     "var": "ending",
+     "value": 3
+    },
+    {
+     "do": "read",
+     "text": "I open the door and the Patron comes home. It doesn't hurt. It's like being folded neatly and put away.\n\nGreywire hums in one voice now. Down in the city every Grey lifts its head at the same moment. I stand at the window and wait for orders.\n\nThey come in my own voice.",
+     "note": false
+    },
+    {
+     "do": "end"
+    }
+   ]
+  }
+ ]
+}

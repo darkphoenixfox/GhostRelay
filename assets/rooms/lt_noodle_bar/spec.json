@@ -1,0 +1,562 @@
+{
+ "id": "lt_noodle_bar",
+ "floor": [
+  [
+   -3.5,
+   3.0
+  ],
+  [
+   3.5,
+   3.0
+  ],
+  [
+   3.5,
+   -3.0
+  ],
+  [
+   -3.5,
+   -3.0
+  ]
+ ],
+ "wall_h": 3.0,
+ "colors": {
+  "floor": [
+   0.07,
+   0.08,
+   0.09
+  ],
+  "wall": [
+   0.14,
+   0.13,
+   0.16
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lt_market",
+   "pos": [
+    2.0,
+    0.0,
+    2.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "counter",
+   "pos": [
+    -0.5,
+    0.0,
+    -1.9
+   ],
+   "size": [
+    4.0,
+    1.05,
+    0.7
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true
+  },
+  {
+   "name": "pots",
+   "pos": [
+    -1.5,
+    1.0,
+    -2.8
+   ],
+   "size": [
+    1.6,
+    0.5,
+    0.4
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ]
+  },
+  {
+   "name": "booth",
+   "pos": [
+    -2.3,
+    0.0,
+    2.3
+   ],
+   "size": [
+    2.0,
+    1.0,
+    1.0
+   ],
+   "color": [
+    0.5,
+    0.08,
+    0.1
+   ],
+   "block": true
+  },
+  {
+   "name": "menu",
+   "pos": [
+    0.5,
+    1.7,
+    -2.97
+   ],
+   "size": [
+    2.4,
+    0.8,
+    0.04
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.75
+   ],
+   "emit": 2
+  },
+  {
+   "name": "relay_shrine",
+   "pos": [
+    -3.3,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.4,
+    2.6,
+    1.6
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "lanterns",
+   "pos": [
+    0.0,
+    2.5,
+    0.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    0.3
+   ],
+   "color": [
+    0.9,
+    0.3,
+    0.2
+   ]
+  },
+  {
+   "name": "flyer",
+   "pos": [
+    3.47,
+    1.2,
+    0.5
+   ],
+   "size": [
+    0.04,
+    0.7,
+    0.5
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -0.5,
+    2.7,
+    -1.5
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.8,
+   "range": 7.0,
+   "name": "counter_lamp"
+  },
+  {
+   "pos": [
+    -3.0,
+    1.2,
+    0.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 120,
+   "energy": 0.9,
+   "range": 7.0,
+   "name": "relay_glow"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    1.75,
+    2.8,
+    -1.5
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    1.75,
+    2.8,
+    1.5
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "menu_glow",
+   "pos": [
+    0.417,
+    2.1,
+    -2.477
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.75
+   ],
+   "power": 70,
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.2,
+    2.75,
+    2.7
+   ],
+   "look": [
+    -1.063,
+    0.6,
+    0.563
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     -3.0
+    ],
+    [
+     -3.5,
+     3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     0.0,
+     -3.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.2,
+    2.75,
+    2.7
+   ],
+   "look": [
+    1.063,
+    0.6,
+    0.563
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     0.0,
+     -3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     3.5,
+     3.0
+    ],
+    [
+     3.5,
+     -3.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_market",
+   "zone": [
+    [
+     1.4,
+     3.0
+    ],
+    [
+     2.6,
+     3.0
+    ],
+    [
+     2.6,
+     2.45
+    ],
+    [
+     1.4,
+     2.45
+    ]
+   ],
+   "to": "lt_market",
+   "spawn": "from_lt_noodle_bar"
+  }
+ ],
+ "spawns": {
+  "from_lt_market": [
+   2.0,
+   2.1,
+   180
+  ],
+  "relay": [
+   -2.0,
+   0.0,
+   90
+  ]
+ },
+ "meshes": [
+  {
+   "id": "relay_node",
+   "type": "relay_node",
+   "pos": [
+    -3.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 90
+  },
+  {
+   "id": "stool_0",
+   "type": "stool",
+   "pos": [
+    -2.0,
+    0.0,
+    -1.2
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  },
+  {
+   "id": "stool_1",
+   "type": "stool",
+   "pos": [
+    -1.0,
+    0.0,
+    -1.2
+   ],
+   "yaw": 15,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  },
+  {
+   "id": "stool_2",
+   "type": "stool",
+   "pos": [
+    0.0,
+    0.0,
+    -1.2
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  },
+  {
+   "id": "stool_3",
+   "type": "stool",
+   "pos": [
+    1.0,
+    0.0,
+    -1.2
+   ],
+   "yaw": 45,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  },
+  {
+   "id": "chair",
+   "type": "plastic_chair",
+   "pos": [
+    -0.6,
+    0.0,
+    2.2
+   ],
+   "yaw": 90,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.46,
+    0.5
+   ],
+   "rise": [
+    0.0,
+    0.82
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -0.5,
+    -2.6
+   ],
+   "yaw": 0,
+   "id": "cook_grey"
+  }
+ ],
+ "events": [
+  {
+   "name": "Relay node: sync and save",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "relay_node"
+   },
+   "do": [
+    {
+     "do": "ask",
+     "text": "RELAY_ASK",
+     "no_var": ""
+    },
+    {
+     "do": "sync",
+     "spawn": "relay"
+    },
+    {
+     "do": "message",
+     "text": "RELAY_SYNCED",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "enemy_dead",
+    "enemy": "cook_grey"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Still in an apron. Still stirring. The wire doesn't know the shift is over.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "flyer"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "An Orison flyer, printed on plastic so the rain can't take it:\n\n_\"ANYTHING THAT COMES OUT OF THE LAZARET IS INFECTED. DO NOT APPROACH. REPORT IT TO THE ORISON POST IN THE OLD TOWN. REWARD PAID IN CLEAN WATER.\"_",
+     "note": true
+    }
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "stock_steam",
+   "preset": "smoke",
+   "pos": [
+    -1.5,
+    1.5,
+    -2.8
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ]
+}

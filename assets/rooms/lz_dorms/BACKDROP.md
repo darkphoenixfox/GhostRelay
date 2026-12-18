@@ -13,40 +13,53 @@ Size: 8 m wide (x) by 10 m deep (z), walls 3.0 m high. North is the far wall (z 
 Doors:
 - to **B3 research lab**: the door to the lab
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, plastic_chair, stool).
 
 ## Camera a
 
-From (-3.65, 2.75, -4.7) looking at (0.96, 0.7, -0.75), field of view 60 degrees vertical, 1920x1080.
+From (-3.7, 2.75, 0.0) looking at (-1.552, 0.6, -2.125), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner: the two lines of bunks receding north, the lockers and the kettle table in the foreground, warm bunk-lamp light pools.
+On the west wall at the middle, looking north-east: the northern bunks of both walls, bunk-lamp light pools, the far end in shadow.
 
 In view, nearest first:
-- a steel double bunk with rumpled bedding (right, 3.1 m)
-- a steel double bunk with rumpled bedding (right, 4.6 m)
-- a steel double bunk, a sheet hung as a curtain (left, 5.8 m)
-- a steel double bunk, a sheet hung as a curtain (left, 7.3 m)
-- a small table with a kettle and mugs (right, 8.7 m)
-- a steel double bunk, a sheet hung as a curtain (centre, 8.9 m)
-- a lower bunk with a photo tucked into the frame (centre, 9.7 m)
-- the door to the lab (centre, 10.7 m)
+- a steel double bunk with rumpled bedding (centre, 1.8 m)
+- a steel double bunk with rumpled bedding (left, 3.3 m)
+- a steel double bunk, a sheet hung as a curtain (right, 6.3 m)
+- a steel double bunk, a sheet hung as a curtain (centre, 7.8 m)
 
 ## Camera b
 
-From (3.65, 2.75, 4.7) looking at (-0.96, 0.7, 0.75), field of view 60 degrees vertical, 1920x1080.
+From (3.7, 2.75, 4.7) looking at (1.478, 0.6, 2.652), field of view 60 degrees vertical, 1920x1080.
 
-From the north end looking back south: the bunks, the curtained bunk on the left with the photo, the door to the lab on the east wall.
+From the south-east corner looking north-west: the lockers and the kettle table in the foreground, the curtained bunk with the photo, the door to the lab on the east wall.
 
 In view, nearest first:
-- a lower bunk with a photo tucked into the frame (right, 2.9 m)
-- a steel double bunk, a sheet hung as a curtain (right, 3.4 m)
-- a small table with a kettle and mugs (centre, 3.8 m)
-- a steel double bunk, a sheet hung as a curtain (right, 4.9 m)
-- a bank of personal lockers, some forced open (left, 6.4 m)
-- a steel double bunk, a sheet hung as a curtain (right, 6.4 m)
-- a steel double bunk with rumpled bedding (centre, 7.6 m)
-- a steel double bunk with rumpled bedding (centre, 9.2 m)
-- a steel double bunk with rumpled bedding (centre, 10.7 m)
+- the door to the lab (right, 1.7 m)
+- a lower bunk with a photo tucked into the frame (right, 3.3 m)
+- a steel double bunk, a sheet hung as a curtain (right, 3.6 m)
+- a small table with a kettle and mugs (centre, 4.0 m)
+- a steel double bunk, a sheet hung as a curtain (right, 5.0 m)
+- a bank of personal lockers, some forced open (left, 5.9 m)
+- a steel double bunk, a sheet hung as a curtain (right, 6.3 m)
+- a steel double bunk with rumpled bedding (left, 7.1 m)
+- a steel double bunk with rumpled bedding (centre, 8.5 m)
+- a steel double bunk with rumpled bedding (centre, 9.9 m)
+
+## Camera fight
+
+From (0.0, 2.85, 4.8) looking at (0.0, 0.6, 0.998), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+
+High over the middle of the south wall, wide: the whole floor at once, for fights. Both lines of bunks and the floor between them.
+
+In view, nearest first:
+- a small table with a kettle and mugs (centre, 2.5 m)
+- a steel double bunk with rumpled bedding (left, 3.8 m)
+- a lower bunk with a photo tucked into the frame (right, 4.1 m)
+- a steel double bunk, a sheet hung as a curtain (right, 4.7 m)
+- a steel double bunk with rumpled bedding (left, 6.0 m)
+- a steel double bunk, a sheet hung as a curtain (right, 6.8 m)
+- a steel double bunk with rumpled bedding (left, 8.1 m)
+- a steel double bunk, a sheet hung as a curtain (right, 9.0 m)
 
 ## Paint notes
 

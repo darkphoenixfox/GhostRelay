@@ -1,0 +1,1102 @@
+{
+ "id": "mt_cooling",
+ "floor": [
+  [
+   -4.5,
+   4.5
+  ],
+  [
+   4.5,
+   4.5
+  ],
+  [
+   4.5,
+   -4.5
+  ],
+  [
+   -4.5,
+   -4.5
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -1.2999999999999998,
+    0.8
+   ],
+   [
+    -1.433974596215561,
+    1.3
+   ],
+   [
+    -1.7999999999999998,
+    1.6660254037844386
+   ],
+   [
+    -2.3,
+    1.8
+   ],
+   [
+    -2.8,
+    1.6660254037844386
+   ],
+   [
+    -3.1660254037844386,
+    1.3
+   ],
+   [
+    -3.3,
+    0.8000000000000002
+   ],
+   [
+    -3.1660254037844386,
+    0.3000000000000003
+   ],
+   [
+    -2.8000000000000003,
+    -0.06602540378443844
+   ],
+   [
+    -2.3,
+    -0.19999999999999996
+   ],
+   [
+    -1.7999999999999998,
+    -0.06602540378443855
+   ],
+   [
+    -1.4339745962155614,
+    0.2999999999999996
+   ]
+  ],
+  [
+   [
+    3.0,
+    2.2
+   ],
+   [
+    2.866025403784439,
+    2.7
+   ],
+   [
+    2.5,
+    3.0660254037844386
+   ],
+   [
+    2.0,
+    3.2
+   ],
+   [
+    1.5000000000000002,
+    3.066025403784439
+   ],
+   [
+    1.1339745962155612,
+    2.7
+   ],
+   [
+    1.0,
+    2.2
+   ],
+   [
+    1.1339745962155612,
+    1.7000000000000004
+   ],
+   [
+    1.4999999999999996,
+    1.3339745962155618
+   ],
+   [
+    1.9999999999999998,
+    1.2000000000000002
+   ],
+   [
+    2.5,
+    1.3339745962155616
+   ],
+   [
+    2.8660254037844384,
+    1.6999999999999997
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -4.2,
+    4.75,
+    0.0
+   ],
+   "look": [
+    -1.511,
+    0.6,
+    -2.603
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.5,
+     0.0
+    ],
+    [
+     4.5,
+     0.0
+    ],
+    [
+     4.5,
+     -4.5
+    ],
+    [
+     -4.5,
+     -4.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    4.2,
+    4.75,
+    4.2
+   ],
+   "look": [
+    1.41,
+    0.6,
+    1.706
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.5,
+     4.5
+    ],
+    [
+     4.5,
+     4.5
+    ],
+    [
+     4.5,
+     0.0
+    ],
+    [
+     -4.5,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_server_floor",
+   "zone": [
+    [
+     -4.5,
+     -0.6
+    ],
+    [
+     -4.5,
+     0.6
+    ],
+    [
+     -3.95,
+     0.6
+    ],
+    [
+     -3.95,
+     -0.6
+    ]
+   ],
+   "to": "mt_server_floor",
+   "spawn": "from_mt_cooling"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "grey_brute",
+   "pos": [
+    0.5,
+    0.5
+   ],
+   "yaw": 180,
+   "id": "cp_brute"
+  }
+ ],
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    -3.8,
+    0.0,
+    3.8
+   ],
+   "yaw": 30
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    3.5,
+    0.0,
+    3.8
+   ],
+   "yaw": -60
+  }
+ ],
+ "meshes": [
+  {
+   "id": "valve_primary",
+   "type": "valve_wheel",
+   "pos": [
+    -2.5,
+    0.0,
+    -4.1
+   ],
+   "yaw": 180,
+   "state": "shut"
+  },
+  {
+   "id": "valve_bypass",
+   "type": "valve_wheel",
+   "pos": [
+    0.0,
+    0.0,
+    -4.1
+   ],
+   "yaw": 180,
+   "state": "shut"
+  },
+  {
+   "id": "valve_return",
+   "type": "valve_wheel",
+   "pos": [
+    2.5,
+    0.0,
+    -4.1
+   ],
+   "yaw": 180,
+   "state": "shut"
+  },
+  {
+   "id": "bucket_1",
+   "type": "bucket",
+   "pos": [
+    -3.6,
+    0.0,
+    2.6
+   ],
+   "yaw": -60,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0.0,
+    0.35
+   ],
+   "round": true
+  },
+  {
+   "id": "barrel_1",
+   "type": "barrel",
+   "pos": [
+    3.8,
+    0.0,
+    0.3
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "gas_1",
+   "type": "gas_canister",
+   "pos": [
+    -3.8,
+    0.0,
+    -3.0
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 15,
+   "foot": [
+    0.3,
+    0.3
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ],
+   "round": true
+  }
+ ],
+ "emitters": [
+  {
+   "id": "steam",
+   "preset": "smoke",
+   "pos": [
+    3.7,
+    1.6,
+    -1.0
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "vent",
+   "preset": "smoke",
+   "pos": [
+    0.0,
+    2.2,
+    -3.9
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "rate": 2,
+   "off": true,
+   "cold": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "chart"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "RESTART AFTER A HEAT TRIP:\n\n_\"1. Open BYPASS.\n2. Open RETURN.\n3. Open PRIMARY.\nIn that order ONLY. A valve opened out of turn trips the plant and every valve slams shut.\"_",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_bypass"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_bypass",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cool_step",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_bypass",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "add",
+     "var": "mt_cool_step",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/valve_turn.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The wheel turns, stiff, then free. Coolant thumps into the pipe.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_bypass"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_bypass",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_bypass",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_return",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_primary",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_cool_step",
+     "value": 0
+    },
+    {
+     "do": "sound",
+     "file": "room/steam_hiss.mp3"
+    },
+    {
+     "do": "emitter_on",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "A shriek of steam. The plant trips, and every valve slams shut again.",
+     "arg": ""
+    },
+    {
+     "do": "wait",
+     "seconds": 2.5
+    },
+    {
+     "do": "emitter_off",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_bypass"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_bypass",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It's open.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_return"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_return",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cool_step",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_return",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "add",
+     "var": "mt_cool_step",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/valve_turn.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The wheel turns, stiff, then free. Coolant thumps into the pipe.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_return"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_return",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_bypass",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_return",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_primary",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_cool_step",
+     "value": 0
+    },
+    {
+     "do": "sound",
+     "file": "room/steam_hiss.mp3"
+    },
+    {
+     "do": "emitter_on",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "A shriek of steam. The plant trips, and every valve slams shut again.",
+     "arg": ""
+    },
+    {
+     "do": "wait",
+     "seconds": 2.5
+    },
+    {
+     "do": "emitter_off",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_return"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_return",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It's open.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_primary"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_primary",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cool_step",
+     "op": "==",
+     "value": 2
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_primary",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "add",
+     "var": "mt_cool_step",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/valve_turn.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The wheel turns, stiff, then free. Coolant thumps into the pipe.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_primary"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_primary",
+     "state": "shut"
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "state",
+     "mesh": "valve_bypass",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_return",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "state",
+     "mesh": "valve_primary",
+     "state": "shut",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "mt_cool_step",
+     "value": 0
+    },
+    {
+     "do": "sound",
+     "file": "room/steam_hiss.mp3"
+    },
+    {
+     "do": "emitter_on",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "A shriek of steam. The plant trips, and every valve slams shut again.",
+     "arg": ""
+    },
+    {
+     "do": "wait",
+     "seconds": 2.5
+    },
+    {
+     "do": "emitter_off",
+     "emitter": "vent",
+     "room": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "valve_primary"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "valve_primary",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It's open.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "Cooling restarted: the heat lock releases",
+   "when": {
+    "on": "var",
+    "var": "mt_cool_step"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "mt_cool_step",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "set",
+     "var": "mt_cooled",
+     "value": 1
+    },
+    {
+     "do": "unlock",
+     "door": "to_mt_choir_antechamber",
+     "room": "mt_server_floor"
+    },
+    {
+     "do": "sound",
+     "file": "room/chillers_start.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The chillers shudder and roar. Somewhere upstairs a heat lock clunks open.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  }
+ ],
+ "spawns": {
+  "from_mt_server_floor": [
+   -3.6,
+   0.0,
+   90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    4.7,
+    -2.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -3.0,
+    4.7,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.6,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -2.25,
+    4.8,
+    -3.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -2.25,
+    4.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    2.25,
+    4.8,
+    -3.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    2.25,
+    4.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    2.25,
+    4.8,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 5.0,
+ "props": [
+  {
+   "name": "door_mt_server_floor",
+   "pos": [
+    -4.46,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "chiller_1",
+   "pos": [
+    -2.3,
+    0.0,
+    0.8
+   ],
+   "size": [
+    2.0,
+    4.0,
+    2.0
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "chiller_2",
+   "pos": [
+    2.0,
+    0.0,
+    2.2
+   ],
+   "size": [
+    2.0,
+    4.0,
+    2.0
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "pipes",
+   "pos": [
+    0.0,
+    2.6,
+    -4.1
+   ],
+   "size": [
+    8.0,
+    0.6,
+    0.6
+   ]
+  },
+  {
+   "name": "valve_plate",
+   "pos": [
+    0.0,
+    2.0,
+    -4.47
+   ],
+   "size": [
+    6.6,
+    0.4,
+    0.04
+   ]
+  },
+  {
+   "name": "chart",
+   "pos": [
+    -4.46,
+    1.2,
+    -1.0
+   ],
+   "size": [
+    0.04,
+    0.9,
+    1.2
+   ]
+  },
+  {
+   "name": "grating",
+   "pos": [
+    1.0,
+    0.0,
+    -1.5
+   ],
+   "size": [
+    3.0,
+    0.01,
+    2.0
+   ]
+  },
+  {
+   "name": "split_pipe",
+   "pos": [
+    3.8,
+    1.6,
+    -1.0
+   ],
+   "size": [
+    0.4,
+    0.4,
+    3.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

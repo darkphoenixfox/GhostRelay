@@ -1,0 +1,855 @@
+{
+ "id": "lt_bridge_gate",
+ "floor": [
+  [
+   -6.0,
+   5.0
+  ],
+  [
+   6.0,
+   5.0
+  ],
+  [
+   6.0,
+   -5.0
+  ],
+  [
+   -6.0,
+   -5.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -2.7,
+    -3.0
+   ],
+   [
+    -1.3,
+    -3.0
+   ],
+   [
+    -1.3,
+    -1.0
+   ],
+   [
+    -2.7,
+    -1.0
+   ]
+  ],
+  [
+   [
+    3.3,
+    -3.0
+   ],
+   [
+    4.7,
+    -3.0
+   ],
+   [
+    4.7,
+    -1.0
+   ],
+   [
+    3.3,
+    -1.0
+   ]
+  ],
+  [
+   [
+    -5.0,
+    1.1
+   ],
+   [
+    -3.0,
+    1.1
+   ],
+   [
+    -3.0,
+    1.9
+   ],
+   [
+    -5.0,
+    1.9
+   ]
+  ],
+  [
+   [
+    0.5,
+    0.6
+   ],
+   [
+    2.5,
+    0.6
+   ],
+   [
+    2.5,
+    1.4
+   ],
+   [
+    0.5,
+    1.4
+   ]
+  ],
+  [
+   [
+    -5.5,
+    -4.1
+   ],
+   [
+    -3.5,
+    -4.1
+   ],
+   [
+    -3.5,
+    -2.9
+   ],
+   [
+    -5.5,
+    -2.9
+   ]
+  ],
+  [
+   [
+    4.8999999999999995,
+    3.4
+   ],
+   [
+    5.7,
+    3.4
+   ],
+   [
+    5.7,
+    4.2
+   ],
+   [
+    4.8999999999999995,
+    4.2
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    -2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -6.0,
+     -5.0
+    ],
+    [
+     -6.0,
+     5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     -2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    1.7,
+    0.6,
+    0.446
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     -5.0
+    ],
+    [
+     -2.0,
+     5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     2.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    5.7,
+    5.75,
+    4.7
+   ],
+   "look": [
+    2.692,
+    0.6,
+    1.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     2.0,
+     -5.0
+    ],
+    [
+     2.0,
+     5.0
+    ],
+    [
+     6.0,
+     5.0
+    ],
+    [
+     6.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    5.85,
+    4.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.518
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -5.0,
+     4.0
+    ],
+    [
+     5.0,
+     4.0
+    ],
+    [
+     5.0,
+     -4.0
+    ],
+    [
+     -5.0,
+     -4.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_cable_yard",
+   "zone": [
+    [
+     -3.6,
+     5.0
+    ],
+    [
+     -2.4,
+     5.0
+    ],
+    [
+     -2.4,
+     4.45
+    ],
+    [
+     -3.6,
+     4.45
+    ]
+   ],
+   "to": "lt_cable_yard",
+   "spawn": "from_lt_bridge_gate"
+  },
+  {
+   "id": "to_lt_bridge",
+   "zone": [
+    [
+     1.1,
+     -5.0
+    ],
+    [
+     2.9,
+     -5.0
+    ],
+    [
+     2.9,
+     -4.45
+    ],
+    [
+     1.1,
+     -4.45
+    ]
+   ],
+   "to": "lt_bridge",
+   "spawn": "from_lt_bridge_gate",
+   "locked": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "sweeper_captain",
+   "pos": [
+    2.0,
+    -2.4
+   ],
+   "yaw": 0,
+   "id": "bg_captain"
+  },
+  {
+   "kind": "hollow_elite",
+   "pos": [
+    -2.5,
+    0.0
+   ],
+   "yaw": 90,
+   "id": "bg_elite"
+  },
+  {
+   "kind": "sweeper",
+   "pos": [
+    3.5,
+    1.8
+   ],
+   "yaw": 0
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "cone_1",
+   "type": "traffic_cone",
+   "pos": [
+    0.2,
+    0.0,
+    -3.8
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "cone_2",
+   "type": "traffic_cone",
+   "pos": [
+    0.5,
+    0.0,
+    -0.3
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "cone_3",
+   "type": "traffic_cone",
+   "pos": [
+    -3.0,
+    0.0,
+    3.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0.0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "barrel",
+   "type": "barrel",
+   "pos": [
+    -5.3,
+    0.0,
+    0.2
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  }
+ ],
+ "emitters": [
+  {
+   "id": "car_smoke",
+   "preset": "smoke",
+   "pos": [
+    -4.5,
+    1.3,
+    -3.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.6
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enemy_sees",
+    "enemy": "bg_captain"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "An Orison captain, and a Hollow in black armour beside them. They aren't working together. They both just want me.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "enemy_dead",
+    "enemy": "bg_elite"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "It fought like I do. It learned from me.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lt_bridge"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lt_bridge",
+     "state": "locked"
+    },
+    {
+     "is": "enemies",
+     "op": ">",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Not with them still on me.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lt_bridge"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lt_bridge",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "bridge_pass",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_lt_bridge",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "The reader blinks green. The barrier gate grinds up.",
+     "arg": "bridge_pass"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lt_bridge"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lt_bridge",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "LOCK_NEEDS",
+     "arg": "bridge_pass"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lt_cable_yard": [
+   -3.0,
+   4.1,
+   180
+  ],
+  "from_lt_bridge": [
+   2.0,
+   -4.1,
+   0
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    5.3,
+    5.0,
+    3.8
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.9
+   ],
+   "energy": 1.3,
+   "range": 12
+  },
+  {
+   "pos": [
+    2.0,
+    3.0,
+    -4.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -3.0,
+    5.7,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.35,
+    0.8
+   ],
+   "energy": 0.4,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -4.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -4.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    5.8,
+    3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    4.0,
+    5.8,
+    -3.333
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    4.0,
+    5.8,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 6.0,
+ "props": [
+  {
+   "name": "door_lt_cable_yard",
+   "pos": [
+    -3.0,
+    0.0,
+    4.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "door_lt_bridge",
+   "pos": [
+    2.0,
+    0.0,
+    -4.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "booth_1",
+   "pos": [
+    -2.0,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.4,
+    2.6,
+    2.0
+   ]
+  },
+  {
+   "name": "booth_2",
+   "pos": [
+    4.0,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.4,
+    2.6,
+    2.0
+   ]
+  },
+  {
+   "name": "block_1",
+   "pos": [
+    -4.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    2.0,
+    0.9,
+    0.8
+   ]
+  },
+  {
+   "name": "block_2",
+   "pos": [
+    1.5,
+    0.0,
+    1.0
+   ],
+   "size": [
+    2.0,
+    0.9,
+    0.8
+   ]
+  },
+  {
+   "name": "car",
+   "pos": [
+    -4.5,
+    0.0,
+    -3.5
+   ],
+   "size": [
+    2.0,
+    1.3,
+    1.2
+   ]
+  },
+  {
+   "name": "arch",
+   "pos": [
+    2.0,
+    0.0,
+    -3.6
+   ],
+   "size": [
+    2.4,
+    3.0,
+    0.3
+   ]
+  },
+  {
+   "name": "tower",
+   "pos": [
+    5.3,
+    0.0,
+    3.8
+   ],
+   "size": [
+    0.8,
+    5.0,
+    0.8
+   ]
+  },
+  {
+   "name": "barrier",
+   "pos": [
+    0.0,
+    0.0,
+    -4.97
+   ],
+   "size": [
+    12.0,
+    3.5,
+    0.04
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

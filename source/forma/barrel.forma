@@ -1,0 +1,2 @@
+body = cyl(0.29, 0.88, segs=32, z0=0.01) | mat("barrel", color=(0.15,0.3,0.5), metallic=0.6, roughness=0.5)
+hoops = torus(0.295, 0.015) | move(0,0,0.25) | add(torus(0.295,0.015) | move(0,0,0.65)) | mat("hoops", color=(0.1,0.2,0.35), metallic=0.7, roughness=0.4)

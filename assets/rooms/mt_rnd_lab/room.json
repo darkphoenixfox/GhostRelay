@@ -1,0 +1,790 @@
+{
+ "id": "mt_rnd_lab",
+ "floor": [
+  [
+   -5.0,
+   4.0
+  ],
+  [
+   5.0,
+   4.0
+  ],
+  [
+   5.0,
+   -4.0
+  ],
+  [
+   -5.0,
+   -4.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -3.0,
+    1.05
+   ],
+   [
+    0.0,
+    1.05
+   ],
+   [
+    0.0,
+    1.95
+   ],
+   [
+    -3.0,
+    1.95
+   ]
+  ],
+  [
+   [
+    0.7,
+    1.05
+   ],
+   [
+    3.3,
+    1.05
+   ],
+   [
+    3.3,
+    1.95
+   ],
+   [
+    0.7,
+    1.95
+   ]
+  ],
+  [
+   [
+    -4.9,
+    -3.9
+   ],
+   [
+    -1.5000000000000002,
+    -3.9
+   ],
+   [
+    -1.5000000000000002,
+    -0.6999999999999997
+   ],
+   [
+    -4.9,
+    -0.6999999999999997
+   ]
+  ],
+  [
+   [
+    0.4,
+    -3.0
+   ],
+   [
+    1.6,
+    -3.0
+   ],
+   [
+    1.6,
+    -2.2
+   ],
+   [
+    0.4,
+    -2.2
+   ]
+  ],
+  [
+   [
+    4.5,
+    -3.4
+   ],
+   [
+    4.9,
+    -3.4
+   ],
+   [
+    4.9,
+    -1.6
+   ],
+   [
+    4.5,
+    -1.6
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -4.7,
+    3.25,
+    3.7
+   ],
+   "look": [
+    -2.5,
+    0.6,
+    1.5
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     -4.0
+    ],
+    [
+     -5.0,
+     4.0
+    ],
+    [
+     0.0,
+     4.0
+    ],
+    [
+     0.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    4.7,
+    3.25,
+    3.7
+   ],
+   "look": [
+    2.5,
+    0.6,
+    1.5
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     0.0,
+     -4.0
+    ],
+    [
+     0.0,
+     4.0
+    ],
+    [
+     5.0,
+     4.0
+    ],
+    [
+     5.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    3.35,
+    3.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.098
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -4.0,
+     3.0
+    ],
+    [
+     4.0,
+     3.0
+    ],
+    [
+     4.0,
+     -3.0
+    ],
+    [
+     -4.0,
+     -3.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_mt_atrium",
+   "zone": [
+    [
+     5.0,
+     0.4
+    ],
+    [
+     5.0,
+     1.6
+    ],
+    [
+     4.45,
+     1.6
+    ],
+    [
+     4.45,
+     0.4
+    ]
+   ],
+   "to": "mt_atrium",
+   "spawn": "from_mt_rnd_lab",
+   "locked": true
+  },
+  {
+   "id": "to_mt_elevator_hall",
+   "zone": [
+    [
+     -5.0,
+     0.6
+    ],
+    [
+     -5.0,
+     2.4
+    ],
+    [
+     -4.45,
+     2.4
+    ],
+    [
+     -4.45,
+     0.6
+    ]
+   ],
+   "to": "mt_elevator_hall",
+   "spawn": "from_mt_rnd_lab"
+  },
+  {
+   "id": "to_mt_hollow_vats",
+   "zone": [
+    [
+     1.4,
+     -4.0
+    ],
+    [
+     2.6,
+     -4.0
+    ],
+    [
+     2.6,
+     -3.45
+    ],
+    [
+     1.4,
+     -3.45
+    ]
+   ],
+   "to": "mt_hollow_vats",
+   "spawn": "from_mt_rnd_lab"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "hollow_stalker",
+   "pos": [
+    1.0,
+    -1.8
+   ],
+   "yaw": 0,
+   "id": "frame_hollow",
+   "down": true
+  },
+  {
+   "kind": "hollow_stalker",
+   "pos": [
+    -1.5,
+    3.0
+   ],
+   "yaw": 180,
+   "id": "rl_stalker",
+   "off": true
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "cart_1",
+   "type": "med_cart",
+   "pos": [
+    3.5,
+    0.0,
+    -0.3
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 20,
+   "foot": [
+    0.7,
+    0.45
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ]
+  },
+  {
+   "id": "gas_1",
+   "type": "gas_canister",
+   "pos": [
+    4.5,
+    0.0,
+    -1.0
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 15,
+   "foot": [
+    0.3,
+    0.3
+   ],
+   "rise": [
+    0.0,
+    0.95
+   ],
+   "round": true
+  },
+  {
+   "id": "iv_1",
+   "type": "iv_stand",
+   "pos": [
+    -0.6,
+    0.0,
+    -1.2
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.5,
+    0.5
+   ],
+   "rise": [
+    0.0,
+    1.9
+   ]
+  },
+  {
+   "id": "stool_1",
+   "type": "stool",
+   "pos": [
+    -2.2,
+    0.0,
+    2.5
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.38,
+    0.38
+   ],
+   "rise": [
+    0.0,
+    0.66
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "id": "frame_near",
+   "poly": [
+    [
+     -1.0,
+     -0.5
+    ],
+    [
+     4.0,
+     -0.5
+    ],
+    [
+     4.0,
+     -4.0
+    ],
+    [
+     -1.0,
+     -4.0
+    ]
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "frame_sparks",
+   "preset": "sparks",
+   "pos": [
+    1.0,
+    1.8,
+    -2.6
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "off": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_mt_atrium"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_mt_atrium",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_mt_atrium",
+     "room": ""
+    },
+    {
+     "do": "unlock",
+     "door": "to_mt_rnd_lab",
+     "room": "mt_atrium"
+    },
+    {
+     "do": "message",
+     "text": "You slide the heavy bolt back. The way through is open.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "frame_near"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "frame_hollow"
+    },
+    {
+     "do": "message",
+     "text": "The cables pop out of its spine one by one. It steps down off the frame.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Once the cooling runs, a stalker comes back down",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "mt_cooled",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "spawn",
+     "enemy": "rl_stalker"
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "The lift grinds to a halt. Above the labs, the shaft is solid cable.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "whiteboard"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "Diagrams in three colours of marker. A body labelled VESSEL, a mind labelled PATRON, and an arrow between them, crossed out and redrawn four times. Under it:\n\n_\"Hollows are obedient because they are EMPTY. Stop calling them failures. They are furniture until the right mind moves in.\"_",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "frame_near"
+   },
+   "do": [
+    {
+     "do": "emitter_on",
+     "emitter": "frame_sparks",
+     "room": ""
+    }
+   ],
+   "once": true
+  }
+ ],
+ "spawns": {
+  "from_mt_atrium": [
+   4.1,
+   1.0,
+   -90
+  ],
+  "from_mt_elevator_hall": [
+   -4.1,
+   1.5,
+   90
+  ],
+  "from_mt_hollow_vats": [
+   2.0,
+   -3.1,
+   0
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    -1.0,
+    3.2,
+    0.5
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 1.0,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    2.5,
+    3.2,
+    -1.5
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -3.333,
+    3.3,
+    -2.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -3.333,
+    3.3,
+    2.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    3.3,
+    -2.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    3.333,
+    3.3,
+    2.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.5,
+ "props": [
+  {
+   "name": "door_mt_atrium",
+   "pos": [
+    4.96,
+    0.0,
+    1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_mt_elevator_hall",
+   "pos": [
+    -4.96,
+    0.0,
+    1.5
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_mt_hollow_vats",
+   "pos": [
+    2.0,
+    0.0,
+    -3.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "bench_1",
+   "pos": [
+    -1.5,
+    0.0,
+    1.5
+   ],
+   "size": [
+    3.0,
+    0.92,
+    0.9
+   ]
+  },
+  {
+   "name": "bench_2",
+   "pos": [
+    2.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    2.6,
+    0.92,
+    0.9
+   ]
+  },
+  {
+   "name": "cleanroom",
+   "pos": [
+    -3.2,
+    0.0,
+    -2.3
+   ],
+   "size": [
+    3.4,
+    2.6,
+    3.2
+   ]
+  },
+  {
+   "name": "frame",
+   "pos": [
+    1.0,
+    0.0,
+    -2.6
+   ],
+   "size": [
+    1.2,
+    2.4,
+    0.8
+   ]
+  },
+  {
+   "name": "blade_rack",
+   "pos": [
+    4.7,
+    0.0,
+    -2.5
+   ],
+   "size": [
+    0.4,
+    1.6,
+    1.8
+   ]
+  },
+  {
+   "name": "whiteboard",
+   "pos": [
+    -2.2,
+    1.0,
+    3.96
+   ],
+   "size": [
+    2.0,
+    1.1,
+    0.04
+   ]
+  },
+  {
+   "name": "vent_cable",
+   "pos": [
+    3.0,
+    2.7,
+    3.0
+   ],
+   "size": [
+    1.5,
+    0.8,
+    1.5
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

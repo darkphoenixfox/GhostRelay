@@ -13,19 +13,33 @@ Size: 6 m wide (x) by 4 m deep (z), walls 3.0 m high. North is the far wall (z =
 Doors:
 - to **B3 research lab**: the door to the lab
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (office_chair).
 
 ## Camera a
 
-From (2.7, 2.75, -1.65) looking at (-2.1, 0.7, 0.48), field of view 60 degrees vertical, 1920x1080.
+From (-2.7, 2.75, 1.7) looking at (-0.563, 0.6, -0.437), field of view 60 degrees vertical, 1920x1080.
 
-From the door looking north: the long sloped window filling the wall with the tank hall's green-lit vats far below, the control desk with the diagram and a glowing pad, two office chairs.
+From the south-west corner looking north-east: the long sloped window and the green-lit vats far below, the desk with the coolant diagram.
 
 In view, nearest first:
-- the long sloped observation window; beyond it, far below, the tank hall's green-lit vats (right, 2.6 m)
-- a control desk under the window (centre, 3.2 m)
-- a coolant diagram on the desk (right, 4.2 m)
-- the door to the lab (left, 4.3 m)
+- the door to the lab (right, 2.4 m)
+- a coolant diagram on the desk (left, 3.5 m)
+- the long sloped observation window; beyond it, far below, the tank hall's green-lit vats (centre, 4.3 m)
+- a control desk under the window (centre, 4.8 m)
+- a data pad glowing on the desk (centre, 5.5 m)
+
+## Camera b
+
+From (2.7, 2.75, 1.7) looking at (0.563, 0.6, -0.437), field of view 60 degrees vertical, 1920x1080.
+
+From the south-east corner looking north-west: the window, the desk with the glowing data pad, the two office chairs.
+
+In view, nearest first:
+- the door to the lab (left, 2.4 m)
+- a data pad glowing on the desk (right, 3.4 m)
+- the long sloped observation window; beyond it, far below, the tank hall's green-lit vats (centre, 4.3 m)
+- a control desk under the window (centre, 4.8 m)
+- a coolant diagram on the desk (centre, 5.2 m)
 
 ## Paint notes
 

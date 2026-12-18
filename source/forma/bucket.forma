@@ -1,0 +1,2 @@
+body = cone(0.14, 0.16, 0.34) | align_z0(0) | shell(0.008, open_top=true) | mat("bucket", color=(0.75,0.7,0.2), roughness=0.6)
+handle = arc_tube(center=(0,0,0.34), rx=0.155, rz=0.12, start=0, end=180, r=0.006) | mat("wire", color=(0.6,0.6,0.62), metallic=0.9, roughness=0.3)

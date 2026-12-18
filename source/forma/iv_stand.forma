@@ -1,0 +1,5 @@
+feet = box(0.5, 0.04, 0.03, z0=0.03) | add(box(0.04,0.5,0.03, z0=0.03)) | mat("feet", color=(0.6,0.62,0.65), metallic=0.85, roughness=0.3)
+wheels = sphere(0.03) | move(0,0,0.03) | pattern_radial(4, r=0.23) | mat("wheels", color=(0.05,0.05,0.05), roughness=0.6)
+pole = cyl(0.012, 1.8, segs=12, z0=0.05) | mat("pole", color=(0.75,0.77,0.8), metallic=0.9, roughness=0.25)
+hooks = box(0.3, 0.012, 0.012, z0=1.82) | mat("hook", color=(0.75,0.77,0.8), metallic=0.9, roughness=0.25)
+bag = box(0.1, 0.03, 0.16, at=(0.12,0,1.68)) | mat("bag", color=(0.8,0.9,0.85), alpha=0.6, roughness=0.2)

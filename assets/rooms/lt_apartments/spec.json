@@ -1,0 +1,621 @@
+{
+ "id": "lt_apartments",
+ "floor": [
+  [
+   -4.0,
+   5.0
+  ],
+  [
+   4.0,
+   5.0
+  ],
+  [
+   4.0,
+   -5.0
+  ],
+  [
+   -4.0,
+   -5.0
+  ]
+ ],
+ "wall_h": 3.0,
+ "colors": {
+  "floor": [
+   0.07,
+   0.08,
+   0.09
+  ],
+  "wall": [
+   0.14,
+   0.13,
+   0.16
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lt_orison_post",
+   "pos": [
+    0.0,
+    0.0,
+    4.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "bed",
+   "pos": [
+    -2.8,
+    0.0,
+    -3.5
+   ],
+   "size": [
+    1.4,
+    0.6,
+    2.0
+   ],
+   "color": [
+    0.4,
+    0.4,
+    0.45
+   ],
+   "block": true
+  },
+  {
+   "name": "kitchen",
+   "pos": [
+    3.6,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    0.7,
+    0.95,
+    2.4
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ],
+   "block": true
+  },
+  {
+   "name": "desk",
+   "pos": [
+    -3.4,
+    0.0,
+    1.0
+   ],
+   "size": [
+    0.9,
+    0.8,
+    1.6
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true
+  },
+  {
+   "name": "screen",
+   "pos": [
+    -3.6,
+    0.9,
+    1.0
+   ],
+   "size": [
+    0.05,
+    0.5,
+    0.9
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "emit": 2
+  },
+  {
+   "name": "defector",
+   "pos": [
+    -2.6,
+    0.0,
+    1.0
+   ],
+   "size": [
+    0.6,
+    1.0,
+    0.6
+   ],
+   "color": [
+    0.3,
+    0.32,
+    0.36
+   ]
+  },
+  {
+   "name": "window",
+   "pos": [
+    0.0,
+    1.0,
+    -4.97
+   ],
+   "size": [
+    3.0,
+    1.4,
+    0.05
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "evidence",
+   "pos": [
+    3.95,
+    1.0,
+    2.5
+   ],
+   "size": [
+    0.04,
+    1.2,
+    2.0
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  },
+  {
+   "name": "barricade",
+   "pos": [
+    -1.6,
+    0.0,
+    4.2
+   ],
+   "size": [
+    1.2,
+    1.2,
+    0.6
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -3.0,
+    1.3,
+    1.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 100,
+   "energy": 0.6,
+   "range": 7.0,
+   "name": "desk_lamp"
+  },
+  {
+   "pos": [
+    0.0,
+    1.5,
+    -4.0
+   ],
+   "color": [
+    1.0,
+    0.35,
+    0.8
+   ],
+   "power": 100,
+   "energy": 0.5,
+   "range": 7.0,
+   "name": "window_neon"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -2.0,
+    2.8,
+    -3.333
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -2.0,
+    2.8,
+    3.333
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    2.0,
+    2.8,
+    -3.333
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    2.0,
+    2.8,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    2.0,
+    2.8,
+    3.333
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "screen_glow",
+   "pos": [
+    -3.118,
+    1.15,
+    0.866
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "power": 70,
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.7,
+    2.75,
+    0.0
+   ],
+   "look": [
+    -1.552,
+    0.6,
+    -2.125
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     0.0
+    ],
+    [
+     4.0,
+     0.0
+    ],
+    [
+     4.0,
+     -5.0
+    ],
+    [
+     -4.0,
+     -5.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.7,
+    2.75,
+    4.7
+   ],
+   "look": [
+    1.478,
+    0.6,
+    2.652
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     5.0
+    ],
+    [
+     4.0,
+     5.0
+    ],
+    [
+     4.0,
+     0.0
+    ],
+    [
+     -4.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    2.85,
+    4.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    0.998
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -3.0,
+     4.0
+    ],
+    [
+     3.0,
+     4.0
+    ],
+    [
+     3.0,
+     -4.0
+    ],
+    [
+     -3.0,
+     -4.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_orison_post",
+   "zone": [
+    [
+     -0.6,
+     5.0
+    ],
+    [
+     0.6,
+     5.0
+    ],
+    [
+     0.6,
+     4.45
+    ],
+    [
+     -0.6,
+     4.45
+    ]
+   ],
+   "to": "lt_orison_post",
+   "spawn": "from_lt_apartments"
+  }
+ ],
+ "spawns": {
+  "from_lt_orison_post": [
+   0.0,
+   4.1,
+   180
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    3.6,
+    0.95,
+    -2.6
+   ],
+   "yaw": 20
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    3.6,
+    0.95,
+    -1.4
+   ],
+   "yaw": -60
+  },
+  {
+   "kind": "magazine",
+   "pos": [
+    -2.8,
+    0.0,
+    -2.2
+   ],
+   "yaw": 30
+  }
+ ],
+ "meshes": [
+  {
+   "id": "bin",
+   "type": "trash_can",
+   "pos": [
+    3.5,
+    0.0,
+    0.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 6,
+   "foot": [
+    0.46,
+    0.46
+   ],
+   "rise": [
+    0.0,
+    0.75
+   ],
+   "round": true
+  },
+  {
+   "id": "box",
+   "type": "cardboard_box",
+   "pos": [
+    1.6,
+    0.0,
+    4.2
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "chair",
+   "type": "plastic_chair",
+   "pos": [
+    1.0,
+    0.0,
+    -1.0
+   ],
+   "yaw": -30,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.46,
+    0.5
+   ],
+   "rise": [
+    0.0,
+    0.82
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    1.5,
+    -3.6
+   ],
+   "yaw": 180,
+   "id": "ap_down",
+   "down": true,
+   "wake_sees": true
+  },
+  {
+   "kind": "hollow_stalker",
+   "pos": [
+    0.0,
+    3.0
+   ],
+   "yaw": 180,
+   "id": "ap_hollow",
+   "off": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "desk"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "The terminal is still logged in. The last entries, by an Orison data officer:\n\n_\"I ran the Lazaret's training relay for two years. I thought we were teaching Tenant to fight. We weren't. Every session, every dodge and every kill went up the relay to the Mast, into the next body Vey is growing. The subject isn't the student. The subject is the teacher.\"_\n\n_\"Whoever is in that tank is training the Patron's next body, and every time they practise, Halden Vey learns how they move. I told the post commander. Tomorrow I try the bridge.\"_",
+     "note": true
+    }
+   ]
+  },
+  {
+   "name": "The log read: a Hollow comes in",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "desk"
+   },
+   "do": [
+    {
+     "do": "set",
+     "var": "read_log",
+     "value": 1
+    },
+    {
+     "do": "spawn",
+     "enemy": "ap_hollow"
+    },
+    {
+     "do": "message",
+     "text": "Every fight I've had went up the wire to them. Behind me, the door creaks. A Hollow ducks in.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  }
+ ]
+}

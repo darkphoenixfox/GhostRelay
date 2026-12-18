@@ -14,35 +14,46 @@ Doors:
 - to **Security wing**: the service door to security
 - to **B4 stairwell**: a floor hatch with a ladder down (drawn as a hatch in the south wall) (starts locked)
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (relay_node).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, gas_canister, relay_node).
 
 ## Camera a
 
-From (-1.65, 2.75, -5.7) looking at (0.48, 0.7, -0.9), field of view 60 degrees vertical, 1920x1080.
+From (-1.7, 2.75, -2.0) looking at (0.261, 0.6, -4.299), field of view 60 degrees vertical, 1920x1080.
 
-The south half from the hatch end: pipes and ducts on both walls, the floor grate over the sump, steam from a cracked joint.
+On the west wall, north third, looking north-east: the relay node glowing in its alcove beside the camera, the orange tool lockers, the service door to security at the north end.
 
 In view, nearest first:
-- an alcove of cables where the relay node stands, glowing cyan (right, 2.0 m)
-- orange tool lockers (centre, 5.1 m)
-- thick pipes along the west wall (right, 5.1 m)
-- ducts along the east wall (centre, 6.2 m)
-- a floor grate over a dark sump (centre, 7.3 m)
-- a floor hatch with a ladder down (drawn as a hatch in the south wall) (centre, 11.2 m)
+- an alcove of cables where the relay node stands, glowing cyan (left, 2.1 m)
+- orange tool lockers (right, 2.8 m)
+- the service door to security (centre, 4.3 m)
 
 ## Camera b
 
-From (1.65, 2.75, 5.7) looking at (-0.48, 0.7, 0.9), field of view 60 degrees vertical, 1920x1080.
+From (1.7, 2.75, 2.0) looking at (-0.261, 0.6, -0.299), field of view 60 degrees vertical, 1920x1080.
 
-The north half: the relay node glowing cyan in its alcove of cables on the west wall, orange tool lockers on the east wall, the service door to security ahead.
+On the east wall at the middle, looking north: pipes and ducts on both walls, the floor grate over the sump, steam from a cracked joint.
 
 In view, nearest first:
-- ducts along the east wall (right, 4.9 m)
-- a floor grate over a dark sump (centre, 5.6 m)
-- thick pipes along the west wall (centre, 6.4 m)
-- orange tool lockers (right, 7.2 m)
-- an alcove of cables where the relay node stands, glowing cyan (centre, 10.1 m)
-- the service door to security (centre, 11.2 m)
+- ducts along the east wall (right, 1.4 m)
+- a floor grate over a dark sump (centre, 3.1 m)
+- thick pipes along the west wall (left, 3.5 m)
+- orange tool lockers (right, 3.5 m)
+- an alcove of cables where the relay node stands, glowing cyan (centre, 6.4 m)
+- the service door to security (right, 6.8 m)
+
+## Camera c
+
+From (-1.7, 2.75, 5.7) looking at (0.364, 0.6, 3.493), field of view 60 degrees vertical, 1920x1080.
+
+From the south-west corner looking north-east: the hatch end, the bucket and gas canister, the grate and the steam beyond.
+
+In view, nearest first:
+- a floor hatch with a ladder down (drawn as a hatch in the south wall) (right, 1.7 m)
+- thick pipes along the west wall (left, 3.8 m)
+- a floor grate over a dark sump (left, 5.3 m)
+- an alcove of cables where the relay node stands, glowing cyan (left, 6.6 m)
+- orange tool lockers (left, 7.5 m)
+- the service door to security (left, 8.8 m)
 
 ## Paint notes
 

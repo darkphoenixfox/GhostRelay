@@ -1,0 +1,844 @@
+{
+ "id": "lt_canal",
+ "floor": [
+  [
+   -7.0,
+   4.0
+  ],
+  [
+   7.0,
+   4.0
+  ],
+  [
+   7.0,
+   -4.0
+  ],
+  [
+   -7.0,
+   -4.0
+  ]
+ ],
+ "wall_h": 6.0,
+ "colors": {
+  "floor": [
+   0.07,
+   0.08,
+   0.09
+  ],
+  "wall": [
+   0.14,
+   0.13,
+   0.16
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lt_market",
+   "pos": [
+    6.96,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_lt_sluice",
+   "pos": [
+    3.0,
+    0.0,
+    -3.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_lt_church",
+   "pos": [
+    -6.96,
+    0.0,
+    1.5
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "water",
+   "pos": [
+    0.0,
+    0.0,
+    1.25
+   ],
+   "size": [
+    14.0,
+    0.02,
+    5.5
+   ],
+   "color": [
+    0.05,
+    0.12,
+    0.16
+   ]
+  },
+  {
+   "name": "railing",
+   "pos": [
+    1.25,
+    0.0,
+    -1.5
+   ],
+   "size": [
+    11.5,
+    1.0,
+    0.1
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true
+  },
+  {
+   "name": "steps",
+   "pos": [
+    -5.75,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    2.5,
+    0.1,
+    1.0
+   ],
+   "color": [
+    0.35,
+    0.34,
+    0.32
+   ]
+  },
+  {
+   "name": "sampan",
+   "pos": [
+    2.0,
+    0.0,
+    2.0
+   ],
+   "size": [
+    4.0,
+    0.8,
+    1.4
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true
+  },
+  {
+   "name": "cart",
+   "pos": [
+    -2.5,
+    0.0,
+    2.8
+   ],
+   "size": [
+    1.2,
+    0.7,
+    0.8
+   ],
+   "color": [
+    0.4,
+    0.2,
+    0.1
+   ],
+   "block": true
+  },
+  {
+   "name": "far_wall",
+   "pos": [
+    0.0,
+    0.0,
+    3.95
+   ],
+   "size": [
+    14.0,
+    6.0,
+    0.05
+   ],
+   "color": [
+    0.12,
+    0.14,
+    0.13
+   ]
+  },
+  {
+   "name": "bollards",
+   "pos": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    0.3,
+    0.6,
+    0.3
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true,
+   "shape": "cylinder"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -3.0,
+    4.0,
+    -2.5
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 200,
+   "energy": 0.7,
+   "range": 7.0,
+   "name": "tower_neon_n"
+  },
+  {
+   "pos": [
+    3.0,
+    4.0,
+    2.0
+   ],
+   "color": [
+    1.0,
+    0.35,
+    0.8
+   ],
+   "power": 200,
+   "energy": 0.7,
+   "range": 7.0,
+   "name": "tower_neon_s"
+  },
+  {
+   "name": "ceiling_0",
+   "pos": [
+    -5.25,
+    5.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_1",
+   "pos": [
+    -5.25,
+    5.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_2",
+   "pos": [
+    -1.75,
+    5.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_3",
+   "pos": [
+    1.75,
+    5.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_4",
+   "pos": [
+    5.25,
+    5.8,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "name": "ceiling_5",
+   "pos": [
+    5.25,
+    5.8,
+    2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "power": 150,
+   "energy": 0.55,
+   "range": 6.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -6.7,
+    5.75,
+    3.7
+   ],
+   "look": [
+    -3.692,
+    0.6,
+    0.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -7.0,
+     -4.0
+    ],
+    [
+     -7.0,
+     4.0
+    ],
+    [
+     -2.333,
+     4.0
+    ],
+    [
+     -2.333,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    2.033,
+    5.75,
+    3.7
+   ],
+   "look": [
+    2.033,
+    0.6,
+    -0.554
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.333,
+     -4.0
+    ],
+    [
+     -2.333,
+     4.0
+    ],
+    [
+     2.333,
+     4.0
+    ],
+    [
+     2.333,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    6.7,
+    5.75,
+    3.7
+   ],
+   "look": [
+    3.692,
+    0.6,
+    0.692
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     2.333,
+     -4.0
+    ],
+    [
+     2.333,
+     4.0
+    ],
+    [
+     7.0,
+     4.0
+    ],
+    [
+     7.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    5.85,
+    3.8
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -1.518
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -6.0,
+     3.0
+    ],
+    [
+     6.0,
+     3.0
+    ],
+    [
+     6.0,
+     -3.0
+    ],
+    [
+     -6.0,
+     -3.0
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_market",
+   "zone": [
+    [
+     7.0,
+     -2.6
+    ],
+    [
+     7.0,
+     -1.4
+    ],
+    [
+     6.45,
+     -1.4
+    ],
+    [
+     6.45,
+     -2.6
+    ]
+   ],
+   "to": "lt_market",
+   "spawn": "from_lt_canal"
+  },
+  {
+   "id": "to_lt_sluice",
+   "zone": [
+    [
+     2.4,
+     -4.0
+    ],
+    [
+     3.6,
+     -4.0
+    ],
+    [
+     3.6,
+     -3.45
+    ],
+    [
+     2.4,
+     -3.45
+    ]
+   ],
+   "to": "lt_sluice",
+   "spawn": "from_lt_canal"
+  },
+  {
+   "id": "to_lt_church",
+   "zone": [
+    [
+     -7.0,
+     0.9
+    ],
+    [
+     -7.0,
+     2.1
+    ],
+    [
+     -6.45,
+     2.1
+    ],
+    [
+     -6.45,
+     0.9
+    ]
+   ],
+   "to": "lt_church",
+   "spawn": "from_lt_canal",
+   "locked": true
+  }
+ ],
+ "spawns": {
+  "from_lt_market": [
+   6.1,
+   -2.0,
+   -90
+  ],
+  "from_lt_sluice": [
+   3.0,
+   -3.1,
+   0
+  ],
+  "from_lt_church": [
+   -6.1,
+   1.5,
+   90
+  ]
+ },
+ "meshes": [
+  {
+   "id": "crate",
+   "type": "crate",
+   "pos": [
+    -3.5,
+    0.0,
+    -3.4
+   ],
+   "yaw": 10,
+   "dynamic": true,
+   "weight": 25,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.6
+   ]
+  },
+  {
+   "id": "barrel",
+   "type": "barrel",
+   "pos": [
+    5.2,
+    0.0,
+    -3.3
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "bucket",
+   "type": "bucket",
+   "pos": [
+    -1.0,
+    0.0,
+    1.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0.0,
+    0.35
+   ],
+   "round": true
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -1.0,
+    -2.8
+   ],
+   "yaw": 90,
+   "id": "cn_down",
+   "down": true,
+   "wake_sees": true
+  },
+  {
+   "kind": "picker",
+   "pos": [
+    3.0,
+    -2.8
+   ],
+   "yaw": -90,
+   "patrol": [
+    [
+     -4.0,
+     -2.5
+    ],
+    [
+     5.0,
+     -2.5
+    ],
+    [
+     5.0,
+     -3.1
+    ],
+    [
+     -4.0,
+     -3.1
+    ]
+   ]
+  },
+  {
+   "kind": "sweeper",
+   "pos": [
+    -5.0,
+    2.5
+   ],
+   "yaw": 90,
+   "id": "cn_sweep1",
+   "off": true
+  },
+  {
+   "kind": "sweeper",
+   "pos": [
+    0.0,
+    3.0
+   ],
+   "yaw": -90,
+   "id": "cn_sweep2",
+   "off": true
+  }
+ ],
+ "events": [
+  {
+   "name": "The canal is drained",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "drained",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "backdrop",
+     "set": "drained"
+    }
+   ]
+  },
+  {
+   "name": "Sweepers in the drained canal",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "drained",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "spawn",
+     "enemy": "cn_sweep1"
+    },
+    {
+     "do": "spawn",
+     "enemy": "cn_sweep2"
+    },
+    {
+     "do": "message",
+     "text": "Orison sweepers, down in the mud. They followed the water out.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lt_church"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lt_church",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The culvert to the old town is flooded to its arch. The sluice house could let the water out.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cart"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "drained",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Most of it is under the water.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cart"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "cart_ammo",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "magazine"
+    },
+    {
+     "do": "set",
+     "var": "cart_ammo",
+     "value": 1
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cart"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Mud and rotten fruit. Nothing else.",
+     "arg": ""
+    }
+   ]
+  }
+ ]
+}

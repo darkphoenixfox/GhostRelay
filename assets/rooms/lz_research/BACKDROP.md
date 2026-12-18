@@ -18,46 +18,71 @@ Doors:
 - to **Staff dorms**: a plain door marked STAFF QUARTERS
 - to **Security wing**: a reinforced door with an Orison card reader: SECURITY (starts locked)
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (lever).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, lever, med_cart, office_chair).
 
 ## Camera a
 
-From (4.6, 2.95, 3.6) looking at (-1.5, 0.7, -1.5), field of view 60 degrees vertical, 1920x1080.
+From (-4.7, 2.95, 3.7) looking at (-2.55, 0.6, 1.55), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner looking north-west: the lab benches, the fume hoods on the north wall, the lever plate by the pressure door (north wall, right of centre), the observation door (north wall, left), the terminal on the west wall.
+From the south-west corner looking north-east: the western benches, the fume hoods along the west wall, the terminal glowing, the observation door in the north wall.
 
 In view, nearest first:
-- specimen fridges with cracked glass doors (right, 2.6 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 3.6 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 4.9 m)
-- the stairwell door, B3 (left, 5.9 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 6.5 m)
-- a pressure door marked TENANT: VATS, with coolant warning lights (right, 6.7 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 7.8 m)
-- the terminal's screen (left, 8.0 m)
-- a steel plate on the north wall with three lever slots labelled A, B and C and a coolant gauge (right, 8.1 m)
-- a terminal on a stand, its screen still lit with a log (left, 8.3 m)
-- a plain door marked STAFF QUARTERS (left, 9.8 m)
-- a narrow door marked OBSERVATION (centre, 10.8 m)
-- fume hoods along the north wall (centre, 10.9 m)
+- the terminal's screen (left, 1.8 m)
+- a plain door marked STAFF QUARTERS (left, 3.1 m)
+- the stairwell door, B3 (right, 3.3 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 3.4 m)
+- fume hoods along the west wall (left, 4.4 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 4.5 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (right, 5.6 m)
+- a narrow door marked OBSERVATION (left, 6.4 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 6.8 m)
+- a reinforced door with an Orison card reader: SECURITY (right, 7.5 m)
+- a steel plate on the north wall with three lever slots labelled A, B and C and a coolant gauge (centre, 8.1 m)
+- specimen fridges with cracked glass doors (right, 8.3 m)
+- a pressure door marked TENANT: VATS, with coolant warning lights (centre, 9.4 m)
+- a server room door with a card reader (dead) (centre, 9.7 m)
 
 ## Camera b
 
-From (-4.6, 2.95, -3.6) looking at (1.5, 0.7, 1.5), field of view 60 degrees vertical, 1920x1080.
+From (4.7, 2.95, 3.7) looking at (2.55, 0.6, 1.55), field of view 60 degrees vertical, 1920x1080.
 
-From the north-west corner looking south-east: the benches, the specimen fridges on the east wall, the server door and the security door (east wall), the stairwell door (south wall, left).
+From the south-east corner looking north-west: the eastern benches with the sparking monitor, the specimen fridges on the east wall, the lever plate and the pressure door to the vats in the north wall.
 
 In view, nearest first:
-- a steel plate on the north wall with three lever slots labelled A, B and C and a coolant gauge (left, 4.0 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (right, 4.8 m)
-- a pressure door marked TENANT: VATS, with coolant warning lights (left, 5.5 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (right, 6.1 m)
-- the stairwell door, B3 (right, 6.4 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 7.7 m)
-- a server room door with a card reader (dead) (left, 8.5 m)
-- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 9.0 m)
-- specimen fridges with cracked glass doors (centre, 9.7 m)
-- a reinforced door with an Orison card reader: SECURITY (centre, 11.0 m)
+- a reinforced door with an Orison card reader: SECURITY (right, 1.9 m)
+- specimen fridges with cracked glass doors (right, 3.2 m)
+- the stairwell door, B3 (left, 3.9 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 3.9 m)
+- a server room door with a card reader (dead) (right, 4.2 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (centre, 5.1 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 6.2 m)
+- a pressure door marked TENANT: VATS, with coolant warning lights (right, 6.6 m)
+- the terminal's screen (left, 6.9 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 7.3 m)
+- a terminal on a stand, its screen still lit with a log (left, 7.5 m)
+- a steel plate on the north wall with three lever slots labelled A, B and C and a coolant gauge (centre, 7.6 m)
+- a plain door marked STAFF QUARTERS (left, 8.6 m)
+- fume hoods along the west wall (centre, 9.5 m)
+- a narrow door marked OBSERVATION (centre, 9.7 m)
+
+## Camera fight
+
+From (0.0, 3.05, 3.8) looking at (0.0, 0.6, -0.019), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+
+High over the middle of the south wall, wide: the whole floor at once, for fights. All four benches, the lever plate, every door.
+
+In view, nearest first:
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 2.4 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (right, 2.4 m)
+- specimen fridges with cracked glass doors (right, 4.1 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (left, 4.2 m)
+- a lab bench with centrifuges, racks of sample tubes and a smashed monitor (right, 4.2 m)
+- a plain door marked STAFF QUARTERS (left, 4.3 m)
+- fume hoods along the west wall (left, 5.9 m)
+- a server room door with a card reader (dead) (right, 5.9 m)
+- a steel plate on the north wall with three lever slots labelled A, B and C and a coolant gauge (centre, 7.4 m)
+- a narrow door marked OBSERVATION (left, 7.6 m)
+- a pressure door marked TENANT: VATS, with coolant warning lights (centre, 7.6 m)
 
 ## Paint notes
 

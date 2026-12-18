@@ -1,6 +1,11 @@
 {
  "rooms": {
-  "training": { "pos": [14, 11] },
+  "training": {
+   "pos": [
+    14,
+    11
+   ]
+  },
   "hall": {
    "pos": [
     0,
@@ -23,6 +28,330 @@
    "pos": [
     -7.5,
     3.5
+   ]
+  },
+  "lz_corridor": {
+   "pos": [
+    -7.5,
+    -11.7
+   ]
+  },
+  "lz_medbay": {
+   "pos": [
+    -2.95,
+    -12.7
+   ]
+  },
+  "lz_cafeteria": {
+   "pos": [
+    -13.05,
+    -9.7
+   ]
+  },
+  "lz_kitchen": {
+   "pos": [
+    -11.55,
+    -16.15
+   ]
+  },
+  "lz_morgue": {
+   "pos": [
+    -11.55,
+    -19.2
+   ]
+  },
+  "lz_stairwell": {
+   "pos": [
+    9.45,
+    7.5
+   ]
+  },
+  "lz_generator": {
+   "pos": [
+    16.4,
+    4.5
+   ]
+  },
+  "lz_research": {
+   "pos": [
+    14.45,
+    0.05
+   ]
+  },
+  "lz_observation": {
+   "pos": [
+    11.45,
+    -5.4
+   ]
+  },
+  "lz_tank_hall": {
+   "pos": [
+    16.95,
+    -9.4
+   ]
+  },
+  "lz_server": {
+   "pos": [
+    22.4,
+    -1.95
+   ]
+  },
+  "lz_dorms": {
+   "pos": [
+    6.0,
+    -2.95
+   ]
+  },
+  "lz_security": {
+   "pos": [
+    22.9,
+    0.55
+   ]
+  },
+  "lz_armory": {
+   "pos": [
+    28.85,
+    0.55
+   ]
+  },
+  "lz_maintenance": {
+   "pos": [
+    13.17,
+    4.28
+   ]
+  },
+  "lz_checkpoint": {
+   "pos": [
+    20.9,
+    -7.4
+   ]
+  },
+  "lz_lift_lobby": {
+   "pos": [
+    20.9,
+    -14.85
+   ]
+  },
+  "lz_exit_shaft": {
+   "pos": [
+    20.9,
+    -19.3
+   ]
+  },
+  "mt_lobby": {
+   "pos": [
+    320.0,
+    0.0
+   ]
+  },
+  "mt_security": {
+   "pos": [
+    328.95,
+    -2.0
+   ]
+  },
+  "mt_atrium": {
+   "pos": [
+    320.0,
+    -11.45
+   ]
+  },
+  "mt_elevator_hall": {
+   "pos": [
+    321.2,
+    -20.9
+   ]
+  },
+  "mt_offices": {
+   "pos": [
+    310.75,
+    -20.9
+   ]
+  },
+  "mt_boardroom": {
+   "pos": [
+    330.15,
+    -20.9
+   ]
+  },
+  "mt_archive": {
+   "pos": [
+    324.4,
+    -27.35
+   ]
+  },
+  "mt_rnd_lab": {
+   "pos": [
+    309.55,
+    -10.45
+   ]
+  },
+  "mt_hollow_vats": {
+   "pos": [
+    311.55,
+    -19.9
+   ]
+  },
+  "mt_server_floor": {
+   "pos": [
+    309.55,
+    -31.35
+   ]
+  },
+  "mt_cooling": {
+   "pos": [
+    319.5,
+    -29.35
+   ]
+  },
+  "mt_choir_antechamber": {
+   "pos": [
+    309.55,
+    -41.8
+   ]
+  },
+  "mt_vey_office": {
+   "pos": [
+    300.6,
+    -41.8
+   ]
+  },
+  "mt_roof_garden": {
+   "pos": [
+    299.1,
+    -49.75
+   ]
+  },
+  "mt_arena": {
+   "pos": [
+    321.0,
+    -41.8
+   ]
+  },
+  "mt_choir": {
+   "pos": [
+    309.55,
+    -54.25
+   ]
+  },
+  "mt_uplink": {
+   "pos": [
+    309.55,
+    -65.2
+   ]
+  },
+  "lt_subway": {
+   "pos": [
+    160.0,
+    0.0
+   ]
+  },
+  "lt_market": {
+   "pos": [
+    167.0,
+    -8.45
+   ]
+  },
+  "lt_noodle_bar": {
+   "pos": [
+    168.0,
+    -16.9
+   ]
+  },
+  "lt_pawnshop": {
+   "pos": [
+    176.45,
+    -4.95
+   ]
+  },
+  "lt_clinic": {
+   "pos": [
+    171.0,
+    0.5
+   ]
+  },
+  "lt_alley": {
+   "pos": [
+    163.0,
+    -20.9
+   ]
+  },
+  "lt_rooftops": {
+   "pos": [
+    167.0,
+    -32.35
+   ]
+  },
+  "lt_canal": {
+   "pos": [
+    153.55,
+    -6.45
+   ]
+  },
+  "lt_sluice": {
+   "pos": [
+    155.05,
+    -13.4
+   ]
+  },
+  "lt_tram_depot": {
+   "pos": [
+    180.45,
+    -12.45
+   ]
+  },
+  "lt_depot_office": {
+   "pos": [
+    182.95,
+    -19.4
+   ]
+  },
+  "lt_church": {
+   "pos": [
+    142.1,
+    -8.95
+   ]
+  },
+  "lt_crypt": {
+   "pos": [
+    141.1,
+    -20.4
+   ]
+  },
+  "lt_orison_post": {
+   "pos": [
+    147.1,
+    -29.85
+   ]
+  },
+  "lt_apartments": {
+   "pos": [
+    149.1,
+    -39.3
+   ]
+  },
+  "lt_server_cafe": {
+   "pos": [
+    156.55,
+    -30.85
+   ]
+  },
+  "lt_cable_yard": {
+   "pos": [
+    167.0,
+    -27.85
+   ]
+  },
+  "lt_bridge_gate": {
+   "pos": [
+    173.0,
+    -38.3
+   ]
+  },
+  "lt_bridge": {
+   "pos": [
+    175.0,
+    -50.75
    ]
   }
  },

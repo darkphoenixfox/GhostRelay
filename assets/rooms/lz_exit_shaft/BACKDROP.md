@@ -17,11 +17,12 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-1.65, 2.75, 1.7) looking at (0.48, 0.7, -1.4), field of view 60 degrees vertical, 1920x1080.
+From (-1.7, 2.75, 1.7) looking at (0.364, 0.6, -0.507), field of view 60 degrees vertical, 1920x1080.
 
 Inside the lift car from a top corner: scratched steel walls, the control panel, the grille ceiling.
 
 In view, nearest first:
+- the lift doors (right, 1.7 m)
 - the lift's control panel (centre, 4.4 m)
 
 ## Paint notes

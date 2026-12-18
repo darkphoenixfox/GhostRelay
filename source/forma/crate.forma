@@ -1,0 +1,2 @@
+body = box(0.6, 0.6, 0.6, z0=0) | mat("wood", color=(0.45,0.32,0.18), roughness=0.85)
+slats = box(0.62, 0.62, 0.06, z0=0.06) | add(box(0.62,0.62,0.06, z0=0.48)) | mat("slats", color=(0.36,0.25,0.13), roughness=0.85)

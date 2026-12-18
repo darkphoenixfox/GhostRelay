@@ -97,6 +97,13 @@ A flooded, neon-lit city in the rain, with towers choked in black cable. Pickers
 
 **Relay nodes:** noodle bar and server café. **Shortcut:** the tram.
 
+**As built** (`act2.py`):
+- The rooftop breakers start down, up, down and must read **A up, B down, C up** (the market's broken neon sign and the rooftop clipboard). They light the billboards (rooftops backdrop `lit`) and unlock the depot street.
+- The pawnshop ambush comes when the bolt cutters are taken. The Pickers come back to the market after it.
+- Draining the canal sets the backdrop `drained` in the canal and the sluice, and opens the culvert to the church. The water is painted and doesn't block (the kit can't switch a prop's block from a variable).
+- The tram runs both ways between the depot and the cable yard. Riding it early reaches the server café's relay node and the locked bridge gate, but the pass still needs the church, crypt and Orison post. The post unbolts the door to the café.
+
+
 **Enemies:**
 - Pickers and Picker bruisers, and Orison sweepers and their captain. These use placeholder bodies until their models exist; see `ToDo/enemies`.
 - Greys and Grey runners.
@@ -135,6 +142,26 @@ A corporate spire rotting from the inside, its server floors grown over with Gre
 
 **Relay nodes:** server floor and roof garden.
 
+**As built** (`act3.py`), refined from the plan:
+- **The private lift stops at the labs:** cable chokes the shaft above. The Choir antechamber is the top floor's hub, and the cooling plant unlocks the server floor's heat-locked door up to it.
+- **The desk keypad's code is 5527:** a sticky note says it is the manager's staff number, and the archive's door log reads "ACHTERBERG R. #5527".
+- **The cooling chart's order is BYPASS, RETURN, PRIMARY.** The wheels read PRIMARY, BYPASS, RETURN from left to right. A wrong wheel resets all three with a burst of steam.
+- **Vey's safe code is 6271:** the journal names "the years Lise had, two digits each", and the roof garden's plaque reads LISE VEY 2162 to 2171.
+- **Vey's badge opens the arena.** The First Hollow's death unseals the Choir. Eight blows break the core and open the uplink.
+- **The Patron's voice** on entering the Choir has four lines, chosen by bodies lost: none, 1+, 4+ and 8+.
+
+
 ## Corruption (all acts)
 
 The Library's events answer the trigger "Player wakes in a new body" with lines that grow stranger as you lose bodies (after 1, 3, 5 and 8). A screen effect is left for the director (`ToDo/effects/corruption_glitch.md`).
+
+## Cameras, light, particles and loose things (all rooms)
+
+- **Cameras** (kit, D-291):
+  - A room up to 4.5 m a side has one camera.
+  - Larger rooms have one per 5.5 m along the long side, at least two. Each hangs at the viewer's end of its stretch, in alternate corners, looking across but never more than 40° off the room's axis, so no cut is harsh (D-099).
+  - A room of 40 m² or more with two or more enemies also has a **fight camera** (D-239): high over the south wall and wide. It is used while fighting in the room's middle.
+  - Rooms may place their own cameras instead.
+- **Lights:** every room has its own motivated lights: lamps, neon, screens, the vats, fires. The kit adds ceiling lights in the room's tone where a room has few, and a glow in front of every glowing prop.
+- **Particles** (the Library's presets: smoke, gas, fire, fire's smoke, sparks) appear only where the scene has them. A fire brings its own warm light. Some are switched by the story: the generators' exhaust when the power comes on, the shutter motor's sparks stopping, the billboards' sparks, the valves' steam, the core's sparks and smoke.
+- **Loose things with physics** (D-268, D-270, D-271): chairs, stools, crates, boxes, trash cans, barrels, cones, buckets, gas canisters, IV stands and carts. They can be pushed, kicked, toppled and rolled, two to six in most rooms, never in a doorway or on a spawn. `check_specs.ts` checks all of this, along with harsh cuts (as warnings), spawns in furniture and spawns outside every camera's zone.

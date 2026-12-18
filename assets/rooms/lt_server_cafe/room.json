@@ -1,0 +1,628 @@
+{
+ "id": "lt_server_cafe",
+ "floor": [
+  [
+   -4.0,
+   3.5
+  ],
+  [
+   4.0,
+   3.5
+  ],
+  [
+   4.0,
+   -3.5
+  ],
+  [
+   -4.0,
+   -3.5
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -3.5,
+    -3.3
+   ],
+   [
+    1.5,
+    -3.3
+   ],
+   [
+    1.5,
+    -2.5
+   ],
+   [
+    -3.5,
+    -2.5
+   ]
+  ],
+  [
+   [
+    -2.0,
+    -1.2000000000000002
+   ],
+   [
+    2.0,
+    -1.2000000000000002
+   ],
+   [
+    2.0,
+    -0.4
+   ],
+   [
+    -2.0,
+    -0.4
+   ]
+  ],
+  [
+   [
+    -1.5,
+    2.5
+   ],
+   [
+    1.5,
+    2.5
+   ],
+   [
+    1.5,
+    3.3
+   ],
+   [
+    -1.5,
+    3.3
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.7,
+    2.95,
+    3.2
+   ],
+   "look": [
+    -1.55,
+    0.6,
+    1.05
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     -3.5
+    ],
+    [
+     -4.0,
+     3.5
+    ],
+    [
+     0.0,
+     3.5
+    ],
+    [
+     0.0,
+     -3.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.7,
+    2.95,
+    3.2
+   ],
+   "look": [
+    1.55,
+    0.6,
+    1.05
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     0.0,
+     -3.5
+    ],
+    [
+     0.0,
+     3.5
+    ],
+    [
+     4.0,
+     3.5
+    ],
+    [
+     4.0,
+     -3.5
+    ]
+   ]
+  },
+  {
+   "id": "fight",
+   "pos": [
+    0.0,
+    3.05,
+    3.3
+   ],
+   "look": [
+    0.0,
+    0.6,
+    -0.519
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -3.0,
+     2.5
+    ],
+    [
+     3.0,
+     2.5
+    ],
+    [
+     3.0,
+     -2.5
+    ],
+    [
+     -3.0,
+     -2.5
+    ]
+   ],
+   "combat": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_orison_post",
+   "zone": [
+    [
+     -4.0,
+     0.4
+    ],
+    [
+     -4.0,
+     1.6
+    ],
+    [
+     -3.45,
+     1.6
+    ],
+    [
+     -3.45,
+     0.4
+    ]
+   ],
+   "to": "lt_orison_post",
+   "spawn": "from_lt_server_cafe",
+   "locked": true
+  },
+  {
+   "id": "to_lt_cable_yard",
+   "zone": [
+    [
+     4.0,
+     0.4
+    ],
+    [
+     4.0,
+     1.6
+    ],
+    [
+     3.45,
+     1.6
+    ],
+    [
+     3.45,
+     0.4
+    ]
+   ],
+   "to": "lt_cable_yard",
+   "spawn": "from_lt_server_cafe"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -2.0,
+    -2.1
+   ],
+   "yaw": 180,
+   "id": "sc_booth1",
+   "down": true,
+   "wake_sees": true
+  },
+  {
+   "kind": "zombie",
+   "pos": [
+    0.5,
+    -2.1
+   ],
+   "yaw": 180,
+   "id": "sc_booth2",
+   "down": true,
+   "wake_sees": true
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "relay_node",
+   "type": "relay_node",
+   "pos": [
+    3.4,
+    0.0,
+    -2.0
+   ],
+   "yaw": -90
+  },
+  {
+   "id": "chair_1",
+   "type": "office_chair",
+   "pos": [
+    -1.5,
+    0.0,
+    0.0
+   ],
+   "yaw": 170,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    1.05
+   ]
+  },
+  {
+   "id": "chair_2",
+   "type": "office_chair",
+   "pos": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "yaw": 200,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    1.05
+   ]
+  },
+  {
+   "id": "chair_3",
+   "type": "office_chair",
+   "pos": [
+    -0.8,
+    0.0,
+    -2.0
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0.0,
+    1.05
+   ]
+  },
+  {
+   "id": "bin",
+   "type": "trash_can",
+   "pos": [
+    -3.4,
+    0.0,
+    2.7
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 6,
+   "foot": [
+    0.46,
+    0.46
+   ],
+   "rise": [
+    0.0,
+    0.75
+   ],
+   "round": true
+  }
+ ],
+ "emitters": [
+  {
+   "id": "cable_sparks",
+   "preset": "sparks",
+   "pos": [
+    -2.5,
+    2.8,
+    1.5
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "rate": 0.5
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lt_orison_post"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lt_orison_post",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It won't open. It's bolted from the other side.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "name": "Relay node: sync and save",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "relay_node"
+   },
+   "do": [
+    {
+     "do": "ask",
+     "text": "RELAY_ASK",
+     "no_var": ""
+    },
+    {
+     "do": "sync",
+     "spawn": "relay"
+    },
+    {
+     "do": "message",
+     "text": "RELAY_SYNCED",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "booths"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A message left open on one of the booth screens:\n\n_\"If you're reading this you got past the post. The relay here still syncs, and it'll bring you back if you fall. Don't trust it. Everything it saves goes to the Mast.\"_",
+     "note": true
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lt_orison_post": [
+   -3.1,
+   1.0,
+   90
+  ],
+  "from_lt_cable_yard": [
+   3.1,
+   1.0,
+   -90
+  ],
+  "relay": [
+   2.4,
+   -2.0,
+   -90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    -1.0,
+    1.5,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "energy": 0.6,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    3.4,
+    1.2,
+    -2.0
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.9,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -2.0,
+    3.0,
+    1.75
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    2.0,
+    3.0,
+    1.75
+   ],
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    -0.855,
+    1.3,
+    -2.821
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.2,
+ "props": [
+  {
+   "name": "door_lt_orison_post",
+   "pos": [
+    -3.96,
+    0.0,
+    1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_lt_cable_yard",
+   "pos": [
+    3.96,
+    0.0,
+    1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "booths",
+   "pos": [
+    -1.0,
+    0.0,
+    -2.9
+   ],
+   "size": [
+    5.0,
+    1.2,
+    0.8
+   ]
+  },
+  {
+   "name": "booth_glow",
+   "pos": [
+    -1.0,
+    1.0,
+    -3.3
+   ],
+   "size": [
+    4.8,
+    0.6,
+    0.02
+   ]
+  },
+  {
+   "name": "tables",
+   "pos": [
+    0.0,
+    0.0,
+    -0.8
+   ],
+   "size": [
+    4.0,
+    0.75,
+    0.8
+   ]
+  },
+  {
+   "name": "counter",
+   "pos": [
+    0.0,
+    0.0,
+    2.9
+   ],
+   "size": [
+    3.0,
+    1.0,
+    0.8
+   ]
+  },
+  {
+   "name": "relay_cage",
+   "pos": [
+    3.75,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    0.4,
+    2.8,
+    1.4
+   ]
+  },
+  {
+   "name": "ceiling",
+   "pos": [
+    0.0,
+    2.9,
+    0.0
+   ],
+   "size": [
+    8.0,
+    0.3,
+    7.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

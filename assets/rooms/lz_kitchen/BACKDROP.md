@@ -13,19 +13,30 @@ Size: 6 m wide (x) by 6 m deep (z), walls 3.0 m high. North is the far wall (z =
 Doors:
 - to **Cafeteria**: the swing door to the cafeteria
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, stool).
 
 ## Camera a
 
-From (-2.65, 2.75, 2.7) looking at (0.72, 0.7, -2.1), field of view 60 degrees vertical, 1920x1080.
+From (-2.7, 2.75, 0.0) looking at (-0.417, 0.6, -1.979), field of view 60 degrees vertical, 1920x1080.
 
-From above the door, the kitchen: the prep counter on the left, the range and hood on the far wall, the walk-in freezer door ajar on the right spilling cold blue light.
+From the west wall at the room's middle, looking north-east: the prep counter below, the range under its hood on the north wall with a burner still alight, the walk-in freezer's door on the east wall spilling blue light.
 
 In view, nearest first:
-- a stainless steel prep counter (centre, 3.4 m)
-- the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside (right, 5.3 m)
-- the extractor hood (centre, 5.9 m)
-- an industrial range of hobs under an extractor hood (centre, 6.6 m)
+- the extractor hood (centre, 3.4 m)
+- an industrial range of hobs under an extractor hood (centre, 4.5 m)
+- the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside (right, 4.8 m)
+
+## Camera b
+
+From (2.7, 2.75, 2.7) looking at (0.292, 0.6, 0.874), field of view 60 degrees vertical, 1920x1080.
+
+From the south-east corner by the door, looking north-west: the freezer door close on the right, the prep counter, the hob fire and hood beyond.
+
+In view, nearest first:
+- the swing door to the cafeteria (left, 1.6 m)
+- the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside (right, 2.9 m)
+- a stainless steel prep counter (centre, 5.4 m)
+- an industrial range of hobs under an extractor hood (right, 5.5 m)
 
 ## Paint notes
 

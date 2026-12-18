@@ -44,6 +44,23 @@ NEON_PINK = [1.0, 0.35, 0.8]
 NEON_CYAN = [0.3, 0.9, 1.0]
 SICK = [0.6, 1.0, 0.55]
 
+# Loose things with physics (D-290): kind -> (across, along, height in m, weight in kg, round).
+# Models in assets/models/props/<kind>.glb (Forma placeholders, source/forma/).
+PHYSICS = {
+    "office_chair": (0.6, 0.6, 1.05, 12, False),
+    "plastic_chair": (0.46, 0.5, 0.82, 3, False),
+    "stool": (0.38, 0.38, 0.66, 4, False),
+    "crate": (0.6, 0.6, 0.6, 25, False),
+    "cardboard_box": (0.5, 0.4, 0.4, 3, False),
+    "trash_can": (0.46, 0.46, 0.75, 6, True),
+    "barrel": (0.6, 0.6, 0.9, 40, True),
+    "traffic_cone": (0.36, 0.36, 0.7, 2, True),
+    "bucket": (0.32, 0.32, 0.35, 1.5, True),
+    "gas_canister": (0.3, 0.3, 0.95, 15, True),
+    "iv_stand": (0.5, 0.5, 1.9, 4, False),
+    "med_cart": (0.7, 0.45, 0.95, 20, False),
+}
+
 WALLS = ("n", "s", "e", "w")
 DOOR_W = 1.2
 DOOR_D = 0.55
@@ -83,6 +100,8 @@ class Room:
         self.emitters = []
         self.extra = {}           # any other spec keys (reflect, shadow)
         self.todo_models = []     # (name, text): 3D models this room needs that don't exist yet
+        self.tone = COLD          # the colour of its ceiling lights, where the kit adds them
+        self.fight_cam = None     # a fight camera (D-239): None = when the room is big and has two or more enemies
 
     # -- building ----------------------------------------------------------
     def prop(self, name, x, z, w, d, h, color=STEEL, y=0.0, desc="", block=None, **kw):
@@ -117,6 +136,16 @@ class Room:
             m["scale"] = [scale, scale, scale]
         self.meshes.append(m)
 
+    def physics(self, id, kind, x, z, yaw=0):
+        """A loose 3D thing with physics (D-268, D-270, D-271): pushed by walking into it, sent
+        sliding by blows, toppled, rolled if round. `kind` is one of PHYSICS."""
+        w, d, h, kg, rnd = PHYSICS[kind]
+        m = {"id": id, "type": kind, "pos": [r(x), 0.0, r(z)], "yaw": yaw, "dynamic": True, "weight": kg,
+             "foot": [w, d], "rise": [0.0, h]}
+        if rnd:
+            m["round"] = True
+        self.meshes.append(m)
+
     def enemy(self, kind, x, z, yaw=0, id=None, **kw):
         e = {"kind": kind, "pos": [r(x), r(z)], "yaw": yaw}
         if id:
@@ -148,8 +177,24 @@ class Room:
     def spawn(self, id, x, z, yaw):
         self.spawns[id] = [r(x), r(z), yaw]
 
-    def emitter(self, id, preset, x, z, y=0.0, normal=(0, 1, 0)):
-        self.emitters.append({"id": id, "preset": preset, "pos": [r(x), r(y), r(z)], "normal": list(normal)})
+    def emitter(self, id, preset, x, z, y=0.0, normal=(0, 1, 0), rate=None, size=None, off=False, cold=False, light=None):
+        """A particle emitter (D-202): smoke, gas, fire, fire_smoke or sparks. `off`: it waits for an
+        event's emitter_on; `cold`: it builds up when it comes on. A fire gets a warm light beside it
+        unless `light` is False."""
+        e = {"id": id, "preset": preset, "pos": [r(x), r(y), r(z)], "normal": list(normal)}
+        if rate is not None and rate != 1:
+            e["rate"] = rate
+        if size is not None and size != 1:
+            e["size"] = size
+        if off:
+            e["off"] = True
+        if cold:
+            e["cold"] = True
+        self.emitters.append(e)
+        if light is None:
+            light = preset == "fire"
+        if light:
+            self.light(x, z, [1.0, 0.62, 0.3], power=160, energy=1.1, range_=5.0, y=y + 0.5, name=id + "_light")
 
     # -- doors -------------------------------------------------------------
     def wall_point(self, wall, off, inset=0.0):
@@ -188,40 +233,111 @@ class Room:
 
     # -- cameras -----------------------------------------------------------
     def camera_list(self):
-        """[(id, pos, look, zone)]: given, or one per stretch along the room's long side."""
+        """[(id, pos, look, zone[, extra])]: given, or placed from the room's shape (D-290).
+
+        Small rooms (up to 4.5 m a side) get one camera in a corner. Others get one
+        per stretch of up to 5.5 m along the long side, at least two: each hangs at
+        its stretch's viewer-side end (south for a room long in z, the south wall
+        for one long in x), in alternate corners, looking across to the far
+        opposite corner, so neighbouring cameras never face more than about 100
+        degrees apart (no harsh cuts, D-099). A big room with two or more
+        enemies also gets a high fight camera over the south wall (D-239), whose
+        zone keeps 1 m clear of the walls."""
         if self.cams:
             return self.cams
         out = []
         along_z = self.d >= self.w
         L, S = (self.d, self.w) if along_z else (self.w, self.d)
-        n = 1 if (L <= 7.5 and S <= 7.5) else max(1, math.ceil(L / 7.0))
         h = self.h - 0.25
+        if L <= 4.5 and S <= 4.5:
+            n = 1
+        else:
+            n = max(2, math.ceil(L / 5.5))
         for i in range(n):
             a = -L / 2 + L * i / n
             b = -L / 2 + L * (i + 1) / n
-            near = b if (a + b) / 2 >= 0 or n == 1 else a   # the camera hangs at its stretch's outer end
-            far = a if near == b else b
             side = -1 if i % 2 == 0 else 1
-            lat = side * (S / 2 - 0.35)
-            near_in = near - 0.3 * (1 if near > far else -1)
-            look_lat = -side * S * 0.12
-            look_along = far + (near - far) * 0.15
-            if along_z:
-                pos = [lat, h, near_in]
-                look = [look_lat, 0.7, look_along]
+            lat = side * (S / 2 - 0.3)
+            # Across the room, but no more than 40 degrees off the room's axis, so two
+            # neighbours never face more than 80 degrees apart (D-099: over 120 is harsh).
+            reach = (b - a) + 0.3
+            swing = min(S - 1.1, reach * math.tan(math.radians(40)))
+            look_lat = lat - side * swing
+            if along_z:   # stretch from z=b (south end, the camera) to z=a
+                near = b - 0.3 if i == n - 1 else b
+                pos = [lat, h, near]
+                look = [look_lat, 0.6, a + 0.6]
                 zone = [[-S / 2, b], [S / 2, b], [S / 2, a], [-S / 2, a]]
-            else:
-                pos = [near_in, h, lat]
-                look = [look_along, 0.7, look_lat]
+            else:         # stretch from x=a to x=b; the camera on the south wall at its outer end
+                outer = b if (a + b) / 2 >= 0 else a
+                inner = a if outer == b else b
+                pos = [outer - 0.3 * (1 if outer > inner else -1), h, S / 2 - 0.3]
+                corner = abs(abs(outer) - L / 2) < 1e-6
+                inward = (1 if inner > outer else -1) if corner else 0   # a corner camera looks 45 degrees into the room
+                look = [pos[0] + inward * 5.0, 0.6, pos[2] - 5.0]
                 zone = [[a, -S / 2], [a, S / 2], [b, S / 2], [b, -S / 2]]
             out.append((chr(ord("a") + i), [r(v) for v in pos], [r(v) for v in look], [[r(x), r(z)] for x, z in zone]))
+        out = [(c[0], c[1], self._tilt(c[1], c[2], self.fov), c[3]) for c in out]
+        fight = self.fight_cam
+        if fight is None:
+            fight = self.w * self.d >= 40 and len(self.enemies) >= 2
+        if fight and n > 1:
+            hw, hd = self.w / 2 - 1.0, self.d / 2 - 1.0
+            fpos = [0.0, r(self.h - 0.15), r(self.d / 2 - 0.2)]
+            out.append(("fight", fpos, self._tilt(fpos, [0.0, 0.0, -self.d / 2], 72),
+                        [[r(-hw), r(hd)], [r(hw), r(hd)], [r(hw), r(-hd)], [r(-hw), r(-hd)]], {"fov": 72, "combat": True}))
+        return out
+
+    @staticmethod
+    def _tilt(pos, look, fov):
+        """The look point the same way across the floor, tilted down so the picture's bottom edge
+        reaches someone's chest (1 m up) 0.8 m out from below the camera: nobody walks unseen
+        under it (D-291). Never flatter than 15 degrees."""
+        dx, dz = look[0] - pos[0], look[2] - pos[2]
+        dist = math.hypot(dx, dz) or 1.0
+        pitch = max(math.degrees(math.atan2(pos[1] - 1.0, 0.8)) - fov / 2, 15.0)
+        run = (pos[1] - 0.6) / math.tan(math.radians(pitch))
+        return [r(pos[0] + dx / dist * run), 0.6, r(pos[2] + dz / dist * run)]
+
+    def auto_lights(self):
+        """Lights the kit adds (D-290): ceiling lights in the room's tone where it has few, and a
+        glow in front of each glowing prop (screens, signs, lamps)."""
+        out = []
+        area = self.w * self.d
+        want = max(1, math.ceil(area / 14.0))
+        if len(self.lights) < want:
+            nx = max(1, round(math.sqrt(want * self.w / max(self.d, 0.1))))
+            nz = max(1, math.ceil(want / nx))
+            k = 0
+            for i in range(nx):
+                for j in range(nz):
+                    x = -self.w / 2 + self.w * (i + 0.5) / nx
+                    z = -self.d / 2 + self.d * (j + 0.5) / nz
+                    if any(math.hypot(l["pos"][0] - x, l["pos"][2] - z) < 2.0 for l in self.lights):
+                        continue
+                    out.append({"name": f"ceiling_{k}", "pos": [r(x), r(self.h - 0.2), r(z)], "color": self.tone,
+                                "power": 150, "energy": 0.55, "range": 6.0})
+                    k += 1
+        for p in self.props:
+            if p.get("emit") and not any(l.get("name") == p["name"] + "_glow" for l in self.lights):
+                x, y, z = p["pos"][0], p["pos"][1] + p["size"][1] / 2, p["pos"][2]
+                # a little out from the wall it is on, toward the room's middle
+                dx, dz = -x, -z
+                d = math.hypot(dx, dz) or 1.0
+                out.append({"name": p["name"] + "_glow", "pos": [r(x + dx / d * 0.5), r(y), r(z + dz / d * 0.5)],
+                            "color": p.get("color", SCREEN), "power": 70, "energy": 0.5, "range": 3.0})
         return out
 
     # -- output ------------------------------------------------------------
     def spec(self):
-        cams = [{"id": c[0], "pos": c[1], "look": c[2], "fov": self.fov, "zone": c[3]} for c in self.camera_list()]
+        cams = []
+        for c in self.camera_list():
+            cam = {"id": c[0], "pos": c[1], "look": c[2], "fov": self.fov, "zone": c[3]}
+            if len(c) > 4:
+                cam.update(c[4])
+            cams.append(cam)
         s = {"id": self.id, "floor": [[r(x), r(z)] for x, z in self.floor], "wall_h": self.h, "colors": self.colors,
-             "props": self.props, "lights": self.lights, "cameras": cams, "doors": self.doors, "spawns": self.spawns}
+             "props": self.props, "lights": self.lights + self.auto_lights(), "cameras": cams, "doors": self.doors, "spawns": self.spawns}
         for k, v in (("items", self.items), ("meshes", self.meshes), ("enemies", self.enemies), ("areas", self.areas),
                      ("events", self.events), ("panels", self.panels), ("emitters", self.emitters)):
             if v:

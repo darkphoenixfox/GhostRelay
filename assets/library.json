@@ -297,6 +297,114 @@
      "look": "dark_glass"
     }
    ]
+  },
+  "office_chair": {
+   "name": "MESH_OFFICE_CHAIR",
+   "model": "assets/models/props/office_chair.glb",
+   "desc": "DESC_OFFICE_CHAIR",
+   "block": [
+    0.6,
+    0.6
+   ]
+  },
+  "plastic_chair": {
+   "name": "MESH_PLASTIC_CHAIR",
+   "model": "assets/models/props/plastic_chair.glb",
+   "desc": "DESC_PLASTIC_CHAIR",
+   "block": [
+    0.46,
+    0.5
+   ]
+  },
+  "stool": {
+   "name": "MESH_STOOL",
+   "model": "assets/models/props/stool.glb",
+   "desc": "DESC_STOOL",
+   "block": [
+    0.38,
+    0.38
+   ]
+  },
+  "crate": {
+   "name": "MESH_CRATE",
+   "model": "assets/models/props/crate.glb",
+   "desc": "DESC_CRATE",
+   "block": [
+    0.6,
+    0.6
+   ]
+  },
+  "cardboard_box": {
+   "name": "MESH_CARDBOARD_BOX",
+   "model": "assets/models/props/cardboard_box.glb",
+   "desc": "DESC_CARDBOARD_BOX",
+   "block": [
+    0.5,
+    0.4
+   ]
+  },
+  "trash_can": {
+   "name": "MESH_TRASH_CAN",
+   "model": "assets/models/props/trash_can.glb",
+   "desc": "DESC_TRASH_CAN",
+   "block": [
+    0.46,
+    0.46
+   ]
+  },
+  "barrel": {
+   "name": "MESH_BARREL",
+   "model": "assets/models/props/barrel.glb",
+   "desc": "DESC_BARREL",
+   "block": [
+    0.6,
+    0.6
+   ]
+  },
+  "traffic_cone": {
+   "name": "MESH_TRAFFIC_CONE",
+   "model": "assets/models/props/traffic_cone.glb",
+   "desc": "DESC_TRAFFIC_CONE",
+   "block": [
+    0.36,
+    0.36
+   ]
+  },
+  "bucket": {
+   "name": "MESH_BUCKET",
+   "model": "assets/models/props/bucket.glb",
+   "desc": "DESC_BUCKET",
+   "block": [
+    0.32,
+    0.32
+   ]
+  },
+  "gas_canister": {
+   "name": "MESH_GAS_CANISTER",
+   "model": "assets/models/props/gas_canister.glb",
+   "desc": "DESC_GAS_CANISTER",
+   "block": [
+    0.3,
+    0.3
+   ]
+  },
+  "iv_stand": {
+   "name": "MESH_IV_STAND",
+   "model": "assets/models/props/iv_stand.glb",
+   "desc": "DESC_IV_STAND",
+   "block": [
+    0.5,
+    0.5
+   ]
+  },
+  "med_cart": {
+   "name": "MESH_MED_CART",
+   "model": "assets/models/props/med_cart.glb",
+   "desc": "DESC_MED_CART",
+   "block": [
+    0.7,
+    0.45
+   ]
   }
  },
  "enemies": {

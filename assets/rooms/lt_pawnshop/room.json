@@ -1,0 +1,502 @@
+{
+ "id": "lt_pawnshop",
+ "floor": [
+  [
+   -3.0,
+   3.0
+  ],
+  [
+   3.0,
+   3.0
+  ],
+  [
+   3.0,
+   -3.0
+  ],
+  [
+   -3.0,
+   -3.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -1.5,
+    -1.15
+   ],
+   [
+    2.5,
+    -1.15
+   ],
+   [
+    2.5,
+    -0.45000000000000007
+   ],
+   [
+    -1.5,
+    -0.45000000000000007
+   ]
+  ],
+  [
+   [
+    0.30000000000000004,
+    -2.9499999999999997
+   ],
+   [
+    2.7,
+    -2.9499999999999997
+   ],
+   [
+    2.7,
+    -2.35
+   ],
+   [
+    0.30000000000000004,
+    -2.35
+   ]
+  ],
+  [
+   [
+    2.35,
+    0.25
+   ],
+   [
+    2.9499999999999997,
+    0.25
+   ],
+   [
+    2.9499999999999997,
+    2.75
+   ],
+   [
+    2.35,
+    2.75
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -2.7,
+    2.75,
+    0.0
+   ],
+   "look": [
+    -0.417,
+    0.6,
+    -1.979
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     3.0,
+     -3.0
+    ],
+    [
+     -3.0,
+     -3.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    2.7,
+    2.75,
+    2.7
+   ],
+   "look": [
+    0.292,
+    0.6,
+    0.874
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     3.0
+    ],
+    [
+     3.0,
+     3.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     -3.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lt_market",
+   "zone": [
+    [
+     -3.0,
+     -0.6
+    ],
+    [
+     -3.0,
+     0.6
+    ],
+    [
+     -2.45,
+     0.6
+    ],
+    [
+     -2.45,
+     -0.6
+    ]
+   ],
+   "to": "lt_market",
+   "spawn": "from_lt_pawnshop"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "picker",
+   "pos": [
+    -1.8,
+    1.8
+   ],
+   "yaw": 90,
+   "id": "pw_a",
+   "off": true
+  },
+  {
+   "kind": "picker",
+   "pos": [
+    1.2,
+    1.8
+   ],
+   "yaw": -90,
+   "id": "pw_b",
+   "off": true
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    -2.3,
+    0.0,
+    -2.4
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "box_2",
+   "type": "cardboard_box",
+   "pos": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "yaw": 40,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0.0,
+    0.4
+   ]
+  },
+  {
+   "id": "bucket",
+   "type": "bucket",
+   "pos": [
+    2.7,
+    0.0,
+    -0.1
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0.0,
+    0.35
+   ],
+   "round": true
+  }
+ ],
+ "events": [
+  {
+   "name": "The bolt cutters: a Picker ambush",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cage"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "cutters",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "bolt_cutters"
+    },
+    {
+     "do": "set",
+     "var": "cutters",
+     "value": 1
+    },
+    {
+     "do": "spawn",
+     "enemy": "pw_a"
+    },
+    {
+     "do": "spawn",
+     "enemy": "pw_b"
+    },
+    {
+     "do": "sound",
+     "file": "room/shop_bell.mp3"
+    },
+    {
+     "do": "message",
+     "text": "The bell over the door jangles. Pickers. They were waiting for someone to touch the stock.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "cage"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "cutters",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Nothing else in there I can carry.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "ledger"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "The pawn ledger. Most entries are body parts, priced by the gram. One isn't:\n\n_\"Lot 0612. Hymnal, black leather, from St Ysolde's on the canal. Pawned by the verger, who swore to be back for it before Sunday. Spine broken: it falls open at hymn 314 whatever you do. Sold on.\"_",
+     "note": true
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lt_market": [
+   -2.1,
+   0.0,
+   90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.5,
+    2.7,
+    -1.5
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.6,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    0.0,
+    2.2,
+    2.5
+   ],
+   "color": [
+    1.0,
+    0.35,
+    0.8
+   ],
+   "energy": 0.6,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -1.5,
+    2.8,
+    -1.5
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.55,
+   "range": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    2.45,
+    2.47
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.75
+   ],
+   "energy": 0.5,
+   "range": 3.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.0,
+ "props": [
+  {
+   "name": "door_lt_market",
+   "pos": [
+    -2.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "counter",
+   "pos": [
+    0.5,
+    0.0,
+    -0.8
+   ],
+   "size": [
+    4.0,
+    1.0,
+    0.7
+   ]
+  },
+  {
+   "name": "screen",
+   "pos": [
+    0.5,
+    1.0,
+    -0.8
+   ],
+   "size": [
+    4.0,
+    1.0,
+    0.05
+   ]
+  },
+  {
+   "name": "cage",
+   "pos": [
+    1.5,
+    0.0,
+    -2.65
+   ],
+   "size": [
+    2.4,
+    2.2,
+    0.6
+   ]
+  },
+  {
+   "name": "shelves",
+   "pos": [
+    2.65,
+    0.0,
+    1.5
+   ],
+   "size": [
+    0.6,
+    2.2,
+    2.5
+   ]
+  },
+  {
+   "name": "ledger",
+   "pos": [
+    -0.8,
+    1.0,
+    -0.8
+   ],
+   "size": [
+    0.4,
+    0.05,
+    0.3
+   ]
+  },
+  {
+   "name": "sign",
+   "pos": [
+    0.0,
+    2.2,
+    2.97
+   ],
+   "size": [
+    1.6,
+    0.5,
+    0.04
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}
