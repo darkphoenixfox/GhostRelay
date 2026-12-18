@@ -42,6 +42,11 @@ const TENANT_CLIPS := {"idle": "combat_idle", "walk": "walk_hurt", "hit": "hurt"
 	"death": "fall", "kick_fall": "fall", "scream": "react_high"}
 const TENANT_STEPS := {"walk": [0.45, 1.4]}
 const TENANT_WALK_PLAY := 0.85
+## AlterEgo (D-325): her body in blue, walking her own walk, in her stance.
+const ALTER_BODY := "kunoichi_blue"
+const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "hurt", "stand": "getup",
+	"death": "fall", "kick_fall": "fall", "scream": "combat_idle"}
+const ALTER_STEPS := {"walk": [0.4, 1.067]}   # her own walk's (actor_view STEPS)
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
 
 var look := ""                  # its type's look, set before it is added: "hologram" for the neural training (D-257)
@@ -69,15 +74,15 @@ var _stop := 1                  # the longest the hit-stop under way has been, f
 func _ready() -> void:
 	var ninja := base == "ninja"
 	var body: Node3D
-	if base == "tenant":   # her own body (D-289)
+	if base == "tenant" or base == "alter_ego":   # her own body (D-289), or in blue (D-325)
 		var her := Body.new()
 		add_child(her)
-		her.build({}, "kunoichi")
+		her.build({}, ALTER_BODY if base == "alter_ego" else "kunoichi")
 		_player = AnimationPlayer.new()
 		her.get_child(0).add_child(_player)
 		_player.root_node = NodePath("..")
 		_player.add_animation_library("", FighterView._moves())
-		for n in ["combat_idle", "walk_hurt"]:
+		for n in ["combat_idle", "walk_hurt", "walk"]:
 			if _player.has_animation(n):
 				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		body = her
@@ -113,6 +118,8 @@ func _ready() -> void:
 			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			(m as MeshInstance3D).set_instance_shader_parameter("seed", randf())
 			continue
+		if base == "alter_ego":   # her own materials, her latex's shine and all (D-325)
+			continue
 		# Its generated metal map marks skin as metal too: under the room lights
 		# it read as chrome. Damped, it reads as flesh with metal parts (D-046).
 		var mat := (m as MeshInstance3D).get_active_material(0)
@@ -120,7 +127,7 @@ func _ready() -> void:
 			mat = mat.duplicate()
 			mat.metallic = METAL
 			(m as MeshInstance3D).material_override = mat
-	var sk: Skeleton3D = (body as Body).skeleton if base == "tenant" else body.find_child("Skeleton3D", true, false)
+	var sk: Skeleton3D = (body as Body).skeleton if body is Body else body.find_child("Skeleton3D", true, false)
 	_skel = sk
 	if ninja:
 		_hips_bone = sk.find_bone("mixamorig_Hips")
@@ -220,11 +227,11 @@ func _show_enemy(e) -> void:
 		return
 	if e.moving:
 		if _anim != "walk":
-			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else (TENANT_WALK_PLAY if base == "tenant" else Zombie.WALK_PLAY))
+			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else (TENANT_WALK_PLAY if base == "tenant" else (1.0 if base == "alter_ego" else Zombie.WALK_PLAY)))
 			_step_at = -1.0
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:
-			for t in (NINJA_STEPS if base == "ninja" else (TENANT_STEPS if base == "tenant" else STEPS)).get(_anim, []):
+			for t in (NINJA_STEPS if base == "ninja" else (TENANT_STEPS if base == "tenant" else (ALTER_STEPS if base == "alter_ego" else STEPS))).get(_anim, []):
 				if (_step_at < t and now >= t) if now >= _step_at else (t > _step_at or t <= now):   # the clip may have looped
 					stepped.emit()
 		_step_at = now
@@ -258,5 +265,5 @@ func _smoulder(e) -> void:
 
 
 func _play(n: String, blend: float, speed: float = 1.0) -> void:
-	_player.play(TENANT_CLIPS.get(n, n) if base == "tenant" else n, blend, speed)
+	_player.play(TENANT_CLIPS.get(n, n) if base == "tenant" else (ALTER_CLIPS.get(n, n) if base == "alter_ego" else n), blend, speed)
 	_anim = n

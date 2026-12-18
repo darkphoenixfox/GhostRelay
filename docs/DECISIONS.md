@@ -2793,3 +2793,21 @@ The director: the 3D tank should be the same size as the broken painted tank bes
   - Both tanks are scaled by 1.06 (`SIZE` in `build_tank.py`, on export), splitting the difference: 2.6 m to the top of the pipe.
 - **Under the floor:** the director had lowered the tank room's tank by 8.4 cm, to match the cinematic. It now stands at -8.9 cm, the same 3.4 % of its height.
 - **Floor:** the block is 1.27 m (was 1.2), and the open door's outline (D-322) is 6 % larger. Every relay room's door swing is still clear.
+
+## D-325: AlterEgo, an enemy with your body and your moves (2026-12-18)
+The director: a new enemy with the hero's model and moveset, its reds (bandana, sash, bodysuit lines, eyes) turned blue, named AlterEgo.
+- **Body (`base: "alter_ego"`):** your armored body from `models/characters/kunoichi_blue/`.
+  - The parts share the kunoichi's meshes, normal and metal maps (by relative paths). Only the colour texture is its own.
+  - In that texture, saturated crimson (within 22° of hue 355, saturation over 0.42) is turned to blue (hue 215); skin and lips are untouched.
+  - It keeps your materials and your latex's reflection; the Tenant's damped metal is not applied.
+  - It walks your own walk at your pace (1.23 m/s) in your combat stance, reels with your hurt clip and falls with your fall. It never gets up unless its type says so, as the Tenant.
+- **Moves:** your clips with your timings from `ATTACKS`, as enemy moves (`ALTER_*` in `zombie.gd`).
+  - **Openers:** your jab (startup 14 ticks against your 5) and first kick (30 against 13), wound up longer so there is a tell. Your running kick comes from 2.3 to 3.5 m, its leap closing the gap.
+  - **Strings, a new move field:** `then` lists [move, chance], tried in order when a move ends. The first that comes up and whose reach holds you follows at once, at your own pace.
+    - jab → cross (0.8) → hook (0.6) or kick (0.5)
+    - kick → double kick (0.55) → jumping kick (0.5) or hook (0.4)
+  - **Blow shares:** jab 0.6, cross 0.7, hook and kick 1.0, the double kick 0.6 twice, the jumping kick 1.5, the running kick 0.4 rising and 1.5 at the finish.
+- **Dodge:** when you begin a blow within 1.6 m and facing it, between its own moves, it springs back with your dodge three times in ten. It travels 0.75 of the clip, as yours does, then rests 24 ticks.
+- **Sound and blood:** your swing and your effort grunt a shade lower, silent on seeing you, and it bleeds your neon blue.
+- **Library:** `alter_ego`: 16 life, 14 damage, hesitates at most 0.5 s, eager 0.5. Sight 10 m, field of view 140°, hears 5 m. The editor offers the base.
+- A test checks its numbers and its strings' targets, and in six fights that it opens with your moves, goes on down your strings, lands blows and dodges.

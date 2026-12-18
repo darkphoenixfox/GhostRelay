@@ -53,6 +53,7 @@ func _initialize() -> void:
 	test_relay()
 	test_relay_chair()
 	test_open_tank_door()
+	test_alter_ego()
 	test_tenant()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -4424,6 +4425,45 @@ func test_tenant() -> void:
 	check(e.base == "tenant" and e.max_hp == 9 and e.getups == 0 and e.look == "greywire" and e.moves.size() == 2, "a Tenant: her body's numbers, two moves, no getting up, the Greywire look")
 	check(e.moves.any(func(m): return m.clip == "kick1") and e.moves.any(func(m): return m.clip == "punch2"), "it fights with her kick and her punch")
 	Library.extra = {}
+
+
+
+## AlterEgo (D-325): her body, her moves. It opens with her jab, her kick or her
+## running kick, goes on down her strings, lands blows, and dodges back from hers.
+func test_alter_ego() -> void:
+	var Zb = preload("res://game/rooms/zombie.gd")
+	var e = Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]})
+	check(e.base == "alter_ego" and e.her_body() and e.getups == 0 and e.walk == RoomSim.WALK, "AlterEgo: her body, her walk, no getting up")
+	for m in Zb.ALTER_MOVES.values():
+		for t in m.get("then", []):
+			check(Zb.ALTER_MOVES.has(t[0]), "%s goes on to a move it has: %s" % [m.name, t[0]])
+	var swings := {}
+	var hurt := 0
+	var dodges := 0
+	for seed in 6:
+		var sim := RoomSim.new("training", "practice")
+		sim.god = true
+		var al = Zb.new({"kind": "alter_ego", "pos": [sim.x, sim.z - 2.0 - seed * 0.3]})
+		al.rng.seed = seed
+		al.aggro = true
+		sim.enemies = [al]
+		var hp_events := 0
+		for i in 900:
+			# she throws a jab now and then, from where she stands
+			sim.step([Buttons.ATTACK if seed % 2 == 1 and i % 50 < 2 else 0])
+			for ev in sim.events:
+				if ev.type == "enemy_swing":
+					swings[ev.move] = true
+					if ev.move == "dodge_back":
+						dodges += 1
+				elif ev.type == "player_hurt" or ev.type == "hurt":
+					hp_events += 1
+				elif ev.type == "enemy_blow" and ev.landed:
+					hurt += 1
+	check(swings.has("punch1") or swings.has("kick1") or swings.has("run_kick"), "it opens with one of her moves: %s" % [swings.keys()])
+	check(swings.has("punch2") or swings.has("kick2") or swings.has("kick1_link"), "it goes on down her strings: %s" % [swings.keys()])
+	check(hurt > 0, "its blows land on her (%d)" % hurt)
+	check(dodges > 0, "it dodges back from her blows (%d)" % dodges)
 
 
 ## The rooms' loose things (D-291): kicked, every one moves, and none leaves the floor.

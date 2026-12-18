@@ -647,6 +647,17 @@
    "speed": 1.0,
    "delay": 0.4,
    "eager": 0.6
+  },
+  "alter_ego": {
+   "base": "alter_ego",
+   "name": "ENEMY_ALTER_EGO",
+   "hp": 16,
+   "damage": 14,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.0,
+   "delay": 0.5,
+   "eager": 0.5
   }
  },
  "cinematics": {

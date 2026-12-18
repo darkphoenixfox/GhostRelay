@@ -795,12 +795,18 @@ func _on_events() -> void:
 					_voice("ninja_laugh", NINJA_LAUGH_DB, 1.0)
 				elif ev.get("base", "") == "tenant":   # her own voice, wrong: low and slow (D-289)
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.66)
+				elif ev.get("base", "") == "alter_ego":   # it takes its stance without a sound (D-325)
+					pass
 				else:
 					_voice("zombie_scream", SCREAM_DB, 0.96, false)
 			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
 				if ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
 					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
+				elif ev.get("base", "") == "alter_ego":   # her own swing and effort, a shade lower (D-325)
+					if ev.get("move", "") != "dodge_back":
+						Audio.play("gr_swing_heavy", -8.0, 1.0)
+						_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.92)
 				elif ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
 					_voice("grunt", GRUNT_SWING_DB, 0.85)
@@ -889,7 +895,7 @@ func _on_events() -> void:
 					at = Vector3(ev.impact[0], ev.impact[1], ev.impact[2])
 				var ninja: bool = ev.get("base", "") == "ninja"
 				if ev.organic:   # the termininja bleeds black oil (D-274)
-					var tint: Dictionary = _blood.OIL if ninja else (_blood.NEON if ev.get("base", "") == "tenant" else _blood.RED)   # a Tenant bleeds her neon blue (D-289)
+					var tint: Dictionary = _blood.OIL if ninja else (_blood.NEON if ev.get("base", "") in ["tenant", "alter_ego"] else _blood.RED)   # a Tenant bleeds her neon blue (D-289)
 					if ev.has("impact"):   # its spurt of thin streaks, out of the wound (D-303)
 						_blood.bullet(at, Vector2(ev.dx, ev.dz), tint, not ev.get("low", false))
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok, tint)
@@ -910,7 +916,7 @@ func _on_events() -> void:
 					_shake = maxf(_shake, SHAKE_KICK if str(ev.move).begins_with("kick") else SHAKE_LIGHT)
 				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
 					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
-				elif ev.organic and ev.get("base", "") == "tenant":
+				elif ev.organic and ev.get("base", "") in ["tenant", "alter_ego"]:
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75)
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					_voice("grunt", GRUNT_HIT_DB, 0.93)

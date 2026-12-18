@@ -121,9 +121,11 @@ An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each t
 | Cyber zombie | 7 m | 110° | 3 m / 1.5 m |
 | Termininja | 12 m | 150° | 5 m / 2.5 m |
 | Tenant | 9 m | 130° | 4 m / 2 m |
+| AlterEgo | 10 m | 140° | 5 m / 2.5 m |
 
 - **Cyber zombie** (the story's Greys): 7 life, gets up once, a single swipe for 20 life. It bleeds.
 - **Termininja** (the story's Hollows): a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
+- **AlterEgo**: your own body, its reds turned blue, with your own moves at your own pace. It opens with your jab or first kick, wound up longer than yours so there is a tell (14 and 30 ticks), or with your running kick from 2.3 to 3.5 m. While you are in reach it goes on down your strings: jab, cross, then the hook or the kick; kick, double kick, then the jumping kick or the hook. Three times in ten it springs back from your first blow with your dodge. 16 life, 14 damage at a full blow, never gets up; it bleeds neon blue (D-325).
 - **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
 
 ### Defeat

@@ -73,12 +73,13 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
 /** Each base's awareness when its type doesn't set its own: the same as AWARE in game/rooms/zombie.gd (D-301). */
 export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: number }> = {
   zombie: { sight: 7, view: 110, hear: 3 },
   ninja: { sight: 12, view: 150, hear: 5 },
   tenant: { sight: 9, view: 130, hear: 4 },
+  alter_ego: { sight: 10, view: 140, hear: 5 },
 };
 export interface EnemyDef {
   base: string;         // its body and behaviour (code)

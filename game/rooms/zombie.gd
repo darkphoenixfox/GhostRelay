@@ -189,9 +189,31 @@ const TENANT_STRIKE := {"name": "strike", "clip": "punch2", "keys": [[0, 0.0], [
 	"hits": [[32, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.05, "face": 0.7, "cool": 45, "track": 20}
 const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [28, 0.3], [38, 0.42], [70, 0.83]],
 	"hits": [[38, 1.35, 0.5, 1.2]], "near": 0.6, "far": 1.3, "face": 0.8, "cool": 60, "track": 28, "chance": 0.45}
+## AlterEgo (D-325): her own body in blue, with her own moves. It opens with
+## her jab or her first kick, wound up longer than hers so there is a tell, or
+## from 2.3 to 3.5 m her running kick; then, while she is in reach, it goes on
+## at her pace down her own strings (`then`: [move, chance], tried in order):
+## jab, cross, hook or the kick; kick, double kick, the jumping kick or the
+## hook. It sometimes springs back from her first blow with her dodge.
+## Timings are her ATTACKS' (room_sim.gd): keys [tick, s into the clip].
+const ALTER_WALK := 1.23         # her walk's stride (room_sim WALK)
+const ALTER_ROAR := 24           # it takes its stance on seeing her
+const ALTER_DODGE_CHANCE := 0.3  # it dodges her first blow this often
+const ALTER_DODGE_FROM := 1.6    # m: her blow must be this close to make it dodge
+const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 0.1], [18, 0.167], [28, 0.333]], "hits": [[14, 1.1, 0.5, 0.6]], "near": 0.0, "far": 1.1, "face": 0.7, "cool": 30, "track": 12, "then": [["punch2", 0.8]]}
+const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
+const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.0], [27, 0.6], [36, 0.75], [70, 1.45]], "hits": [[14, 1.0, 0.5, 0.4], [27, 1.35, 0.6, 1.5]], "near": 2.3, "far": 3.5, "face": 0.9, "cool": 90, "track": 14, "chance": 0.5, "travel": [[0.0, 0.0], [0.067, 0.231], [0.133, 0.442], [0.2, 0.858], [0.267, 1.373], [0.333, 1.904], [0.4, 2.451], [0.467, 2.941], [0.533, 3.303], [0.6, 3.435], [0.667, 3.421], [0.733, 3.405], [0.8, 3.397], [0.867, 3.334], [0.933, 3.232], [1.0, 3.148], [1.067, 3.143], [1.133, 3.163], [1.2, 3.139], [1.267, 3.106], [1.333, 3.066], [1.4, 3.031], [1.45, 3.016]]}
+const ALTER_CROSS := {"name": "punch2", "clip": "punch2", "keys": [[0, 0.0], [10, 0.2], [14, 0.267], [27, 0.5]], "hits": [[10, 1.15, 0.5, 0.7]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 30, "track": 8, "then": [["punch3", 0.6], ["kick1_link", 0.5]]}
+const ALTER_HOOK := {"name": "punch3", "clip": "punch3", "keys": [[0, 0.0], [14, 0.283], [18, 0.35], [34, 0.617]], "hits": [[14, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 45, "track": 10}
+const ALTER_KICK_LINK := {"name": "kick1_link", "clip": "kick1", "keys": [[0, 0.0], [13, 0.283], [18, 0.367], [39, 0.817]], "hits": [[13, 1.3, 0.5, 1.0]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 40, "track": 10, "then": [["kick2", 0.5]]}
+const ALTER_KICK2 := {"name": "kick2", "clip": "kick2", "keys": [[0, 0.0], [16, 0.35], [28, 0.55], [51, 0.983]], "hits": [[16, 1.3, 0.5, 0.6], [25, 1.3, 0.5, 0.6]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 45, "track": 14, "then": [["kick3", 0.5], ["punch3", 0.4]]}
+const ALTER_KICK3 := {"name": "kick3", "clip": "kick3", "keys": [[0, 0.0], [19, 0.383], [23, 0.45], [48, 0.9]], "hits": [[19, 1.35, 0.6, 1.5]], "near": 0.0, "far": 1.35, "face": 0.6, "cool": 60, "track": 16}
+const ALTER_DODGE := {"name": "dodge_back", "clip": "dodge_back", "keys": [[0, 0.0], [29, 0.483]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 24, "track": 0, "travel": [[0.0, 0.0], [0.05, -0.038], [0.1, -0.156], [0.15, -0.415], [0.2, -0.703], [0.25, -0.985], [0.3, -1.247], [0.35, -1.432], [0.4, -1.479], [0.45, -1.512], [0.483, -1.522]], "back": true}
+const ALTER_MOVES := {"punch1": ALTER_JAB, "punch2": ALTER_CROSS, "punch3": ALTER_HOOK, "kick1": ALTER_KICK, "kick1_link": ALTER_KICK_LINK,
+	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "dodge_back": ALTER_DODGE}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 # Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
-const AWARE := {"zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0]}
+const AWARE := {"zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
 # slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
@@ -273,6 +295,8 @@ var flank_t := 0             # ticks until it shifts it
 var beat_n := 0              # blows in the beating it is taking (D-241)
 var pace := 1.0              # its share of her pace, for the view: less in focus (D-243)
 var beat_t := 0              # ticks since the last of them
+var her_blows := 0           # her attacks begun, as it last saw them (AlterEgo's dodge, D-325)
+var _fresh_blow := false     # she began one this tick
 
 
 var look := ""               # its type's look: "" as built, "hologram" for the neural training (D-257)
@@ -310,6 +334,19 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = Vector2.ZERO
 		moves = [TENANT_KICK, TENANT_STRIKE]
 		move = TENANT_STRIKE
+	elif base == "alter_ego":   # her body, her moves (D-325)
+		size = 1.0
+		walk = ALTER_WALK
+		roar_ticks = ALTER_ROAR
+		fall_len = TENANT_FALL_LEN
+		death_ticks = TENANT_FALL_TICKS
+		body_half = 0.7
+		death_body = TENANT_BODY_AT
+		rise_shift = Vector2.ZERO
+		kick_body = TENANT_BODY_AT
+		kick_rise_shift = Vector2.ZERO
+		moves = [ALTER_RUN_KICK, ALTER_KICK, ALTER_JAB]
+		move = ALTER_JAB
 	max_hp = maxi(int(def.get("hp", HP)), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
@@ -319,7 +356,7 @@ func _init(spec: Dictionary) -> void:
 	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
 	look = str(def.get("look", ""))
 	organic = ORGANIC and look != "hologram"   # a training hologram sparks (D-257)
-	if base == "tenant" and not def.has("getups"):   # her body has no clip to get up from her fall in (D-289)
+	if her_body() and not def.has("getups"):   # her body has no clip to get up from her fall in (D-289)
 		getups = 0
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
 	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
@@ -341,6 +378,11 @@ func _init(spec: Dictionary) -> void:
 		floor_t = RISE + 1
 		if base == "ninja":   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
 			fell = "kick_fall"
+
+
+## Her own body (D-289, D-325): the Tenant and AlterEgo.
+func her_body() -> bool:
+	return base == "tenant" or base == "alter_ego"
 
 
 ## How far into its move's clip (s) it is on tick `t` of it (its `keys`).
@@ -377,7 +419,7 @@ func next_blow() -> Array:
 
 ## Before the last blow of its move: it has the turn to attack (D-225).
 func winding() -> bool:
-	return attack_t > 0 and attack_t <= int(move.hits[-1][0])
+	return attack_t > 0 and not move.hits.is_empty() and attack_t <= int(move.hits[-1][0])
 
 
 ## In the air (a leap): no blow or shot reaches it.
@@ -561,6 +603,8 @@ func local_to_world(p: Vector2) -> Vector2:
 
 func step(sim, dt: float) -> void:
 	moving = false
+	_fresh_blow = sim.action_n != her_blows and sim.action != ""   # (seen every tick, so a blow begun while it reeled is old news)
+	her_blows = sim.action_n
 	if beat_n > 0:
 		beat_t += 1
 		if beat_t > BEAT_GAP:
@@ -629,9 +673,13 @@ func step(sim, dt: float) -> void:
 		attack_t += 1
 		if move.has("travel"):   # its clip's travel on the floor, up to her (D-272)
 			var d: float = (_travel(clip_pos(attack_t)) - _travel(clip_pos(attack_t - 1))) * size
-			d = minf(d, maxf(her.distance_to(Vector2(x, z)) - CHARGE_STOP, 0.0))
-			if d > 0.0:
-				_slide(sim, fx * d, fz * d)
+			if move.get("back", false):   # a dodge springs back from her (D-325)
+				if d < 0.0:
+					_slide(sim, fx * d, fz * d)
+			else:
+				d = minf(d, maxf(her.distance_to(Vector2(x, z)) - CHARGE_STOP, 0.0))
+				if d > 0.0:
+					_slide(sim, fx * d, fz * d)
 		for h in move.hits:
 			if attack_t == int(h[0]) - WHOOSH_AHEAD:   # the blade's whoosh, just before it arrives (D-274)
 				sim.events.append({"type": "enemy_whoosh", "base": base, "x": x, "z": z})
@@ -648,8 +696,11 @@ func step(sim, dt: float) -> void:
 			attack_t = 0
 			cool = int(move.cool)
 			intent = ""
+			_go_on(sim, her)
 		return
 	if sim.hp <= 0:   # she is down: nothing left to chase
+		return
+	if _dodges(sim, her):
 		return
 	if sees:
 		var gap := her.distance_to(Vector2(x, z))
@@ -683,6 +734,47 @@ func step(sim, dt: float) -> void:
 		trail.pop_front()
 	var t: Vector2 = trail[0]
 	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
+
+
+## Down her string (D-325): at the end of a move, the first of its `then` that
+## comes up (its chance) and whose reach holds her follows at once.
+func _go_on(sim, her: Vector2) -> void:
+	var gap := her.distance_to(Vector2(x, z))
+	for t in move.get("then", []):
+		var nxt: Dictionary = ALTER_MOVES.get(t[0], {})
+		if nxt.is_empty() or rng.randf() >= float(t[1]):
+			continue
+		if gap > float(nxt.far) or gap < 0.001 or (fx * (her.x - x) + fz * (her.y - z)) / gap < float(nxt.face):
+			return
+		_begin(sim, nxt)
+		return
+
+
+func _begin(sim, m: Dictionary) -> void:
+	move = m
+	attack_t = 1
+	attacks += 1
+	cool = 0
+	intent = ""
+	sim.events.append({"type": "enemy_swing", "move": move.name, "base": base})
+
+
+## AlterEgo springs back from her first blow, now and then, with her dodge (D-325):
+## only between its own moves, and only from a blow begun close and facing it.
+func _dodges(sim, her: Vector2) -> bool:
+	if base != "alter_ego":
+		return false
+	if not _fresh_blow or cool > 0:
+		return false
+	var to := Vector2(x, z) - her
+	var gap := to.length()
+	if gap > ALTER_DODGE_FROM or gap < 0.001 or (sim.fx * to.x + sim.fz * to.y) / gap < 0.5:
+		return false
+	if rng.randf() >= ALTER_DODGE_CHANCE:
+		return false
+	_turn_to(sim.x, sim.z)
+	_begin(sim, ALTER_DODGE)
+	return true
 
 
 ## The first of its moves whose range holds `gap`, or {}.
@@ -965,5 +1057,5 @@ func _slide(sim, dx: float, dz: float) -> bool:
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name,
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
 		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
