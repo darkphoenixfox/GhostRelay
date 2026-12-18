@@ -4,9 +4,13 @@ Ghost Relay is a single-player cyberpunk action game. The player explores an aut
 
 ## Exploration
 
-A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). Tank controls are also available.
+A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). Tank controls exist but are not offered for now, because fighting with them does not work yet (D-279).
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
+
+You carry items on a belt and in three gear slots (handgun, melee, utility). START opens the terminal screen with the map, your notes and the inventory (D-086, D-089). The pickup window waits a second before it takes an answer; the settings menu (BACK) can switch that wait off, and sets the sound and music volume and how much your clothes reflect the room (D-154, D-278). Press interact three times with nothing to use and you stop to think (D-269).
+
+Placed props can be dynamic (D-268 to D-271). Walk into one and it moves ahead of you, slowing you more the heavier it is. A blow sends it sliding and turning. A tall, light prop topples over, and a round one rolls once it is on its side. Where a prop ends up is kept for the room.
 
 ## Movement
 
@@ -16,7 +20,7 @@ Facing an opponent you stand in a fighting stance, and walking sideways (within 
 
 ## Combat and failure
 
-Players can fight at close range, dodge and use ranged attacks. In modern controls, leave the stick neutral to stay on the same opponent or steer toward another. When several enemies overlap the strike, the aimed opponent takes priority if within reach.
+Players can fight at close range, dodge and use ranged attacks. In modern controls, leave the stick neutral to stay on the same opponent or steer toward another. A blow strikes every enemy inside its reach, and dynamic props too. The aimed opponent, or else the nearest, leads the string and the lock-on (D-262).
 
 While you face an opponent in a fight, hold the stick at another enemy within 3.3 m (within about 20 degrees) for a tenth of a second to turn to it instead (D-236). Running ignores it.
 
@@ -52,19 +56,37 @@ A perfect dodge also starts focus (D-243): for about 3.3 seconds time runs at 60
 
 A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.
 
+### Handgun
+
+The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L1, keyboard Q) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies. The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. With the gun up the stick walks you forward or back (D-141, D-172, D-265).
+
+Attack fires, once every 16 ticks. A shot goes along the gun and hits the first body on its line; locked on a body on the floor, your arms and gaze bend down to it. A shot takes 3 of a cyber zombie's 7 life. Special reloads: the magazine in the gun drops with whatever rounds are left, and the fullest spare goes in. A part-used magazine lies on the floor and can be picked up again. An empty gun clicks.
+
+### Enemies
+
+All enemies share one set of rules: sight, a cry when they first see you, the chase, taking turns, stagger, beatings, knockdowns and getting up. Each type has its own body, numbers and moves. A move is data: the range it starts from, its blows with their reach and damage, and its rest after (D-273). An enemy type and its look are Library data.
+
+- **Cyber zombie:** 7 life, gets up once, a single swipe for 20 life. It bleeds.
+- **Termininja:** a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
+- **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
+
 ### Defeat
 
 At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. How a mind transfers to another body remains undecided.
 
 ### Neural training
 
-The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one zombie, no items), **Combat** (three zombies, a handgun and a healing item) and **The One** (four zombies, a handgun, two magazines and two healing items), then **Quit simulation**. A program puts you in the simulation room, a near-white grid with cyan lines, 20% larger than before, with full life and nothing carried; its items lie in the corners and its zombies are blue holograms that spark instead of bleeding and fade once beaten. Beating every zombie asks whether to reload or exit the simulation; reloading starts a ten-second countdown to the next wave, and the magazines and healing items you picked up lie in their corners again (D-260). Dying in a program brings the programs back after two seconds instead of ending the game. Quit returns you to where you sat down, with the life and gear you had. The programs are Library data, edited on the editor's Training tab.
+The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one hologram zombie and a handgun), **Combat** (two hologram zombies and a hologram termininja, a handgun and a healing injector) and **The One** (three hologram zombies and two hologram termininjas, a handgun, two magazines and two healing injectors), then **Quit simulation** (D-280). A program puts you in the simulation room, a near-white grid with cyan lines, with full life and nothing carried; its items lie in the corners.
+
+Beating every enemy opens **Wave cleared** (D-261). **Reload simulation** starts a ten-second countdown to the next wave, and the magazines and healing injectors you picked up lie in their corners again (D-260). **Change difficulty** opens the program list, and another program starts at its first wave (D-280). **Exit simulation** leaves. While a program's enemies hunt you, The One plays its own fight music, Boss 1 (D-281).
+
+Dying in a program brings the programs back after two seconds instead of ending the game. Quitting returns you to where you sat down, with the life and gear you had. The programs are Library data, edited on the editor's Training tab.
 
 ## Combat training
 
-Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F5** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger.
+Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F5** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger. **Termininjas** brings the room's enemies as termininjas instead (D-274).
 
-The painted floor measures 9.6 by 7.2 metres, in the simulation's near-white with cyan lines (D-257, D-258). Each square spans one metre with 10 cm marks. The cyan axes cross at the centre. Four close cameras each cover a quarter of the floor, split by dashed amber cut lines 1.2 metres right of centre and along the centre line (D-276). Cameras a and c look from the near side over the left half (a the near quarter, c the far one); cameras b and d look from the right side, a quarter turn away, over the right half. The `practice` spawn stands in a's quarter, 1.2 metres from both lines. Use the grid to repeat these checks.
+The painted floor measures 9.6 by 7.2 metres, in the simulation's near-white with cyan lines (D-257, D-258). Its shadows are at 0.45 strength so they stay soft on the white floor (D-263). Each square spans one metre with 10 cm marks. The cyan axes cross at the centre. Four close cameras each cover a quarter of the floor, split by dashed amber cut lines 1.2 metres right of centre and along the centre line (D-276). Cameras a and c look from the near side over the left half (a the near quarter, c the far one); cameras b and d look from the right side, a quarter turn away, over the right half. The `practice` spawn stands in a's quarter, 1.2 metres from both lines. Use the grid to repeat these checks.
 
 1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.4 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
 2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F5** between runs. Watch the contact pose and the time before the next wind-up.
@@ -94,7 +116,13 @@ Real-time 3D actors move through painted camera views. Depth data lets scenery o
 
 The training room uses a fixed painted view with matching depth. The renderer projects the stored distance along the camera axis directly into the depth buffer. When testing backdrop changes, watch for intermittent black horizontal lines across the floor and speckles on the walls during movement and shadow changes (D-223).
 
+A room can set its shadow strength (D-263). Music follows play (D-107, D-108, D-277): two exploration themes take turns out of combat, each fight takes the next of two combat themes, and the title has its own theme. A training program can name its own fight music (D-281).
+
 The [design editor](../editor/README.md) defines the world map, room geometry, cameras, lights, spawns and interactions. The Library holds shared definitions. Events combine triggers, conditions and actions to express behaviour locally or across rooms.
+
+## Testing and feedback
+
+Testers get Windows builds as GitHub pre-releases on the private repository, tagged `tester-<date>` (D-170). In any desktop build, F7 reports an issue (D-283 to D-285). It pauses the game on a screenshot, which the tester marks with rectangles and arrows and describes. Send saves one zip in `reports` next to the game, holding the screenshots, the game's picture without the HUD, the session log and the game's state at that moment: room, camera, your state, enemies, items, props and events.
 
 ## Current priorities
 
