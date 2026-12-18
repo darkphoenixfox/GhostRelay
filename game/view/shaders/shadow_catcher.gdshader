@@ -16,10 +16,14 @@ void fragment() {
 	EMISSION = vec3(1.0);   // 1 everywhere; each light's shadow takes away from it
 }
 
+// The room lights are point lights (D-314), whose ATTENUATION is their falloff
+// times their shadow. Each comes with a double of opposite energy and no
+// shadow: its term cancels the falloff's, leaving falloff x shadow, so a
+// shadow is darker near its light and nothing else darkens.
 void light() {
 	if (dot(NORMAL, LIGHT) > 0.0) {
 		float bright = dot(LIGHT_COLOR / PI, vec3(0.3, 0.59, 0.11));
-		float s = min(bright * gain, max_shadow) * strength;
+		float s = sign(bright) * min(abs(bright) * gain, max_shadow) * strength;
 		DIFFUSE_LIGHT -= vec3(s * (1.0 - ATTENUATION));
 	}
 }

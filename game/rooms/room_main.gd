@@ -163,7 +163,8 @@ const SWAP_OUT := 0.18         # s to black before her body or an item's look ch
 const SWAP_HOLD := 0.12        # s held black
 const SWAP_IN := 0.25          # s back
 const STUDIO := 0.25           # the neutral studio rig under the room lights (D-023, toned down D-034)
-const MAX_ROOM_LIGHTS := 4     # shadowed directional lights; Godot allows 8 directionals, the rig uses 3
+const MAX_ROOM_LIGHTS := 4     # shadowed point lights (D-314)
+const OMNI_DECAY := 0.7         # the room lights' falloff past the window of their range (D-314)
 
 var sim: RefCounted
 var _vp: SubViewport
@@ -227,7 +228,7 @@ var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
 var _cinematic: CanvasLayer   # a cinematic (D-125, D-152)
 var _message: CanvasLayer     # short messages: locks (D-085)
 var _terminal: CanvasLayer    # the terminal screen: map, notes, inventory (D-089)
-var _room_lights: Array = [] # [DirectionalLight3D, the room light's dictionary] (D-034)
+var _room_lights: Array = [] # [OmniLight3D, the room light's dictionary] (D-034, D-314)
 
 
 func _ready() -> void:
@@ -310,6 +311,7 @@ func _build_view() -> void:
 	_vp.size = Vector2i(1920, 1080)
 	_vp.own_world_3d = true
 	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.positional_shadow_atlas_size = 4096   # the room lights' shadows (D-314)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
 	# Reflections (D-101, D-105): more views of the same world, each from the
@@ -1026,7 +1028,6 @@ func _draw() -> void:
 		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)
 	else:
 		_warp_a = 0.0
-	_aim_room_lights(Vector3(sim.x, 1.0, sim.z))
 	# Through a door (D-053): the room fades to black, the door sequence plays
 	# over it, and the next room fades in. A door without paintings just fades.
 	var a := 0.0
@@ -1260,64 +1261,55 @@ func _off(what: String) -> bool:
 
 
 ## The room's lights, for the characters only (D-034): the scenery has its
-## light painted in. Each is a directional light re-aimed every frame from the
-## light's place to the character, so it lights her in its colour from the
-## right side and casts her shadow away from it onto the shadow catcher. Its
-## strength falls off with her distance from it, like the point light it
-## stands for.
+## light painted in. Each is a point light at its place (D-314), lighting every
+## body in its colour and casting its shadow onto the shadow catcher.
 func _make_room_lights(room: Dictionary) -> void:
 	for l in _lights.get_children():
 		l.queue_free()
 	_room_lights.clear()
+	var lean_lights: Array = []
 	for li in room.lights.slice(0, MAX_ROOM_LIGHTS):
-		var d := DirectionalLight3D.new()
-		d.light_color = Color(li.color[0], li.color[1], li.color[2])
-		d.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
-		d.layers = 1 | LIGHT_LAYER
-		d.shadow_enabled = not _off("shadows")
-		d.shadow_caster_mask = FIGHTER_LAYER | ItemView.FIXED_LAYER   # fixed things cast none, but one fallen over does (D-271)
-		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-		d.directional_shadow_max_distance = 25.0
-		d.shadow_blur = 1.0
-		d.shadow_bias = 0.03
-		# Less of the bias that holds a shadow off its caster, so it starts at her soles (D-180). Its
-		# edges stay evenly soft: a light with size made them sharp and blocky near her (D-182).
-		d.shadow_normal_bias = 0.8
-		_lights.add_child(d)
-		_room_lights.append([d, li])
-		# The same light for things that stand still (D-123): a point light where it
-		# is, which never moves, so they look the same wherever she walks.
+		var at := Vector3(li.pos[0], li.pos[1], li.pos[2])
+		var col := Color(li.color[0], li.color[1], li.color[2])
+		var rng := float(li.get("range", 8.0))
+		# A point light where the room light is (D-314): every body is lit, and casts its
+		# shadow, from there, wherever you stand. It once was a directional light aimed at
+		# you (D-034), so the shadows of enemies standing still swung as you walked.
 		var o := OmniLight3D.new()
-		o.position = Vector3(li.pos[0], li.pos[1], li.pos[2])
-		o.light_color = d.light_color
-		o.light_energy = float(li.get("energy", 1.0)) * FIXED_LIGHT
-		o.omni_range = float(li.get("range", 8.0))
-		o.light_cull_mask = ItemView.FIXED_LAYER
+		o.position = at
+		o.light_color = col
+		# Godot's falloff with OMNI_DECAY fits the old (1 - d/range)^1.5 within a few per cent.
+		o.light_energy = float(li.get("energy", 1.0)) * ROOM_LIGHT * (0.5 + 0.053 * rng)
+		o.omni_range = rng
+		o.omni_attenuation = OMNI_DECAY
+		o.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
 		o.layers = 1 | LIGHT_LAYER
+		o.shadow_enabled = not _off("shadows")
+		o.shadow_caster_mask = FIGHTER_LAYER | ItemView.FIXED_LAYER   # fixed things cast none, but one fallen over does (D-271)
+		o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+		o.shadow_blur = 1.0
+		o.shadow_bias = 0.03
+		o.shadow_normal_bias = 0.8   # the shadow starts at the soles (D-180)
 		_lights.add_child(o)
-
-
-func _aim_room_lights(target: Vector3) -> void:
-	for pair in _room_lights:
-		var d: DirectionalLight3D = pair[0]
-		var li: Dictionary = pair[1]
-		var from := Vector3(li.pos[0], li.pos[1], li.pos[2])
-		var dist := from.distance_to(target)
-		var k := clampf(1.0 - dist / float(li.get("range", 8.0)), 0.0, 1.0)
-		d.light_energy = float(li.get("energy", 1.0)) * pow(k, 1.5) * ROOM_LIGHT   # a gentler falloff than k² (D-208)
-		d.visible = d.light_energy > 0.001
-		if dist > 0.01:
-			d.look_at_from_position(from, target)
-	# The contact shadows lean the way these lights throw theirs (D-179): each light's
-	# direction over the floor, weighed by its strength.
-	var sum := Vector3.ZERO
-	var total := 0.0
-	for pair in _room_lights:
-		var d: DirectionalLight3D = pair[0]
-		if d.visible:
-			sum += -d.global_transform.basis.z * d.light_energy
-			total += d.light_energy
-	ContactShadow.lean = Vector2(sum.x, sum.z) / total if total > 0.001 else Vector2.ZERO
+		# Its double without a shadow and with the opposite energy, on the shadow catcher only:
+		# there it takes back the light's falloff, so only the shadow itself darkens the room.
+		var base := o.duplicate() as OmniLight3D
+		base.light_energy = -o.light_energy
+		base.light_cull_mask = CATCHER_LAYER
+		base.shadow_enabled = false
+		_lights.add_child(base)
+		_room_lights.append([o, li])
+		lean_lights.append([at, float(li.get("energy", 1.0)), rng])
+		# The same light for things that stand still (D-123), lighting that layer only.
+		var f := OmniLight3D.new()
+		f.position = at
+		f.light_color = col
+		f.light_energy = float(li.get("energy", 1.0)) * FIXED_LIGHT
+		f.omni_range = rng
+		f.light_cull_mask = ItemView.FIXED_LAYER
+		f.layers = 1 | LIGHT_LAYER
+		_lights.add_child(f)
+	ContactShadow.lights = lean_lights
 
 
 ## Where a dynamic mesh's model stands, and how it is turned (D-271). On its

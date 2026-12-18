@@ -34,10 +34,26 @@ var skeleton: Skeleton3D:
 		_bones.clear()
 		for p in PARTS:
 			_bones.append([v.find_bone(PREFIX + p[0]), v.find_bone(PREFIX + p[1])] if v != null else [-1, -1])
-## Which way the room's lights throw shadows over the floor just now (x, z),
-## 0 to 1 long: 0 with the light overhead or all round, 1 with it all from one
-## side. The room view sets it; the faint shadow leans that way.
-static var lean := Vector2.ZERO
+## The room's lights ([position, energy, range]), set by the room view. Each
+## part's faint shadow leans away from them, as seen from where it is (D-314).
+static var lights: Array = []
+
+
+## Which way the room's lights throw shadows over the floor at `at` (x, z), 0 to
+## 1 long: 0 with the light overhead or all round, 1 with it all from one side.
+## Each light weighs as much as it lights that spot.
+static func lean_at(at: Vector3) -> Vector2:
+	var sum := Vector3.ZERO
+	var total := 0.0
+	for l in lights:
+		var from: Vector3 = l[0]
+		var d := at - from
+		var k := clampf(1.0 - d.length() / float(l[2]), 0.0, 1.0)
+		var w := float(l[1]) * pow(k, 1.5)
+		if w > 0.0 and d.length() > 0.01:
+			sum += d.normalized() * w
+			total += w
+	return Vector2(sum.x, sum.z) / total if total > 0.001 else Vector2.ZERO
 static var strength := 1.0    # the room's shadow strength (D-263), set by the room view
 var _bones: Array = []
 var _quads: Array = []        # [MeshInstance3D, ShaderMaterial] for each of PARTS
@@ -106,6 +122,7 @@ func _process(_dt: float) -> void:
 		var part := Vector2(p[2], maxf(along.length() + p[3] * 2.0, p[2]))
 		var quad := part + Vector2.ONE * (WIDE + LEAN) * 2.0
 		var turn := Basis(Vector3.UP, atan2(along.x, along.y))
+		var lean := lean_at((a + b) * 0.5)
 		var push: Vector3 = turn.inverse() * Vector3(lean.x, 0.0, lean.y) * LEAN   # the lean, across and along the part
 		sm.set_shader_parameter("lean", Vector2(push.x, push.z))
 		mi.global_transform = Transform3D(turn.scaled(Vector3(quad.x, 1.0, quad.y)),
