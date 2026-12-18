@@ -25,6 +25,7 @@ from mathutils.bvhtree import BVHTree
 
 TRIS = 90000
 HEIGHT = 2.45          # metres, top of the pipe
+SIZE = 1.06            # both scaled once more on export, to the painted tanks of the tank room (D-324): the door's thresholds below stay in HEIGHT metres
 GLASS = (0.45, 0.70, 0.90)   # a pale blue: clear, like the glass in the painted tank
 GLASS_ALPHA = 0.08
 
@@ -260,6 +261,9 @@ pane.parent = opened
 print("TANK door: %d of %d closed vertices; hinge %.3f, %.3f -> open hinge %.3f, %.3f; swung %.1f deg; the open model's own door (%d vertices) removed"
       % (door_mask.sum(), len(cco), hc[0], hc[1], ho[0], ho[1], math.degrees(phi), odoor.sum()))
 
+for o in (closed, opened):   # their children (glass, door) scale with them
+    o.scale = (SIZE, SIZE, SIZE)
+bpy.context.view_layer.update()
 os.makedirs(out_dir, exist_ok=True)
 for objs, name in (([closed, glass], "relay_tank.glb"), ([opened, door, pane], "relay_tank_open.glb")):
     bpy.ops.object.select_all(action="DESELECT")

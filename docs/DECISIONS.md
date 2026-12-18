@@ -2784,3 +2784,12 @@ The director: the 3D relay tank should look like the pre-rendered tanks beside i
   | Cap | (48, 55, 57) | (69, 70, 59) | (72, 69, 56) |
 
 - **Not changed:** the room's lights, including the blue one, so your character is lit as before. In the greybox relay rooms the tank takes their teal light.
+
+## D-324: the relay tank is the painted tanks' size (2026-12-18)
+The director: the 3D tank should be the same size as the broken painted tank beside it, keeping the same share of its last ring under the floor.
+- **Measured** through camera b of the tank room. The painted tank stands where its greybox stand-in is.
+  - Its cap is about 8.5 % wider than the 3D tank's.
+  - Its top is about 4 % higher.
+  - Both tanks are scaled by 1.06 (`SIZE` in `build_tank.py`, on export), splitting the difference: 2.6 m to the top of the pipe.
+- **Under the floor:** the director had lowered the tank room's tank by 8.4 cm, to match the cinematic. It now stands at -8.9 cm, the same 3.4 % of its height.
+- **Floor:** the block is 1.27 m (was 1.2), and the open door's outline (D-322) is 6 % larger. Every relay room's door swing is still clear.

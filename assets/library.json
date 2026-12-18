@@ -420,8 +420,8 @@
    "model": "assets/models/props/relay_tank.glb",
    "desc": "DESC_RELAY_TANK",
    "block": [
-    1.2,
-    1.2
+    1.27,
+    1.27
    ],
    "states": [
     {
@@ -443,26 +443,26 @@
    "model": "assets/models/props/relay_tank_open.glb",
    "desc": "DESC_RELAY_TANK_OPEN",
    "block": [
-    1.2,
-    1.2
+    1.27,
+    1.27
    ],
    "blocks": [
     [
      [
-      -0.882,
-      1.011
+      -0.935,
+      1.072
      ],
      [
-      -0.418,
-      0.207
+      -0.443,
+      0.219
      ],
      [
-      -0.67,
-      0.062
+      -0.71,
+      0.066
      ],
      [
-      -1.134,
-      0.865
+      -1.202,
+      0.917
      ]
     ]
    ],
