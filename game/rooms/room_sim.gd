@@ -224,7 +224,7 @@ const HURT_TICKS := 40       # ticks a blow staggers her: no moves, no steering
 const HURT_CLIP := [10, 22, 56]
 const HURT_STOP := 8         # hit-stop ticks when a blow lands on her
 const KNOCK := 0.3           # m a blow shoves her back at once, eased out, on top of the stagger's steps (D-127)
-const DEAD_TICKS := 300      # ticks from her fall to the game starting over
+const DEAD_TICKS := 300      # ticks from her fall to her mind waking in a new body (the relay, D-288)
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
 const BARE_ROOT_FILE := "res://assets/models/anims/bare_root.json"   # her other body's turns (D-164)
@@ -385,6 +385,15 @@ var warp_t := 0               # counts down through an event's move to another r
 var warp: Array = []          # [room, spawn] it goes to
 var hp_was := MAX_HP          # her life last tick, for the trigger "life falls below"
 var danger_hits := 0          # blows taken while in DANGER (D-244): the second one can kill her
+# The relay (D-288): dying doesn't end the game. Her old body stays where it
+# fell, with what it carried that a new body doesn't bring (healing items and
+# spare magazines, lying beside it), and her mind wakes in a fresh body at the
+# relay node she last synced with (an event's action "sync"), or where the game
+# began. Every relay counts: corruption builds with it (the condition "relays").
+var relay_room := ""          # where a new body wakes: the room...
+var relay_spawn := ""         # ...and its spawn
+var relays := 0               # bodies lost so far
+var corpses := {}             # room id -> her old bodies there: [{x, z, fx, fz, armored, n}]
 var _pumping := false
 var _stopped := false
 var _matched := 0             # how many events the last trigger set off
@@ -578,6 +587,8 @@ func _configure_training(data: Dictionary) -> void:
 func _init(start_room: String = "hall", spawn: String = "start", training: Variant = null) -> void:
 	if training is Dictionary:
 		_configure_training(training)
+	relay_room = start_room
+	relay_spawn = spawn
 	enter(start_room, spawn)
 
 
@@ -868,6 +879,133 @@ func reload_room() -> void:
 	enter(id, entry.spawn)
 
 
+## Her body is lost (D-288): it stays where it fell, and what a new body
+## doesn't bring lies beside it (healing and other single-use items, spare
+## magazines). Keys, weapons, armor and the rounds in the gun come with her
+## mind. She wakes at full life in a fresh body at the relay node she last
+## synced with, the room's events "she wakes in a new body" go off, and the
+## count of relays (corruption) goes up.
+const CORPSE_RING := [[0.55, 0.0], [-0.55, 0.0], [0.0, 0.55], [0.0, -0.55], [0.4, 0.4], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4]]
+func _relay() -> void:
+	relays += 1
+	if not corpses.has(room_id):
+		corpses[room_id] = []
+	corpses[room_id].append({"x": snappedf(x, 0.001), "z": snappedf(z, 0.001), "fx": fx, "fz": fz, "armored": armored, "n": relays})
+	var left := []   # [kind, count, rounds]
+	var kept := []
+	for st in belt:
+		if ItemKinds.type(st.kind) == "single_use":
+			left.append([st.kind, int(st.count), -1])
+		else:
+			kept.append(st)
+	for r in mags:
+		left.append([ItemKinds.ammo_kind(), 1, int(r)])
+	belt = kept
+	mags = []
+	for i in left.size():
+		var ring: Array = CORPSE_RING[i % CORPSE_RING.size()]
+		var px: float = x + float(ring[0]) * (1.0 + float(i / CORPSE_RING.size()) * 0.5)
+		var pz: float = z + float(ring[1]) * (1.0 + float(i / CORPSE_RING.size()) * 0.5)
+		if not Geom.inside(room.floor, px, pz) or room.obstacles.any(func(o): return Geom.inside(o, px, pz)):
+			px = x
+			pz = z
+		var it := {"kind": left[i][0], "id": "", "pos": [snappedf(px, 0.001), 0.0, snappedf(pz, 0.001)],
+			"yaw": float((drop_n * 67) % 360), "index": DROP_INDEX + drop_n}
+		if int(left[i][1]) > 1:
+			it["count"] = int(left[i][1])
+		if int(left[i][2]) >= 0:
+			it["rounds"] = int(left[i][2])
+		drop_n += 1
+		if not dropped.has(room_id):
+			dropped[room_id] = []
+		dropped[room_id].append(it)
+	hp = MAX_HP
+	hp_was = hp
+	danger_hits = 0
+	_lower_gun()
+	shot_cool = 0
+	dead_t = 0
+	dead_said = false
+	hurt = 0
+	freeze = 0
+	knock = 0.0
+	lunge = 0.0
+	buf = 0
+	buf_t = 0
+	run_t = 0
+	focus_t = 0
+	door_t = 0
+	door = {}
+	warp_t = 0
+	later.clear()
+	queue.clear()
+	menu = false
+	examine = false
+	cinematic = ""
+	cine_t = 0
+	control = true
+	still_t = IDLE_RELAX
+	var to := relay_room
+	if to == room_id:
+		room_id = ""   # (a death in the node's own room: no "she leaves" events)
+		enemies.clear()
+	enter(to, relay_spawn)
+	events.append({"type": "relay", "n": relays})
+	_trigger({"on": "relay"}, {})
+
+
+## What a save holds (D-288): everything that lasts, and where she wakes.
+const SAVED := ["relay_room", "relay_spawn", "relays", "corpses", "killed", "visits"]
+
+
+## The game as a relay node keeps it (D-288): she goes on from that node.
+func save_state() -> Dictionary:
+	var out := {"version": 1}
+	for k in KEPT + SAVED:
+		var v = get(k)
+		out[k] = v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v
+	return out
+
+
+## Goes on from a save (D-288): what lasts as it was, and she wakes at the node.
+## JSON keeps whole numbers as floats: the counts and the belt are made whole again.
+func load_state(d: Dictionary) -> void:
+	for k in KEPT + SAVED:
+		if d.has(k):
+			var v = d[k]
+			set(k, v.duplicate(true) if typeof(v) in [TYPE_DICTIONARY, TYPE_ARRAY] else v)
+	hp = int(hp)
+	relays = int(relays)
+	ammo = int(ammo)
+	drop_n = int(drop_n)
+	mags = mags.map(func(r): return int(r))
+	for st in belt:
+		st.count = int(st.count)
+	for k in visits:
+		visits[k] = int(visits[k])
+	for k in vars:
+		vars[k] = int(vars[k])
+	for k in timers:
+		timers[k] = int(timers[k])
+	for k in killed:
+		killed[k] = killed[k].map(func(i): return int(i))
+	for k in taken:
+		taken[k] = taken[k].map(func(i): return int(i))
+	for k in dead_exits:
+		dead_exits[k] = int(dead_exits[k])
+	for k in dropped:
+		for it in dropped[k]:
+			it.index = int(it.index)
+			if it.has("rounds"):
+				it.rounds = int(it.rounds)
+			if it.has("count"):
+				it.count = int(it.count)
+	hp_was = hp
+	room_id = ""
+	enemies.clear()
+	enter(relay_room, relay_spawn)
+
+
 ## A new game begins (RoomMain calls it once everything is set): the events "when the game starts".
 func start_game() -> void:
 	_trigger({"on": "start"}, {})
@@ -969,7 +1107,7 @@ func step(inputs: Array) -> void:
 		if program != "" and dead_t == PROG_DEAD_TICKS:   # in a program: the menu again, not the end (D-257)
 			_open_programs()
 		elif dead_t == DEAD_TICKS:
-			events.append({"type": "game_over"})
+			_relay()
 		return
 	if buf_t > 0:
 		buf_t -= 1
@@ -1911,6 +2049,8 @@ func _ok(c: Dictionary) -> bool:
 			return _cmp(int(visits.get(room_id, 0)), str(c.get("op", "==")), int(c.get("value", 1)))
 		"hp":
 			return _cmp(hp, str(c.get("op", "<")), int(c.get("value", 0)))
+		"relays":   # bodies lost so far (D-288): corruption
+			return _cmp(relays, str(c.get("op", ">=")), int(c.get("value", 1)))
 	return true
 
 
@@ -1953,6 +2093,7 @@ func _rest_of_event() -> Array:
 ##   heal / hurt {value}
 ##   move {room, spawn}       control {on}
 ##   programs                 the neural training's programs menu (D-257)
+##   sync {spawn}             a relay node: a new body wakes at that spawn from now on; the game is saved (D-288)
 ##   timer {timer, seconds}   wait {seconds}
 ##   end                      the game ends
 func _do(a: Dictionary, about: Dictionary) -> void:
@@ -2069,6 +2210,12 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 			control = bool(a.get("on", true))
 		"programs":
 			_open_programs()
+		"sync":   # a relay node (D-288): a new body wakes here from now on, and the game is saved
+			var sp := str(a.get("spawn", ""))
+			if program == "" and room.spawns.has(sp):
+				relay_room = room_id
+				relay_spawn = sp
+				events.append({"type": "save"})
 		"timer":
 			timers[str(a.get("timer", ""))] = maxi(int(float(a.get("seconds", 1.0)) * 60.0), 1)
 		"wait":
@@ -2397,7 +2544,7 @@ func _pickup_tick(pressed: int) -> void:
 		items.remove_at(pickup)
 		pickup = -1
 		events.append({"type": "pickup_take", "kind": it.kind})
-		_give(it.kind, 1, it)
+		_give(it.kind, maxi(int(it.get("count", 1)), 1), it)
 	else:
 		pickup = -1
 		events.append({"type": "pickup_leave", "kind": it.kind})
@@ -3522,7 +3669,7 @@ func state_hash() -> int:
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
-		enemies.map(func(e): return e.state()), killed])
+		enemies.map(func(e): return e.state()), killed, relay_room, relay_spawn, relays, corpses])
 
 
 # --- Dynamic meshes (D-268) ---------------------------------------------------

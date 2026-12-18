@@ -5,6 +5,7 @@
 extends Control
 
 const UI = preload("res://core/ui/ui.gd")
+const SaveGame = preload("res://core/save_game.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
 const ButtonHints = preload("res://game/view/button_hints.gd")
 const LOGO := "res://assets/textures/ui/logo.png"
@@ -32,6 +33,8 @@ var _confirm: Control        # "(interact) Confirm"
 var _options: Array = []     # [modern label, tank label]
 var _about: Label            # what the chosen one means
 var _tank := false
+var _menu: Array = []        # with a saved game (D-288): [Continue, New game] labels
+var _at := 0                 # the one chosen
 
 
 func _ready() -> void:
@@ -67,6 +70,14 @@ func _build_logo() -> void:
 	_logo_page.add_child(logo)
 	_start = _hint([[["start"], tr("GR_START_GAME")]], 0.84)
 	_logo_page.add_child(_start)
+	if SaveGame.exists():   # a saved game (D-288): Continue or New game, up / down
+		_start.visible = false
+		for i in 2:
+			var l := UI.label(tr(["TITLE_CONTINUE", "TITLE_NEW_GAME"][i]), 44, SOFT)
+			_fill(l, 0.0, 1.0, 0.78 + i * 0.07, 0.84 + i * 0.07)
+			_logo_page.add_child(l)
+			_menu.append(l)
+		_show_menu()
 
 
 func _build_ask() -> void:
@@ -105,8 +116,13 @@ func _process(dt: float) -> void:
 		Step.LOGO:
 			_logo_page.modulate.a = minf(_t / FADE, 1.0)
 			_start.modulate.a = 1.0 if int(_t * 2.0) % 2 == 0 else 0.2
+			if not _menu.is_empty() and pressed & (Buttons.UP | Buttons.DOWN):
+				_at = 1 if pressed & Buttons.DOWN else 0
+				Audio.play_pool("beep", BEEP_DB - 7.0, 0.9)
+				_show_menu()
 			if go and _t > FADE * 0.5:
 				Audio.play_pool("beep", BEEP_DB)
+				SaveGame.continuing = not _menu.is_empty() and _at == 0
 				_t = 0.0
 				if Settings.TANK_OFFERED:
 					_step = Step.ASK
@@ -138,6 +154,11 @@ func _process(dt: float) -> void:
 				set_process(false)
 				done.emit()
 	_place(_start)
+
+
+func _show_menu() -> void:
+	for i in _menu.size():
+		UI.set_color(_menu[i], CHOSEN if i == _at else SOFT)
 
 
 func _show_choice() -> void:

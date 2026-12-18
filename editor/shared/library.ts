@@ -71,7 +71,7 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }] as const;
 export interface EnemyDef {
   base: string;         // its body and behaviour (code)
   name: string;
@@ -82,9 +82,9 @@ export interface EnemyDef {
   speed?: number;       // times its walk's own pace
   eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
-  look?: "hologram";    // a neural training hologram (D-257): blue light, no blood; absent = as built
+  look?: "hologram" | "greywire"; // a neural training hologram (D-257): blue light, no blood; Greywire (D-289): greyed, veined, flickering; absent = as built
 }
-export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label: "Training hologram" }] as const;
+export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label: "Training hologram" }, { v: "greywire", label: "Greywire (corrupted)" }] as const;
 
 /** A neural training program (D-257), offered by the action "programs" in the
  *  Library's order: the player goes to `room` at `spawn` with nothing, and the
@@ -286,7 +286,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
     opt(o, v, "delay", (x) => num(x, `${p}.delay`, 0, 10));
     opt(o, v, "eager", (x) => num(x, `${p}.eager`, 0, 1));
-    if (v.look !== undefined && v.look !== "") o.look = oneOf(v.look, `${p}.look`, ["hologram"] as const);
+    if (v.look !== undefined && v.look !== "") o.look = oneOf(v.look, `${p}.look`, ["hologram", "greywire"] as const);
     return o;
   });
   out.cinematics = section(l.cinematics, "cinematics", (v, p) => {

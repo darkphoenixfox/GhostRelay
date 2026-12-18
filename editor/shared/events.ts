@@ -50,6 +50,7 @@ export const TRIGGERS: Kind[] = [
   { v: "var", label: "A variable changes", group: "State", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }] },
   { v: "hp_below", label: "Player's life falls below…", group: "State", fields: [{ k: "hp", label: "Life points", t: "int", def: 25, min: 1, max: 100 }] },
   { v: "death", label: "Player dies", group: "State", fields: [] },
+  { v: "relay", label: "Player wakes in a new body", group: "State", fields: [], tip: "After a death: at the relay node last synced (D-288)" },
   { v: "start", label: "A new game starts", group: "State", fields: [] },
 ];
 
@@ -61,6 +62,7 @@ export const CONDITIONS: Kind[] = [
   { v: "enemies", label: "Enemies alive in the room", fields: [op, value(0, "Number")] },
   { v: "visits", label: "Times the player has come into the room", fields: [op, value(1, "Number")], tip: "The visit under way counts" },
   { v: "hp", label: "Player's life is…", fields: [{ ...op, def: "<" }, value(25, "Life points")] },
+  { v: "relays", label: "Bodies the player has lost", fields: [{ ...op, def: ">=" }, value(1, "Bodies")], tip: "Every death relays the mind to a new body: corruption builds with it (D-288)" },
 ];
 
 const seconds = (def: number): Field => ({ k: "seconds", label: "Seconds", t: "num", def, min: 0.02, max: 3600 });
@@ -88,6 +90,7 @@ export const ACTIONS: Kind[] = [
   { v: "move", label: "Move the player to a room", group: "Player", fields: [{ k: "room", label: "Room", t: "id", ref: "room" }, { k: "spawn", label: "Spawn", t: "id", ref: "spawn" }] },
   { v: "heal", label: "Give the player life", group: "Player", fields: [value(25, "Life points")] },
   { v: "hurt", label: "Take life from the player", group: "Player", fields: [value(10, "Life points")] },
+  { v: "sync", label: "Sync with a relay node (save)", group: "Player", fields: [{ k: "spawn", label: "Wake at spawn", t: "id", ref: "spawn" }], tip: "From now on a new body wakes at this spawn of this room, and the game is saved (D-288). Not in a training program" },
   { v: "programs", label: "Open the training programs", group: "Player", fields: [], tip: "The neural training's menu (D-257): the Library's programs, then Quit simulation. A program moves the player into its room with only what it gives; dying there shows the menu again, and Quit brings the player back where they were, as they were" },
   { v: "control", label: "Take or give back the pad", group: "Player", fields: [{ k: "on", label: "Player can move", t: "bool", def: false }], tip: "Give it back with a timer or after a wait, or the player is stuck" },
   { v: "set", label: "Set a variable", group: "Flow", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }, value(1)] },

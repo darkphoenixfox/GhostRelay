@@ -50,6 +50,8 @@ func _initialize() -> void:
 	test_footwork()
 	test_two_blows_from_danger()
 	test_programs()
+	test_relay()
+	test_tenant()
 	test_buffer_and_branches()
 	test_target_switch()
 	test_momentum()
@@ -1755,19 +1757,23 @@ func test_zombie_swipe() -> void:
 		if e.attack_t > 0:
 			break
 	check(sim.hp == RoomSim.MAX_HP, "a hit on it during the wind-up cancels the swipe")
-	# The last of her life: she falls, and the game starts over.
+	# The last of her life: she falls, and her mind is relayed to a new body (D-288).
 	got = _swiped_at()
 	sim = got[0]
 	e = got[1]
 	sim.hp = Z.DAMAGE
 	sim.danger_hits = 1   # (already struck once in DANGER: this blow can kill, D-244)
 	var over := -1
+	var down_ok := false
 	for i in Z.ATTACK_HIT + RoomSim.HURT_STOP + RoomSim.DEAD_TICKS + 5:
 		sim.step([Buttons.ATTACK if i % 2 == 0 and sim.dead_t > 0 else 0])   # mashing once she is down does nothing
-		if sim.events.any(func(ev): return ev.type == "game_over"):
-			over = sim.dead_t
-	check(sim.hp == 0 and sim.dead_t > 0 and sim.action == "" and e.attacks == 1, "out of life she is down for good, and it stops swiping")
-	check(over == RoomSim.DEAD_TICKS, "then the game is told to start over")
+		if sim.dead_t == RoomSim.DEAD_TICKS - 1:
+			down_ok = sim.hp == 0 and sim.action == "" and e.attacks == 1
+		if sim.events.any(func(ev): return ev.type == "relay"):
+			over = i
+			break
+	check(down_ok, "out of life she is down for good, and it stops swiping")
+	check(over >= 0 and sim.hp == RoomSim.MAX_HP and sim.relays == 1 and sim.dead_t == 0, "then her mind wakes in a new body (the relay, D-288)")
 	# Dev: --gr-god takes the blow but no life.
 	got = _swiped_at()
 	sim = got[0]
@@ -4153,3 +4159,60 @@ func test_programs() -> void:
 	sim.prog_at = RoomSim.program_options().size() - 1
 	press.call(RoomSim.INTERACT)
 	check(not sim.programs and sim.warp_t == 0 and sim.room_id == "start", "Quit at the terminal just closes the menu")
+
+
+## The relay (D-288): a death leaves her body where it fell, with her healing
+## items and spare magazines beside it; keys and weapons come with her; she
+## wakes at the relay node she last synced with; the count of relays goes up,
+## and the events "she wakes in a new body" and the condition "relays" see it.
+## A sync saves: the save brings back what lasts and puts her at the node.
+func test_relay() -> void:
+	var sim := RoomSim.new("hall", "start")
+	sim.armored = true
+	sim._store("blodex")
+	sim._store("blodex")
+	sim._store("keycard")
+	sim._store("handgun")
+	sim.mags = [10, 4]
+	Library.extra = {"events": [{"when": {"on": "relay"}, "if": [{"is": "relays", "op": ">=", "value": 1}], "do": [{"do": "set", "var": "woke", "value": 1}]}]}
+	var spawns: Array = sim.room.spawns.keys()
+	sim._do({"do": "sync", "spawn": spawns[0]}, {})
+	check(sim.relay_room == "hall" and sim.relay_spawn == spawns[0] and sim.events.any(func(ev): return ev.type == "save"), "a relay node keeps where she will wake, and saves")
+	sim.x += 0.5
+	var fell := Vector2(sim.x, sim.z)
+	sim.hp = 0
+	sim.dead_t = RoomSim.DEAD_TICKS - 1
+	sim.step([0])
+	check(sim.relays == 1 and sim.hp == RoomSim.MAX_HP and sim.dead_t == 0, "her life runs out: a new body wakes, at full life")
+	check(sim.corpses.get("hall", []).size() == 1 and absf(float(sim.corpses.hall[0].x) - fell.x) < 0.01, "her old body stays where it fell")
+	check(sim.count_of("blodex") == 0 and sim.mags.is_empty() and sim.count_of("keycard") == 1 and sim.count_of("handgun") == 1, "the healing items and spare magazines stay with it; the key and the gun come with her")
+	var left: Array = sim.dropped.get("hall", [])
+	check(left.size() == 3 and left.any(func(it): return it.kind == "blodex" and int(it.get("count", 1)) == 2) and left.filter(func(it): return it.has("rounds")).size() == 2, "they lie beside the body: the two injectors as one, each magazine with its rounds")
+	check(int(sim.vars.get("woke", 0)) == 1, "the events of waking in a new body go off, and see how many bodies she has lost")
+	Library.extra = {}
+	var blodex: int = sim.items.find(sim.items.filter(func(it): return it.kind == "blodex")[0])
+	sim.pickup = blodex
+	sim.pick_yes = true
+	sim._pickup_tick(RoomSim.INTERACT)
+	check(sim.count_of("blodex") == 2, "picked up again, both injectors come back")
+	# The save: what lasts, and where she wakes.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.save_state()))
+	var again := RoomSim.new("start", "start")
+	again.load_state(saved)
+	check(again.room_id == "hall" and again.relays == 1 and again.count_of("keycard") == 1 and again.corpses.get("hall", []).size() == 1 and again.count_of("blodex") == 2, "a save brings her back at the node with what she had, her old body still lying there")
+	# In a training program there is no syncing.
+	var prog := RoomSim.new("hall", "start")
+	prog.program = "warmup"
+	prog._do({"do": "sync", "spawn": spawns[0]}, {})
+	check(prog.relay_room == "hall" and not prog.events.any(func(ev): return ev.type == "save"), "a program's simulation can't be synced with")
+
+
+## The Tenant (D-289): an enemy with her own body and two moves, a slow punch
+## and a kick; it doesn't get up unless its type says so.
+func test_tenant() -> void:
+	var Zb = preload("res://game/rooms/zombie.gd")
+	Library.extra = {"enemies": {"relapse": {"base": "tenant", "name": "Relapse", "hp": 9, "look": "greywire"}}}
+	var e = Zb.new({"kind": "relapse", "pos": [0.0, 0.0]})
+	check(e.base == "tenant" and e.max_hp == 9 and e.getups == 0 and e.look == "greywire" and e.moves.size() == 2, "a Tenant: her body's numbers, two moves, no getting up, the Greywire look")
+	check(e.moves.any(func(m): return m.clip == "kick1") and e.moves.any(func(m): return m.clip == "punch2"), "it fights with her kick and her punch")
+	Library.extra = {}

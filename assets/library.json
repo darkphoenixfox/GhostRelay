@@ -104,7 +104,7 @@
  "enemies": {
   "zombie": {
    "base": "zombie",
-   "name": "Cyber zombie",
+   "name": "Grey",
    "hp": 7,
    "damage": 20,
    "getups": 1,
@@ -123,7 +123,7 @@
   },
   "termininja": {
    "base": "ninja",
-   "name": "Termininja",
+   "name": "Hollow",
    "hp": 14,
    "damage": 20,
    "getups": 0,
@@ -143,6 +143,138 @@
    "delay": 0.8,
    "eager": 0.4,
    "look": "hologram"
+  },
+  "grey_guard": {
+   "base": "zombie",
+   "name": "Grey guard",
+   "hp": 10,
+   "damage": 25,
+   "getups": 1,
+   "ground_hp": 3,
+   "speed": 0.9,
+   "delay": 0.8
+  },
+  "grey_runner": {
+   "base": "zombie",
+   "name": "Grey runner",
+   "hp": 5,
+   "damage": 15,
+   "getups": 0,
+   "ground_hp": 2,
+   "speed": 1.6,
+   "delay": 0.25,
+   "eager": 0.7
+  },
+  "grey_brute": {
+   "base": "zombie",
+   "name": "Grey brute",
+   "hp": 18,
+   "damage": 35,
+   "getups": 2,
+   "ground_hp": 4,
+   "speed": 0.7,
+   "delay": 1.2,
+   "look": "greywire"
+  },
+  "relapse": {
+   "base": "tenant",
+   "name": "Relapse",
+   "hp": 10,
+   "damage": 20,
+   "getups": 0,
+   "ground_hp": 2,
+   "speed": 1.0,
+   "delay": 0.6,
+   "eager": 0.5,
+   "look": "greywire"
+  },
+  "relapse_elder": {
+   "base": "tenant",
+   "name": "Elder relapse",
+   "hp": 16,
+   "damage": 25,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.15,
+   "delay": 0.4,
+   "eager": 0.6,
+   "look": "greywire"
+  },
+  "hollow_stalker": {
+   "base": "ninja",
+   "name": "Hollow stalker",
+   "hp": 10,
+   "damage": 18,
+   "getups": 0,
+   "ground_hp": 2,
+   "speed": 1.3,
+   "delay": 0.4,
+   "eager": 0.6
+  },
+  "hollow_elite": {
+   "base": "ninja",
+   "name": "Hollow elite",
+   "hp": 22,
+   "damage": 25,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.0,
+   "delay": 0.6,
+   "eager": 0.5
+  },
+  "first_hollow": {
+   "base": "ninja",
+   "name": "The First Hollow",
+   "hp": 45,
+   "damage": 30,
+   "getups": 0,
+   "ground_hp": 4,
+   "speed": 1.1,
+   "delay": 0.35,
+   "eager": 0.7
+  },
+  "picker": {
+   "base": "zombie",
+   "name": "Picker (placeholder body)",
+   "hp": 8,
+   "damage": 15,
+   "getups": 0,
+   "ground_hp": 2,
+   "speed": 1.3,
+   "delay": 0.5,
+   "eager": 0.5
+  },
+  "picker_bruiser": {
+   "base": "zombie",
+   "name": "Picker bruiser (placeholder body)",
+   "hp": 14,
+   "damage": 25,
+   "getups": 1,
+   "ground_hp": 3,
+   "speed": 0.9,
+   "delay": 0.7
+  },
+  "sweeper": {
+   "base": "zombie",
+   "name": "Orison sweeper (placeholder body)",
+   "hp": 14,
+   "damage": 25,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.1,
+   "delay": 0.5,
+   "eager": 0.5
+  },
+  "sweeper_captain": {
+   "base": "zombie",
+   "name": "Sweeper captain (placeholder body)",
+   "hp": 24,
+   "damage": 30,
+   "getups": 1,
+   "ground_hp": 4,
+   "speed": 1.0,
+   "delay": 0.4,
+   "eager": 0.6
   }
  },
  "cinematics": {

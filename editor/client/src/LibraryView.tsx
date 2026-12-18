@@ -389,7 +389,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
           {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
           {num<EnemyDef>("Chance it swipes at once", e.eager, 0.4, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.4 = two times in five")}
-          <Select label="Look" tip="A training hologram (D-257) is drawn in blue light, casts no shadow, sparks instead of bleeding and fades once beaten" value={e.look ?? ""} options={ENEMY_LOOKS.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => { if (v === "hologram") d.look = "hologram"; else delete d.look; })} />
+          <Select label="Look" tip="A training hologram (D-257) is drawn in blue light, casts no shadow, sparks instead of bleeding and fades once beaten. Greywire (D-289): its body greyed and veined, flickering where the plague has taken the hardware" value={e.look ?? ""} options={ENEMY_LOOKS.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => { if (v === "hologram" || v === "greywire") d.look = v; else delete d.look; })} />
         </Section>
       );
     }

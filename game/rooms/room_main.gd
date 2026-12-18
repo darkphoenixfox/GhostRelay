@@ -112,6 +112,8 @@ const MessageWindow = preload("res://game/view/message_window.gd")
 const TerminalScreen = preload("res://game/view/terminal_screen.gd")
 const SettingsMenu = preload("res://game/view/settings_menu.gd")
 const Body = preload("res://game/view/body.gd")
+const CorpseView = preload("res://game/view/corpse_view.gd")
+const SaveGame = preload("res://core/save_game.gd")
 const WeaponPanel = preload("res://game/view/weapon_panel.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
@@ -207,6 +209,7 @@ var _ammo: Control              # rounds in the gun / spare, while it is equippe
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _item_views: Array = []   # the room's items lying about (D-057)
 var _mesh_views: Array = []   # the room's 3D meshes (D-152)
+var _corpse_views: Array = [] # her old bodies in the room (D-288)
 var _emitters: Array = []     # [spec, view]: the room's particle emitters (D-202)
 var _sfx := {}                # sounds events have played, by file
 var _pickup: CanvasLayer      # the pickup window (D-057), also for reading (D-085)
@@ -274,6 +277,13 @@ func _start_sim() -> void:
 			sim.fx = sin(deg_to_rad(float(xz[2])))
 			sim.fz = cos(deg_to_rad(float(xz[2])))
 	sim.hp_was = sim.hp
+	if SaveGame.continuing and not _training():   # Continue on the title: on from the last relay node (D-288)
+		SaveGame.continuing = false
+		var saved := SaveGame.read()
+		if not saved.is_empty():
+			sim.load_state(saved)
+			sim.mark_entry()
+			return
 	sim.mark_entry()   # the dev reload (F5, D-137) goes back to how this game starts, dev flags included
 	sim.start_game()
 	if (Config.flag("press") or Config.flag("screenshot")) and not Config.flag("gr-title") and not Config.flag("gr-intro"):   # a test run starts in the room, past the intro (D-232)
@@ -716,10 +726,15 @@ func _on_events() -> void:
 			"enemy_roar":   # a zombie sees her for the first time and screams (D-049, D-135); the termininja laughs (D-274)
 				if ev.get("base", "") == "ninja":
 					Audio.play_pool("ninja_laugh", NINJA_LAUGH_DB, randf_range(0.97, 1.03))
+				elif ev.get("base", "") == "tenant":   # her own voice, wrong: low and slow (D-289)
+					Audio.play_pool("her_grunt", HER_GRUNT_HURT_DB, randf_range(0.62, 0.7))
 				else:
 					Audio.play("zombie_scream", SCREAM_DB, randf_range(0.92, 1.0))
 			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
-				if ev.get("base", "") != "ninja":
+				if ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
+					Audio.play("gr_swing_heavy", -8.0, 0.9)
+					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(0.7, 0.78))
+				elif ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
 					Audio.play_pool("grunt", GRUNT_SWING_DB, randf_range(0.8, 0.9))
 			"enemy_whoosh":   # the termininja's blades only; a zombie's blow lands as a punch, in "hurt" (D-282)
@@ -744,6 +759,18 @@ func _on_events() -> void:
 			"game_over":   # the game starts over (D-109)
 				get_tree().reload_current_scene()
 				return
+			"relay":   # a new body wakes at the last relay node (D-288): the room is shown afresh, her old body in it
+				_pickup.close()
+				_keypad.close()
+				_message.close()
+				_terminal.close()
+				_cinematic.close()
+				_lost.modulate.a = 0.0
+				_actor.armor_shown = sim.armored
+				_shake = 0.0
+				_shown = ""
+			"save":   # she synced with a relay node (D-288)
+				SaveGame.write(sim.save_state())
 			"perfect_dodge":   # she slips a blow by a hair (D-233): time slows, and the air rushes past
 				_slow(SLOW_PERFECT[0], SLOW_PERFECT[1])
 				Audio.play("whoosh", -2.0, 0.62)
@@ -791,7 +818,7 @@ func _on_events() -> void:
 					at = Vector3(ev.x, 0.2, ev.z)
 				var ninja: bool = ev.get("base", "") == "ninja"
 				if ev.organic:   # the termininja bleeds black oil (D-274)
-					var tint: Dictionary = _blood.OIL if ninja else _blood.RED
+					var tint: Dictionary = _blood.OIL if ninja else (_blood.NEON if ev.get("base", "") == "tenant" else _blood.RED)   # a Tenant bleeds her neon blue (D-289)
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok, tint)
 					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
 						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz), tint)
@@ -810,6 +837,8 @@ func _on_events() -> void:
 					_shake = maxf(_shake, SHAKE_KICK if str(ev.move).begins_with("kick") else SHAKE_LIGHT)
 				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
 					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
+				elif ev.organic and ev.get("base", "") == "tenant":
+					Audio.play_pool("her_grunt", HER_GRUNT_HURT_DB, randf_range(0.7, 0.8))
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
 				if ev.ko:   # and its body on the floor
@@ -1088,10 +1117,16 @@ func _show_camera() -> void:
 		_casings.clear()
 		_room_res = RoomData.room_images(sim.room_id).map(func(p): return load(p))
 		_make_enemy_views()
-		for v in _item_views + _mesh_views:
+		for v in _item_views + _mesh_views + _corpse_views:
 			v.queue_free()
 		_item_views.clear()
 		_mesh_views.clear()
+		_corpse_views.clear()
+		for body in sim.corpses.get(sim.room_id, []):   # her old bodies (D-288)
+			var cv := CorpseView.new()
+			_world.add_child(cv)
+			cv.setup(body)
+			_corpse_views.append(cv)
 		for it in sim.items:
 			var iv := ItemView.new()
 			_world.add_child(iv)

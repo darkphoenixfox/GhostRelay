@@ -32,6 +32,15 @@ const WRECK := [
 ]
 const DRIFT := 0.05           # s the swipe's clip may be off the sim's place in it before it is put right
 const HOLOGRAM = preload("res://game/view/shaders/hologram.gdshader")
+const GREYWIRE = preload("res://game/view/shaders/greywire.gdshader")   # a corrupted body (D-289)
+## The Tenant (D-289): her own armored body (Body + her clips), as an enemy.
+## The rules name the zombie's clips; these are hers that play for them.
+const Body = preload("res://game/view/body.gd")
+const FighterView = preload("res://game/view/fighter_view.gd")
+const TENANT_CLIPS := {"idle": "combat_idle", "walk": "walk_hurt", "hit": "hurt", "stand": "getup",
+	"death": "fall", "kick_fall": "fall", "scream": "react_high"}
+const TENANT_STEPS := {"walk": [0.45, 1.4]}
+const TENANT_WALK_PLAY := 0.85
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
 
 var look := ""                  # its type's look, set before it is added: "hologram" for the neural training (D-257)
@@ -58,15 +67,41 @@ var _stop := 1                  # the longest the hit-stop under way has been, f
 
 func _ready() -> void:
 	var ninja := base == "ninja"
-	var body: Node3D = load(NINJA_SCENE if ninja else SCENE).instantiate()
-	body.scale = Vector3.ONE * (Zombie.NINJA_SCALE if ninja else Zombie.SCALE)
-	add_child(body)
-	_player = body.find_child("AnimationPlayer", true, false)
-	for n in ["idle", "walk", "run", "crawl", "running_crawl"]:
-		if _player.has_animation(n):   # (the ninja has no crawls)
-			_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	var body: Node3D
+	if base == "tenant":   # her own body (D-289)
+		var her := Body.new()
+		add_child(her)
+		her.build({}, "kunoichi")
+		_player = AnimationPlayer.new()
+		her.get_child(0).add_child(_player)
+		_player.root_node = NodePath("..")
+		_player.add_animation_library("", FighterView._moves())
+		for n in ["combat_idle", "walk_hurt"]:
+			if _player.has_animation(n):
+				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		body = her
+	else:
+		body = load(NINJA_SCENE if ninja else SCENE).instantiate()
+		body.scale = Vector3.ONE * (Zombie.NINJA_SCALE if ninja else Zombie.SCALE)
+		add_child(body)
+		_player = body.find_child("AnimationPlayer", true, false)
+		for n in ["idle", "walk", "run", "crawl", "running_crawl"]:
+			if _player.has_animation(n):   # (the ninja has no crawls)
+				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
+		if look == "greywire":   # Greywire has it (D-289): its own texture drained grey and veined
+			var src := (m as MeshInstance3D).get_active_material(0)
+			var gw := ShaderMaterial.new()
+			gw.shader = GREYWIRE
+			if src is BaseMaterial3D:
+				gw.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
+				if (src as BaseMaterial3D).normal_texture != null:
+					gw.set_shader_parameter("normal_tex", (src as BaseMaterial3D).normal_texture)
+					gw.set_shader_parameter("has_normal", true)
+			(m as MeshInstance3D).material_override = gw
+			(m as MeshInstance3D).set_instance_shader_parameter("seed", randf())
+			continue
 		if look == "hologram":   # light, not a body: no shadow, its texture as blue light and shade (D-257)
 			var src := (m as MeshInstance3D).get_active_material(0)
 			var holo := ShaderMaterial.new()
@@ -84,7 +119,7 @@ func _ready() -> void:
 			mat = mat.duplicate()
 			mat.metallic = METAL
 			(m as MeshInstance3D).material_override = mat
-	var sk: Skeleton3D = body.find_child("Skeleton3D", true, false)
+	var sk: Skeleton3D = (body as Body).skeleton if base == "tenant" else body.find_child("Skeleton3D", true, false)
 	_skel = sk
 	if ninja:
 		_hips_bone = sk.find_bone("mixamorig_Hips")
@@ -184,11 +219,11 @@ func _show_enemy(e) -> void:
 		return
 	if e.moving:
 		if _anim != "walk":
-			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else Zombie.WALK_PLAY)
+			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else (TENANT_WALK_PLAY if base == "tenant" else Zombie.WALK_PLAY))
 			_step_at = -1.0
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:
-			for t in (NINJA_STEPS if base == "ninja" else STEPS).get(_anim, []):
+			for t in (NINJA_STEPS if base == "ninja" else (TENANT_STEPS if base == "tenant" else STEPS)).get(_anim, []):
 				if (_step_at < t and now >= t) if now >= _step_at else (t > _step_at or t <= now):   # the clip may have looped
 					stepped.emit()
 		_step_at = now
@@ -222,5 +257,5 @@ func _smoulder(e) -> void:
 
 
 func _play(n: String, blend: float, speed: float = 1.0) -> void:
-	_player.play(n, blend, speed)
+	_player.play(TENANT_CLIPS.get(n, n) if base == "tenant" else n, blend, speed)
 	_anim = n

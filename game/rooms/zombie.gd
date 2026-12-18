@@ -167,6 +167,21 @@ const NINJA_LEAP := {"name": "leap", "clip": "jump_attack", "keys": [[0, 0.0], [
 	"travel": [[0.0, 0.0], [0.3, 0.027], [0.5, 0.113], [0.6, 0.362], [0.7, 0.557], [0.8, 0.737], [0.9, 0.914], [1.0, 1.084],
 		[1.1, 1.223], [1.2, 1.349], [1.3, 1.481], [1.4, 1.554], [1.5, 1.596], [1.6, 1.613], [1.7, 1.665], [1.8, 1.714],
 		[1.9, 1.756], [2.0, 1.789], [2.2, 1.791], [2.4, 1.719], [2.6, 1.687], [2.8, 1.673], [3.08, 1.717]]}
+## The Tenant (D-289): her own body, the armored kunoichi, as an enemy: a
+## failed relay, a vessel Greywire got into. It plays her clips (the view maps
+## the rules' clip names onto them): it limps on her injured walk, twitches
+## (her hit reaction) when it first sees her, and fights with a slowed wind-up
+## of her second punch and her first kick. Its numbers are her body's: her
+## height, her injured walk (1.015 m/s at its clip's pace), her fall.
+const TENANT_WALK := 1.015
+const TENANT_ROAR := 60          # its twitch on seeing her
+const TENANT_FALL_TICKS := 70    # her fall clip: the body is down 1.15 s in
+const TENANT_FALL_LEN := 1.4
+const TENANT_BODY_AT := Vector2(0.0, -0.75)
+const TENANT_STRIKE := {"name": "strike", "clip": "punch2", "keys": [[0, 0.0], [20, 0.12], [32, 0.27], [60, 0.52]],
+	"hits": [[32, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.05, "face": 0.7, "cool": 45, "track": 20}
+const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [28, 0.3], [38, 0.42], [70, 0.83]],
+	"hits": [[38, 1.35, 0.5, 1.2]], "near": 0.6, "far": 1.3, "face": 0.8, "cool": 60, "track": 28, "chance": 0.45}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
@@ -270,6 +285,19 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = KICK_RISE_SHIFT * NINJA_GEO
 		moves = [NINJA_SLASH, NINJA_LEAP, NINJA_CHARGE]
 		move = NINJA_SLASH
+	elif base == "tenant":
+		size = 1.0
+		walk = TENANT_WALK
+		roar_ticks = TENANT_ROAR
+		fall_len = TENANT_FALL_LEN
+		death_ticks = TENANT_FALL_TICKS
+		body_half = 0.7
+		death_body = TENANT_BODY_AT
+		rise_shift = Vector2.ZERO
+		kick_body = TENANT_BODY_AT
+		kick_rise_shift = Vector2.ZERO
+		moves = [TENANT_KICK, TENANT_STRIKE]
+		move = TENANT_STRIKE
 	max_hp = maxi(int(def.get("hp", HP)), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
@@ -279,6 +307,8 @@ func _init(spec: Dictionary) -> void:
 	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
 	look = str(def.get("look", ""))
 	organic = ORGANIC and look != "hologram"   # a training hologram sparks (D-257)
+	if base == "tenant" and not def.has("getups"):   # her body has no clip to get up from her fall in (D-289)
+		getups = 0
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
 	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
 	patrol = spec.get("patrol", [])
