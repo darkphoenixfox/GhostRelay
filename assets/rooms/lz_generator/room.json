@@ -1,0 +1,604 @@
+{
+ "id": "lz_generator",
+ "floor": [
+  [
+   -3.5,
+   4.5
+  ],
+  [
+   3.5,
+   4.5
+  ],
+  [
+   3.5,
+   -4.5
+  ],
+  [
+   -3.5,
+   -4.5
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -0.3999999999999999,
+    -1.5
+   ],
+   [
+    -0.5473720558371173,
+    -0.9500000000000001
+   ],
+   [
+    -0.9499999999999998,
+    -0.5473720558371175
+   ],
+   [
+    -1.5,
+    -0.3999999999999999
+   ],
+   [
+    -2.05,
+    -0.5473720558371173
+   ],
+   [
+    -2.4526279441628827,
+    -0.9500000000000001
+   ],
+   [
+    -2.6,
+    -1.4999999999999998
+   ],
+   [
+    -2.4526279441628827,
+    -2.05
+   ],
+   [
+    -2.0500000000000007,
+    -2.4526279441628827
+   ],
+   [
+    -1.5000000000000002,
+    -2.6
+   ],
+   [
+    -0.9499999999999998,
+    -2.4526279441628827
+   ],
+   [
+    -0.5473720558371177,
+    -2.0500000000000007
+   ]
+  ],
+  [
+   [
+    -0.3999999999999999,
+    2.2
+   ],
+   [
+    -0.5473720558371173,
+    2.75
+   ],
+   [
+    -0.9499999999999998,
+    3.152627944162883
+   ],
+   [
+    -1.5,
+    3.3000000000000003
+   ],
+   [
+    -2.05,
+    3.152627944162883
+   ],
+   [
+    -2.4526279441628827,
+    2.75
+   ],
+   [
+    -2.6,
+    2.2
+   ],
+   [
+    -2.4526279441628827,
+    1.6500000000000004
+   ],
+   [
+    -2.0500000000000007,
+    1.2473720558371177
+   ],
+   [
+    -1.5000000000000002,
+    1.1
+   ],
+   [
+    -0.9499999999999998,
+    1.2473720558371175
+   ],
+   [
+    -0.5473720558371177,
+    1.6499999999999997
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.15,
+    3.75,
+    -4.2
+   ],
+   "look": [
+    0.84,
+    0.7,
+    -0.675
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     0.0
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     3.5,
+     -4.5
+    ],
+    [
+     -3.5,
+     -4.5
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.15,
+    3.75,
+    4.2
+   ],
+   "look": [
+    -0.84,
+    0.7,
+    0.675
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     4.5
+    ],
+    [
+     3.5,
+     4.5
+    ],
+    [
+     3.5,
+     0.0
+    ],
+    [
+     -3.5,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_stairwell",
+   "zone": [
+    [
+     -3.5,
+     1.4
+    ],
+    [
+     -3.5,
+     2.6
+    ],
+    [
+     -2.95,
+     2.6
+    ],
+    [
+     -2.95,
+     1.4
+    ]
+   ],
+   "to": "lz_stairwell",
+   "spawn": "from_lz_generator"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "grey_guard",
+   "pos": [
+    1.6,
+    1.0
+   ],
+   "yaw": 0,
+   "patrol": [
+    [
+     1.9,
+     3.5
+    ],
+    [
+     1.9,
+     -3.0
+    ],
+    [
+     1.3,
+     -3.0
+    ],
+    [
+     1.3,
+     3.5
+    ]
+   ]
+  }
+ ],
+ "items": [
+  {
+   "kind": "magazine",
+   "pos": [
+    2.6,
+    0.0,
+    3.8
+   ],
+   "yaw": 70
+  }
+ ],
+ "meshes": [
+  {
+   "id": "fuse_box",
+   "type": "fuse_box",
+   "pos": [
+    1.5,
+    0.0,
+    -4.2
+   ],
+   "yaw": 0,
+   "state": "dead"
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "fuse_box"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "is": "var",
+     "var": "fuses",
+     "op": "==",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "take",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "do": "add",
+     "var": "fuses",
+     "value": 1
+    },
+    {
+     "do": "message",
+     "text": "The fuse clicks home. Two sockets are still empty.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "fuse_box"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "is": "var",
+     "var": "fuses",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "take",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "do": "add",
+     "var": "fuses",
+     "value": 1
+    },
+    {
+     "do": "message",
+     "text": "The fuse clicks home. One socket is still empty.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "fuse_box"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "is": "var",
+     "var": "fuses",
+     "op": "==",
+     "value": 2
+    }
+   ],
+   "do": [
+    {
+     "do": "take",
+     "item": "fuse",
+     "count": 1
+    },
+    {
+     "do": "add",
+     "var": "fuses",
+     "value": 1
+    },
+    {
+     "do": "state",
+     "mesh": "fuse_box",
+     "state": "live",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "power",
+     "value": 1
+    },
+    {
+     "do": "unlock",
+     "door": "to_lz_research",
+     "room": "lz_stairwell"
+    },
+    {
+     "do": "sound",
+     "file": "room/generator_start.mp3"
+    },
+    {
+     "do": "backdrop",
+     "set": "powered"
+    },
+    {
+     "do": "message",
+     "text": "The last fuse clicks home. The generators shudder and roar into life, and somewhere above a shutter grinds open.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "fuse_box"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "power",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The generators are running.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "fuse_box"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "fuse",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The fuse box has three sockets, and they need fuses.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "power",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "backdrop",
+     "set": "powered"
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lz_stairwell": [
+   -2.6,
+   2.0,
+   90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    3.7,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "energy": 0.8,
+   "range": 8
+  },
+  {
+   "pos": [
+    1.5,
+    3.7,
+    -3.5
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.6,
+   "range": 7.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 4.0,
+ "props": [
+  {
+   "name": "door_lz_stairwell",
+   "pos": [
+    -3.46,
+    0.0,
+    2.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "gen_1",
+   "pos": [
+    -1.5,
+    0.0,
+    -1.5
+   ],
+   "size": [
+    2.2,
+    2.4,
+    2.2
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "gen_2",
+   "pos": [
+    -1.5,
+    0.0,
+    2.2
+   ],
+   "size": [
+    2.2,
+    2.4,
+    2.2
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "catwalk",
+   "pos": [
+    2.9,
+    2.2,
+    0.0
+   ],
+   "size": [
+    1.2,
+    0.1,
+    9.0
+   ]
+  },
+  {
+   "name": "trays",
+   "pos": [
+    0.0,
+    3.4,
+    0.0
+   ],
+   "size": [
+    7.0,
+    0.2,
+    0.5
+   ]
+  },
+  {
+   "name": "drain",
+   "pos": [
+    0.6,
+    0.0,
+    0.5
+   ],
+   "size": [
+    1.0,
+    0.01,
+    1.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

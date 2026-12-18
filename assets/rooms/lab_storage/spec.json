@@ -266,12 +266,40 @@
    ],
    "to": "start",
    "spawn": "from_storage"
+  },
+  {
+   "id": "to_lz_corridor",
+   "zone": [
+    [
+     -0.55,
+     -7.75
+    ],
+    [
+     0.55,
+     -7.75
+    ],
+    [
+     0.55,
+     -7.2
+    ],
+    [
+     -0.55,
+     -7.2
+    ]
+   ],
+   "to": "lz_corridor",
+   "spawn": "from_lab_storage"
   }
  ],
  "spawns": {
   "from_lab": [
    0,
    1,
+   180
+  ],
+  "from_lz_corridor": [
+   0.0,
+   -6.85,
    180
   ]
  },
@@ -471,6 +499,111 @@
     }
    ],
    "once": true
+  },
+  {
+   "name": "The data core",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "sealed"
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Break the containment seal?",
+     "no_var": ""
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "sound",
+     "file": "room/seal_hiss.mp3"
+    },
+    {
+     "do": "offer",
+     "item": "data_core"
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "empty",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "data_core"
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "empty",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "empty"
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "CONTAINER_EMPTY",
+     "note": false
+    }
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "id": "data_case",
+   "type": "data_case",
+   "pos": [
+    0.85,
+    0.0,
+    -6.6
+   ],
+   "yaw": -90,
+   "state": "sealed"
   }
  ]
 }

@@ -1,0 +1,4 @@
+box_ = box(0.6, 0.22, 0.8, z0=0.9) | bevel(vertical, 0.02) | mat("box", color=(0.45,0.47,0.42), metallic=0.6, roughness=0.6)
+sockets = box(0.1, 0.06, 0.2, at=[(-0.16,-0.12,1.3),(0,-0.12,1.3),(0.16,-0.12,1.3)]) | mat("socket", color=(0.08,0.08,0.08), roughness=0.8)
+stripe = box(0.62, 0.225, 0.06, z0=1.62) | mat("hazard", color=(0.95,0.75,0.1), roughness=0.6)
+conduit = cyl(0.04, 0.9, segs=12, at=(0.2,0,0.45)) | mat("conduit", color=(0.2,0.2,0.22), metallic=0.7, roughness=0.5)

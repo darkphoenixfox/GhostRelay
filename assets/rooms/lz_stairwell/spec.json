@@ -1,0 +1,626 @@
+{
+ "id": "lz_stairwell",
+ "floor": [
+  [
+   -4.0,
+   4.0
+  ],
+  [
+   4.0,
+   4.0
+  ],
+  [
+   4.0,
+   -4.0
+  ],
+  [
+   -4.0,
+   -4.0
+  ]
+ ],
+ "wall_h": 6.0,
+ "colors": {
+  "floor": [
+   0.13,
+   0.135,
+   0.14
+  ],
+  "wall": [
+   0.27,
+   0.29,
+   0.3
+  ]
+ },
+ "props": [
+  {
+   "name": "door_hall",
+   "pos": [
+    -3.96,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_lz_corridor",
+   "pos": [
+    -1.5,
+    0.0,
+    3.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_lz_generator",
+   "pos": [
+    3.96,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "door_lz_research",
+   "pos": [
+    2.0,
+    0.0,
+    -3.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_lz_maintenance",
+   "pos": [
+    3.96,
+    0.0,
+    2.5
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
+  },
+  {
+   "name": "flight_1",
+   "pos": [
+    -3.0,
+    0.0,
+    1.0
+   ],
+   "size": [
+    1.6,
+    2.6,
+    4.5
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "wedge",
+   "rot": 180
+  },
+  {
+   "name": "landing",
+   "pos": [
+    -2.0,
+    2.8,
+    -3.1
+   ],
+   "size": [
+    3.6,
+    0.2,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ]
+  },
+  {
+   "name": "landing_post",
+   "pos": [
+    -2.0,
+    0.0,
+    -3.1
+   ],
+   "size": [
+    3.6,
+    2.8,
+    1.6
+   ],
+   "color": [
+    0.35,
+    0.34,
+    0.32
+   ],
+   "block": true
+  },
+  {
+   "name": "flight_2",
+   "pos": [
+    1.5,
+    2.8,
+    -3.1
+   ],
+   "size": [
+    3.6,
+    2.8,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "shape": "wedge",
+   "rot": -90
+  },
+  {
+   "name": "shutter",
+   "pos": [
+    2.0,
+    3.2,
+    -3.95
+   ],
+   "size": [
+    1.4,
+    2.4,
+    0.06
+   ],
+   "color": [
+    0.6,
+    0.08,
+    0.06
+   ]
+  },
+  {
+   "name": "hose",
+   "pos": [
+    3.9,
+    0.9,
+    1.5
+   ],
+   "size": [
+    0.15,
+    1.0,
+    0.8
+   ],
+   "color": [
+    0.6,
+    0.08,
+    0.06
+   ]
+  },
+  {
+   "name": "mark_b4",
+   "pos": [
+    -3.95,
+    1.5,
+    2.5
+   ],
+   "size": [
+    0.02,
+    0.6,
+    1.0
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    5.7,
+    2.0
+   ],
+   "color": [
+    1.0,
+    0.18,
+    0.12
+   ],
+   "power": 200,
+   "energy": 0.9,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    -2.0,
+    5.5,
+    -3.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 200,
+   "energy": 0.6,
+   "range": 7.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.65,
+    5.75,
+    -3.7
+   ],
+   "look": [
+    0.96,
+    0.7,
+    -0.6
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     0.0
+    ],
+    [
+     4.0,
+     0.0
+    ],
+    [
+     4.0,
+     -4.0
+    ],
+    [
+     -4.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.65,
+    5.75,
+    3.7
+   ],
+   "look": [
+    -0.96,
+    0.7,
+    0.6
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     4.0
+    ],
+    [
+     4.0,
+     4.0
+    ],
+    [
+     4.0,
+     0.0
+    ],
+    [
+     -4.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_hall",
+   "zone": [
+    [
+     -4.0,
+     -0.6
+    ],
+    [
+     -4.0,
+     0.6
+    ],
+    [
+     -3.45,
+     0.6
+    ],
+    [
+     -3.45,
+     -0.6
+    ]
+   ],
+   "to": "hall",
+   "spawn": "from_lz_stairwell",
+   "locked": true
+  },
+  {
+   "id": "to_lz_corridor",
+   "zone": [
+    [
+     -2.1,
+     4.0
+    ],
+    [
+     -0.9,
+     4.0
+    ],
+    [
+     -0.9,
+     3.45
+    ],
+    [
+     -2.1,
+     3.45
+    ]
+   ],
+   "to": "lz_corridor",
+   "spawn": "from_lz_stairwell"
+  },
+  {
+   "id": "to_lz_generator",
+   "zone": [
+    [
+     4.0,
+     -1.6
+    ],
+    [
+     4.0,
+     -0.4
+    ],
+    [
+     3.45,
+     -0.4
+    ],
+    [
+     3.45,
+     -1.6
+    ]
+   ],
+   "to": "lz_generator",
+   "spawn": "from_lz_stairwell"
+  },
+  {
+   "id": "to_lz_research",
+   "zone": [
+    [
+     1.4,
+     -4.0
+    ],
+    [
+     2.6,
+     -4.0
+    ],
+    [
+     2.6,
+     -3.45
+    ],
+    [
+     1.4,
+     -3.45
+    ]
+   ],
+   "to": "lz_research",
+   "spawn": "from_lz_stairwell",
+   "locked": true
+  },
+  {
+   "id": "to_lz_maintenance",
+   "zone": [
+    [
+     4.0,
+     1.9
+    ],
+    [
+     4.0,
+     3.1
+    ],
+    [
+     3.45,
+     3.1
+    ],
+    [
+     3.45,
+     1.9
+    ]
+   ],
+   "to": "lz_maintenance",
+   "spawn": "from_lz_stairwell",
+   "locked": true
+  }
+ ],
+ "spawns": {
+  "from_hall": [
+   -3.1,
+   0.0,
+   90
+  ],
+  "from_lz_corridor": [
+   -1.5,
+   3.1,
+   180
+  ],
+  "from_lz_generator": [
+   3.1,
+   -1.0,
+   -90
+  ],
+  "from_lz_research": [
+   2.0,
+   -3.1,
+   0
+  ],
+  "from_lz_maintenance": [
+   3.1,
+   2.5,
+   -90
+  ]
+ },
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    0.5,
+    -1.5
+   ],
+   "yaw": 180
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_hall"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_hall",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_hall",
+     "room": ""
+    },
+    {
+     "do": "unlock",
+     "door": "to_lz_stairwell",
+     "room": "hall"
+    },
+    {
+     "do": "message",
+     "text": "You slide the heavy bolt back. The way through is open.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_maintenance"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_maintenance",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It won't open. It's bolted from the other side.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_research"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "power",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "A security shutter blocks the stairs up. Its motor is dead: there's no power.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "name": "With the power on, the stairwell is lit",
+   "when": {
+    "on": "enter_room"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "power",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "backdrop",
+     "set": "powered"
+    }
+   ]
+  }
+ ]
+}

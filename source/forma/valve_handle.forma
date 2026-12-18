@@ -1,0 +1,3 @@
+bar = cyl(0.012, 0.3, segs=16, axis=x) | mat("iron", color=(0.25,0.25,0.27), metallic=0.85, roughness=0.5)
+hub = cyl(0.03, 0.04, segs=6) | cut(box(0.022,0.022,0.1)) | mat("iron2", color=(0.3,0.3,0.32), metallic=0.85, roughness=0.45)
+grip = cyl(0.016, 0.08, segs=16, axis=x, at=[(-0.12,0,0),(0.12,0,0)]) | mat("rubber", color=(0.6,0.08,0.05), roughness=0.85)

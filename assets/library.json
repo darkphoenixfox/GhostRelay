@@ -42,6 +42,92 @@
    "model": "assets/models/items/magazine.glb",
    "lay": true,
    "rounds": 10
+  },
+  "data_core": {
+   "type": "key",
+   "name": "ITEM_DATA_CORE",
+   "desc": "DESC_DATA_CORE",
+   "model": "assets/models/items/data_core.glb",
+   "size": 1,
+   "stack": 1
+  },
+  "fuse": {
+   "type": "key",
+   "name": "ITEM_FUSE",
+   "desc": "DESC_FUSE",
+   "model": "assets/models/items/fuse.glb",
+   "size": 1,
+   "stack": 3,
+   "lay": true
+  },
+  "orison_card": {
+   "type": "key",
+   "name": "ITEM_ORISON_CARD",
+   "desc": "DESC_ORISON_CARD",
+   "model": "assets/models/items/keycard.glb",
+   "size": 1,
+   "stack": 1
+  },
+  "lift_key": {
+   "type": "key",
+   "name": "ITEM_LIFT_KEY",
+   "desc": "DESC_LIFT_KEY",
+   "model": "assets/models/items/lift_key.glb",
+   "size": 1,
+   "stack": 1,
+   "lay": true
+  },
+  "valve_handle": {
+   "type": "key",
+   "name": "ITEM_VALVE_HANDLE",
+   "desc": "DESC_VALVE_HANDLE",
+   "model": "assets/models/items/valve_handle.glb",
+   "size": 1,
+   "stack": 1,
+   "lay": true
+  },
+  "tram_key": {
+   "type": "key",
+   "name": "ITEM_TRAM_KEY",
+   "desc": "DESC_TRAM_KEY",
+   "model": "assets/models/items/lift_key.glb",
+   "size": 1,
+   "stack": 1,
+   "lay": true
+  },
+  "bolt_cutters": {
+   "type": "key",
+   "name": "ITEM_BOLT_CUTTERS",
+   "desc": "DESC_BOLT_CUTTERS",
+   "model": "assets/models/items/valve_handle.glb",
+   "size": 1,
+   "stack": 1,
+   "lay": true
+  },
+  "bridge_pass": {
+   "type": "key",
+   "name": "ITEM_BRIDGE_PASS",
+   "desc": "DESC_BRIDGE_PASS",
+   "model": "assets/models/items/keycard.glb",
+   "size": 1,
+   "stack": 1
+  },
+  "exec_key": {
+   "type": "key",
+   "name": "ITEM_EXEC_KEY",
+   "desc": "DESC_EXEC_KEY",
+   "model": "assets/models/items/lift_key.glb",
+   "size": 1,
+   "stack": 2,
+   "lay": true
+  },
+  "vey_badge": {
+   "type": "key",
+   "name": "ITEM_VEY_BADGE",
+   "desc": "DESC_VEY_BADGE",
+   "model": "assets/models/items/keycard.glb",
+   "size": 1,
+   "stack": 1
   }
  },
  "meshes": {
@@ -99,6 +185,118 @@
      "flat": "keep"
     }
    }
+  },
+  "relay_node": {
+   "name": "MESH_RELAY_NODE",
+   "model": "assets/models/props/relay_node.glb",
+   "desc": "DESC_RELAY_NODE",
+   "block": [
+    0.9,
+    0.9
+   ]
+  },
+  "lever": {
+   "name": "MESH_LEVER",
+   "model": "assets/models/props/lever.glb",
+   "desc": "DESC_LEVER",
+   "block": [
+    0.4,
+    0.3
+   ],
+   "states": [
+    {
+     "id": "up"
+    },
+    {
+     "id": "down",
+     "look": "lever_down"
+    }
+   ]
+  },
+  "lever_down": {
+   "name": "MESH_LEVER_DOWN",
+   "model": "assets/models/props/lever_down.glb",
+   "desc": "DESC_LEVER_DOWN",
+   "block": [
+    0.4,
+    0.3
+   ]
+  },
+  "fuse_box": {
+   "name": "MESH_FUSE_BOX",
+   "model": "assets/models/props/fuse_box.glb",
+   "desc": "DESC_FUSE_BOX",
+   "block": [
+    0.7,
+    0.35
+   ],
+   "states": [
+    {
+     "id": "dead"
+    },
+    {
+     "id": "live"
+    }
+   ]
+  },
+  "valve_wheel": {
+   "name": "MESH_VALVE_WHEEL",
+   "model": "assets/models/props/valve_wheel.glb",
+   "desc": "DESC_VALVE_WHEEL",
+   "block": [
+    0.6,
+    0.4
+   ],
+   "states": [
+    {
+     "id": "shut"
+    },
+    {
+     "id": "open"
+    }
+   ]
+  },
+  "data_case": {
+   "name": "MESH_DATA_CASE",
+   "model": "assets/models/props/data_case.glb",
+   "desc": "DESC_DATA_CASE",
+   "block": [
+    0.7,
+    0.5
+   ],
+   "states": [
+    {
+     "id": "sealed"
+    },
+    {
+     "id": "open"
+    },
+    {
+     "id": "empty",
+     "look": "dark_glass"
+    }
+   ]
+  },
+  "patron_core": {
+   "name": "MESH_PATRON_CORE",
+   "model": "assets/models/props/patron_core.glb",
+   "desc": "DESC_PATRON_CORE",
+   "block": [
+    1.6,
+    1.6
+   ],
+   "states": [
+    {
+     "id": "whole"
+    },
+    {
+     "id": "cracked"
+    },
+    {
+     "id": "broken",
+     "look": "dark_glass"
+    }
+   ]
   }
  },
  "enemies": {
@@ -878,5 +1076,90 @@
    "soft": 0.01
   }
  },
- "events": []
+ "events": [
+  {
+   "name": "Corruption after 1 bodies (D-288)",
+   "when": {
+    "on": "relay"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Static. For a moment, a voice that isn't yours: \"Welcome back.\"",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Corruption after 3 bodies (D-288)",
+   "when": {
+    "on": "relay"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 3
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "You remember a corridor you have never walked, and a hand on your shoulder that isn't there.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Corruption after 5 bodies (D-288)",
+   "when": {
+    "on": "relay"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 5
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Your hands move before you tell them to. Then they're yours again.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Corruption after 8 bodies (D-288)",
+   "when": {
+    "on": "relay"
+   },
+   "if": [
+    {
+     "is": "relays",
+     "op": ">=",
+     "value": 8
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "\"Almost ready,\" says the static. \"Almost me.\"",
+     "arg": ""
+    }
+   ],
+   "once": true
+  }
+ ]
 }

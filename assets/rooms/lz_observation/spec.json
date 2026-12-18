@@ -1,0 +1,254 @@
+{
+ "id": "lz_observation",
+ "floor": [
+  [
+   -3.0,
+   2.0
+  ],
+  [
+   3.0,
+   2.0
+  ],
+  [
+   3.0,
+   -2.0
+  ],
+  [
+   -3.0,
+   -2.0
+  ]
+ ],
+ "wall_h": 3.0,
+ "colors": {
+  "floor": [
+   0.08,
+   0.085,
+   0.09
+  ],
+  "wall": [
+   0.16,
+   0.17,
+   0.18
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lz_research",
+   "pos": [
+    0.0,
+    0.0,
+    1.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "window",
+   "pos": [
+    0.0,
+    0.9,
+    -1.97
+   ],
+   "size": [
+    5.6,
+    1.6,
+    0.06
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "glass": true
+  },
+  {
+   "name": "desk",
+   "pos": [
+    0.0,
+    0.0,
+    -1.55
+   ],
+   "size": [
+    5.0,
+    0.9,
+    0.7
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "block": true
+  },
+  {
+   "name": "diagram",
+   "pos": [
+    -1.5,
+    0.9,
+    -1.5
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.02
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  },
+  {
+   "name": "log_pad",
+   "pos": [
+    1.8,
+    0.9,
+    -1.5
+   ],
+   "size": [
+    0.3,
+    0.03,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.75,
+    1.0
+   ],
+   "emit": 2
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    0.5,
+    -2.5
+   ],
+   "color": [
+    0.6,
+    1.0,
+    0.55
+   ],
+   "power": 150,
+   "energy": 0.8,
+   "range": 7.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    2.7,
+    2.75,
+    -1.65
+   ],
+   "look": [
+    -2.1,
+    0.7,
+    0.48
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.0,
+     -2.0
+    ],
+    [
+     -3.0,
+     2.0
+    ],
+    [
+     3.0,
+     2.0
+    ],
+    [
+     3.0,
+     -2.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_research",
+   "zone": [
+    [
+     -0.6,
+     2.0
+    ],
+    [
+     0.6,
+     2.0
+    ],
+    [
+     0.6,
+     1.45
+    ],
+    [
+     -0.6,
+     1.45
+    ]
+   ],
+   "to": "lz_research",
+   "spawn": "from_lz_observation"
+  }
+ ],
+ "spawns": {
+  "from_lz_research": [
+   0.0,
+   1.1,
+   180
+  ]
+ },
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    2.4,
+    0.9,
+    -1.5
+   ],
+   "yaw": 60
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "diagram"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A coolant diagram with a handwritten correction in red:\n\n_\"EMERGENCY BYPASS TO THE VATS: A DOWN, B UP, C DOWN. Anything else floods the hall.\"_",
+     "note": true
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "log_pad"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A research log:\n\n_\"Subject 3 rejected the mind as well. The body is perfect: immune, strong, fast. But the minds won't take. The Patron says the next one will be different, because the next one will be a volunteer. I asked who. Nobody would tell me.\"_",
+     "note": true
+    }
+   ]
+  }
+ ]
+}

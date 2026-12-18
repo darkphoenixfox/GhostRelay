@@ -394,6 +394,20 @@ func test_rooms_built() -> void:
 		for sp in room.spawns:
 			var p: Array = room.spawns[sp]
 			check(Geom.inside(room.floor, p[0], p[1]), "room %s spawn %s is on the floor" % [id, sp])
+			check(room.cameras.any(func(c): return Geom.inside(c.zone, p[0], p[1])), "room %s spawn %s is in a camera's zone" % [id, sp])
+		# What the room places is in the Library, with a model to show (D-290).
+		for e in room.get("enemies", []):
+			check(not Library.enemy(str(e.kind)).is_empty(), "room %s enemy kind %s is in the Library" % [id, e.kind])
+		for it in room.get("items", []):
+			check(ResourceLoader.exists(ItemKindsT.model(str(it.kind))), "room %s item %s has a model" % [id, it.kind])
+		for m in room.get("meshes", []):
+			check(ResourceLoader.exists(ItemKindsT.model(str(m.type))), "room %s mesh %s has a model" % [id, m.type])
+		# And it runs: a second in the room from its first spawn.
+		if not room.spawns.is_empty():
+			var sim := RoomSim.new(id, room.spawns.keys()[0])
+			for i in 60:
+				sim.step([0])
+			check(sim.room_id == id, "room %s runs" % id)
 
 
 func _on_floor(sim) -> bool:
@@ -4188,6 +4202,10 @@ func test_relay() -> void:
 	check(sim.count_of("blodex") == 0 and sim.mags.is_empty() and sim.count_of("keycard") == 1 and sim.count_of("handgun") == 1, "the healing items and spare magazines stay with it; the key and the gun come with her")
 	var left: Array = sim.dropped.get("hall", [])
 	check(left.size() == 3 and left.any(func(it): return it.kind == "blodex" and int(it.get("count", 1)) == 2) and left.filter(func(it): return it.has("rounds")).size() == 2, "they lie beside the body: the two injectors as one, each magazine with its rounds")
+	check(sim.message != "", "waking, the Library's corruption line shows (D-288)")
+	for i in 3:   # it closes; then the events waiting behind it run
+		if sim.message != "":
+			_press(sim, RoomSim.INTERACT)
 	check(int(sim.vars.get("woke", 0)) == 1, "the events of waking in a new body go off, and see how many bodies she has lost")
 	Library.extra = {}
 	var blodex: int = sim.items.find(sim.items.filter(func(it): return it.kind == "blodex")[0])

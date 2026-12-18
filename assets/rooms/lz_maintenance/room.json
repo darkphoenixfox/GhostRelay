@@ -1,0 +1,393 @@
+{
+ "id": "lz_maintenance",
+ "floor": [
+  [
+   -2.0,
+   6.0
+  ],
+  [
+   2.0,
+   6.0
+  ],
+  [
+   2.0,
+   -6.0
+  ],
+  [
+   -2.0,
+   -6.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    1.45,
+    -2.8
+   ],
+   [
+    1.95,
+    -2.8
+   ],
+   [
+    1.95,
+    -1.2
+   ],
+   [
+    1.45,
+    -1.2
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -1.65,
+    2.75,
+    -5.7
+   ],
+   "look": [
+    0.48,
+    0.7,
+    -0.9
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     0.0
+    ],
+    [
+     2.0,
+     0.0
+    ],
+    [
+     2.0,
+     -6.0
+    ],
+    [
+     -2.0,
+     -6.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.65,
+    2.75,
+    5.7
+   ],
+   "look": [
+    -0.48,
+    0.7,
+    0.9
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     6.0
+    ],
+    [
+     2.0,
+     6.0
+    ],
+    [
+     2.0,
+     0.0
+    ],
+    [
+     -2.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_security",
+   "zone": [
+    [
+     -0.6,
+     -6.0
+    ],
+    [
+     0.6,
+     -6.0
+    ],
+    [
+     0.6,
+     -5.45
+    ],
+    [
+     -0.6,
+     -5.45
+    ]
+   ],
+   "to": "lz_security",
+   "spawn": "from_lz_maintenance"
+  },
+  {
+   "id": "to_lz_stairwell",
+   "zone": [
+    [
+     -0.6,
+     6.0
+    ],
+    [
+     0.6,
+     6.0
+    ],
+    [
+     0.6,
+     5.45
+    ],
+    [
+     -0.6,
+     5.45
+    ]
+   ],
+   "to": "lz_stairwell",
+   "spawn": "from_lz_maintenance",
+   "locked": true
+  }
+ ],
+ "enemies": [],
+ "items": [],
+ "meshes": [
+  {
+   "id": "relay_node",
+   "type": "relay_node",
+   "pos": [
+    -1.2,
+    0.0,
+    -4.0
+   ],
+   "yaw": 90
+  }
+ ],
+ "emitters": [
+  {
+   "id": "steam",
+   "preset": "smoke",
+   "pos": [
+    -1.5,
+    1.8,
+    2.0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_stairwell"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_stairwell",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_lz_stairwell",
+     "room": ""
+    },
+    {
+     "do": "unlock",
+     "door": "to_lz_maintenance",
+     "room": "lz_stairwell"
+    },
+    {
+     "do": "message",
+     "text": "You slide the heavy bolt back. The way through is open.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "name": "Relay node: sync and save",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "relay_node"
+   },
+   "do": [
+    {
+     "do": "ask",
+     "text": "RELAY_ASK",
+     "no_var": ""
+    },
+    {
+     "do": "sync",
+     "spawn": "relay"
+    },
+    {
+     "do": "message",
+     "text": "RELAY_SYNCED",
+     "arg": ""
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lz_security": [
+   0.0,
+   -5.1,
+   0
+  ],
+  "from_lz_stairwell": [
+   0.0,
+   5.1,
+   180
+  ],
+  "relay": [
+   -0.2,
+   -4.0,
+   90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    2.7,
+    -3.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.7,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    0.0,
+    2.7,
+    3.0
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ],
+   "energy": 0.7,
+   "range": 7.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.0,
+ "props": [
+  {
+   "name": "door_lz_security",
+   "pos": [
+    0.0,
+    0.0,
+    -5.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "door_lz_stairwell",
+   "pos": [
+    0.0,
+    0.0,
+    5.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "pipes_w",
+   "pos": [
+    -1.75,
+    1.8,
+    0.0
+   ],
+   "size": [
+    0.4,
+    0.4,
+    12.0
+   ]
+  },
+  {
+   "name": "ducts_e",
+   "pos": [
+    1.75,
+    2.2,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.6,
+    12.0
+   ]
+  },
+  {
+   "name": "lockers",
+   "pos": [
+    1.7,
+    0.0,
+    -2.0
+   ],
+   "size": [
+    0.5,
+    1.9,
+    1.6
+   ]
+  },
+  {
+   "name": "grate",
+   "pos": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "size": [
+    3.0,
+    0.01,
+    4.0
+   ]
+  },
+  {
+   "name": "alcove",
+   "pos": [
+    -1.7,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    0.6,
+    2.5,
+    1.8
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

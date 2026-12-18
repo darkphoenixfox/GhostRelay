@@ -1,0 +1,182 @@
+{
+ "id": "lz_exit_shaft",
+ "floor": [
+  [
+   -2.0,
+   2.0
+  ],
+  [
+   2.0,
+   2.0
+  ],
+  [
+   2.0,
+   -2.0
+  ],
+  [
+   -2.0,
+   -2.0
+  ]
+ ],
+ "obstacles": [],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -1.65,
+    2.75,
+    1.7
+   ],
+   "look": [
+    0.48,
+    0.7,
+    -1.4
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -2.0,
+     2.0
+    ],
+    [
+     2.0,
+     2.0
+    ],
+    [
+     2.0,
+     -2.0
+    ],
+    [
+     -2.0,
+     -2.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_lift_lobby",
+   "zone": [
+    [
+     -0.9,
+     2.0
+    ],
+    [
+     0.9,
+     2.0
+    ],
+    [
+     0.9,
+     1.45
+    ],
+    [
+     -0.9,
+     1.45
+    ]
+   ],
+   "to": "lz_lift_lobby",
+   "spawn": "from_lz_exit_shaft"
+  }
+ ],
+ "enemies": [],
+ "items": [],
+ "events": [
+  {
+   "name": "End of Act I: up to Lowtide",
+   "when": {
+    "on": "enter_room"
+   },
+   "do": [
+    {
+     "do": "control",
+     "on": false
+    },
+    {
+     "do": "message",
+     "text": "The lift groans upward, past the weld, past B1. Rain hammers on the roof long before you reach it.",
+     "arg": ""
+    },
+    {
+     "do": "wait",
+     "seconds": 2.0
+    },
+    {
+     "do": "move",
+     "room": "lt_subway",
+     "spawn": "from_lazaret"
+    }
+   ],
+   "once": true
+  }
+ ],
+ "spawns": {
+  "from_lz_lift_lobby": [
+   0.0,
+   1.1,
+   180
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    2.7,
+    0.0
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "energy": 0.8,
+   "range": 7.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.0,
+ "props": [
+  {
+   "name": "door_lz_lift_lobby",
+   "pos": [
+    0.0,
+    0.0,
+    1.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "panel",
+   "pos": [
+    1.9,
+    1.0,
+    -1.0
+   ],
+   "size": [
+    0.1,
+    0.8,
+    0.5
+   ]
+  },
+  {
+   "name": "grille",
+   "pos": [
+    0.0,
+    2.95,
+    0.0
+   ],
+   "size": [
+    3.8,
+    0.05,
+    3.8
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

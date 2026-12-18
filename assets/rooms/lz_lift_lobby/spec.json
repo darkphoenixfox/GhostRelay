@@ -1,0 +1,433 @@
+{
+ "id": "lz_lift_lobby",
+ "floor": [
+  [
+   -4.0,
+   3.0
+  ],
+  [
+   4.0,
+   3.0
+  ],
+  [
+   4.0,
+   -3.0
+  ],
+  [
+   -4.0,
+   -3.0
+  ]
+ ],
+ "wall_h": 3.0,
+ "colors": {
+  "floor": [
+   0.13,
+   0.135,
+   0.14
+  ],
+  "wall": [
+   0.27,
+   0.29,
+   0.3
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lz_checkpoint",
+   "pos": [
+    0.0,
+    0.0,
+    2.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "door_lz_exit_shaft",
+   "pos": [
+    0.0,
+    0.0,
+    -2.96
+   ],
+   "size": [
+    1.8,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "lift_doors",
+   "pos": [
+    0.0,
+    0.0,
+    -2.95
+   ],
+   "size": [
+    2.0,
+    2.6,
+    0.08
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ]
+  },
+  {
+   "name": "key_switch",
+   "pos": [
+    1.4,
+    1.2,
+    -2.9
+   ],
+   "size": [
+    0.3,
+    0.4,
+    0.1
+   ],
+   "color": [
+    1.0,
+    0.6,
+    0.15
+   ]
+  },
+  {
+   "name": "benches",
+   "pos": [
+    -2.5,
+    0.0,
+    1.5
+   ],
+   "size": [
+    2.0,
+    0.45,
+    0.5
+   ],
+   "color": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "block": true
+  },
+  {
+   "name": "plant",
+   "pos": [
+    3.4,
+    0.0,
+    2.3
+   ],
+   "size": [
+    0.6,
+    1.2,
+    0.6
+   ],
+   "color": [
+    0.2,
+    0.3,
+    0.15
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "map",
+   "pos": [
+    -3.95,
+    1.2,
+    -0.5
+   ],
+   "size": [
+    0.02,
+    0.8,
+    1.2
+   ],
+   "color": [
+    0.75,
+    0.77,
+    0.78
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    2.7,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "power": 250,
+   "energy": 1.0,
+   "range": 7.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -3.7,
+    2.75,
+    -2.65
+   ],
+   "look": [
+    -0.6,
+    0.7,
+    0.72
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -4.0,
+     -3.0
+    ],
+    [
+     -4.0,
+     3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     0.0,
+     -3.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    3.7,
+    2.75,
+    2.65
+   ],
+   "look": [
+    0.6,
+    0.7,
+    -0.72
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     0.0,
+     -3.0
+    ],
+    [
+     0.0,
+     3.0
+    ],
+    [
+     4.0,
+     3.0
+    ],
+    [
+     4.0,
+     -3.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_checkpoint",
+   "zone": [
+    [
+     -0.6,
+     3.0
+    ],
+    [
+     0.6,
+     3.0
+    ],
+    [
+     0.6,
+     2.45
+    ],
+    [
+     -0.6,
+     2.45
+    ]
+   ],
+   "to": "lz_checkpoint",
+   "spawn": "from_lz_lift_lobby"
+  },
+  {
+   "id": "to_lz_exit_shaft",
+   "zone": [
+    [
+     -0.9,
+     -3.0
+    ],
+    [
+     0.9,
+     -3.0
+    ],
+    [
+     0.9,
+     -2.45
+    ],
+    [
+     -0.9,
+     -2.45
+    ]
+   ],
+   "to": "lz_exit_shaft",
+   "spawn": "from_lz_lift_lobby",
+   "locked": true
+  }
+ ],
+ "spawns": {
+  "from_lz_checkpoint": [
+   0.0,
+   2.1,
+   180
+  ],
+  "from_lz_exit_shaft": [
+   0.0,
+   -2.1,
+   0
+  ]
+ },
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    -1.5,
+    -1.5
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "zombie",
+   "pos": [
+    2.0,
+    0.5
+   ],
+   "yaw": -90,
+   "id": "ll_down",
+   "down": true,
+   "wake_sees": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_exit_shaft"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "data_core",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "I came down here for nothing if I leave the data core behind.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_exit_shaft"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_exit_shaft",
+     "state": "locked"
+    },
+    {
+     "is": "has",
+     "item": "lift_key",
+     "count": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "unlock",
+     "door": "to_lz_exit_shaft",
+     "room": ""
+    },
+    {
+     "do": "message",
+     "text": "LOCK_USED",
+     "arg": "lift_key"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_exit_shaft"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_exit_shaft",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "LOCK_NEEDS",
+     "arg": "lift_key"
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "map"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "An evacuation map of the Lazaret: B4 labs and storage, B3 research and vats, B2 security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_",
+     "note": true
+    }
+   ]
+  }
+ ]
+}

@@ -556,6 +556,30 @@
     ],
     "scale": 1.102
    }
+  },
+  {
+   "id": "to_lz_stairwell",
+   "zone": [
+    [
+     6.0,
+     -5.1
+    ],
+    [
+     6.0,
+     -3.9
+    ],
+    [
+     5.45,
+     -3.9
+    ],
+    [
+     5.45,
+     -5.1
+    ]
+   ],
+   "to": "lz_stairwell",
+   "spawn": "from_hall",
+   "locked": true
   }
  ],
  "spawns": {
@@ -568,6 +592,11 @@
    -5.2,
    -0.05,
    90
+  ],
+  "from_lz_stairwell": [
+   5.1,
+   -4.5,
+   -90
   ]
  },
  "enemies": [
@@ -614,6 +643,31 @@
     }
    ],
    "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "door",
+    "id": "to_lz_stairwell"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_stairwell",
+     "state": "locked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "It won't open. It's bolted from the other side.",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
   }
  ],
  "reflect": [

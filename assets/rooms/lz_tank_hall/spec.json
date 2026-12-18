@@ -1,0 +1,582 @@
+{
+ "id": "lz_tank_hall",
+ "floor": [
+  [
+   -5.0,
+   6.0
+  ],
+  [
+   5.0,
+   6.0
+  ],
+  [
+   5.0,
+   -6.0
+  ],
+  [
+   -5.0,
+   -6.0
+  ]
+ ],
+ "wall_h": 5.0,
+ "colors": {
+  "floor": [
+   0.08,
+   0.085,
+   0.09
+  ],
+  "wall": [
+   0.16,
+   0.17,
+   0.18
+  ]
+ },
+ "props": [
+  {
+   "name": "door_lz_research",
+   "pos": [
+    0.0,
+    0.0,
+    5.96
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 0
+  },
+  {
+   "name": "vat_00_base",
+   "pos": [
+    -2.8,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_00",
+   "pos": [
+    -2.8,
+    0.4,
+    -4.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": false
+  },
+  {
+   "name": "vat_01_base",
+   "pos": [
+    -2.8,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_01",
+   "pos": [
+    -2.8,
+    0.4,
+    -1.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": true
+  },
+  {
+   "name": "vat_02_base",
+   "pos": [
+    -2.8,
+    0.0,
+    2.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_02",
+   "pos": [
+    -2.8,
+    0.4,
+    2.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": false
+  },
+  {
+   "name": "vat_10_base",
+   "pos": [
+    2.8,
+    0.0,
+    -4.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_10",
+   "pos": [
+    2.8,
+    0.4,
+    -4.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": true
+  },
+  {
+   "name": "vat_11_base",
+   "pos": [
+    2.8,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_11",
+   "pos": [
+    2.8,
+    0.4,
+    -1.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": false
+  },
+  {
+   "name": "vat_12_base",
+   "pos": [
+    2.8,
+    0.0,
+    2.0
+   ],
+   "size": [
+    1.6,
+    0.4,
+    1.6
+   ],
+   "color": [
+    0.32,
+    0.34,
+    0.37
+   ],
+   "block": true,
+   "shape": "cylinder"
+  },
+  {
+   "name": "vat_12",
+   "pos": [
+    2.8,
+    0.4,
+    2.0
+   ],
+   "size": [
+    1.3,
+    3.0,
+    1.3
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ],
+   "shape": "cylinder",
+   "glass": true
+  },
+  {
+   "name": "glass_floor",
+   "pos": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "size": [
+    3.0,
+    0.01,
+    6.0
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "feeds",
+   "pos": [
+    0.0,
+    4.5,
+    -1.0
+   ],
+   "size": [
+    8.0,
+    0.3,
+    0.4
+   ],
+   "color": [
+    0.04,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "obs_window",
+   "pos": [
+    0.0,
+    3.0,
+    5.97
+   ],
+   "size": [
+    5.6,
+    1.5,
+    0.06
+   ],
+   "color": [
+    0.6,
+    0.85,
+    0.95
+   ]
+  },
+  {
+   "name": "guard",
+   "pos": [
+    3.6,
+    0.0,
+    -5.2
+   ],
+   "size": [
+    1.6,
+    0.3,
+    0.6
+   ],
+   "color": [
+    0.2,
+    0.22,
+    0.3
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -2.8,
+    2.0,
+    -1.0
+   ],
+   "color": [
+    0.6,
+    1.0,
+    0.55
+   ],
+   "power": 250,
+   "energy": 1.2,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    2.8,
+    2.0,
+    -1.0
+   ],
+   "color": [
+    0.6,
+    1.0,
+    0.55
+   ],
+   "power": 250,
+   "energy": 1.2,
+   "range": 7.0
+  }
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -4.65,
+    4.75,
+    -5.7
+   ],
+   "look": [
+    1.2,
+    0.7,
+    -0.9
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     0.0
+    ],
+    [
+     5.0,
+     0.0
+    ],
+    [
+     5.0,
+     -6.0
+    ],
+    [
+     -5.0,
+     -6.0
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    4.65,
+    4.75,
+    5.7
+   ],
+   "look": [
+    -1.2,
+    0.7,
+    0.9
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -5.0,
+     6.0
+    ],
+    [
+     5.0,
+     6.0
+    ],
+    [
+     5.0,
+     0.0
+    ],
+    [
+     -5.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_research",
+   "zone": [
+    [
+     -0.6,
+     6.0
+    ],
+    [
+     0.6,
+     6.0
+    ],
+    [
+     0.6,
+     5.45
+    ],
+    [
+     -0.6,
+     5.45
+    ]
+   ],
+   "to": "lz_research",
+   "spawn": "from_lz_tank_hall"
+  }
+ ],
+ "spawns": {
+  "from_lz_research": [
+   0.0,
+   5.1,
+   180
+  ]
+ },
+ "items": [
+  {
+   "kind": "orison_card",
+   "pos": [
+    3.4,
+    0.0,
+    -4.8
+   ],
+   "yaw": 30
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "relapse",
+   "pos": [
+    -1.0,
+    -3.0
+   ],
+   "yaw": 0,
+   "id": "relapse_1",
+   "down": true
+  }
+ ],
+ "areas": [
+  {
+   "id": "deep",
+   "poly": [
+    [
+     -5.0,
+     -1.5
+    ],
+    [
+     5.0,
+     -1.5
+    ],
+    [
+     5.0,
+     -6.0
+    ],
+    [
+     -5.0,
+     -6.0
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "deep"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "relapse_1"
+    },
+    {
+     "do": "message",
+     "text": "Something in the glass on the floor gets up. It moves like you do.",
+     "arg": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "enemy_dead",
+    "enemy": "relapse_1"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "Under the grey wire, its face is yours.",
+     "arg": ""
+    },
+    {
+     "do": "set",
+     "var": "met_relapse",
+     "value": 1
+    }
+   ],
+   "once": true
+  }
+ ]
+}

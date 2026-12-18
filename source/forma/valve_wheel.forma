@@ -1,0 +1,5 @@
+pipe_ = cyl(0.08, 0.9, segs=24, z0=0) | mat("pipe", color=(0.4,0.22,0.12), metallic=0.7, roughness=0.6)
+body = sphere(0.14) | move(0,0,0.9) | mat("body", color=(0.4,0.22,0.12), metallic=0.7, roughness=0.6)
+stem = cyl(0.025, 0.22, segs=12, axis=y, at=(0,-0.18,0.9)) | mat("stem", color=(0.3,0.3,0.32), metallic=0.85, roughness=0.4)
+wheel = torus(0.17, 0.018) | rot(90,0,0) | move(0,-0.3,0.9) | mat("wheel", color=(0.7,0.12,0.08), metallic=0.4, roughness=0.5)
+spokes = box(0.34, 0.02, 0.02, at=(0,-0.3,0.9)) | add(box(0.02,0.02,0.34, at=(0,-0.3,0.9))) | mat("spokes", color=(0.7,0.12,0.08), metallic=0.4, roughness=0.5)

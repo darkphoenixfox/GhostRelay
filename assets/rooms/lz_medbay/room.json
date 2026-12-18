@@ -1,0 +1,528 @@
+{
+ "id": "lz_medbay",
+ "floor": [
+  [
+   -3.5,
+   3.0
+  ],
+  [
+   3.5,
+   3.0
+  ],
+  [
+   3.5,
+   -3.0
+  ],
+  [
+   -3.5,
+   -3.0
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -2.6500000000000004,
+    -2.6
+   ],
+   [
+    -1.7500000000000002,
+    -2.6
+   ],
+   [
+    -1.7500000000000002,
+    -0.6000000000000001
+   ],
+   [
+    -2.6500000000000004,
+    -0.6000000000000001
+   ]
+  ],
+  [
+   [
+    -0.45,
+    -2.6
+   ],
+   [
+    0.45,
+    -2.6
+   ],
+   [
+    0.45,
+    -0.6000000000000001
+   ],
+   [
+    -0.45,
+    -0.6000000000000001
+   ]
+  ],
+  [
+   [
+    1.7500000000000002,
+    -2.6
+   ],
+   [
+    2.6500000000000004,
+    -2.6
+   ],
+   [
+    2.6500000000000004,
+    -0.6000000000000001
+   ],
+   [
+    1.7500000000000002,
+    -0.6000000000000001
+   ]
+  ],
+  [
+   [
+    0.7,
+    1.4
+   ],
+   [
+    2.9000000000000004,
+    1.4
+   ],
+   [
+    2.9000000000000004,
+    2.2
+   ],
+   [
+    0.7,
+    2.2
+   ]
+  ],
+  [
+   [
+    3.0,
+    -0.8999999999999999
+   ],
+   [
+    3.4000000000000004,
+    -0.8999999999999999
+   ],
+   [
+    3.4000000000000004,
+    0.49999999999999994
+   ],
+   [
+    3.0,
+    0.49999999999999994
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    3.2,
+    2.75,
+    -2.65
+   ],
+   "look": [
+    -2.45,
+    0.7,
+    0.72
+   ],
+   "fov": 60,
+   "zone": [
+    [
+     -3.5,
+     -3.0
+    ],
+    [
+     -3.5,
+     3.0
+    ],
+    [
+     3.5,
+     3.0
+    ],
+    [
+     3.5,
+     -3.0
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lz_corridor",
+   "zone": [
+    [
+     -3.5,
+     -0.6
+    ],
+    [
+     -3.5,
+     0.6
+    ],
+    [
+     -2.95,
+     0.6
+    ],
+    [
+     -2.95,
+     -0.6
+    ]
+   ],
+   "to": "lz_corridor",
+   "spawn": "from_lz_medbay"
+  }
+ ],
+ "enemies": [
+  {
+   "kind": "zombie",
+   "pos": [
+    2.2,
+    -1.6
+   ],
+   "yaw": -90,
+   "id": "med_bed",
+   "down": true
+  }
+ ],
+ "items": [
+  {
+   "kind": "blodex",
+   "pos": [
+    1.4,
+    1.05,
+    1.9
+   ],
+   "yaw": 30
+  }
+ ],
+ "areas": [
+  {
+   "id": "cabinet",
+   "poly": [
+    [
+     1.5,
+     2.0
+    ],
+    [
+     3.5,
+     2.0
+    ],
+    [
+     3.5,
+     -2.5
+    ],
+    [
+     1.5,
+     -2.5
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "cabinet"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "med_bed"
+    }
+   ],
+   "once": true
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "drug_cabinet"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "med_open",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "panel",
+     "panel": "drug_cabinet"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "panel_solved",
+    "panel": "drug_cabinet"
+   },
+   "do": [
+    {
+     "do": "set",
+     "var": "med_open",
+     "value": 1
+    },
+    {
+     "do": "offer",
+     "item": "fuse"
+    },
+    {
+     "do": "set",
+     "var": "med_fuse",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "drug_cabinet"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "med_open",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "is": "var",
+     "var": "med_fuse",
+     "op": "==",
+     "value": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "fuse"
+    },
+    {
+     "do": "set",
+     "var": "med_fuse",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "drug_cabinet"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "med_fuse",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "Painkillers, all out of date. Nothing else I can use.",
+     "note": false
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "note_board"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_",
+     "note": true
+    }
+   ]
+  }
+ ],
+ "panels": {
+  "drug_cabinet": {
+   "type": "keypad",
+   "code": "0417"
+  }
+ },
+ "spawns": {
+  "from_lz_corridor": [
+   -2.6,
+   0.0,
+   90
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0.0,
+    2.7,
+    -1.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.9,
+   "range": 7.0
+  },
+  {
+   "pos": [
+    2.0,
+    2.7,
+    2.0
+   ],
+   "color": [
+    0.75,
+    0.88,
+    1.0
+   ],
+   "energy": 0.5,
+   "range": 7.0
+  }
+ ],
+ "depth_far": 64.0,
+ "wall_h": 3.0,
+ "props": [
+  {
+   "name": "door_lz_corridor",
+   "pos": [
+    -3.46,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "rot": 90
+  },
+  {
+   "name": "bed_0",
+   "pos": [
+    -2.2,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    0.65,
+    2.0
+   ]
+  },
+  {
+   "name": "curtain_0",
+   "pos": [
+    -2.8,
+    0.3,
+    -1.6
+   ],
+   "size": [
+    0.04,
+    1.9,
+    2.2
+   ]
+  },
+  {
+   "name": "bed_1",
+   "pos": [
+    0.0,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    0.65,
+    2.0
+   ]
+  },
+  {
+   "name": "curtain_1",
+   "pos": [
+    -0.6,
+    0.3,
+    -1.6
+   ],
+   "size": [
+    0.04,
+    1.9,
+    2.2
+   ]
+  },
+  {
+   "name": "bed_2",
+   "pos": [
+    2.2,
+    0.0,
+    -1.6
+   ],
+   "size": [
+    0.9,
+    0.65,
+    2.0
+   ]
+  },
+  {
+   "name": "curtain_2",
+   "pos": [
+    1.6,
+    0.3,
+    -1.6
+   ],
+   "size": [
+    0.04,
+    1.9,
+    2.2
+   ]
+  },
+  {
+   "name": "station",
+   "pos": [
+    1.8,
+    0.0,
+    1.8
+   ],
+   "size": [
+    2.2,
+    1.05,
+    0.8
+   ]
+  },
+  {
+   "name": "drug_cabinet",
+   "pos": [
+    3.2,
+    0.0,
+    -0.2
+   ],
+   "size": [
+    0.4,
+    1.9,
+    1.4
+   ]
+  },
+  {
+   "name": "note_board",
+   "pos": [
+    -3.45,
+    1.2,
+    1.2
+   ],
+   "size": [
+    0.04,
+    0.7,
+    1.0
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

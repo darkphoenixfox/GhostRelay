@@ -147,3 +147,39 @@ BUG_FAILED,Report not saved: %s
 # --- The relay (D-288) ---
 TITLE_CONTINUE,CONTINUE
 TITLE_NEW_GAME,NEW GAME
+RELAY_ASK,Sync with the relay node? Your next body will wake here.
+RELAY_SYNCED,Synced. If this body is lost you will wake here.
+ITEM_DATA_CORE,Sealed Data Core
+DESC_DATA_CORE,"A sealed data core, warm to the touch. The label reads: BIOBANK, CLEAN, DO NOT OPEN OUTSIDE CONTAINMENT."
+ITEM_FUSE,Power Fuse
+DESC_FUSE,A heavy ceramic power fuse for an industrial fuse box.
+ITEM_ORISON_CARD,Orison Security Card
+DESC_ORISON_CARD,A security card with the Orison mark. Opens the security wing.
+ITEM_LIFT_KEY,Lift Key
+DESC_LIFT_KEY,A heavy key on a lanyard marked SERVICE LIFT.
+ITEM_VALVE_HANDLE,Valve Handle
+DESC_VALVE_HANDLE,A detachable handle for a valve wheel.
+ITEM_TRAM_KEY,Tram Key
+DESC_TRAM_KEY,A driver's key for the old Lowtide trams.
+ITEM_BOLT_CUTTERS,Bolt Cutters
+DESC_BOLT_CUTTERS,Long-handled bolt cutters. They will go through a chain.
+ITEM_BRIDGE_PASS,Bridge Pass
+DESC_BRIDGE_PASS,An Orison checkpoint pass for the Mast bridge.
+ITEM_EXEC_KEY,Executive Key
+DESC_EXEC_KEY,One of the two executive keys for the Mast's private lift.
+ITEM_VEY_BADGE,Vey's Badge
+DESC_VEY_BADGE,"Halden Vey's own badge. It opens the Choir."
+MESH_RELAY_NODE,relay node
+DESC_RELAY_NODE,"A relay node: a cradle of cables round a glowing core. Syncing with it saves the game."
+MESH_LEVER,lever
+DESC_LEVER,A heavy lever.
+MESH_LEVER_DOWN,lever
+DESC_LEVER_DOWN,A heavy lever.
+MESH_FUSE_BOX,fuse box
+DESC_FUSE_BOX,An industrial fuse box with three empty sockets.
+MESH_VALVE_WHEEL,valve
+DESC_VALVE_WHEEL,A valve. The handle is missing.
+MESH_DATA_CASE,sealed case
+DESC_DATA_CASE,A sealed containment case.
+MESH_PATRON_CORE,the Patron's core
+DESC_PATRON_CORE,"The Patron's core: a column of light and cable, beating like a heart."
