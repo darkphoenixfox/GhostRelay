@@ -247,7 +247,7 @@ nb.prop("menu", 0.5, -2.97, 2.4, 0.04, 0.8, PINK, y=1.7, emit=2, block=False, de
 nb.prop("relay_shrine", -3.3, 0.0, 0.4, 1.6, 2.6, CABLE, block=False, desc="a shrine of cables, paper charms and offerings on the west wall around the relay node, glowing cyan")
 nb.prop("lanterns", 0.0, 0.5, 5.0, 0.3, 0.3, [0.9, 0.3, 0.2], y=2.5, block=False, desc="paper lanterns strung under the ceiling")
 nb.prop("flyer", 3.47, 0.5, 0.04, 0.5, 0.7, WHITE, y=1.2, block=False, desc="an Orison flyer pasted to the east wall")
-relay_node(nb, -3.0, 0.0, yaw=90)
+relay_node(nb, -3.0, 0.0, yaw=90, chair=-1)
 nb.light(-0.5, -1.5, WARM, power=150, energy=0.8)
 nb.light(-3.0, 0.0, NEON_CYAN, power=120, energy=0.9, y=1.2)
 nb.emitter("stock_steam", "smoke", -1.5, -2.8, y=1.5)

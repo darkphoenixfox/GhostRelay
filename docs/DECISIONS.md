@@ -2707,3 +2707,12 @@ The director: the minimap should show room names, not their ids. The menu's head
 
 ## D-317: a camera's preview shows its floor zone (2026-12-18)
 The director: the 3D view's preview of what the selected camera sees (D-185) should draw the camera's blue floor zone. The preview still leaves out the other helpers, markers and zones. Only the selected camera's own zone shows in it, as the blue fill and outline of the 3D view (`zoneOverlay` in `scene.ts`), so you can see from the camera where its shot takes over.
+
+## D-318: relay chairs: rest, heal, and wake there without being told (2026-12-18)
+The director: a room with a relay node should have a chair like the VR chair in the starting room. Using it heals you and saves the point where you wake, but the game doesn't say so. The first time you die and wake there, you only have a feeling you've been here before. Supersedes D-288's sync on the node itself.
+- **The chair:** a new Library mesh type, `relay_chair` (the VR chair's model, for now), stands beside the node in all six relay rooms. It is 1.25 m along the wall, beside the `relay` spawn, placed where it is clear of props, meshes, doors and spawns. The drafting kit's `relay_node()` places one too (`chair`, `chair_out`).
+- **Using it** is one Library event, "Relay chair: rest", for every chair: full life, **Sync** with the room's `relay` spawn (which saves), and the line "You lie back. The node's hum fills your head, and the pain drains out of you." Nothing mentions saving or waking.
+- **The node** only hums when used ("A cradle of cables round a glowing core…"). Its description no longer says it saves. `RELAY_ASK` and `RELAY_SYNCED` are no longer used.
+- **The first new body:** D-288's first corruption line ("Welcome back") is replaced by "I have a feeling I've been here before." The later corruption lines stay.
+- **Events can name a mesh by its type:** an interact or hit event whose id is a Library mesh type answers every mesh of that type, as item kinds already did. The event editor offers the types after the room's mesh ids.
+- **Still to decide:** the death screen still shows SIGNAL LOST before you wake. Lying back has no animation yet.

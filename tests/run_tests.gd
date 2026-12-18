@@ -51,6 +51,7 @@ func _initialize() -> void:
 	test_two_blows_from_danger()
 	test_programs()
 	test_relay()
+	test_relay_chair()
 	test_tenant()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -4352,6 +4353,34 @@ func test_relay() -> void:
 	prog.program = "warmup"
 	prog._do({"do": "sync", "spawn": spawns[0]}, {})
 	check(prog.relay_room == "hall" and not prog.events.any(func(ev): return ev.type == "save"), "a program's simulation can't be synced with")
+
+
+## The relay chair (D-318): the Library's one event answers every chair by its
+## type. Lying back heals her to full and makes its node where she wakes, and
+## saves, all without a word of it; the node itself only hums. The first new
+## body feels it has been here before.
+func test_relay_chair() -> void:
+	var sim := RoomSim.new("lz_server", "relay")
+	var chair: Dictionary = {}
+	for m in sim.meshes:
+		if m.kind == "relay_chair":
+			chair = m
+	check(not chair.is_empty(), "the server room has a relay chair")
+	sim.x = float(chair.pos[0]) - 1.0
+	sim.z = float(chair.pos[2])
+	sim.fx = 1.0
+	sim.fz = 0.0
+	var t := sim._target_in_reach()
+	check(t.get("kind", "") == "relay_chair", "X beside it reaches the chair, though no event names its id")
+	sim.hp = 30
+	sim._use(t)
+	check(sim.hp == RoomSim.MAX_HP and sim.relay_room == "lz_server" and sim.relay_spawn == "relay" and sim.events.any(func(ev): return ev.type == "save"), "lying back heals her, makes the node her wake point and saves")
+	check(sim.message == "RELAY_CHAIR_REST", "and says only that she rests, not that it saved")
+	sim.message = ""
+	sim.hp = 0
+	sim.dead_t = RoomSim.DEAD_TICKS - 1
+	sim.step([0])
+	check(sim.relays == 1 and sim.room_id == "lz_server" and sim.message == "RELAY_WAKE_FIRST", "her first new body wakes by the node and feels it has been here before")
 
 
 ## The Tenant (D-289): an enemy with her own body and two moves, a slow punch

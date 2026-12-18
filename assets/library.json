@@ -405,6 +405,15 @@
     0.7,
     0.45
    ]
+  },
+  "relay_chair": {
+   "name": "MESH_RELAY_CHAIR",
+   "model": "assets/models/items/vr_chair.glb",
+   "desc": "DESC_RELAY_CHAIR",
+   "block": [
+    0.7,
+    1.5
+   ]
   }
  },
  "enemies": {
@@ -1186,7 +1195,30 @@
  },
  "events": [
   {
-   "name": "Corruption after 1 bodies (D-288)",
+   "name": "Relay chair: rest; heals you, and you wake here (D-318)",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "relay_chair"
+   },
+   "do": [
+    {
+     "do": "heal",
+     "value": 100
+    },
+    {
+     "do": "sync",
+     "spawn": "relay"
+    },
+    {
+     "do": "message",
+     "text": "RELAY_CHAIR_REST",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "The first new body: you feel you have been here before (D-318)",
    "when": {
     "on": "relay"
    },
@@ -1200,7 +1232,7 @@
    "do": [
     {
      "do": "message",
-     "text": "Static. For a moment, a voice that isn't yours: \"Welcome back.\"",
+     "text": "RELAY_WAKE_FIRST",
      "arg": ""
     }
    ],

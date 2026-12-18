@@ -1415,7 +1415,7 @@ func _target_in_reach() -> Dictionary:
 			bd = d
 			best = {"what": "item", "id": str(items[i].get("id", "")), "kind": items[i].kind, "i": i, "x": p[0], "z": p[2]}
 	for m in meshes:
-		if not _usable.has("mesh/" + str(m.get("id", ""))) or not _mesh_there(m):
+		if not (_usable.has("mesh/" + str(m.get("id", ""))) or _usable.has("mesh/" + str(m.kind))) or not _mesh_there(m):   # by id, or by type (D-318)
 			continue
 		var p: Array = m.pos
 		var d := _reach_to(p[0], p[2], _half_block(m)) - _on_surface(p)
@@ -2050,7 +2050,8 @@ func _when(w: Dictionary, sig: Dictionary) -> bool:
 			if w.get("what", "") != sig.what:
 				return false
 			var id := str(w.get("id", ""))
-			return id == sig.id or (sig.what == "item" and id == str(sig.get("kind", "")))
+			# An item or a mesh may be named by its type (D-318): one Library event for every relay chair.
+			return id == sig.id or (sig.what in ["item", "mesh"] and id == str(sig.get("kind", "")))
 		"pickup", "use":
 			var it := str(w.get("item", ""))
 			return it == "" or it == sig.item or (it == str(sig.get("id", "")))
@@ -2636,7 +2637,7 @@ func _pickup_tick(pressed: int) -> void:
 func _hit_things() -> Array:
 	var out: Array = []
 	for m in meshes:
-		if _hittable.has("mesh/" + str(m.get("id", ""))) and _mesh_there(m):
+		if (_hittable.has("mesh/" + str(m.get("id", ""))) or _hittable.has("mesh/" + str(m.kind))) and _mesh_there(m):
 			var half := _half_block(m)
 			out.append({"what": "mesh", "id": str(m.id), "kind": m.kind, "x": m.pos[0], "z": m.pos[2], "hx": maxf(half.x, 0.2), "hz": maxf(half.y, 0.2)})
 	for pr in room.get("props", []):

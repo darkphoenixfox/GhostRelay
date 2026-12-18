@@ -44,7 +44,7 @@ function choices(f: Field, row: Record<string, unknown>, refs: Refs, all: GameEv
     case "item": return uniq([...refs.item, ...(row.on === "pickup" ? refs.placed : [])]);
     case "target": {
       const what = String(row.what ?? "");
-      return what === "door" ? refs.door : what === "mesh" ? refs.mesh.map((m) => m.id) : what === "prop" ? refs.prop : uniq([...refs.placed, ...refs.item]);
+      return what === "door" ? refs.door : what === "mesh" ? uniq([...refs.mesh.map((m) => m.id), ...Object.keys(refs.lib.meshes)]) : what === "prop" ? refs.prop : uniq([...refs.placed, ...refs.item]);
     }
     case "state": {
       if (row.what === "door") return ["locked", "unlocked"];

@@ -3,22 +3,22 @@
  "floor": [
   [
    -3.5,
-   3.0
+   3
   ],
   [
    3.5,
-   3.0
+   3
   ],
   [
    3.5,
-   -3.0
+   -3
   ],
   [
    -3.5,
-   -3.0
+   -3
   ]
  ],
- "wall_h": 3.0,
+ "wall_h": 3,
  "colors": {
   "floor": [
    0.07,
@@ -35,8 +35,8 @@
   {
    "name": "door_lt_market",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     2.96
    ],
    "size": [
@@ -54,11 +54,11 @@
    "name": "counter",
    "pos": [
     -0.5,
-    0.0,
+    0,
     -1.9
    ],
    "size": [
-    4.0,
+    4,
     1.05,
     0.7
    ],
@@ -73,7 +73,7 @@
    "name": "pots",
    "pos": [
     -1.5,
-    1.0,
+    1,
     -2.8
    ],
    "size": [
@@ -91,13 +91,13 @@
    "name": "booth",
    "pos": [
     -2.3,
-    0.0,
+    0,
     2.3
    ],
    "size": [
-    2.0,
-    1.0,
-    1.0
+    2,
+    1,
+    1
    ],
    "color": [
     0.5,
@@ -119,7 +119,7 @@
     0.04
    ],
    "color": [
-    1.0,
+    1,
     0.3,
     0.75
    ],
@@ -129,8 +129,8 @@
    "name": "relay_shrine",
    "pos": [
     -3.3,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     0.4,
@@ -146,12 +146,12 @@
   {
    "name": "lanterns",
    "pos": [
-    0.0,
+    0,
     2.5,
     0.5
    ],
    "size": [
-    5.0,
+    5,
     0.3,
     0.3
    ],
@@ -182,36 +182,36 @@
  ],
  "lights": [
   {
+   "name": "counter_lamp",
    "pos": [
     -0.5,
     2.7,
     -1.5
    ],
    "color": [
-    1.0,
+    1,
     0.82,
     0.62
    ],
    "power": 150,
    "energy": 0.8,
-   "range": 7.0,
-   "name": "counter_lamp"
+   "range": 7
   },
   {
+   "name": "relay_glow",
    "pos": [
-    -3.0,
+    -3,
     1.2,
-    0.0
+    0
    ],
    "color": [
     0.3,
     0.9,
-    1.0
+    1
    ],
    "power": 120,
    "energy": 0.9,
-   "range": 7.0,
-   "name": "relay_glow"
+   "range": 7
   },
   {
    "name": "ceiling_0",
@@ -221,13 +221,13 @@
     -1.5
    ],
    "color": [
-    1.0,
+    1,
     0.82,
     0.62
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
@@ -237,13 +237,13 @@
     1.5
    ],
    "color": [
-    1.0,
+    1,
     0.82,
     0.62
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "menu_glow",
@@ -253,13 +253,13 @@
     -2.477
    ],
    "color": [
-    1.0,
+    1,
     0.3,
     0.75
    ],
    "power": 70,
    "energy": 0.5,
-   "range": 3.0
+   "range": 3
   }
  ],
  "cameras": [
@@ -279,19 +279,19 @@
    "zone": [
     [
      -3.5,
-     -3.0
+     -3
     ],
     [
      -3.5,
-     3.0
+     3
     ],
     [
-     0.0,
-     3.0
+     0,
+     3
     ],
     [
-     0.0,
-     -3.0
+     0,
+     -3
     ]
    ]
   },
@@ -310,20 +310,20 @@
    "fov": 60,
    "zone": [
     [
-     0.0,
-     -3.0
+     0,
+     -3
     ],
     [
-     0.0,
-     3.0
-    ],
-    [
-     3.5,
-     3.0
+     0,
+     3
     ],
     [
      3.5,
-     -3.0
+     3
+    ],
+    [
+     3.5,
+     -3
     ]
    ]
   }
@@ -334,11 +334,11 @@
    "zone": [
     [
      -0.6,
-     3.0
+     3
     ],
     [
      0.6,
-     3.0
+     3
     ],
     [
      0.6,
@@ -355,24 +355,35 @@
  ],
  "spawns": {
   "from_lt_market": [
-   0.0,
+   0,
    2.1,
    180
   ],
   "relay": [
-   -2.0,
-   0.0,
+   -2,
+   0,
    90
   ]
  },
+ "enemies": [
+  {
+   "id": "cook_grey",
+   "kind": "zombie",
+   "pos": [
+    -0.5,
+    -2.6
+   ],
+   "yaw": 0
+  }
+ ],
  "meshes": [
   {
    "id": "relay_node",
    "type": "relay_node",
    "pos": [
-    -3.0,
-    0.0,
-    0.0
+    -3,
+    0,
+    0
    ],
    "yaw": 90
   },
@@ -380,8 +391,8 @@
    "id": "stool_0",
    "type": "stool",
    "pos": [
-    -2.0,
-    0.0,
+    -2,
+    0,
     -1.2
    ],
    "yaw": 0,
@@ -392,7 +403,7 @@
     0.38
    ],
    "rise": [
-    0.0,
+    0,
     0.66
    ]
   },
@@ -400,8 +411,8 @@
    "id": "stool_1",
    "type": "stool",
    "pos": [
-    -1.0,
-    0.0,
+    -1,
+    0,
     -1.2
    ],
    "yaw": 15,
@@ -412,7 +423,7 @@
     0.38
    ],
    "rise": [
-    0.0,
+    0,
     0.66
    ]
   },
@@ -420,8 +431,8 @@
    "id": "stool_2",
    "type": "stool",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     -1.2
    ],
    "yaw": 30,
@@ -432,7 +443,7 @@
     0.38
    ],
    "rise": [
-    0.0,
+    0,
     0.66
    ]
   },
@@ -440,8 +451,8 @@
    "id": "stool_3",
    "type": "stool",
    "pos": [
-    1.0,
-    0.0,
+    1,
+    0,
     -1.2
    ],
    "yaw": 45,
@@ -452,7 +463,7 @@
     0.38
    ],
    "rise": [
-    0.0,
+    0,
     0.66
    ]
   },
@@ -461,7 +472,7 @@
    "type": "plastic_chair",
    "pos": [
     -1.1,
-    0.0,
+    0,
     1.95
    ],
    "yaw": 90,
@@ -472,25 +483,40 @@
     0.5
    ],
    "rise": [
-    0.0,
+    0,
     0.82
    ]
+  },
+  {
+   "id": "relay_chair",
+   "type": "relay_chair",
+   "pos": [
+    -2.4,
+    0,
+    1.25
+   ],
+   "yaw": 90
   }
  ],
- "enemies": [
+ "emitters": [
   {
-   "kind": "zombie",
+   "id": "stock_steam",
+   "preset": "smoke",
    "pos": [
-    -0.5,
-    -2.6
+    -1.5,
+    1.5,
+    -2.8
    ],
-   "yaw": 0,
-   "id": "cook_grey"
+   "normal": [
+    0,
+    1,
+    0
+   ]
   }
  ],
  "events": [
   {
-   "name": "Relay node: sync and save",
+   "name": "Relay node: it hums",
    "when": {
     "on": "interact",
     "what": "mesh",
@@ -498,18 +524,9 @@
    },
    "do": [
     {
-     "do": "ask",
-     "text": "RELAY_ASK",
-     "no_var": ""
-    },
-    {
-     "do": "sync",
-     "spawn": "relay"
-    },
-    {
-     "do": "message",
-     "text": "RELAY_SYNCED",
-     "arg": ""
+     "do": "read",
+     "text": "RELAY_NODE_LOOK",
+     "note": false
     }
    ]
   },
@@ -539,22 +556,6 @@
      "text": "An Orison flyer, printed on plastic so the rain can't take it:\n\n_\"ANYTHING THAT COMES OUT OF THE LAZARET IS INFECTED. DO NOT APPROACH. REPORT IT TO THE ORISON POST IN THE OLD TOWN. REWARD PAID IN CLEAN WATER.\"_",
      "note": true
     }
-   ]
-  }
- ],
- "emitters": [
-  {
-   "id": "stock_steam",
-   "preset": "smoke",
-   "pos": [
-    -1.5,
-    1.5,
-    -2.8
-   ],
-   "normal": [
-    0,
-    1,
-    0
    ]
   }
  ]

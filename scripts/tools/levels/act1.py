@@ -484,7 +484,7 @@ mt.prop("ducts_e", 1.75, 0, 0.5, 12, 0.6, STEEL, y=2.2, block=False, desc="ducts
 mt.prop("lockers", 1.7, -2.0, 0.5, 1.6, 1.9, [0.5, 0.35, 0.1], desc="orange tool lockers")
 mt.prop("grate", 0, 1.0, 3.0, 4.0, 0.01, DARK, block=False, desc="a floor grate over a dark sump")
 mt.prop("alcove", -1.7, -4.0, 0.6, 1.8, 2.5, CABLE, block=False, desc="an alcove of cables where the relay node stands, glowing cyan")
-relay_node(mt, -1.2, -4.0, yaw=90)
+relay_node(mt, -1.2, -4.0, yaw=90, chair=-1)
 mt.light(0, -3.0, AMBER, power=150, energy=0.7)
 mt.light(0, 3.0, AMBER, power=150, energy=0.7)
 mt.emitter("steam", "smoke", -1.5, 2.0, y=1.8, normal=(1, 0, 0))

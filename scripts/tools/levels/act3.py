@@ -523,7 +523,7 @@ rg.prop("tree", 0.5, -2.8, 0.5, 0.5, 4.0, WOOD, shape="cylinder", desc="a dead c
 rg.prop("memorial", 0.5, -1.9, 1.0, 0.5, 0.9, CONCRETE, desc="a small stone memorial under the tree with a brass plaque")
 rg.prop("nest", 5.3, -2.0, 1.0, 2.0, 2.4, CABLE, block=False, desc="a nest of cable against the east balustrade around the relay node, glowing cyan")
 rg.prop("paths", 0, 1.0, 2.0, 7.0, 0.01, CONCRETE, block=False, desc="wet paved paths")
-relay_node(rg, 4.8, -2.0, yaw=-90)
+relay_node(rg, 4.8, -2.0, yaw=-90, chair_out=0.9)
 rg.light(4.8, -2.0, NEON_CYAN, power=150, energy=1.0, y=1.2)
 rg.light(0, 0, [0.6, 0.7, 0.9], power=300, energy=0.6, range_=12)
 rg.item("blodex", -3.0, 3.5, yaw=10)
