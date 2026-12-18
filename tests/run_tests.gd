@@ -52,6 +52,7 @@ func _initialize() -> void:
 	test_programs()
 	test_relay()
 	test_relay_chair()
+	test_open_tank_door()
 	test_tenant()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -4390,6 +4391,28 @@ func test_relay_chair() -> void:
 	sim.message = ""
 	sim._use(sim._target_in_reach())
 	check(sim.mesh_states.get("lz_server/relay_tank", "") == "closed", "resting in the chair again closes the tank on a new body (D-321)")
+
+
+
+## The open relay tank's door blocks the floor it stands on (D-322): a report
+## had her walk through it. A closed tank's front stays free.
+func test_open_tank_door() -> void:
+	var sim := RoomSim.new("lz_tank_room", "start")
+	var blocked := func(px: float, pz: float) -> bool: return sim.room.obstacles.any(func(o): return Geom.inside(o, px, pz))
+	check(blocked.call(-4.57, -3.305), "where the report stood, in the open tank's door, is blocked")
+	check(not blocked.call(-3.6, -3.1), "the start spawn in front of the tank stays free")
+	var sv := RoomSim.new("lz_server", "relay")
+	var tank: Dictionary = {}
+	for m in sv.meshes:
+		if m.kind == "relay_tank":
+			tank = m
+	var a := deg_to_rad(float(tank.get("yaw", 0)))
+	var at := Vector2(float(tank.pos[0]) + (-0.9) * cos(a) + 0.7 * sin(a), float(tank.pos[2]) + 0.9 * sin(a) + 0.7 * cos(a))   # local (-0.9, 0.7): in the swung door
+	var free := func() -> bool: return not sv.room.obstacles.any(func(o): return Geom.inside(o, at.x, at.y))
+	check(free.call(), "a closed tank's swing is free floor")
+	sv.mesh_states["lz_server/relay_tank"] = "open"
+	sv._refresh_blocks()
+	check(not free.call(), "opened, its door blocks it")
 
 
 ## The Tenant (D-289): an enemy with her own body and two moves, a slow punch

@@ -66,6 +66,7 @@ export interface MeshDef {
   desc?: string;
   model: string;
   block?: Vec2;         // the floor it stands on and blocks: wide, deep (m)
+  blocks?: Vec2[][];    // more floor it blocks (D-322): outlines [x, z] in metres at yaw 0, e.g. a door swung open
   lay?: boolean;
   states?: MeshState[]; // the first is how it starts
   show?: Show;          // how its model is shown when looked at (D-196)
@@ -263,6 +264,13 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "desc", (x) => text(x, `${p}.desc`, 300));
     o.model = model(v.model, `${p}.model`);
     opt(o, v, "block", (x) => vec(x, 2, `${p}.block`, 0.05, 50));
+    opt(o, v, "blocks", (x) => {
+      if (!Array.isArray(x) || x.length > 8) fail(`${p}.blocks`, "expected up to 8 outlines");
+      return (x as unknown[]).map((poly, i) => {
+        if (!Array.isArray(poly) || poly.length < 3 || poly.length > 16) fail(`${p}.blocks[${i}]`, "an outline has 3 to 16 points");
+        return (poly as unknown[]).map((pt, j) => vec(pt, 2, `${p}.blocks[${i}][${j}]`, -50, 50) as Vec2);
+      });
+    });
     opt(o, v, "lay", bool(`${p}.lay`));
     if (v.states !== undefined) {
       if (!Array.isArray(v.states) || v.states.length > 16) fail(`${p}.states`, "expected up to 16 states");

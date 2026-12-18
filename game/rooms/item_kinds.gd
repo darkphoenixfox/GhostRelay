@@ -68,6 +68,12 @@ static func block(kind: String) -> Array:
 	return b if typeof(b) == TYPE_ARRAY and b.size() == 2 else []
 
 
+## More floor it blocks (D-322): outlines [[x, z], ...] in metres at yaw 0 (a door swung open), or [].
+static func blocks(kind: String) -> Array:
+	var b = _k(kind).get("blocks", [])
+	return b if typeof(b) == TYPE_ARRAY else []
+
+
 ## The rounds a gun's magazine holds, or an ammo item gives (0 for anything else).
 static func rounds(kind: String) -> int:
 	return int(_k(kind).get("rounds", 0))

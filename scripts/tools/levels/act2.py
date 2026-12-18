@@ -521,7 +521,7 @@ sc.prop("tables", 0.0, -0.8, 4.0, 0.8, 0.75, DARK, desc="a middle row of termina
 sc.prop("counter", 0.0, 2.9, 3.0, 0.8, 1.0, WOOD, desc="the cafe counter, a dead noodle machine and a tip jar")
 sc.prop("relay_cage", 3.75, -2.0, 0.4, 1.4, 2.8, CABLE, block=False, desc="a cage of cables on the east wall round the relay node, glowing cyan")
 sc.prop("ceiling", 0.0, 0.0, 8.0, 7.0, 0.3, CABLE, y=2.9, block=False, desc="a jungle of black cable hanging from the ceiling")
-relay_node(sc, 3.4, -2.0, yaw=-90, tank=(-3.35, -1.9, 90), chair=(-3.2, -0.6))
+relay_node(sc, 3.4, -2.0, yaw=-90, tank=(-3.35, -1.9, 90), chair=(-3.2, -0.3))
 sc.light(-1.0, -2.0, SCREEN, power=150, energy=0.6, y=1.5)
 sc.light(3.4, -2.0, NEON_CYAN, power=120, energy=0.9, y=1.2)
 sc.enemy("zombie", -2.0, -2.1, yaw=180, id="sc_booth1", down=True, wake_sees=True)

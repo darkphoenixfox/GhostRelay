@@ -410,7 +410,7 @@ for i, x in enumerate((-2.0, -0.3)):
 sv.prop("raised_floor", 0, 0, 7, 7, 0.01, [0.25, 0.27, 0.3], block=False, desc="perforated raised floor tiles, cold fog curling up")
 sv.prop("relay_cage", 3.1, 0, 0.6, 2.2, 2.8, CABLE, block=False, desc="a cage of cables on the east wall around the relay node, glowing cyan")
 sv.prop("log_terminal", -3.2, -3.0, 0.5, 0.6, 1.1, DARK, desc="a console terminal")
-relay_node(sv, 2.5, 0, yaw=-90, tank=(-2.6, 1.4, 90), chair=(-2.48, 2.6))
+relay_node(sv, 2.5, 0, yaw=-90, tank=(-2.6, 1.4, 90), chair=(-2.48, 2.95))
 sv.light(0, 0, NEON_CYAN, power=200, energy=0.8)
 sv.light(2.6, 0, NEON_CYAN, power=120, energy=0.9, y=1.2)
 note(sv, "log_terminal", "A system note on the console:\n\n_\"NEURAL TRAINING: all combat telemetry is mirrored to the relay in real time, as Mr Vey requested. Training data is not to be logged locally. Do not discuss this with the subject.\"_")

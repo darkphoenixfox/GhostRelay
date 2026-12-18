@@ -2755,3 +2755,16 @@ The director: yes to the tank opening when you wake in it and closing when you r
   - That model's own door, with its opaque grey panel, is removed. The open model now carries the closed one's textures for the door too (20 MB).
 - **The tank room:** `box1` (a glass slab) and `box2` stood in, in the depth, for the painted tank's open door and its handle (D-031 era). The painted tank is gone, so they are gone too. The cameras' depth and glass were rebuilt without them.
 - **Still to do:** the open door has no block of its own: the tank blocks a 1.2 m square, and the swung door stands outside it.
+
+## D-322: the open relay tank's door blocks the floor (2026-12-18)
+A report (F7, "clipping") had you walk through the open tank's door in the tank room. A mesh type blocked only one rectangle centred on it, and the swung door stands outside the tank's 1.2 m square.
+- **A Library mesh type can block more floor:** `blocks`, up to 8 outlines of [x, z] points in metres at yaw 0, besides its `block`. The sim turns them with the mesh's yaw and scale.
+  - They count for the type the mesh shows just now. A state whose look is another type with `blocks` uses that type's, so the closed tank's front stays free and the open one's door blocks.
+  - The editor's Library keeps the field.
+- **`relay_tank_open`** blocks its door: a 0.93 × 0.29 m strip, front-left, measured from the built model.
+- **The swing in the relay rooms:** in three rooms the open door would have reached something.
+  - `lz_server`: the relay chair moves 0.35 m along the wall.
+  - The server cafe: the relay chair moves 0.3 m along the wall.
+  - The roof garden: the tank, chair and spawn move 0.45 m south, clear of the nest.
+  - Every relay room's door swing is now clear of walls, props, meshes, doors and spawns.
+- A test checks the report's spot, and that a closed tank's swing is free until it opens.

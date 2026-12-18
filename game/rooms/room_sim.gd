@@ -784,6 +784,22 @@ func _refresh_blocks() -> void:
 		if half.x > 0.0:
 			var p: Array = m.pos
 			blocks.append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
+		# More floor the type it shows just now blocks (D-322): the open relay tank's door.
+		var look := mesh_look(m)
+		var shown: String = look if look not in ["same", "dark_glass", "hidden"] and not ItemKinds.blocks(look).is_empty() else str(m.kind)
+		var more: Array = ItemKinds.blocks(shown)
+		if not more.is_empty():
+			var a := deg_to_rad(float(m.get("yaw", 0)))
+			var c := cos(a)
+			var s := sin(a)
+			var sc: Array = m.get("scale", [1, 1, 1])
+			for poly in more:
+				var out: Array = []
+				for q in poly:
+					var lx: float = float(q[0]) * float(sc[0])
+					var lz: float = float(q[1]) * float(sc[2])
+					out.append([float(m.pos[0]) + lx * c + lz * s, float(m.pos[2]) - lx * s + lz * c])
+				blocks.append(out)
 	room.obstacles = _base_obstacles + blocks
 
 
