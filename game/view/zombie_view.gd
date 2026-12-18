@@ -9,6 +9,7 @@ const Zombie = preload("res://game/rooms/zombie.gd")
 const IdleSway = preload("res://game/view/idle_sway.gd")
 const HitFlinch = preload("res://game/view/hit_flinch.gd")
 const ContactShadow = preload("res://game/view/contact_shadow.gd")
+const RISE_HIT_BLEND := 0.2   # s: caught getting up, the stand clip eases into the hit reaction (D-304)
 const FIGHTER_LAYER := 2      # lit by the room lights and casts shadows, like the player
 const BLEND := 0.3
 const METAL := 0.35           # scales its metal map (see _ready)
@@ -194,7 +195,7 @@ func _show_enemy(e) -> void:
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
-		_play("hit", 0.04, Zombie.HIT_SPEED)
+		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, Zombie.HIT_SPEED)   # caught getting up, it straightens into it (D-304)
 		_player.seek(0.0, true)
 		# The harder the blow (the longer its stagger), the bigger the jolt; it twists a different way each time.
 		_flinch.jolt(clampf(e.stun / 36.0, 0.7, 1.7), 1.0 if _hits % 2 == 0 else -1.0)

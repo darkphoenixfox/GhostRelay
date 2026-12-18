@@ -4143,7 +4143,7 @@ func test_magazine() -> void:
 	check(sim.spare == spare + 10 and str(sim.belt) == belt, "a magazine is ten spare rounds and takes no room")
 
 
-## An enemy getting up can be hit again once it is halfway up (D-165).
+## An enemy getting up can be hit from the moment it starts to rise (D-304; halfway up before, D-165).
 func test_hit_rising() -> void:
 	var Z = RoomSim.Zombie
 	var e = Z.new({"kind": "zombie", "pos": [0.0, 0.0]})
@@ -4152,12 +4152,24 @@ func test_hit_rising() -> void:
 	var hp: int = e.max_hp
 	e.take_hit(1.0, 0.0, 0.0)
 	check(e.floor_t > 0, "a blow as it falls does nothing")
-	e.floor_t = Z.RISE_OPEN + 1
+	e.floor_t = Z.RISE + 1
 	e.take_hit(1.0, 0.0, 0.0)
-	check(e.floor_t == Z.RISE_OPEN + 1, "nor one before it is halfway up")
-	e.floor_t = Z.RISE_OPEN
-	e.take_hit(1.0, 0.0, 0.0)
-	check(e.floor_t == 0 and e.hp == hp - 1 and e.stun > 0 and not e.lying(), "halfway up a blow lands: it is on its feet, hurt and staggered")
+	check(e.floor_t == Z.RISE + 1, "nor one while it still lies there")
+	# Stepped to the first tick of getting up: the blow lands, and its body has
+	# all of the stand clip's shift, as if it had risen through the blend.
+	var a = Z.new({"kind": "zombie", "pos": [0.0, 0.0]})
+	a.floor_t = Z.RISE + 1
+	var b = Z.new({"kind": "zombie", "pos": [0.0, 0.0]})
+	b.floor_t = Z.RISE + 1
+	var sim = RoomSim.new("hall", "start")
+	sim.enemies = []
+	a.step(sim, 1.0 / 60.0)
+	for i in Z.RISE_BLEND + 1:
+		b.step(sim, 1.0 / 60.0)
+	check(a.rising() and a.open(), "from the first tick of getting up it can be hit")
+	a.take_hit(5.0, 0.0, 0.0)
+	check(a.floor_t == 0 and a.hp == hp - 1 and a.stun > 0 and not a.lying(), "a blow then lands: it is on its feet, hurt and staggered")
+	check(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)) < 0.001, "standing where the rise would have put it (%s, %s)" % [Vector2(a.x, a.z), Vector2(b.x, b.z)])
 
 
 ## D-257: the neural training terminal, its programs, a death in one and quitting.

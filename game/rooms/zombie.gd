@@ -16,8 +16,9 @@
 ##
 ## Getting up (D-040): the first time it drops it lies DOWN ticks, then gets
 ## up (RISE ticks, its stand clip) with full HP. The next time it stays down,
-## dead, and bleeds a pool under the body. Lying or rising it doesn't block, and
-## it can't be hit until it is halfway up again (RISE_OPEN, D-165).
+## dead, and bleeds a pool under the body. Lying or rising it doesn't block.
+## From the moment it starts to rise a blow lands (D-304; halfway up before,
+## D-165): it is on its feet at once, to take it.
 ##
 ## On the floor (D-138): once its body has landed and until it starts to rise,
 ## her leg sweep can hit it. Each sweep keeps it down a little longer, and the
@@ -120,7 +121,6 @@ const STAND_SPEED := 1.44    # +20% (D-114)
 const RISE := 221           # ticks to get up: it is on its feet 6.5 s into the clip: (6.5 - STAND_FROM) / STAND_SPEED
 # Where the fallen body lies, in its own frame (x its left... as the model's x, z ahead),
 # measured from the clips (D-046), scaled:
-const RISE_OPEN := 110      # for its last ticks of getting up (half of RISE) it can be hit again (director, D-165)
 const RISE_BLEND := 30        # ticks matching the half-second fall-to-stand blend
 const RISE_SHIFT := Vector2(-0.189, -0.192) * SCALE   # the stand clip's first hips sit here from the death clip's last
 const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying body (for its blood pool)
@@ -405,7 +405,8 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 		return
 	if not open():
 		return
-	if floor_t > 0:   # caught getting up (D-165): it is on its feet at once, to take the blow
+	if floor_t > 0:   # caught getting up (D-165, D-304): it is on its feet at once, to take the blow
+		_finish_rise()
 		floor_t = 0
 		hp = max_hp
 		ground_hp = ground_max
@@ -456,6 +457,7 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 	if not open():
 		return
 	if floor_t > 0:   # caught getting up
+		_finish_rise()
 		floor_t = 0
 		hp = max_hp
 		ground_hp = ground_max
@@ -493,10 +495,22 @@ func lying() -> bool:
 	return dead or floor_t > 0
 
 
-## Whether a blow or a shot can land on it: on its feet, or far enough up
-## again (the last RISE_OPEN ticks of getting up, D-165).
+## Whether a blow or a shot can land on it: on its feet, or getting up, from
+## the first tick of it (D-304; halfway up before, D-165).
 func open() -> bool:
-	return not dead and floor_t <= RISE_OPEN and not airborne()
+	return not dead and floor_t <= RISE and not airborne()
+
+
+## Caught at the start of getting up (D-304): the rest of the root's shift from
+## where the fall left it to where the stand clip starts, at once, so it takes
+## the blow standing where its body is.
+func _finish_rise() -> void:
+	var left := floor_t - (RISE - RISE_BLEND) - 1
+	if floor_t > RISE or left <= 0:
+		return
+	var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) * float(left) / RISE_BLEND)
+	x = p.x
+	z = p.y
 
 
 func rising() -> bool:

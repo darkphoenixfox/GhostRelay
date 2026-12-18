@@ -112,6 +112,8 @@ Attack fires, once every 16 ticks. A shot goes along the gun and hits the first 
 
 All enemies share one set of rules: sight, a cry when they first see you, the chase, taking turns, stagger, beatings, knockdowns and getting up. Each type has its own body, numbers and moves. A move is data: the range it starts from, its blows with their reach and damage, and its rest after (D-273). An enemy type and its look are Library data.
 
+An enemy getting up can be hit from the moment it starts to rise: the blow puts it on its feet at once, staggered (D-304). Lying on the floor, only the leg sweep and a shot aimed down reach it.
+
 An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each type has a sight range, a field of view round the way it faces, and a hearing range. It hears you running within that range whichever way it faces, and walking within half of it. Standing still makes no sound. So you can come into a room behind an enemy, or walk past one at the far end of a corridor, without it noticing. Once it has noticed you, or you hit it, it hunts you by line of sight alone.
 
 | Base | Sight | Field of view | Hears running / walking |
