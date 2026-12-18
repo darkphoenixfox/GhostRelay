@@ -122,6 +122,7 @@ const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
 const Casings = preload("res://game/view/casings.gd")
+const MuzzleFlash = preload("res://game/view/muzzle_flash.gd")
 const ContactShadow = preload("res://game/view/contact_shadow.gd")
 ## The handgun's sounds (D-141): the director's two shots and two casings.
 ## Her punches and kicks cut the air (D-147): the director's whoosh, pitched by
@@ -213,6 +214,7 @@ var _backdrop_quad: MeshInstance3D
 var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _casings: Node3D          # spent casings on the floor (D-141)
+var _muzzle: Node3D           # gunshots' muzzle flashes (D-315)
 var _room_res: Array = []     # this room's pictures, all held loaded while she is in it (D-148)
 var _settings: CanvasLayer    # the settings menu (D-154)
 var _ammo: Control              # rounds in the gun / spare, while it is equipped
@@ -409,6 +411,8 @@ func _build_view() -> void:
 	_world.add_child(_blood)
 	_casings = Casings.new()
 	_world.add_child(_casings)
+	_muzzle = MuzzleFlash.new()
+	_world.add_child(_muzzle)
 	_casings.landed.connect(func(): Audio.play_pool("casing", CASING_DB, randf_range(0.95, 1.05)))
 	_actor = ActorView.new()
 	_world.add_child(_actor)
@@ -869,6 +873,8 @@ func _on_events() -> void:
 				_shake = maxf(_shake, SHAKE_SHOT)
 				_actor.show_sim(sim)   # (the gun where it is this tick)
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
+				if not _off("particles"):
+					_muzzle.fire(_actor.muzzle(), Vector3(ev.fx, 0.0, ev.fz).normalized())   # its flash, along the shot (D-315): the gun has already kicked up
 			"mesh_topple":   # it goes over (D-271): a heavy knock as it lands
 				Audio.play_pool("hit_ender", -4.0, randf_range(0.7, 0.8))
 			"mesh_hit":   # a blow sends a dynamic mesh sliding (D-268)

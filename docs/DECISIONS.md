@@ -2692,3 +2692,12 @@ The director: the shadows of enemies standing still changed as your character wa
 - **The shadow catcher:** for a point light, Godot's `ATTENUATION` combines distance falloff and shadow, so `1 − ATTENUATION` would darken every spot far from the light. Each light has a double with opposite energy and no shadow, seen only by the catcher. Its term cancels the falloff, leaving falloff × shadow, so a shadow is darker near its light and nothing else darkens. The shader takes the sign of the light's brightness for that.
 - **Contact shadows** lean away from the lights as seen from each body part (`ContactShadow.lean_at`), not from where you are.
 - **Checked:** in the office, with you at two places, the standing zombie is lit the same in both. Before, it was green in one and grey in the other. Shadows on versus `--gr-off=shadows` show your cast shadow about as strong as before.
+
+## D-315: gunshots have a muzzle flash (2026-12-18)
+The director asked for muzzle flashes on gunshots, with a film still of a pistol's flame as the reference. D-141 had left them out until one could match the art (D-136). `game/view/muzzle_flash.gd`, view only:
+- **The flash:** for 55 ms (about three frames), a plume of burning gas out of the barrel, about 0.6 m long (0.75 to 1.25 times that per shot). It is two sprites at right angles about the line of the shot, so it reads from any camera, with a star of fire at the muzzle facing the camera. Additive and unlit, white-hot at the core, through yellow to orange at its ragged edge. It fades out quickly.
+- **The sprites:** `assets/textures/fx/muzzle_side.png` and `muzzle_front.png`, 2 x 2 variants each, made from fractal noise by `scripts/tools/gen_muzzle.py` like the particle sprites. Each shot picks variants, a length and a roll at random, so no two look alike.
+- **The light:** a warm point light (energy 9, range 4.5 m) for the same moment, lighting the characters and the things that stand still. It doesn't touch the shadow catcher, where a light without its shadow would darken the room (D-314).
+- **After it:** a few white-hot sparks of burning powder thrown on ahead, and a thin wisp of smoke that drifts on and rises for about 1.3 s.
+- **Direction:** along the shot (your facing), not the gun model's line. The view kicks the gun up on the same frame.
+- `--gr-off=particles` leaves it out.
