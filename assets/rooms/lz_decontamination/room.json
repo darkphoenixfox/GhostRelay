@@ -1,0 +1,657 @@
+{
+ "id": "lz_decontamination",
+ "floor": [
+  [
+   -1.3,
+   2
+  ],
+  [
+   1.45,
+   2
+  ],
+  [
+   1.45,
+   -7.75
+  ],
+  [
+   -1.3,
+   -7.75
+  ]
+ ],
+ "obstacles": [
+  [
+   [
+    -0.7,
+    -3.6
+   ],
+   [
+    -0.7401923788646684,
+    -3.45
+   ],
+   [
+    -0.85,
+    -3.3401923788646686
+   ],
+   [
+    -1,
+    -3.3000000000000003
+   ],
+   [
+    -1.15,
+    -3.3401923788646686
+   ],
+   [
+    -1.2598076211353315,
+    -3.45
+   ],
+   [
+    -1.3,
+    -3.6
+   ],
+   [
+    -1.2598076211353315,
+    -3.75
+   ],
+   [
+    -1.1500000000000001,
+    -3.8598076211353316
+   ],
+   [
+    -1,
+    -3.9
+   ],
+   [
+    -0.85,
+    -3.8598076211353316
+   ],
+   [
+    -0.7401923788646685,
+    -3.75
+   ]
+  ],
+  [
+   [
+    -1.33,
+    -3.974
+   ],
+   [
+    -0.6699999999999999,
+    -3.974
+   ],
+   [
+    -0.6699999999999999,
+    -3.226
+   ],
+   [
+    -1.33,
+    -3.226
+   ]
+  ],
+  [
+   [
+    1.393,
+    -5.074999999999999
+   ],
+   [
+    1.507,
+    -5.074999999999999
+   ],
+   [
+    1.507,
+    -4.625
+   ],
+   [
+    1.393,
+    -4.625
+   ]
+  ]
+ ],
+ "cameras": [
+  {
+   "id": "a",
+   "pos": [
+    -0.05,
+    2.05,
+    -5.85
+   ],
+   "look": [
+    -0.1,
+    0.45,
+    -0.5
+   ],
+   "fov": 55,
+   "zone": [
+    [
+     -1.25,
+     1.95
+    ],
+    [
+     1.45,
+     1.95
+    ],
+    [
+     1.45,
+     -2.25
+    ],
+    [
+     -1.25,
+     -2.25
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.35,
+    1.05,
+    -0.6
+   ],
+   "look": [
+    0.05,
+    0.9,
+    -4.4
+   ],
+   "fov": 55,
+   "zone": [
+    [
+     -1.3,
+     -2.225
+    ],
+    [
+     1.4,
+     -2.225
+    ],
+    [
+     1.4,
+     -7.725
+    ],
+    [
+     -1.3,
+     -7.725
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "to_lab",
+   "zone": [
+    [
+     -0.5,
+     1.45
+    ],
+    [
+     0.5,
+     1.45
+    ],
+    [
+     0.5,
+     2
+    ],
+    [
+     -0.5,
+     2
+    ]
+   ],
+   "to": "lz_tank_room",
+   "spawn": "from_storage"
+  },
+  {
+   "id": "to_lz_corridor",
+   "zone": [
+    [
+     -0.55,
+     -7.75
+    ],
+    [
+     0.55,
+     -7.75
+    ],
+    [
+     0.55,
+     -7.2
+    ],
+    [
+     -0.55,
+     -7.2
+    ]
+   ],
+   "to": "lz_corridor",
+   "spawn": "from_lab_storage"
+  }
+ ],
+ "enemies": [
+  {
+   "id": "zombi_decont",
+   "kind": "zombie",
+   "pos": [
+    0,
+    -2.05
+   ],
+   "yaw": -180,
+   "down": true
+  }
+ ],
+ "items": [],
+ "meshes": [
+  {
+   "id": "data_case",
+   "type": "data_case",
+   "pos": [
+    0.85,
+    0,
+    -6.6
+   ],
+   "yaw": -90,
+   "state": "sealed"
+  }
+ ],
+ "areas": [
+  {
+   "id": "controls",
+   "poly": [
+    [
+     -1.05,
+     -4.25
+    ],
+    [
+     0.45,
+     -4.25
+    ],
+    [
+     0.45,
+     -2.85
+    ],
+    [
+     -1.05,
+     -2.85
+    ]
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "gas1",
+   "preset": "gas",
+   "pos": [
+    1.45,
+    1.17,
+    -6.62
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "gas2",
+   "preset": "gas",
+   "pos": [
+    1.45,
+    1.34,
+    -3.24
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "gas2_2",
+   "preset": "gas",
+   "pos": [
+    -1.3,
+    1.36,
+    -0.06
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "gas2_3",
+   "preset": "gas",
+   "pos": [
+    1.45,
+    1.39,
+    0.23
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "gas1_2",
+   "preset": "gas",
+   "pos": [
+    -1.3,
+    1.5,
+    -2.4
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "off": true
+  },
+  {
+   "id": "gas1_3",
+   "preset": "gas",
+   "pos": [
+    -1.3,
+    1.51,
+    -5.79
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "off": true
+  }
+ ],
+ "events": [
+  {
+   "when": {
+    "on": "enter_area",
+    "area": "controls"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "zombi_decont"
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "activate_decontamination",
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "decontamination_control_panel"
+   },
+   "do": [
+    {
+     "do": "message",
+     "text": "",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "decontamination_control_panel"
+   },
+   "do": [
+    {
+     "do": "ask",
+     "text": "Start the decontamination process?",
+     "no_var": ""
+    },
+    {
+     "do": "unlock",
+     "door": "to_lab",
+     "room": ""
+    },
+    {
+     "do": "set",
+     "var": "decontamination_activated",
+     "value": 1
+    },
+    {
+     "do": "sound",
+     "file": "room/gas.mp3"
+    },
+    {
+     "do": "emitter_on",
+     "emitter": [
+      "gas1_2",
+      "gas1",
+      "gas2",
+      "gas2_2",
+      "gas2_3",
+      "gas1_3"
+     ],
+     "room": ""
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "The data core",
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "sealed"
+    }
+   ],
+   "do": [
+    {
+     "do": "ask",
+     "text": "Break the containment seal?",
+     "no_var": ""
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "open",
+     "room": ""
+    },
+    {
+     "do": "sound",
+     "file": "room/seal_hiss.mp3"
+    },
+    {
+     "do": "offer",
+     "item": "data_core"
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "empty",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "open"
+    }
+   ],
+   "do": [
+    {
+     "do": "offer",
+     "item": "data_core"
+    },
+    {
+     "do": "state",
+     "mesh": "data_case",
+     "state": "empty",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "data_case"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "data_case",
+     "state": "empty"
+    }
+   ],
+   "do": [
+    {
+     "do": "read",
+     "text": "CONTAINER_EMPTY",
+     "note": false
+    }
+   ]
+  }
+ ],
+ "spawns": {
+  "from_lab": [
+   0,
+   1,
+   180
+  ],
+  "from_lz_corridor": [
+   0,
+   -6.85,
+   180
+  ]
+ },
+ "lights": [
+  {
+   "pos": [
+    0,
+    2.7,
+    -2.5
+   ],
+   "color": [
+    0.638,
+    0,
+    0
+   ],
+   "energy": 1,
+   "range": 6
+  },
+  {
+   "pos": [
+    0,
+    2.7,
+    -4.95
+   ],
+   "color": [
+    0.638,
+    0,
+    0
+   ],
+   "energy": 1,
+   "range": 6
+  },
+  {
+   "pos": [
+    0,
+    2.7,
+    0.1
+   ],
+   "color": [
+    0.638,
+    0,
+    0
+   ],
+   "energy": 1,
+   "range": 6
+  }
+ ],
+ "depth_far": 64,
+ "wall_h": 3,
+ "props": [
+  {
+   "name": "door_to_lab",
+   "pos": [
+    0,
+    0,
+    1.96
+   ],
+   "size": [
+    1.1,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "door_to_lab_2",
+   "pos": [
+    0,
+    0,
+    -7.75
+   ],
+   "size": [
+    1.1,
+    2.2,
+    0.08
+   ]
+  },
+  {
+   "name": "cyl1",
+   "pos": [
+    -1,
+    0,
+    -3.6
+   ],
+   "size": [
+    0.6,
+    1,
+    0.6
+   ],
+   "shape": "cylinder"
+  },
+  {
+   "name": "decontamination_control_panel",
+   "pos": [
+    -1,
+    1,
+    -3.6
+   ],
+   "size": [
+    0.66,
+    0.6,
+    0.748
+   ]
+  },
+  {
+   "name": "box1",
+   "pos": [
+    1.45,
+    0,
+    -4.85
+   ],
+   "size": [
+    0.114,
+    3.15,
+    0.45
+   ]
+  }
+ ],
+ "size": [
+  1920,
+  1080
+ ]
+}

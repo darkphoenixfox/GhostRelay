@@ -52,7 +52,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-pixel` brings back the chunky-pixel look (HD is the default, D-014).
 - `--gr-pos=x,z`: puts her at that spot in the room (with `--gr-room`, `--gr-spawn`), for screenshots.
 - `--gr-armor` / `--gr-bare`: start with or without her armor (D-121). A normal start is without; `--gr-room` starts with.
-- In the browser build the flags go in the address: `?gr-play&gr-room=hall&gr-god` (D-150).
+- In the browser build the flags go in the address: `?gr-play&gr-room=lz_hall&gr-god` (D-150).
 - `--gr-off=shadows,mirrors,catcher,glass,particles`: switches parts of the picture off (D-150). `--screenshot-seq=N[,from]`: saves N frames in a row.
 - `--gr-fx=fire@x,y,z[@nx,ny,nz];smoke@...`: places particle emitters for a test run, facing up unless a normal is given (D-202).
 - `--gr-emptied`: the room's containers start open and empty (D-149).

@@ -59,7 +59,7 @@ def rooms_in_order():
         p = os.path.join(ROOMS, id, "spec.json")
         if os.path.exists(p):
             specs[id] = json.load(open(p, encoding="utf-8"))
-    start = next((k for k, s in specs.items() if "start" in s.get("spawns", {})), "start")
+    start = next((k for k, s in specs.items() if "start" in s.get("spawns", {})), "lz_tank_room")
     # Cheapest first: a room costs 1, and a locked door 10 more (it opens later in play).
     import heapq
     cost, heap, order, seen = {start: 0}, [(0, start)], [], set()

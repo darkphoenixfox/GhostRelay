@@ -16,10 +16,10 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "..", "..", "docs", "maps", 
 
 # kind: room (playable), corridor, sealed, collapsed, plant, vertical (through both floors), painted (the director's)
 B4 = [
-    ("start", "Tank room", "painted", [(-14.1, 5.8), (-6, 5.8), (-6, 13.5), (-14.1, 13.5)]),
-    ("hall", "Hall", "painted", [(-6, 10.5), (3, 10.5), (3, 4), (6, 4), (6, 13.5), (-6, 13.5)]),
-    ("lab_storage", "Decontamination corridor", "painted", [(-8.63, -3.91), (-5.88, -3.91), (-5.88, 5.84), (-8.63, 5.84)]),
-    ("office", "Office", "painted", [(0.5, -2), (8.5, -2), (8.5, 4), (0.5, 4)]),
+    ("lz_tank_room", "Tank room", "painted", [(-14.1, 5.8), (-6, 5.8), (-6, 13.5), (-14.1, 13.5)]),
+    ("lz_hall", "Hall", "painted", [(-6, 10.5), (3, 10.5), (3, 4), (6, 4), (6, 13.5), (-6, 13.5)]),
+    ("lz_decontamination", "Decontamination corridor", "painted", [(-8.63, -3.91), (-5.88, -3.91), (-5.88, 5.84), (-8.63, 5.84)]),
+    ("lz_office", "Office", "painted", [(0.5, -2), (8.5, -2), (8.5, 4), (0.5, 4)]),
     ("lz_intake", "Patient intake", "sealed", (-24, 5.8, -14.1, 13.5)),
     ("lz_isolation", "Isolation ward", "collapsed", (-24, -3.91, -8.63, 5.8)),
     ("lz_corridor", "West corridor", "corridor", (-8.93, -20.71, -5.73, -3.91)),
@@ -70,9 +70,9 @@ B3 = [
 # Doors: (floor, room a, room b, kind) - open, locked (a puzzle or key opens it), blocked (never opens:
 # rubble, welded, or a sealed room), hatch (between floors), window (see through, no way through).
 DOORS = [
-    ("B4", "start", "hall", "open"), ("B4", "start", "lab_storage", "open"), ("B4", "hall", "office", "open"),
-    ("B4", "start", "lz_intake", "blocked"), ("B4", "lab_storage", "lz_isolation", "blocked"),
-    ("B4", "lab_storage", "lz_corridor", "open"),
+    ("B4", "lz_tank_room", "lz_hall", "open"), ("B4", "lz_tank_room", "lz_decontamination", "open"), ("B4", "lz_hall", "lz_office", "open"),
+    ("B4", "lz_tank_room", "lz_intake", "blocked"), ("B4", "lz_decontamination", "lz_isolation", "blocked"),
+    ("B4", "lz_decontamination", "lz_corridor", "open"),
     ("B4", "lz_corridor", "lz_cafeteria", "open"), ("B4", "lz_cafeteria", "lz_kitchen", "open"),
     ("B4", "lz_corridor", "lz_morgue", "open"), ("B4", "lz_morgue", "lz_cold_store", "blocked"),
     ("B4", "lz_corridor", "lz_medbay", "open"), ("B4", "lz_corridor", "lz_lab4b", "blocked"),
@@ -81,7 +81,7 @@ DOORS = [
     ("B4", "lz_north_b4", "lz_coolant", "blocked"),
     ("B4", "lz_north_b4", "lz_east_b4", "open"), ("B4", "lz_north_b4", "lz_pharmacy", "locked"),
     ("B4", "lz_east_b4", "lz_generator", "open"), ("B4", "lz_east_b4", "lz_water", "blocked"),
-    ("B4", "hall", "lz_service", "locked"), ("B4", "lz_service", "lz_east_b4", "open"),
+    ("B4", "lz_hall", "lz_service", "locked"), ("B4", "lz_service", "lz_east_b4", "open"),
     ("B4", "lz_service", "lz_pumps", "blocked"),
     ("B3", "lz_stairwell", "lz_north_b3", "locked"),
     ("B3", "lz_north_b3", "lz_observation", "open"), ("B3", "lz_observation", "lz_tank_hall", "window"),
@@ -181,7 +181,7 @@ def floor_svg(name, rooms, ox, S):
             cx, cz = 10.1, -8
         if rid == "lz_freight":
             cx, cz = 9.5, -28
-        if rid == "hall":
+        if rid == "lz_hall":
             cx, cz = -1.5, 12
         vertical = rid in ("lz_corridor", "lz_west_b3", "lz_east_b4", "lz_east_b3")
         tr = f' transform="rotate(-90 {X(cx):.1f} {Z(cz):.1f})"' if vertical else ""

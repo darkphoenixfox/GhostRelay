@@ -62,14 +62,14 @@ static func room_images(id: String) -> Array:
 
 
 ## The room the game opens on: the one with a spawn called "start" (D-065),
-## set in the editor. "hall" if none has one.
+## set in the editor. "lz_hall" if none has one.
 static func start_room() -> String:
 	var dirs := DirAccess.get_directories_at("res://assets/rooms")
 	dirs.sort()
 	for id in dirs:
 		if FileAccess.file_exists(DIR % id + "room.json") and load_room(id).get("spawns", {}).has("start"):
 			return id
-	return "hall"
+	return "lz_hall"
 
 
 ## How a new game starts (D-124), from the editor's world file: {"armored": bool}.

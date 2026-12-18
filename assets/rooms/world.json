@@ -6,7 +6,7 @@
     24.69
    ]
   },
-  "hall": {
+  "lz_hall": {
    "pos": [
     0,
     12
@@ -15,7 +15,7 @@
    "name": "Hall",
    "level": "B4"
   },
-  "office": {
+  "lz_office": {
    "pos": [
     4.5,
     1
@@ -24,7 +24,7 @@
    "name": "Office",
    "level": "B4"
   },
-  "start": {
+  "lz_tank_room": {
    "pos": [
     -9,
     11.5
@@ -33,7 +33,7 @@
    "name": "Tank room",
    "level": "B4"
   },
-  "lab_storage": {
+  "lz_decontamination": {
    "pos": [
     -7.33,
     3.84

@@ -2716,3 +2716,12 @@ The director: a room with a relay node should have a chair like the VR chair in 
 - **The first new body:** D-288's first corruption line ("Welcome back") is replaced by "I have a feeling I've been here before." The later corruption lines stay.
 - **Events can name a mesh by its type:** an interact or hit event whose id is a Library mesh type answers every mesh of that type, as item kinds already did. The event editor offers the types after the room's mesh ids.
 - **Still to decide:** the death screen still shows SIGNAL LOST before you wake. Lying back has no animation yet.
+
+## D-319: the first rooms follow the Lazaret's naming (2026-12-18)
+The director: the four rooms they made and named first are renamed to the `lz_` pattern of the rest of Act I's floor.
+- `start` is now `lz_tank_room`, `hall` is now `lz_hall`, `office` is now `lz_office`, and `lab_storage` is now `lz_decontamination` (its map name, "Decontamination corridor").
+- The rename moves the room folders and their PSD sources. It also updates each image's `.import`, the `world.json` keys, and the doors and events in other rooms (`lz_corridor`, `lz_service`). This is the editor's own rename (`Store.renameRoom`). The two drafted rooms' `.draft` hashes follow their new `spec.json`.
+- The hall's old-style door paintings (`hall_door_1*`, found by `<room>_door_<n>`) are now `lz_hall_door_1*`. The office's two orphaned `.import` files (no pictures) are gone.
+- In code, the fallback room is now `lz_hall` (`RoomData.start_room`, `RoomSim._init`). Also renamed: the level scripts (`act1.py`, `map_act1.py`, `plan.py`), `matte_comfy.py`'s fallback, the tests and their frozen fixtures (`tests/fixtures/rooms/lz_hall.json`, `lz_office.json`), `CLAUDE.md`'s example and `CREDITS.md`.
+- **Not renamed:** the `start` spawn, which still marks where a new game begins (D-065). Door and spawn ids such as `to_start`, `from_hall` and `to_office` stay; renaming them would mean repainting the door paintings named after them. `training` stays too: it is the disconnected debug room, not part of the floor.
+- The earlier decisions keep the old names.

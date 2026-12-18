@@ -24,8 +24,8 @@ for (const d of ["assets/rooms", "assets/models/items", "assets/models/character
   if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });   // (props: models uploaded in the editor, D-194)
 }
 // The director edits the rooms in the editor: the checks start from the copy with what they assume (no camera locks, default reflections).
-for (const [room, f] of [["office", (q) => q.cameras.forEach((c) => delete c.locked)], ["hall", (q) => delete q.reflect],
-  ["start", (q) => q.meshes.forEach((m) => m.id === "armor_case" && (m.pos[1] = 0.9))]]) {   // (the case floats, to be dropped: D-266)
+for (const [room, f] of [["lz_office", (q) => q.cameras.forEach((c) => delete c.locked)], ["lz_hall", (q) => delete q.reflect],
+  ["lz_tank_room", (q) => q.meshes.forEach((m) => m.id === "armor_case" && (m.pos[1] = 0.9))]]) {   // (the case floats, to be dropped: D-266)
   const file = path.join(data, "assets/rooms", room, "spec.json");
   const q = JSON.parse(fs.readFileSync(file, "utf8"));
   f(q);
@@ -58,7 +58,7 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, "map.png") });
-  check(await page.getByText("hall → office", { exact: true }).isVisible(), "the map shows the hall-office link");
+  check(await page.getByText("lz_hall → lz_office", { exact: true }).isVisible(), "the map shows the hall-office link");
 
   // Training is isolated from room saves. Verify a round trip and A/B recall.
   await page.getByRole("button", { name: "Combat", exact: true }).click();
@@ -87,7 +87,7 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
 
   // Reshape a room on the map (D-060): type a width, drag a wall, undo both.
-  await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().click();
+  await page.locator("svg g", { has: page.locator("text", { hasText: /^lz_office$/ }) }).locator("polygon").first().click();
   await page.getByText("48.0 m²").waitFor();
   await page.getByRole("spinbutton", { name: "w" }).click();
   await page.keyboard.press("Control+A");
@@ -108,14 +108,14 @@ try {
   await page.getByTitle(/^Save the map/).click();
   await page.waitForTimeout(300);
 
-  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(OUT, "room_3d.png") });
   // Particle emitters (D-202): right-click a wall, Add › Particle emitter: it sits on the wall, facing out of it;
   // dragged onto the floor it faces up. Both undone after.
   {
-    const emSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).emitters ?? [];
+    const emSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8")).emitters ?? [];
     const had = emSpec().length;   // the room may have emitters of its own: the new one comes after them
     await page.mouse.click(820, 255, { button: "right" });
     const cm = page.getByRole("menu", { name: "Context menu" });
@@ -136,7 +136,7 @@ try {
     await page.getByText("✓ saved", { exact: true }).waitFor();
     const onFloor = emSpec()[had];
     check(onFloor && onFloor.normal[1] > 0.99 && Math.abs(onFloor.pos[1]) < 0.02, `dragged onto the floor it faces up (${JSON.stringify(onFloor)})`);
-    const offRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
+    const offRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/room.json"), "utf8"));
     check(JSON.stringify(offRoom.emitters) === JSON.stringify(emSpec()), "the emitters reach the game's room.json");
     await page.screenshot({ path: path.join(OUT, "emitter_floor.png") });
     await page.getByTitle("Undo (Ctrl+Z)").click();
@@ -169,7 +169,7 @@ try {
   check(await turn() === t0, `the house brings the first view back (${await turn()})`);
 
   // Several selected (D-191): Shift or Ctrl adds to the selection; Duplicate and Delete take them all; props join into one.
-  const officeProps = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props;
+  const officeProps = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8")).props;
   const p0 = officeProps().length;
   await page.getByRole("button", { name: "couch", exact: true }).click();
   await page.getByRole("button", { name: "neon_sign", exact: true }).click({ modifiers: ["Shift"] });
@@ -201,7 +201,7 @@ try {
 
   // Right click (D-193), in the Top view (office: its middle at about (768, 478), 76.4 px a metre).
   const px = (x, z) => [768 + x * 76.4, 478 + z * 76.4];
-  const officeSpecNow = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
+  const officeSpecNow = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8"));
   await page.keyboard.press("Escape");
   const menu = page.getByRole("menu", { name: "Context menu" });
   await page.mouse.click(...px(-1, 0.5), { button: "right" });
@@ -262,11 +262,11 @@ try {
   await page.getByRole("button", { name: "Duplicate from_hall" }).click();
   check(await page.getByRole("button", { name: "from_hall_2", exact: true }).isVisible(), "duplicating a spawn from the outliner");
   await page.getByTitle("Undo (Ctrl+Z)").click();
-  await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
+  await page.getByRole("button", { name: "to_hall → lz_hall", exact: true }).click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, "door_sides.png") });
   // Drag the door's right side out with the gizmo (Top view, 1600x900 page): its width grows, its depth doesn't.
-  const zoneOf = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).doors[0].zone;
+  const zoneOf = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8")).doors[0].zone;
   const z0 = zoneOf();
   await page.mouse.click(814, 687);
   await page.waitForTimeout(300);
@@ -284,7 +284,7 @@ try {
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   // The side bar itself is dragged straight off (D-183): no selecting it first, no gizmo arrow.
-  await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
+  await page.getByRole("button", { name: "to_hall → lz_hall", exact: true }).click();
   await page.waitForTimeout(300);
   await page.mouse.move(814, 687);
   await page.mouse.down();
@@ -300,7 +300,7 @@ try {
   await page.getByText("✓ saved", { exact: true }).waitFor();
 
   // Locked scenery (D-068): it stays put; its duplicate is free and moves with the gizmo.
-  const officeSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
+  const officeSpec = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8"));
   await page.getByRole("button", { name: "Lock all props" }).click();
   await page.getByRole("button", { name: "shelf", exact: true }).click();
   check(await page.getByText("Locked: it's painted into a backdrop").isVisible(), "a locked prop says so");
@@ -431,15 +431,15 @@ try {
   await page.getByRole("menuitem", { name: "Cylinder" }).click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
-  const room = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
+  const room = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/room.json"), "utf8"));
   check(room.obstacles.at(-1).length === 12, "a saved cylinder blocks as a 12-sided footprint");
 
   // A duplicated door stays in the room (D-059): at most halfway through the wall.
-  await page.getByRole("button", { name: "to_hall → hall", exact: true }).click();
+  await page.getByRole("button", { name: "to_hall → lz_hall", exact: true }).click();
   await page.getByTitle("Duplicate (Ctrl+D)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
-  const spec2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8"));
+  const spec2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8"));
   const zs = spec2.doors.at(-1).zone.map((p) => p[1]);
   check(spec2.doors.length === 2 && Math.max(...zs) <= 3.1 + 1e-6, `a door can't leave the room (z up to ${Math.max(...zs)})`);
   await page.getByTitle("Undo (Ctrl+Z)").click();
@@ -448,7 +448,7 @@ try {
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
-  for (const r of ["hall", "office"]) {
+  for (const r of ["lz_hall", "lz_office"]) {
     await page.goto(`http://localhost:${PORT}/#room=${r}`);
     await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
     await page.getByRole("button", { name: /^Backdrops:/ }).click();
@@ -493,7 +493,7 @@ try {
 
   // Depth parity with Blender's images (planar depth, metres).
   const far = 64;
-  for (const r of ["hall", "office"]) {
+  for (const r of ["lz_hall", "lz_office"]) {
     const spec = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/rooms", r, "spec.json"), "utf8"));
     for (const c of spec.cameras) {
       const name = `cam_${c.id}_depth.png`;
@@ -517,9 +517,9 @@ try {
   }
   // Door sequence (D-075): the office door shows its older paintings in the
   // fitter; dragging the door sets its offset; new uploads are named by its id.
-  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
-  await page.getByText("to_hall → hall", { exact: true }).click();
+  await page.getByText("to_hall → lz_hall", { exact: true }).click();
   const fitter = page.getByLabel("Door fitter");
   await fitter.waitFor();
   await page.waitForTimeout(500);
@@ -539,7 +539,7 @@ try {
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
   const dl = officeSpec().doors[0].look;
   check(dl?.type === "slide_up" && dl.offset && dl.offset[0] > off0[0] + 20 && dl.offset[1] > off0[1], `dragging the door sets its offset; it slides up (${JSON.stringify(dl)})`);
-  const roomJson = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/room.json"), "utf8"));
+  const roomJson = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/room.json"), "utf8"));
   check(roomJson.doors[0].look?.type === "slide_up", "room.json carries the door's look");
   // D-080: dragging the door's corner sizes it; its hinge stays put.
   await page.getByRole("combobox", { name: "How it opens" }).selectOption("swing");
@@ -560,16 +560,16 @@ try {
   const sl = officeSpec().doors[0].look;
   check(sl.scale > 0.5 && sl.scale < 0.95 && Math.abs(h1 - h0) < 1.5 && Math.abs(((sl.offset?.[0] ?? 0) + (sl.hinge ?? 0) * sl.scale) - (dl.offset[0] + (sl.hinge ?? 0))) < 2,
     `dragging the corner shrinks the door (scale ${sl.scale}) and the hinge stays put (${h0.toFixed(1)} → ${h1.toFixed(1)} px)`);
-  const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall.png"));
-  const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png"));
+  const oldDoor = fs.readFileSync(path.join(data, "assets/rooms/lz_office/door_to_hall.png"));
+  const oldFrame = fs.readFileSync(path.join(data, "assets/rooms/lz_office/door_to_hall_frame.png"));
   await page.getByLabel("Frame painting").setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: oldFrame });
   await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
   await page.getByLabel("Door painting", { exact: true }).setInputFiles({ name: "door.png", mimeType: "image/png", buffer: oldDoor });
   await page.getByText("Door painting saved as door_to_hall.png").waitFor();
-  check(fs.existsSync(path.join(data, "assets/rooms/office/door_to_hall.png.import")), `door paintings are saved by the door's id, with Godot import settings (${fs.readdirSync(path.join(data, "assets/rooms/office")).filter((f) => f.startsWith("door")).join(", ")})`);
+  check(fs.existsSync(path.join(data, "assets/rooms/lz_office/door_to_hall.png.import")), `door paintings are saved by the door's id, with Godot import settings (${fs.readdirSync(path.join(data, "assets/rooms/lz_office")).filter((f) => f.startsWith("door")).join(", ")})`);
 
   // A JPG painting (D-073) is saved as a 1920x1080 PNG.
-  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   const jpg = await page.evaluate(() => {
     const c = document.createElement("canvas");
@@ -582,7 +582,7 @@ try {
   });
   await page.locator('input[type="file"][accept*=".jpg"]').setInputFiles({ name: "paint.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
   await page.getByText(/Painting for camera a uploaded\. Converted from JPG/).waitFor();
-  const painted = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
+  const painted = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_paint.png")));
   check(painted.width === 1920 && painted.height === 1080, `a JPG painting is saved as a ${painted.width}x${painted.height} PNG`);
   const big = await page.evaluate(() => {
     const c = document.createElement("canvas");
@@ -593,24 +593,24 @@ try {
   });
   await page.locator('input[type="file"][accept*=".jpg"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
   await page.getByText(/Scaled from 3840×2160 to 1920×1080\.$/).waitFor();
-  const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_paint.png")));
+  const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_paint.png")));
   check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
 
   // A hand-painted glass mask (D-100): saved beside the painting as cam_<id>_glassmask.png, with import settings; it can be removed.
   if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload glass mask for camera a" }).click()]);
-  await chooser.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_glass.png")) });
+  await chooser.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_glass.png")) });
   await page.getByText("Glass mask for camera a uploaded.").waitFor();
-  const gmask = path.join(data, "assets/rooms/office/cam_a_glassmask.png");
+  const gmask = path.join(data, "assets/rooms/lz_office/cam_a_glassmask.png");
   check(fs.existsSync(gmask) && fs.existsSync(gmask + ".import"), "a glass mask is saved as cam_a_glassmask.png with Godot import settings");
   await page.getByRole("button", { name: "Remove glass mask for camera a" }).click();
   await page.getByText("Glass mask for camera a removed.").waitFor();
   check(!fs.existsSync(gmask) && !fs.existsSync(gmask + ".import"), "and removed again");
   // A reflection mask (D-101) is saved the same way, as cam_<id>_reflect.png.
   const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload reflection mask for camera a" }).click()]);
-  await chooser2.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/office/cam_a_glass.png")) });
+  await chooser2.setFiles({ name: "mask.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_glass.png")) });
   await page.getByText("Reflection mask for camera a uploaded.").waitFor();
-  const rmask = path.join(data, "assets/rooms/office/cam_a_reflect.png");
+  const rmask = path.join(data, "assets/rooms/lz_office/cam_a_reflect.png");
   check(fs.existsSync(rmask) && fs.existsSync(rmask + ".import"), "a reflection mask is saved as cam_a_reflect.png with Godot import settings");
   // Ctrl+V (D-078): an image pasted with a camera selected is its painting;
   // with a door selected, it fills the frame, then the door.
@@ -627,11 +627,11 @@ try {
   await page.getByText("camera b", { exact: true }).click();
   await paste(2560, 1440);
   await page.getByText("Painting for camera b uploaded.").waitFor();
-  const pb = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/cam_b_paint.png")));
+  const pb = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_b_paint.png")));
   check(pb.width === 1920 && pb.height === 1080, "pasting an image with camera b selected makes its painting, scaled to 1920x1080");
   // Pointing at a camera's Paint button picks which painting a paste replaces (D-094), whatever is selected.
   if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
-  const paintA = path.join(data, "assets/rooms/office/cam_a_paint.png");
+  const paintA = path.join(data, "assets/rooms/lz_office/cam_a_paint.png");
   const aBefore = fs.statSync(paintA).mtimeMs;
   await page.getByRole("button", { name: "Upload painting for camera a" }).hover();
   await paste(1920, 1080);
@@ -639,12 +639,12 @@ try {
   check(fs.statSync(paintA).mtimeMs > aBefore, "pasting while pointing at camera a's Paint button replaces camera a's painting, with camera b selected");
   check(await page.getByRole("button", { name: "Unlock camera a" }).count() > 0 && await page.getByRole("button", { name: "Unlock camera b" }).count() > 0, "cameras lock when their paintings are uploaded (D-097)");
   await page.mouse.move(5, 5);
-  await page.getByText("to_hall → hall", { exact: true }).click();
+  await page.getByText("to_hall → lz_hall", { exact: true }).click();
   await page.getByLabel("Door fitter").waitFor();
   await page.getByRole("button", { name: "Frame", exact: true }).click();
   await paste(300, 600);
   await page.getByText("Frame painting saved as door_to_hall_frame.png").waitFor();
-  check(PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png"))).width === 300, "pasting with a door selected fills its frame");
+  check(PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/door_to_hall_frame.png"))).width === 300, "pasting with a door selected fills its frame");
   // D-079: Photoshop's clipboard flattens onto white; a frame pasted like that
   // gets its white surround and opening back as see-through.
   await page.getByRole("button", { name: "Frame", exact: true }).click();
@@ -667,14 +667,14 @@ try {
     window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
   });
   await page.getByText(/white background was made see-through/).waitFor();
-  const kf = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/office/door_to_hall_frame.png")));
+  const kf = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/door_to_hall_frame.png")));
   const A = (x, y) => kf.data[(y * kf.width + x) * kf.channels + 3];
   check(kf.channels === 4 && A(5, 5) === 0 && A(100, 200) === 0 && A(30, 100) === 255 && A(29, 29) === 255,
     `a frame pasted on white gets its surround and opening back as see-through (corner ${A(5, 5)}, opening ${A(100, 200)}, frame ${A(30, 100)}, highlight ${A(29, 29)})`);
 
   // Auto-save (D-062): leaving a room saves it; with auto-save off, it asks.
-  const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/office/spec.json"), "utf8")).props.length;
-  await page.goto(`http://localhost:${PORT}/#room=office`);
+  const props = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_office/spec.json"), "utf8")).props.length;
+  await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   const n0 = props();
   await page.getByTitle("Add box").first().click();
@@ -682,7 +682,7 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
   check(props() === n0 + 1, "going to the map saves the room");
   await page.getByRole("switch", { name: "Auto-save" }).click();
-  await page.locator("svg g", { has: page.locator("text", { hasText: /^office$/ }) }).locator("polygon").first().dblclick();
+  await page.locator("svg g", { has: page.locator("text", { hasText: /^lz_office$/ }) }).locator("polygon").first().dblclick();
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   await page.getByRole("button", { name: /^box\d+$/ }).last().click();
   await page.keyboard.press("Delete");
@@ -693,13 +693,13 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
   check(props() === n0 + 1, "with auto-save off, Discard leaves the file as it was");
   await page.getByRole("switch", { name: "Auto-save" }).click();   // back on for next time
-  await page.getByRole("combobox", { name: "Room" }).selectOption("hall");
+  await page.getByRole("combobox", { name: "Room" }).selectOption("lz_hall");
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
-  check(page.url().endsWith("#room=hall"), "the header's room picker opens a room");
+  check(page.url().endsWith("#room=lz_hall"), "the header's room picker opens a room");
   await page.screenshot({ path: path.join(OUT, "room_picker.png"), clip: { x: 0, y: 0, width: 700, height: 80 } });
 
   // Shapes and joined props (D-188): the toolbar's shape menu adds a cone and a sphere; the sphere joins the cone in.
-  const hallProps = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8")).props;
+  const hallProps = () => JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_hall/spec.json"), "utf8")).props;
   const hp0 = hallProps().length;
   for (const shape of ["Cone", "Sphere"]) {
     await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -735,7 +735,7 @@ try {
   await page.getByTitle("Add door").first().click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
-  const hall = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
+  const hall = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_hall/spec.json"), "utf8"));
   const z = hall.doors.at(-1).zone;
   const w = Math.max(...z.map((p) => p[0])) - Math.min(...z.map((p) => p[0]));
   const d = Math.max(...z.map((p) => p[1])) - Math.min(...z.map((p) => p[1]));
@@ -754,14 +754,14 @@ try {
   await page.screenshot({ path: path.join(OUT, "room_reflections.png") });
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();
-  const hall2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
+  const hall2 = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_hall/spec.json"), "utf8"));
   check(JSON.stringify(hall2.reflect) === JSON.stringify([{ id: "floor" }, { id: "surface2" }]), `a new reflective surface is saved in the spec (${JSON.stringify(hall2.reflect)})`);
   await page.getByRole("button", { name: /^Backdrops:/ }).click();
   check(await page.getByRole("button", { name: "Upload reflection mask (surface2) for camera a" }).isVisible(), "and has its own mask upload per camera");
   await page.screenshot({ path: path.join(OUT, "room_reflect_masks.png") });
 
   // Rooms as data (D-152): the lab's armor case is a 3D mesh with states, and what happens is events.
-  await page.goto(`http://localhost:${PORT}/#room=start`);
+  await page.goto(`http://localhost:${PORT}/#room=lz_tank_room`);
   await page.getByRole("button", { name: "armor_case", exact: true }).click();
   const panel = page.locator("aside").last();
   check(await panel.getByText("3D mesh", { exact: true }).isVisible() && await panel.getByText("States", { exact: true }).isVisible() && await panel.getByText("Ready-made").isVisible(), "a 3D mesh has its type, its states and ready-made events");
@@ -779,7 +779,7 @@ try {
   await panel.getByRole("button", { name: "Drop onto the surface below" }).click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();
-  const dropped = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/spec.json"), "utf8")).meshes.find((m) => m.id === "armor_case");
+  const dropped = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_tank_room/spec.json"), "utf8")).meshes.find((m) => m.id === "armor_case");
   check(Math.abs(dropped.pos[1]) < 0.03, `a floating mesh dropped onto the surface below stands on the floor (${dropped.pos[1]})`);
   // A new event for it, edited: its trigger is filled in, its action is changed to set a variable.
   await panel.getByRole("button", { name: "Add an event for it" }).click();
@@ -832,7 +832,7 @@ try {
   await page.getByRole("button", { name: "Floor", exact: true }).click().catch(() => {});
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();
-  const lab = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/spec.json"), "utf8"));
+  const lab = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_tank_room/spec.json"), "utf8"));
   const mine = lab.events.find((e) => e.do.some((a) => a.do === "set" && a.var === "case_seen"));
   check(mine && mine.once === true && mine.if?.[0]?.not === true && mine.when.id === "armor_case", `the new event is saved with its condition and “once” (${JSON.stringify(mine)})`);
   check(lab.doors[0].id === "exit" && lab.doors[0].locked === true && lab.panels.exit_pad === undefined && lab.panels.door1_pad?.code === "0000", `the door is renamed and locked, with its keypad (${JSON.stringify(lab.panels)})`);
@@ -840,7 +840,7 @@ try {
   check(lab.enemies?.at(-1).down === true && lab.events.some((e) => e.when.on === "enter_area" && JSON.stringify(e.when.area) === '["area1","area2"]' && e.do.some((d) => d.do === "wake" && d.enemy === "sleeper")),
     `the enemy lying in wait and its wake event are saved (${JSON.stringify(lab.enemies?.at(-1))})`);
   check(lab.areas?.length === 2 && lab.areas[0].id === "area1" && lab.enemies?.at(-1).patrol?.length === 4, `the area and the patrol are saved (${JSON.stringify(lab.areas?.[0]?.id)}, ${JSON.stringify(lab.enemies?.at(-1))})`);
-  const labRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/start/room.json"), "utf8"));
+  const labRoom = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_tank_room/room.json"), "utf8"));
   check(JSON.stringify(labRoom.events) === JSON.stringify(lab.events) && JSON.stringify(labRoom.meshes) === JSON.stringify(lab.meshes) && labRoom.doors[0].locked === true && JSON.stringify(labRoom.areas) === JSON.stringify(lab.areas), "and all of it reaches the game's room.json");
 
   // The Library (D-152): types, cinematics, panels and global events, edited and saved.
@@ -859,7 +859,7 @@ try {
   check(fs.existsSync(path.join(data, "assets/models/items/my_fuse.glb")) && await page.getByRole("combobox", { name: "3D model" }).inputValue() === "assets/models/items/my_fuse.glb",
     "a .glb uploaded in the Library lands in assets/models/items and becomes the type's model");
   await page.getByRole("button", { name: "keycard", exact: true }).click();
-  check(await page.getByText(/Used by room office, room start/).isVisible() && await page.getByRole("button", { name: "Delete item type" }).isDisabled(), "a type the rooms use says where, and can't be deleted");
+  check(await page.getByText(/Used by room lz_office, room lz_tank_room/).isVisible() && await page.getByRole("button", { name: "Delete item type" }).isDisabled(), "a type the rooms use says where, and can't be deleted");
   await page.getByRole("tab", { name: /^3D meshes/ }).click();
   await page.getByRole("button", { name: "armor_case", exact: true }).click();
   check(await page.getByRole("textbox", { name: /^State/ }).count() === 3 && await page.getByText("Blocks: width").isVisible(), "a mesh type shows its states and the floor it blocks");
@@ -915,7 +915,7 @@ try {
   check(libNow.items.fuse?.type === "key" && libNow.panels.vault?.code === "0000" && libNow.events.length === 1 && libNow.events[0].when.on === "death" && libNow.cinematics.armor_on.kind === "scroll" && libNow.items.blodex.heal === 50,
     `the Library is saved: a new item type, a panel and a global event (${JSON.stringify(libNow.events)})`);
   // The room editor offers the new type at once.
-  await page.goto(`http://localhost:${PORT}/#room=office`);
+  await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: "blodex", exact: true }).click();
   check(await page.locator("aside").last().getByRole("combobox", { name: "Type" }).locator("option", { hasText: /^fuse/ }).count() === 1, "a room's item can be of the new type");
   // The game start setting on the map.
@@ -930,13 +930,13 @@ try {
   check(worldNow.start.armored === true && Object.keys(worldNow.rooms).length >= 4, `the start setting is saved in the world file (${JSON.stringify(worldNow.start)})`);
   await page.screenshot({ path: path.join(OUT, "map_start.png") });
   // Renaming a room (D-198): its folder moves, and the doors that lead to it follow.
-  const box = await page.locator("svg text", { hasText: /^office$/ }).boundingBox();
+  const box = await page.locator("svg text", { hasText: /^lz_office$/ }).boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.getByLabel("Room name").fill("bureau");
   await page.getByRole("button", { name: "Rename", exact: true }).click();
   await page.locator("svg text", { hasText: /^bureau$/ }).waitFor();
-  const hallNow = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/hall/spec.json"), "utf8"));
-  check(fs.existsSync(path.join(data, "assets/rooms/bureau/spec.json")) && !fs.existsSync(path.join(data, "assets/rooms/office"))
+  const hallNow = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_hall/spec.json"), "utf8"));
+  check(fs.existsSync(path.join(data, "assets/rooms/bureau/spec.json")) && !fs.existsSync(path.join(data, "assets/rooms/lz_office"))
     && hallNow.doors.some((d) => d.to === "bureau"), "a renamed room's folder moves and the hall's door leads to its new name");
   await page.screenshot({ path: path.join(OUT, "map_rename.png") });
 

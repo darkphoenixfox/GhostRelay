@@ -601,7 +601,7 @@ func _configure_training(data: Dictionary) -> void:
 		hit_stops[move] = int(_setting(data, prefix + "stop", HIT_STOP[move], 0, 20))
 
 
-func _init(start_room: String = "hall", spawn: String = "start", training: Variant = null) -> void:
+func _init(start_room: String = "lz_hall", spawn: String = "start", training: Variant = null) -> void:
 	if training is Dictionary:
 		_configure_training(training)
 	relay_room = start_room

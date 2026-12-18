@@ -1,7 +1,7 @@
 """A fake environment map for each room, from its cameras' paintings (D-160).
 
     python scripts/tools/room_env.py            # every room whose paintings are newer than its map
-    python scripts/tools/room_env.py hall --force
+    python scripts/tools/room_env.py lz_hall --force
 
 Writes assets/rooms/<id>/env.png: the room as seen all round, 512 x 256
 (longitude across, the ceiling at the top). Each camera's picture (its painting,

@@ -28,10 +28,10 @@ def R(id, title, **k):
 
 
 # --- The rooms that exist (painted): only new doors, spawns, meshes and events -------
-start = R("start", "Tank room", keep=True)
-hall = R("hall", "Hall", keep=True)
-lab_storage = R("lab_storage", "Lab Storage", keep=True)
-office = R("office", "Office", keep=True)
+start = R("lz_tank_room", "Tank room", keep=True)
+hall = R("lz_hall", "Hall", keep=True)
+lab_storage = R("lz_decontamination", "Lab Storage", keep=True)
+office = R("lz_office", "Office", keep=True)
 
 # --- B4 ----------------------------------------------------------------------------
 corridor = R("lz_corridor", "B4 east corridor", w=3.2, d=16, h=3.0, colors=LAZARET,
@@ -701,7 +701,7 @@ lift_lobby.see = {
 # --- The plan (D-299): sizes, places, doors; then which doors lock and why ------------------
 PLACED, ZONES, NAMES = layout.build(rooms, {"B4": PLAN.B4, "B3": PLAN.B3}, PLAN.DOORS,
                                     home={"lz_stairwell": "B4", "lz_tank_hall": "B3", "lz_exit_shaft": "B3"},
-                                    keep_doors={("hall", "lz_service"): "to_lz_stairwell", ("lab_storage", "lz_corridor"): "to_lz_corridor"})
+                                    keep_doors={("lz_hall", "lz_service"): "to_lz_stairwell", ("lz_decontamination", "lz_corridor"): "to_lz_corridor"})
 link(maintenance, "n", -2.5, pharmacy, "n", -2.5, label_a="a floor hatch with a ladder down to B4",
      label_b="a ceiling hatch at the top of a ladder, up to B3")
 
@@ -731,7 +731,7 @@ for d in hall.doors:
         d["locked"] = True
 lock_door(service, "to_hall")
 hall.on(when_door("to_lz_stairwell"), msg("It won't open. It's bolted from the other side."), stop(), cond=[door_locked("to_lz_stairwell")])
-service.on(when_door("to_hall"), unlock("to_hall"), unlock("to_lz_stairwell", "hall"), msg("You slide the heavy bolt back. The way through is open."), stop(), cond=[door_locked("to_hall")])
+service.on(when_door("to_hall"), unlock("to_hall"), unlock("to_lz_stairwell", "lz_hall"), msg("You slide the heavy bolt back. The way through is open."), stop(), cond=[door_locked("to_hall")])
 bolted(north_b4, pharmacy)
 TONES2 = {north_b4: EMERGENCY, east_b4: EMERGENCY, service: AMBER, pharmacy: COLD, north_b3: COLD, west_b3: COLD, east_b3: COLD}
 for room, tone in TONES2.items():

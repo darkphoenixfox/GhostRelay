@@ -357,14 +357,14 @@ func _room_ids() -> Array:
 ## From here on the sim tests play frozen copies of the hall and office
 ## (tests/fixtures/rooms), not the rooms as the director last edited them.
 func _use_fixture_rooms() -> void:
-	for id in ["hall", "office"]:
+	for id in ["lz_hall", "lz_office"]:
 		RoomData.fixtures[id] = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/rooms/%s.json" % id))
 
 
 func test_training() -> void:
 	var settings := {"punch1_start": 2, "punch1_rec": 16, "kick2_active": 8, "run": 5, "enemies": 0, "walk": -1}
-	var sim := RoomSim.new("hall", "start", settings)
-	var normal := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start", settings)
+	var normal := RoomSim.new("lz_hall", "start")
 	check(sim.enemies.is_empty() and not normal.enemies.is_empty(), "training can remove the enemies without changing the source room")
 	check(sim.walk_speed == RoomSim.WALK and sim.run_speed == 5.0, "training accepts valid settings and falls back on invalid ones")
 	check(sim.attacks.punch1.free == 8 and normal.attacks.punch1.start == 5, "training scales the walk exit without altering campaign attacks")
@@ -428,7 +428,7 @@ func _on_floor(sim) -> bool:
 
 func test_room_walls() -> void:
 	# Walk every way for a while: never off the floor or into furniture.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var ok := true
 	var masks := [Buttons.UP, Buttons.LEFT, Buttons.DOWN, Buttons.RIGHT, Buttons.UP | Buttons.RIGHT, Buttons.DOWN | Buttons.LEFT]
 	for m in masks:
@@ -442,7 +442,7 @@ func test_room_walls() -> void:
 func test_camera_hold() -> void:
 	# Hold UP from the start: camera A's "up" is east along the hall. When the
 	# camera cuts to B, the held stick keeps going the same way.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var before := Vector2.ZERO
 	var after := Vector2.ZERO
 	var cut_at := -1
@@ -481,7 +481,7 @@ func test_camera_hold() -> void:
 		var m := (Buttons.RIGHT if x > 0.38 else 0) | (Buttons.LEFT if x < -0.38 else 0) | (Buttons.UP if y > 0.38 else 0) | (Buttons.DOWN if y < -0.38 else 0)
 		return m | Buttons.ANALOG | ((int(round(fposmod(deg, 360.0) / 360.0 * 256.0)) % 256) << Buttons.ANGLE_SHIFT)
 	check(is_equal_approx(Buttons.stick_deg(an.call(45.0)), 45.0) and is_equal_approx(Buttons.stick_deg(Buttons.UP | Buttons.RIGHT), 45.0), "the mask carries the stick's angle")
-	var s2 := RoomSim.new("hall", "start")
+	var s2 := RoomSim.new("lz_hall", "start")
 	for i in 400:
 		s2.step([an.call(20.0)])
 		if s2.cam != 0:
@@ -514,7 +514,7 @@ func test_camera_hold() -> void:
 
 	# Keyboard (D-099): after the cut, adding a diagonal steers 45° in the old
 	# camera's directions; a key 90° or more away takes the new camera's.
-	var s3 := RoomSim.new("hall", "start")
+	var s3 := RoomSim.new("lz_hall", "start")
 	for i in 400:
 		s3.step([Buttons.UP])
 		if s3.cam != 0:
@@ -529,7 +529,7 @@ func test_camera_hold() -> void:
 
 	# The hold is followed during an attack too (D-099): letting go and pushing
 	# again mid-move is a fresh push, in the camera on screen.
-	var s4 := RoomSim.new("hall", "start")
+	var s4 := RoomSim.new("lz_hall", "start")
 	for i in 400:
 		s4.step([Buttons.UP])
 		if s4.cam != 0:
@@ -544,9 +544,9 @@ func test_door_types() -> void:
 	# D-075: a door's look in room.json overrides the old fit file; sliding
 	# doors move their own size; a door hinged on the right swings the other way.
 	var DoorScene = load("res://game/view/door_scene.gd")
-	var look: Dictionary = RoomData.door_images("hall", 1, {"id": "to_office", "look": {"type": "slide_up"}})[2]
+	var look: Dictionary = RoomData.door_images("lz_hall", 1, {"id": "to_office", "look": {"type": "slide_up"}})[2]
 	check(look.get("type") == "slide_up", "a door's look from the editor is used with its old paintings")
-	var paths: Array = RoomData.door_images("hall", 1)
+	var paths: Array = RoomData.door_images("lz_hall", 1)
 	for t in ["slide_up", "slide_down", "slide_left", "slide_right"]:
 		var ds = DoorScene.new()
 		root.add_child(ds)
@@ -578,13 +578,13 @@ func test_door_types() -> void:
 		turns.append(ds._hinge.rotation.y)
 		ds.free()
 	# D-082: the other side of the hall's office door is the office's hall door.
-	var hall_doors: Array = RoomData.load_room("hall").doors
-	var to_office: Dictionary = hall_doors.filter(func(d): return d.to == "office")[0]
-	var back := RoomData.door_back("hall", to_office)
-	check(back.begins_with("res://assets/rooms/office/") and (back.ends_with("/door_to_hall.png") or back.ends_with("/office_door_1.png")), "a door's back is the next room's painting of it (%s)" % back)
+	var hall_doors: Array = RoomData.load_room("lz_hall").doors
+	var to_office: Dictionary = hall_doors.filter(func(d): return d.to == "lz_office")[0]
+	var back := RoomData.door_back("lz_hall", to_office)
+	check(back.begins_with("res://assets/rooms/lz_office/") and (back.ends_with("/door_to_hall.png") or back.ends_with("/office_door_1.png")), "a door's back is the next room's painting of it (%s)" % back)
 	var bk = DoorScene.new()
 	root.add_child(bk)
-	bk.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}], RoomData.door_back("hall", to_office))
+	bk.prepare([paths[0], paths[1], {"type": "swing", "hinge": 20.0}], RoomData.door_back("lz_hall", to_office))
 	check(bk._door_mat.get_shader_parameter("has_back") == true and bk._door_mat.get_shader_parameter("back_tex") != null, "the door scene puts it on the back face")
 	bk.free()
 	var sw = DoorScene.new()
@@ -622,7 +622,7 @@ func test_greybox_shapes() -> void:
 
 func test_mesh_size() -> void:
 	# D-195: a placed mesh's size scales the floor it blocks, its sides swapped by a quarter turn.
-	var sim := RoomSim.new("office", "from_hall")
+	var sim := RoomSim.new("lz_office", "from_hall")
 	var b: Array = ItemKindsT.block("armor_case")
 	var h: Vector2 = sim._half_block({"kind": "armor_case", "yaw": 90, "scale": [2, 1, 0.5]})
 	check(not b.is_empty() and h.is_equal_approx(Vector2(b[1] * 0.5, b[0] * 2.0) / 2.0), "a sized, turned mesh blocks its scaled footprint (%s)" % [h])
@@ -779,8 +779,8 @@ func test_show_framing() -> void:
 func test_greybox_gradient() -> void:
 	# D-081: the live greybox shades from the camera.
 	var Greybox = load("res://game/view/greybox.gd")
-	var sim := RoomSim.new("office", "from_hall")
-	var g: Node3D = Greybox.build(sim.room, RoomData.spec("office"))
+	var sim := RoomSim.new("lz_office", "from_hall")
+	var g: Node3D = Greybox.build(sim.room, RoomData.spec("lz_office"))
 	var c: Dictionary = sim.room.cameras[0]
 	Greybox.aim(g, sim.room, Vector3(c.pos[0], c.pos[1], c.pos[2]))
 	var fars := []
@@ -794,7 +794,7 @@ func test_greybox_gradient() -> void:
 func test_cut_cooldown() -> void:
 	# D-084: after a cut, no cut straight back for a second; after it, if she
 	# is still in the old camera's zone, it cuts.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var home := Vector2(sim.x, sim.z)
 	var c0 := sim.cam
 	for i in 400:
@@ -1453,7 +1453,7 @@ func test_inventory() -> void:
 
 
 func test_door() -> void:
-	var sim := RoomSim.new("hall", "from_office")   # just inside the hall's door
+	var sim := RoomSim.new("lz_hall", "from_office")   # just inside the hall's door
 	sim.fx = 0.0
 	sim.fz = -1.0
 	var b: Array = sim.camera_basis(sim.cam)
@@ -1461,22 +1461,23 @@ func test_door() -> void:
 	var mask := Buttons.UP if b[3] < 0.0 else Buttons.DOWN
 	for i in 200:
 		sim.step([mask])
-	check(sim.room_id == "hall", "walking into the door alone doesn't open it (D-052)")
+	check(sim.room_id == "lz_hall", "walking into the door alone doesn't open it (D-052)")
 	var went := false
 	for i in RoomSim.DOOR_TICKS + 20:
-		sim.step([(mask | (RoomSim.INTERACT if i == 2 else 0)) if sim.room_id == "hall" else 0])
-		if sim.room_id == "office":
+		sim.step([(mask | (RoomSim.INTERACT if i == 2 else 0)) if sim.room_id == "lz_hall" else 0])
+		if sim.room_id == "lz_office":
 			went = true
 	check(went, "at the door, the interact button takes you to the office")
 	check(RoomSim.DOOR_ENTER < RoomSim.DOOR_TICKS, "the room changes inside the door sequence")
-	check(RoomData.door_images("hall", 1).size() == 3 and RoomData.door_images("office", 1).size() == 3, "both doors have their sequence paintings (D-053)")
+	var office_door: Dictionary = RoomData.load_room("lz_office").doors.filter(func(d): return d.to == "lz_hall")[0]
+	check(RoomData.door_images("lz_hall", 1).size() == 3 and RoomData.door_images("lz_office", 1, office_door).size() == 3, "both doors have their sequence paintings (D-053)")
 	check(went and _on_floor(sim), "and you arrive on the office floor")
 
 
 func test_room_determinism() -> void:
 	var hashes := []
 	for run in 2:
-		var sim := RoomSim.new("hall", "start")
+		var sim := RoomSim.new("lz_hall", "start")
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
 		var m := 0
@@ -1490,8 +1491,8 @@ func test_room_determinism() -> void:
 
 func test_run() -> void:
 	# Holding RUN covers ground at RUN speed; letting go walks again.
-	var a := RoomSim.new("hall", "start")
-	var b := RoomSim.new("hall", "start")
+	var a := RoomSim.new("lz_hall", "start")
+	var b := RoomSim.new("lz_hall", "start")
 	for i in 30:
 		a.step([Buttons.UP])
 		b.step([Buttons.UP | Buttons.RUN])
@@ -1503,7 +1504,7 @@ func test_run() -> void:
 
 func test_room_attacks() -> void:
 	# Square twice: punch1 then punch2. Triangle three times: the three kicks.
-	var sim := RoomSim.new("office", "from_hall")
+	var sim := RoomSim.new("lz_office", "from_hall")
 	sim.x = 0.0
 	sim.z = 0.8
 	var seen := {}
@@ -1524,7 +1525,7 @@ func test_room_attacks() -> void:
 	var went: float = Vector2(sim.x, sim.z).distance_to(start)
 	check(absf(went - slid) < 0.05, "the kick chain moves only by its air slides (%.2f m, D-052)" % went)
 	# One press, no follow-up: the chain doesn't carry on.
-	sim = RoomSim.new("office", "from_hall")
+	sim = RoomSim.new("lz_office", "from_hall")
 	seen.clear()
 	for i in 60:
 		sim.step([Buttons.ATTACK if i == 0 else 0])
@@ -1535,7 +1536,7 @@ func test_room_attacks() -> void:
 func test_run_kick() -> void:
 	# Check the actual run-up input boundary with an enemy ahead.
 	for run_ticks in [RoomSim.RUN_KICK_AFTER - 1, RoomSim.RUN_KICK_AFTER, 40]:
-		var sim := RoomSim.new("hall", "start")
+		var sim := RoomSim.new("lz_hall", "start")
 		sim.tank = true
 		sim.enemies[0].x = sim.x + 3.8
 		sim.enemies[0].z = sim.z
@@ -1547,7 +1548,7 @@ func test_run_kick() -> void:
 		check(sim.action == want, "kick after %d ticks of running: %s (got %s)" % [run_ticks, want, sim.action])
 	# A stationary target checks travel independently of enemy pursuit.
 	for distance in [1.4, 2.5, 3.5, 4.0, 4.2]:
-		var sim := RoomSim.new("hall", "start")
+		var sim := RoomSim.new("lz_hall", "start")
 		var enemy = sim.enemies[0]
 		enemy.x = sim.x + distance
 		enemy.z = sim.z
@@ -1568,7 +1569,7 @@ func test_run_kick() -> void:
 		if leap and times.size() == 2:
 			check(times[0] >= 7 and times[0] <= 24 and times[1] == 28 and enemy.hp == hp - 2, "both legs deal damage at %.1f m, action ticks %s" % [distance, times])
 	# A target that enters only after the rising leg can still take the finisher.
-	var late := RoomSim.new("hall", "start")
+	var late := RoomSim.new("lz_hall", "start")
 	var target = late.enemies[0]
 	target.freeze = 100
 	late._begin("run_kick", 0)
@@ -1580,9 +1581,9 @@ func test_run_kick() -> void:
 	late.step([0])
 	check(late.hit_win == 1 and late.freeze == RoomSim.HIT_STOP_KO, "a missed rising leg preserves the heavy hit")
 	check(target.lying() and target.fell == "kick_fall", "and the flip sends it flying (D-248)")
-	var fast := RoomSim.new("hall", "start", {"run_kick_start": 12})
+	var fast := RoomSim.new("lz_hall", "start", {"run_kick_start": 12})
 	check(RoomSim.blow_at("run_kick", 3, fast.attacks) == 0 and RoomSim.blow_at("run_kick", 12, fast.attacks) == -1 and RoomSim.blow_at("run_kick", 13, fast.attacks) == 1, "running kick contacts follow the retimed clip")
-	var closing := RoomSim.new("hall", "start")
+	var closing := RoomSim.new("lz_hall", "start")
 	var foe = closing.enemies[0]
 	foe.x = closing.x + 3.8
 	foe.z = closing.z
@@ -1594,7 +1595,7 @@ func test_run_kick() -> void:
 		closing.step([0])
 	check(closing.hit_win == 1 and foe.x - closing.x > 1.0, "a closing opponent shortens the leap to leg distance")
 	# Travelling moves follow their clip's own forward motion, to the end.
-	var sim2 := RoomSim.new("hall", "start")
+	var sim2 := RoomSim.new("lz_hall", "start")
 	sim2.x = -4.5
 	sim2.z = 0.0
 	sim2.fx = 1.0
@@ -1610,7 +1611,7 @@ func test_run_kick() -> void:
 
 func test_idle_settle() -> void:
 	# After a move she stands on idle0 for IDLE_RELAX ticks, then relaxes to idle.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	check(sim.still_t >= RoomSim.IDLE_RELAX, "she starts relaxed (idle)")
 	for i in 20:
 		sim.step([Buttons.RIGHT])
@@ -1628,7 +1629,7 @@ func test_idle_settle() -> void:
 func test_no_cross_cancel() -> void:
 	# A kick pressed during a punch, or a punch during a kick, is ignored.
 	for pair in [[Buttons.ATTACK, Buttons.SPECIAL, "punch1", "kick1"], [Buttons.SPECIAL, Buttons.ATTACK, "kick1", "punch1"]]:
-		var sim := RoomSim.new("office", "from_hall")
+		var sim := RoomSim.new("lz_office", "from_hall")
 		var seen := {}
 		for i in 120:
 			var m := 0
@@ -1643,7 +1644,7 @@ func test_no_cross_cancel() -> void:
 
 func test_punch_into_kicks() -> void:
 	# Square, Square, then Triangle x3 during the cross: all five moves.
-	var sim := RoomSim.new("office", "from_hall")
+	var sim := RoomSim.new("lz_office", "from_hall")
 	var order := []
 	var presses := {0: Buttons.ATTACK, 6: Buttons.ATTACK, 20: Buttons.SPECIAL}
 	for i in 260:
@@ -1658,7 +1659,7 @@ func test_punch_into_kicks() -> void:
 	check(load("res://game/view/fighter_view.gd")._moves().has_animation("punch3"), "the third punch's clip is baked")
 	var p3: Dictionary = RoomSim.ATTACKS.punch3
 	check(is_equal_approx(RoomSim.clip_pos("punch3", p3.start), 17.0) and is_equal_approx(RoomSim.clip_pos("punch3", p3.start + p3.active + p3.rec), 37.0), "the third punch lands where its clip's fist is furthest out, and ends with the clip")
-	var s2 := RoomSim.new("office", "from_hall")
+	var s2 := RoomSim.new("lz_office", "from_hall")
 	var order2 := []
 	for i in 260:
 		var m2 := 0
@@ -1673,7 +1674,7 @@ func test_punch_into_kicks() -> void:
 
 
 func test_zombie() -> void:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	check(sim.enemies.size() == 1 and sim.enemies[0].kind == "zombie", "the hall has its zombie")
 	sim.enemies[0].delay = 0   # (its hesitation has its own test: test_enemy_timing)
 	sim.offscreen_attacks = true   # (from the junction it arrives just below the picture: test_attack_turns covers that)
@@ -1697,7 +1698,7 @@ func test_zombie() -> void:
 	var gap := Vector2(sim.enemies[0].x, sim.enemies[0].z).distance_to(Vector2(sim.x, sim.z))
 	check(gap >= 0.7 and gap < 0.8 and not sim.enemies[0].moving, "it stops at arm's length (%.2f m)" % gap)
 	# Seen from straight behind, it turns round and comes, never walks off.
-	var sim2 := RoomSim.new("hall", "from_office")
+	var sim2 := RoomSim.new("lz_hall", "from_office")
 	var d0 := Vector2(sim2.enemies[0].x, sim2.enemies[0].z).distance_to(Vector2(sim2.x, sim2.z))
 	var further := false
 	for i in 240:
@@ -1718,7 +1719,7 @@ func test_zombie() -> void:
 ## She stands in front of the hall's zombie, already hunting her, and waits
 ## for its swipe to start. Returns [sim, zombie].
 func _swiped_at() -> Array:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	e.aggro = true
 	sim.x = e.x + e.fx * 0.8
@@ -1803,7 +1804,7 @@ func test_zombie_swipe() -> void:
 		sim.step([0])
 	check(sim.hp == RoomSim.MAX_HP and sim.hurt_n == 1, "with --gr-god a blow staggers but takes no life")
 	# The BLODEX Injector heals when used from the belt.
-	var h := RoomSim.new("hall", "start")
+	var h := RoomSim.new("lz_hall", "start")
 	h._store("blodex")
 	h._store("blodex")
 	h.step([Buttons.START])
@@ -1849,7 +1850,7 @@ func test_zombie_swipe() -> void:
 			named = named and Hints.NAMES[st].has(act)
 	check(named and Hints.NAMES.ps.interact == "cross" and Hints.NAMES.ps.attack == "square" and Hints.NAMES.xbox.interact == "A", "every device names every button; the bottom face button is Cross or A")
 	# Badly hurt (D-112): at DANGER she limps, slower, with her injured clips.
-	var limp := RoomSim.new("hall", "start")
+	var limp := RoomSim.new("lz_hall", "start")
 	limp.hp = 26
 	check(not limp.injured(), "above a quarter of her life she moves as usual")
 	limp.hp = 25
@@ -1870,7 +1871,7 @@ func test_zombie_swipe() -> void:
 func test_zombie_chase() -> void:
 	# Seen from the junction, then she slips round the corner: it follows her
 	# trail out of the branch corridor instead of stopping (D-049).
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	check(not sim.in_combat(), "no combat before anything has seen her (D-107)")
 	sim.x = 4.5
@@ -1884,9 +1885,9 @@ func test_zombie_chase() -> void:
 	e.dead = false
 	check(load("res://assets/music/exploration.ogg") is AudioStreamOggVorbis, "the exploration music is there")
 	check(load("res://assets/music/combat.ogg") is AudioStreamOggVorbis, "and the combat music (D-108)")
-	var away := RoomSim.new("hall", "start")
+	var away := RoomSim.new("lz_hall", "start")
 	away.enemies[0].aggro = true
-	away.enter("office", "from_hall")
+	away.enter("lz_office", "from_hall")
 	check(not away.in_combat(), "another room is safe: nothing there hunts her yet")
 	sim.offscreen_attacks = true   # (it reaches her below the picture: test_attack_turns covers that)
 	var lost := false
@@ -1907,7 +1908,7 @@ func test_zombie_chase() -> void:
 func test_body_pills() -> void:
 	# Her footprint is a pill out ahead of her: facing a wall she stops with
 	# room for her lean (D-050).
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	sim.x = 0.0
 	sim.z = 0.0
 	sim.fx = 0.0
@@ -1934,7 +1935,7 @@ func test_body_pills() -> void:
 
 func test_idle_room_and_punch_box() -> void:
 	# Up against the terminal she keeps to idle0; out in the open she relaxes (D-051).
-	var sim := RoomSim.new("hall", "from_office")
+	var sim := RoomSim.new("lz_hall", "from_office")
 	sim.x = 4.6
 	sim.z = -4.5
 	for i in RoomSim.IDLE_RELAX + 5:
@@ -1945,7 +1946,7 @@ func test_idle_room_and_punch_box() -> void:
 	sim.step([0])
 	check(sim.relaxed, "with room all round she relaxes into idle")
 	# A zombie off to her side, 60 degrees round: the punch turns to it and lands.
-	var s2 := RoomSim.new("hall", "start")
+	var s2 := RoomSim.new("lz_hall", "start")
 	var e = s2.enemies[0]
 	s2.x = 4.5
 	s2.z = -3.0
@@ -1962,7 +1963,7 @@ func test_idle_room_and_punch_box() -> void:
 
 func test_editor_rooms() -> void:
 	# A cylinder (a 12-sided footprint) blocks her pill like a box does.
-	var s2 := RoomSim.new("office", "from_hall")
+	var s2 := RoomSim.new("lz_office", "from_hall")
 	s2.room = s2.room.duplicate(true)
 	var cyl := []
 	for i in 12:
@@ -1979,7 +1980,7 @@ func test_editor_rooms() -> void:
 		closest = minf(closest, Vector2(s2.x - 1.0, s2.z + 1.0).length())
 	check(closest > 0.4 + RoomSim.RADIUS - 0.08, "a cylinder blocks her (closest %.2f m)" % closest)
 	# A static mesh an event answers to: X in front of it sets the event off.
-	var s3 := RoomSim.new("office", "from_hall")
+	var s3 := RoomSim.new("lz_office", "from_hall")
 	s3.room = s3.room.duplicate(true)
 	s3.room.props.append({"name": "term", "pos": [-1.0, 0, 1.0], "size": [0.5, 1.0, 0.5], "model": "assets/models/items/blodex.glb"})
 	s3.room["events"] = [{"when": {"on": "interact", "what": "prop", "id": "term"}, "do": [{"do": "set", "var": "terminal", "value": 1}]}]
@@ -1997,7 +1998,7 @@ func test_editor_rooms() -> void:
 func test_pickup() -> void:
 	# The BLODEX Injector in the office shelf (D-057): X in front of it opens the
 	# pickup window, the room waits, NO leaves it, YES takes it for good.
-	var sim := RoomSim.new("office", "from_hall")
+	var sim := RoomSim.new("lz_office", "from_hall")
 	sim.enemies.clear()
 	check(sim.items.size() == 1 and sim.items[0].kind == "blodex", "the office has the injector")
 	var it: Dictionary = sim.items[0]
@@ -2028,14 +2029,14 @@ func test_pickup() -> void:
 	sim.step([0])
 	sim.step([RoomSim.INTERACT])
 	check(sim.items.is_empty() and sim.belt == [{"kind": "blodex", "count": 1}], "YES takes it")
-	sim.enter("hall", "from_office")
-	sim.enter("office", "from_hall")
+	sim.enter("lz_hall", "from_office")
+	sim.enter("lz_office", "from_hall")
 	check(sim.items.is_empty(), "taken, it stays gone")
 
 
 func test_hit_stop() -> void:
 	# A landed punch freezes her and the zombie for HIT_STOP ticks (D-056), then both go on.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	sim.x = e.x
 	sim.z = e.z - 0.8
@@ -2062,7 +2063,7 @@ func test_hit_stop() -> void:
 func test_air_slide() -> void:
 	# The jumping kicks carry her forward in the air (D-052); kick1 stays put.
 	for n in ["kick2", "kick3"]:
-		var sim := RoomSim.new("hall", "start")
+		var sim := RoomSim.new("lz_hall", "start")
 		sim.enemies.clear()
 		sim.x = -1.0
 		sim.z = 0.0
@@ -2079,7 +2080,7 @@ func test_air_slide() -> void:
 
 func test_zombie_hits() -> void:
 	# Put her in front of the zombie, facing it; the five-move combo drops it.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	sim.x = e.x
 	sim.z = e.z + 0.9
@@ -2117,7 +2118,7 @@ func test_zombie_hits() -> void:
 		sim.step([0])
 	check(Vector2(e.x, e.z) == at and not e.moving and e.dead, "once dead it never moves or rises")
 	# A strike that misses (facing away) doesn't hit.
-	var sim2 := RoomSim.new("hall", "start")
+	var sim2 := RoomSim.new("lz_hall", "start")
 	var e2 = sim2.enemies[0]
 	sim2.x = e2.x
 	sim2.z = e2.z + 0.9
@@ -2130,7 +2131,7 @@ func test_zombie_hits() -> void:
 
 ## She stands `gap` metres in front of the hall's zombie, facing it. Returns [sim, zombie].
 func _facing_zombie(gap: float) -> Array:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	sim.x = e.x
 	sim.z = e.z + gap
@@ -2389,7 +2390,7 @@ func test_dynamic_mesh() -> void:
 ## A zombie that starts lying down with its feet by a wall: the whole body is
 ## moved inside the room, not just its feet (D-264).
 func test_lying_spawn_inside() -> void:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	sim.room = sim.room.duplicate(true)
 	var floor: Array = sim.room.floor
 	var low := INF
@@ -2399,7 +2400,7 @@ func test_lying_spawn_inside() -> void:
 	var e = sim.enemies[-1]
 	var far := Vector2(e.x, e.z) - Vector2(e.fx, e.fz) * (RoomSim.Zombie.FALL_LEN + RoomSim.Zombie.FALL_R)
 	check(e.lying() and far.y >= low - 0.01, "a lying spawn by the wall: its head end inside the room (%.2f, wall %.2f)" % [far.y, low])
-	var up := RoomSim.new("hall", "start")
+	var up := RoomSim.new("lz_hall", "start")
 	up._add_enemy(9, {"kind": "zombie", "pos": [0.0, low + 0.3], "yaw": 0})
 	check(is_equal_approx(up.enemies[-1].z, low + 0.3), "a standing spawn stays where it was put")
 
@@ -2462,7 +2463,7 @@ func test_melee_flow() -> void:
 		sim.step([0])
 	check(sim.action == "punch1", "a late dodge input buffers the counterattack")
 
-	var empty := RoomSim.new("office", "from_hall")
+	var empty := RoomSim.new("lz_office", "from_hall")
 	empty.tank = true
 	empty.step([Buttons.ATTACK])
 	empty.step([Buttons.CANCEL | Buttons.LEFT])
@@ -2474,7 +2475,7 @@ func test_melee_flow() -> void:
 	check(empty.dodge == "", "a missed jab commits through early recovery")
 	empty.step([0])
 	check(empty.dodge == "dodge_right", "late tap dodges four ticks after the missed active window")
-	var modern := RoomSim.new("hall", "start")
+	var modern := RoomSim.new("lz_hall", "start")
 	modern.enemies.clear()
 	var basis := modern.camera_basis(modern.cam)
 	modern.fx = -basis[0]
@@ -2487,7 +2488,7 @@ func test_melee_flow() -> void:
 	modern.step([0])
 	check(modern.dodge == "dodge_back" and Vector2(modern.dodge_x, modern.dodge_z).dot(Vector2(basis[0], basis[1])) > 0.99, "a buffered dodge remembers its camera after release and a cut")
 
-	var air := RoomSim.new("office", "from_hall")
+	var air := RoomSim.new("lz_office", "from_hall")
 	air.tank = true
 	air._begin("kick3", 0)
 	air.action_t = air.attacks.kick3.start + air.attacks.kick3.active
@@ -2608,7 +2609,7 @@ func test_combat_feel() -> void:
 	# Walking breaks off the end of a recovery; standing still plays it out.
 	var lens := []
 	for walk in [false, true]:
-		var s2 := RoomSim.new("office", "from_hall")
+		var s2 := RoomSim.new("lz_office", "from_hall")
 		s2.x = 0.0
 		s2.z = 0.8
 		var n := 0
@@ -2620,7 +2621,7 @@ func test_combat_feel() -> void:
 	var k1: Dictionary = RoomSim.ATTACKS.kick1
 	check(lens[0] == k1.start + k1.active + k1.rec and lens[1] == k1.start + k1.active + k1.free, "holding a direction breaks off a kick's recovery (%s ticks)" % [lens])
 	# Mashing one button: at the end of its chain the press is kept and starts the chain again.
-	var s3 := RoomSim.new("office", "from_hall")
+	var s3 := RoomSim.new("lz_office", "from_hall")
 	s3.x = 0.0
 	s3.z = 0.8
 	var order := []
@@ -2664,7 +2665,7 @@ func test_combat_feel() -> void:
 	check(n_enders == 7 and n_floor == 4, "seven loud impacts for finishers and four for bodies landing (D-132)")
 	check(ResourceLoader.exists(RoomMainT.GRUNT_FILES % 3) and not ResourceLoader.exists(RoomMainT.GRUNT_FILES % 4), "three zombie grunts (D-133)")
 	check(ResourceLoader.exists(RoomMainT.HER_GRUNT_FILES % 3) and not ResourceLoader.exists(RoomMainT.HER_GRUNT_FILES % 4), "three grunts of her own (D-134)")
-	var seer := RoomSim.new("hall", "start")
+	var seer := RoomSim.new("lz_hall", "start")
 	seer.x = 4.5
 	seer.z = 0.5
 	var roars := 0
@@ -2679,7 +2680,7 @@ func test_combat_feel() -> void:
 ## The hall's zombie knocked down and landed, her standing `gap` metres from
 ## where it stood, on the side it fell to, facing it. Returns [sim, zombie].
 func _downed(gap: float) -> Array:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	var Z = RoomSim.Zombie
 	sim.x = e.x
@@ -2737,7 +2738,7 @@ func test_leg_sweep() -> void:
 	sim2.step([Buttons.ATTACK])
 	check(sim2.action == "punch1", "a dead body is not swept: the press is a punch")
 	# Not while it is still falling, not when it is too far, and not with a standing enemy in reach.
-	var s3 := RoomSim.new("hall", "start")
+	var s3 := RoomSim.new("lz_hall", "start")
 	var e3 = s3.enemies[0]
 	s3.x = e3.x
 	s3.z = e3.z + 2.5
@@ -2770,7 +2771,7 @@ func test_leg_sweep() -> void:
 
 ## The hall with the handgun in her hand, facing the zombie from `gap` metres. Returns [sim, zombie].
 func _armed(gap: float) -> Array:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	sim._store("handgun")
 	sim.equipped = "handgun"
 	var e = sim.enemies[0]
@@ -2784,7 +2785,7 @@ func _armed(gap: float) -> Array:
 func test_handgun() -> void:
 	# D-141: the gun lies on the lab desk, loaded with ten rounds.
 	var Z = RoomSim.Zombie
-	var lab := RoomSim.new("start", "start")
+	var lab := RoomSim.new("lz_tank_room", "start")
 	var guns: Array = lab.items.filter(func(it): return it.kind == "handgun")
 	check(guns.size() == 1 and ItemKindsT.rounds("handgun") == 10 and ItemKindsT.slot("handgun") == "handgun", "a handgun lies in the starting room, ten rounds in it")
 	check(ResourceLoader.exists(ItemKindsT.model("handgun")), "its model is in the game")
@@ -2909,14 +2910,14 @@ func test_handgun() -> void:
 
 func test_run_kick_needs_target() -> void:
 	# D-142: the running kick only with a standing enemy or a wall close ahead.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	sim.enemies.clear()
 	sim.sight_walls = []
 	sim.run_t = RoomSim.RUN_KICK_AFTER
 	sim.step([Buttons.SPECIAL])
 	check(sim.action == "kick1", "running with nothing ahead, Triangle starts the kicks (%s)" % sim.action)
-	var s2 := RoomSim.new("hall", "start")
+	var s2 := RoomSim.new("lz_hall", "start")
 	var z2 = s2.enemies[0]
 	s2.sight_walls = []
 	s2.x = z2.x
@@ -2926,7 +2927,7 @@ func test_run_kick_needs_target() -> void:
 	s2.run_t = RoomSim.RUN_KICK_AFTER
 	s2.step([Buttons.SPECIAL])
 	check(s2.action == "run_kick", "with an enemy close ahead it is the running kick (%s)" % s2.action)
-	var s3 := RoomSim.new("hall", "start")
+	var s3 := RoomSim.new("lz_hall", "start")
 	s3.enemies.clear()
 	s3.sight_walls = [[[s3.x - 1.0, s3.z + 1.5], [s3.x + 1.0, s3.z + 1.5], [s3.x + 1.0, s3.z + 1.7], [s3.x - 1.0, s3.z + 1.7]]]
 	s3.fx = 0.0
@@ -2938,7 +2939,7 @@ func test_run_kick_needs_target() -> void:
 
 func test_reload_room() -> void:
 	# Dev (F10, D-137): the room again as it was when she last came in.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	var spawn := Vector2(sim.x, sim.z)
 	var zombie_at := Vector2(e.x, e.z)
@@ -2960,56 +2961,56 @@ func test_reload_room() -> void:
 	check(e.dead and Vector2(sim.x, sim.z).distance_to(spawn) > 0.5, "(she has walked off and the zombie is dead)")
 	sim.reload_room()
 	var back = sim.enemies[0]
-	check(sim.room_id == "hall" and Vector2(sim.x, sim.z).distance_to(spawn) < 0.001, "the reload puts her back at the spawn she came in by")
+	check(sim.room_id == "lz_hall" and Vector2(sim.x, sim.z).distance_to(spawn) < 0.001, "the reload puts her back at the spawn she came in by")
 	check(sim.enemies.size() == 1 and not back.dead and back.hp == RoomSim.Zombie.HP and Vector2(back.x, back.z).distance_to(zombie_at) < 0.001, "the zombie is back at its place, at full life")
 	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 1 and not sim.vars.has("later") and sim.items.size() == n_items, "her life, what she carries and the room's items are as they were when she came in")
 	check(not sim.mesh_at.has("hall/0"), "the meshes she pushed or kicked are back where they stood")
 	check(sim.action == "" and sim.dead_t == 0 and sim.hurt == 0, "and nothing is under way")
 	# Through a door and reloaded there: back at that door's spawn, in that room.
-	sim.enter("office", "from_hall")
+	sim.enter("lz_office", "from_hall")
 	var came := Vector2(sim.x, sim.z)
 	for i in 60:
 		sim.step([Buttons.UP])
 	sim.reload_room()
-	check(sim.room_id == "office" and Vector2(sim.x, sim.z).distance_to(came) < 0.001, "in another room the reload uses the spawn she came in by there")
+	check(sim.room_id == "lz_office" and Vector2(sim.x, sim.z).distance_to(came) < 0.001, "in another room the reload uses the spawn she came in by there")
 
 
 func test_glass() -> void:
 	# The office's holo screen is see-through glass (D-042) in both views; the hall has none.
 	var RoomData = load("res://game/rooms/room_data.gd")
-	check(RoomData.glass("office", "b").size() == 2 and RoomData.glass("office", "a").size() == 2, "the office views have glass images")
-	check(RoomData.glass("hall", "a").is_empty(), "a view without glass has none")
+	check(RoomData.glass("lz_office", "b").size() == 2 and RoomData.glass("lz_office", "a").size() == 2, "the office views have glass images")
+	check(RoomData.glass("lz_hall", "a").is_empty(), "a view without glass has none")
 	var sh: Shader = load("res://game/view/shaders/glass.gdshader")
 	check(sh != null and sh.get_code().contains("hint_screen_texture"), "the glass shader loads")
 	# The director's own glass mask (D-100): cam_<cam>_glassmask.png, used by both shaders.
-	check(RoomData.glass_paint("hall", "a") == "" or RoomData.glass_paint("hall", "a").ends_with("cam_a_glassmask.png"), "a hand-painted glass mask is found by its name")
+	check(RoomData.glass_paint("lz_hall", "a") == "" or RoomData.glass_paint("lz_hall", "a").ends_with("cam_a_glassmask.png"), "a hand-painted glass mask is found by its name")
 	var bd: Shader = load("res://game/view/shaders/backdrop.gdshader")
 	check(bd.get_code().contains("glass_paint") and sh.get_code().contains("glass_paint"), "the backdrop and glass shaders take the hand-painted mask")
 	var pi: String = FileAccess.get_file_as_string("res://tools/paint_imports.gd")
 	check(pi.contains("_glassmask.png"), "hand-painted masks get the rooms' import settings")
 	# Reflections (D-101): cam_<cam>_reflect.png, shown by the backdrop from the mirror view.
-	check(RoomData.reflect("hall", "a") == "" or RoomData.reflect("hall", "a").ends_with("cam_a_reflect.png"), "a reflection mask is found by its name")
+	check(RoomData.reflect("lz_hall", "a") == "" or RoomData.reflect("lz_hall", "a").ends_with("cam_a_reflect.png"), "a reflection mask is found by its name")
 	check(bd.get_code().contains("mirror_tex") and bd.get_code().contains("reflect_mask") and pi.contains("_reflect.png"), "the backdrop shader takes the reflection mask and the mirror view")
 	var rm = load("res://game/rooms/room_main.gd")
 	check(rm.LIGHT_LAYER & rm.FIGHTER_LAYER == 0 and rm.LIGHT_LAYER & rm.CATCHER_LAYER == 0, "the lights have a layer of their own for the mirror camera")
 	# Reflective surfaces (D-104): the hall's floor has a mask for every camera, with the default values.
-	var layers: Array = RoomData.reflect_layers("hall", "a")
+	var layers: Array = RoomData.reflect_layers("lz_hall", "a")
 	check(layers.size() == 1 and layers[0].id == "floor" and layers[0].mask.ends_with("cam_a_reflect.png"), "the hall's camera a has the floor as its one reflective surface")
 	check(layers.size() == 1 and is_equal_approx(layers[0].a.x, RoomData.REFLECT_DEFAULTS.strength) and is_equal_approx(layers[0].b.w, RoomData.REFLECT_DEFAULTS.cover), "with the default values")
-	RoomData._specs["hall"] = {"reflect": [{"id": "floor", "strength": 0.5}, {"id": "nomask", "blur": 9.0}]}
-	layers = RoomData.reflect_layers("hall", "a")
+	RoomData._specs["lz_hall"] = {"reflect": [{"id": "floor", "strength": 0.5}, {"id": "nomask", "blur": 9.0}]}
+	layers = RoomData.reflect_layers("lz_hall", "a")
 	check(layers.size() == 1 and is_equal_approx(layers[0].a.x, 0.5) and is_equal_approx(layers[0].a.y, RoomData.REFLECT_DEFAULTS.blur), "the spec's values are used; a surface with no mask for the camera is left out")
-	RoomData._specs.erase("hall")
-	check(RoomData.reflect_layers("lab_storage", "a").is_empty(), "a camera with no mask reflects nothing")
+	RoomData._specs.erase("lz_hall")
+	check(RoomData.reflect_layers("lz_decontamination", "a").is_empty(), "a camera with no mask reflects nothing")
 	# The office's desk top is a surface of its own, for testing (D-106): no floor mask, one for the desk.
-	var desk: Array = RoomData.reflect_layers("office", "a")
+	var desk: Array = RoomData.reflect_layers("lz_office", "a")
 	check(desk.size() == 1 and desk[0].id == "desk" and desk[0].mask.ends_with("cam_a_reflect_desk.png"), "the office's desk top is a reflective surface with its own mask")
-	check(not FileAccess.file_exists("res://assets/rooms/hall/cam_a_reflect.png.import.import"), "import settings are only made for the pictures themselves")
+	check(not FileAccess.file_exists("res://assets/rooms/lz_hall/cam_a_reflect.png.import.import"), "import settings are only made for the pictures themselves")
 	# The flat surfaces under the masks (D-105), found from the depth image.
 	var Planes = load("res://game/rooms/reflect_planes.gd")
-	var hall: Dictionary = RoomData.load_room("hall")
-	var hd: Image = (load(RoomData.image("hall", "a", true)) as Texture2D).get_image()
-	var hm: Image = (load(RoomData.reflect("hall", "a")) as Texture2D).get_image()
+	var hall: Dictionary = RoomData.load_room("lz_hall")
+	var hd: Image = (load(RoomData.image("lz_hall", "a", true)) as Texture2D).get_image()
+	var hm: Image = (load(RoomData.reflect("lz_hall", "a")) as Texture2D).get_image()
 	var found: Array = Planes.find(hd, [hm], hall.cameras[0], hall.get("depth_far", 64.0))
 	check(found.size() == 1 and found[0] == Vector4(0, 1, 0, 0), "the hall's floor mask lies on one plane, the floor (%s)" % [found])
 	var all := Image.create(hd.get_width(), hd.get_height(), false, Image.FORMAT_RGB8)
@@ -3028,18 +3029,18 @@ func test_glass() -> void:
 
 func test_dead_stay_dead() -> void:
 	# A zombie killed for good isn't there when she comes back (D-043); one only knocked down is.
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	e.getups = 0
 	for i in RoomSim.Zombie.HP:
 		e.take_hit(sim.x, sim.z, 0.0)
 	check(e.dead, "the zombie is dead")
-	sim.enter("office", "from_hall")
-	sim.enter("hall", "from_office")
+	sim.enter("lz_office", "from_hall")
+	sim.enter("lz_hall", "from_office")
 	check(sim.enemies.is_empty(), "a dead zombie doesn't come back when she returns")
-	var sim2 := RoomSim.new("hall", "start")
-	sim2.enter("office", "from_hall")
-	sim2.enter("hall", "from_office")
+	var sim2 := RoomSim.new("lz_hall", "start")
+	sim2.enter("lz_office", "from_hall")
+	sim2.enter("lz_hall", "from_office")
 	check(sim2.enemies.size() == 1, "a living zombie is still there when she returns")
 
 
@@ -3239,7 +3240,7 @@ func test_armor() -> void:
 	_press(sim, RoomSim.INTERACT)
 	check(sim.door_t > 0 and sim.message == "", "and the door opens for her")
 	# The lab, in its data: the case gives the armor behind the phone's code; both doors need the armor.
-	var lab: Dictionary = RoomData.load_room("start")
+	var lab: Dictionary = RoomData.load_room("lz_tank_room")
 	var events: Array = lab.get("events", [])
 	check(lab.get("panels", {}).values().any(func(p): return p.code == "2142"), "the lab's case opens with code 2142")
 	check(events.any(func(e): return e.do.any(func(a): return a.do == "offer" and a.item == "armor")), "and offers her armor")
@@ -3250,7 +3251,7 @@ func test_armor() -> void:
 	check(not RoomData.start().armored, "the world file starts her without armor")
 	check(events.any(func(e): return e.do.any(func(a): return a.do == "cinematic" and _cine_files_exist(Library.cinematic(a.cinematic)))), "taking the armor plays a cinematic whose pictures exist (D-125)")
 	# Played through in the lab itself: code, armor, cinematic, then the door lets her out.
-	var play := RoomSim.new("start", "start")
+	var play := RoomSim.new("lz_tank_room", "start")
 	play.armored = false
 	var box: Dictionary = play.meshes.filter(func(m): return m.kind == "armor_case")[0]
 	play.x = box.pos[0] + 1.0
@@ -3567,7 +3568,7 @@ func test_library() -> void:
 ## Tank controls (D-154): left / right turn her on the spot, up walks the way
 ## she faces, down backs away; the modern controls are untouched.
 func test_tank_controls() -> void:
-	var sim = RoomSim.new("hall", "start")
+	var sim = RoomSim.new("lz_hall", "start")
 	sim.enemies = []
 	sim.tank = true
 	_at(sim, 0.0, 0.0, -1.0)
@@ -3593,8 +3594,8 @@ func test_tank_controls() -> void:
 		sim.step([Buttons.LEFT])
 	sim.step([0])
 	check(absf(sim.fz + 1.0) < 0.01 and not sim.moving, "tank: left turns her back")
-	var a = RoomSim.new("hall", "start")
-	var b = RoomSim.new("hall", "start")
+	var a = RoomSim.new("lz_hall", "start")
+	var b = RoomSim.new("lz_hall", "start")
 	b.tank = true
 	check(a.state_hash() != b.state_hash(), "tank: the controls are part of the state")
 	a.enemies = []
@@ -3610,7 +3611,7 @@ func test_enemy_timing() -> void:
 	var sees := []
 	var walks := []
 	for n in 12:
-		var sim = RoomSim.new("hall", "start")
+		var sim = RoomSim.new("lz_hall", "start")
 		var e = sim.enemies[0]
 		e.seed_patrol(1000 + n)
 		e.patrol = []
@@ -3629,8 +3630,8 @@ func test_enemy_timing() -> void:
 		walks.append(went - saw - RoomSim.Zombie.ROAR)
 	check(sees.min() >= 0 and sees.max() <= 61 and sees.max() - sees.min() >= 15, "it takes her in after a random beat of up to a second (%s)" % [sees])
 	check(walks.min() >= 0 and walks.max() <= 62 and walks.max() - walks.min() >= 15, "and sets off after another (%s)" % [walks])
-	var a = RoomSim.new("hall", "start")
-	var b = RoomSim.new("hall", "start")
+	var a = RoomSim.new("lz_hall", "start")
+	var b = RoomSim.new("lz_hall", "start")
 	for sim in [a, b]:
 		sim.x = 4.5
 		sim.z = 0.5
@@ -3638,7 +3639,7 @@ func test_enemy_timing() -> void:
 			sim.step([0])
 	check(a.state_hash() == b.state_hash(), "the same visit hesitates the same way")
 	# Being hit is at once; and when the stagger runs out with her in reach, it swipes at once.
-	var sim = RoomSim.new("hall", "start")
+	var sim = RoomSim.new("lz_hall", "start")
 	var e = sim.enemies[0]
 	sim.god = true
 	e.patrol = []
@@ -3680,7 +3681,7 @@ func test_enemy_timing() -> void:
 
 ## Awareness (D-301): range, field of view and hearing, until it is aggroed.
 func test_awareness() -> void:
-	var sim = RoomSim.new("hall", "start")
+	var sim = RoomSim.new("lz_hall", "start")
 	sim.enemies = []
 	sim.sight_walls = []   # open floor: only range and facing count
 	var z = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0], "yaw": 0})   # faces +z
@@ -3715,7 +3716,7 @@ func test_awareness() -> void:
 ## The dodge (D-159): CANCEL with a direction.
 func test_dodge() -> void:
 	var run := func(tank: bool, held: int, face: Vector2, z0 := 0.0) -> Array:
-		var sim = RoomSim.new("hall", "start")
+		var sim = RoomSim.new("lz_hall", "start")
 		sim.enemies = []
 		sim.tank = tank
 		sim.armored = true
@@ -3740,7 +3741,7 @@ func test_dodge() -> void:
 	check(run.call(true, Buttons.UP, Vector2(1, 0))[0] == "", "there is no forward dodge")
 	check(run.call(true, 0, Vector2(1, 0))[0] == "", "nor one without a direction")
 	# Modern controls: the stick's direction on the floor, against the way she faces.
-	var cam_sim = RoomSim.new("hall", "start")
+	var cam_sim = RoomSim.new("lz_hall", "start")
 	var basis: Array = cam_sim.camera_basis(cam_sim.cam)
 	var stick_right := Vector2(basis[0], basis[1]).normalized()
 	check(run.call(false, Buttons.RIGHT, -stick_right)[0] == "dodge_back", "modern: the stick away from where she faces is a dodge back")
@@ -3751,13 +3752,13 @@ func test_dodge() -> void:
 	var sim = back[4]
 	sim.step([Buttons.DOWN | Buttons.CANCEL])
 	check(sim.dodge == "", "a short rest before the next dodge")
-	var bare = RoomSim.new("hall", "start")
+	var bare = RoomSim.new("lz_hall", "start")
 	bare.armored = false
 	bare.tank = true
 	bare.step([Buttons.DOWN | Buttons.CANCEL])
 	check(bare.dodge == "", "without her armor she does not dodge")
 	# The window (D-161): the direction first, CANCEL a moment later.
-	var late = RoomSim.new("hall", "start")
+	var late = RoomSim.new("lz_hall", "start")
 	late.enemies = []
 	late.armored = true
 	late.x = 0.0
@@ -3769,7 +3770,7 @@ func test_dodge() -> void:
 	check(Vector2(late.fx, late.fz).dot(-stick_right) < 0.9, "modern: the direction alone starts to turn her")
 	late.step([Buttons.RIGHT | Buttons.CANCEL])
 	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "modern: CANCEL a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
-	var slow = RoomSim.new("hall", "start")
+	var slow = RoomSim.new("lz_hall", "start")
 	slow.enemies = []
 	slow.armored = true
 	slow.x = -2.0
@@ -3780,7 +3781,7 @@ func test_dodge() -> void:
 		slow.step([Buttons.RIGHT])
 	slow.step([Buttons.RIGHT | Buttons.CANCEL])
 	check(slow.dodge == "", "modern: long after the direction she is walking that way, and that is no dodge")
-	var spin = RoomSim.new("hall", "start")
+	var spin = RoomSim.new("lz_hall", "start")
 	spin.enemies = []
 	spin.tank = true
 	spin.step([Buttons.LEFT])
@@ -3791,7 +3792,7 @@ func test_dodge() -> void:
 
 func test_guard_dodge() -> void:
 	for held in [Buttons.LEFT, Buttons.RIGHT, Buttons.DOWN, Buttons.UP, Buttons.UP | Buttons.RIGHT]:
-		var sim := RoomSim.new("hall", "start")
+		var sim := RoomSim.new("lz_hall", "start")
 		var basis := sim.camera_basis(sim.cam)
 		var up := Vector2(basis[2], basis[3])
 		var e = sim.enemies[0]
@@ -3812,7 +3813,7 @@ func test_guard_dodge() -> void:
 		elif held == Buttons.DOWN:
 			expected = "dodge_back"
 		check(sim.dodge == expected, "held combat direction %d gives '%s' (got '%s')" % [held, expected, sim.dodge])
-	var crowd := RoomSim.new("hall", "start")
+	var crowd := RoomSim.new("lz_hall", "start")
 	var first = crowd.enemies[0]
 	first.x = crowd.x + 1.5
 	first.z = crowd.z
@@ -3837,7 +3838,7 @@ func test_guard_dodge() -> void:
 
 ## Enemies do not pass through each other (D-163).
 func test_enemies_apart() -> void:
-	var sim = RoomSim.new("hall", "start")
+	var sim = RoomSim.new("lz_hall", "start")
 	var Z = RoomSim.Zombie
 	sim.enemies = []
 	for i in 3:   # three in a line down the corridor, all hunting her at its far end
@@ -3865,7 +3866,7 @@ func test_enemies_apart() -> void:
 	check(peak < 0.05, "crowd corrections stay below 5 cm in a walking tick (%.3f)" % peak)
 	check(closest >= Z.APART - 0.03, "three enemies after her never overlap (closest %.2f m)" % closest)
 	# One standing in another's way: the other goes round it.
-	var two = RoomSim.new("hall", "start")
+	var two = RoomSim.new("lz_hall", "start")
 	two.enemies = []
 	for i in 2:
 		var e = Z.new({"kind": "zombie", "pos": [-2.0 - i, 0.0]})
@@ -3949,7 +3950,7 @@ func test_wave_difficulty() -> void:
 ## The pickup window takes no answer for its first second (D-173).
 func test_pickup_wait() -> void:
 	RoomSim.pick_wait = RoomSim.PICK_WAIT
-	var sim = RoomSim.new("office", "from_hall")
+	var sim = RoomSim.new("lz_office", "from_hall")
 	var n: int = sim.items.size()
 	sim.pickup = 0
 	sim.pick_yes = true
@@ -3965,7 +3966,7 @@ func test_pickup_wait() -> void:
 	settings.pick_wait = false
 	settings.apply()
 	check(RoomSim.pick_wait == 0, "the pickup wait setting switches the wait off")
-	sim = RoomSim.new("office", "from_hall")
+	sim = RoomSim.new("lz_office", "from_hall")
 	sim.pickup = 0
 	sim.pick_yes = true
 	sim.pick_t = 0
@@ -4000,15 +4001,15 @@ func test_magazines_dropped() -> void:
 	for i in RoomSim.RELOAD_TICKS:
 		sim.step([RoomSim.AIM])
 	# Picked up again it is a spare magazine of three, and it is there after she has been away.
-	var again = RoomSim.new("hall", "start")
+	var again = RoomSim.new("lz_hall", "start")
 	again.dropped = sim.dropped.duplicate(true)
-	again.enter("hall", "start")
+	again.enter("lz_hall", "start")
 	check(again.items.any(func(it): return int(it.get("rounds", 0)) == 3), "the dropped magazine is still there when she comes back to the room")
 	var at: int = sim.items.find(fell[0])
 	sim.pickup = at
 	sim.pick_yes = true
 	sim._pickup_tick(RoomSim.INTERACT)
-	check(sim.mags == [3] and sim.dropped.get("hall", []).is_empty() and sim.items.size() == lay, "picked up, it is a spare magazine with those three rounds")
+	check(sim.mags == [3] and sim.dropped.get("lz_hall", []).is_empty() and sim.items.size() == lay, "picked up, it is a spare magazine with those three rounds")
 
 
 ## Her aim locks on one enemy (D-172): the nearest as the gun comes up. It
@@ -4184,9 +4185,9 @@ func test_aim_low() -> void:
 
 ## The handgun magazine (D-164): ten spare rounds, no room taken; one lies in the office.
 func test_magazine() -> void:
-	var sim = RoomSim.new("office", "from_hall")
+	var sim = RoomSim.new("lz_office", "from_hall")
 	# (read from the file: earlier tests change the rooms they share)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/office/room.json"))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/lz_office/room.json"))
 	var placed: int = data.items.filter(func(it): return it.kind == "magazine").size()
 	check(placed == 1, "a magazine lies in the office")
 	var belt: String = str(sim.belt)
@@ -4213,7 +4214,7 @@ func test_hit_rising() -> void:
 	a.floor_t = Z.RISE + 1
 	var b = Z.new({"kind": "zombie", "pos": [0.0, 0.0]})
 	b.floor_t = Z.RISE + 1
-	var sim = RoomSim.new("hall", "start")
+	var sim = RoomSim.new("lz_hall", "start")
 	sim.enemies = []
 	a.step(sim, 1.0 / 60.0)
 	for i in Z.RISE_BLEND + 1:
@@ -4226,7 +4227,7 @@ func test_hit_rising() -> void:
 
 ## D-257: the neural training terminal, its programs, a death in one and quitting.
 func test_programs() -> void:
-	var sim := RoomSim.new("start", "start")
+	var sim := RoomSim.new("lz_tank_room", "start")
 	sim.armored = false
 	sim._trigger({"on": "interact", "what": "mesh", "id": "vr_chair"}, {"what": "mesh", "id": "vr_chair", "kind": "vr_chair"})
 	check(sim.message == "TRAINING_NEED_ARMOR" and sim.ask == "", "without the armor the terminal is not offered")
@@ -4295,14 +4296,14 @@ func test_programs() -> void:
 	press.call(RoomSim.INTERACT)   # Quit simulation
 	for i in RoomSim.WARP_TICKS:
 		sim.step([0])
-	check(sim.room_id == "start" and sim.program == "" and absf(sim.x - float(at[0])) < 0.001 and absf(sim.z - float(at[1])) < 0.001, "Quit brings her back where she sat down")
+	check(sim.room_id == "lz_tank_room" and sim.program == "" and absf(sim.x - float(at[0])) < 0.001 and absf(sim.z - float(at[1])) < 0.001, "Quit brings her back where she sat down")
 	check(sim.hp == 40 and sim.gear.handgun == "handgun" and sim.ammo == 7 and sim.mags == [10] and sim.belt.size() == 1, "as she was: her life and what she carried")
 	check(not sim.killed.has("training") and not sim.taken.has("training"), "and the simulation leaves nothing behind")
 	# Outside a program, Quit only closes the menu.
 	sim._open_programs()
 	sim.prog_at = RoomSim.program_options().size() - 1
 	press.call(RoomSim.INTERACT)
-	check(not sim.programs and sim.warp_t == 0 and sim.room_id == "start", "Quit at the terminal just closes the menu")
+	check(not sim.programs and sim.warp_t == 0 and sim.room_id == "lz_tank_room", "Quit at the terminal just closes the menu")
 
 
 ## The relay (D-288): a death leaves her body where it fell, with her healing
@@ -4311,7 +4312,7 @@ func test_programs() -> void:
 ## and the events "she wakes in a new body" and the condition "relays" see it.
 ## A sync saves: the save brings back what lasts and puts her at the node.
 func test_relay() -> void:
-	var sim := RoomSim.new("hall", "start")
+	var sim := RoomSim.new("lz_hall", "start")
 	sim.armored = true
 	sim._store("blodex")
 	sim._store("blodex")
@@ -4321,16 +4322,16 @@ func test_relay() -> void:
 	Library.extra = {"events": [{"when": {"on": "relay"}, "if": [{"is": "relays", "op": ">=", "value": 1}], "do": [{"do": "set", "var": "woke", "value": 1}]}]}
 	var spawns: Array = sim.room.spawns.keys()
 	sim._do({"do": "sync", "spawn": spawns[0]}, {})
-	check(sim.relay_room == "hall" and sim.relay_spawn == spawns[0] and sim.events.any(func(ev): return ev.type == "save"), "a relay node keeps where she will wake, and saves")
+	check(sim.relay_room == "lz_hall" and sim.relay_spawn == spawns[0] and sim.events.any(func(ev): return ev.type == "save"), "a relay node keeps where she will wake, and saves")
 	sim.x += 0.5
 	var fell := Vector2(sim.x, sim.z)
 	sim.hp = 0
 	sim.dead_t = RoomSim.DEAD_TICKS - 1
 	sim.step([0])
 	check(sim.relays == 1 and sim.hp == RoomSim.MAX_HP and sim.dead_t == 0, "her life runs out: a new body wakes, at full life")
-	check(sim.corpses.get("hall", []).size() == 1 and absf(float(sim.corpses.hall[0].x) - fell.x) < 0.01, "her old body stays where it fell")
+	check(sim.corpses.get("lz_hall", []).size() == 1 and absf(float(sim.corpses.lz_hall[0].x) - fell.x) < 0.01, "her old body stays where it fell")
 	check(sim.count_of("blodex") == 0 and sim.mags.is_empty() and sim.count_of("keycard") == 1 and sim.count_of("handgun") == 1, "the healing items and spare magazines stay with it; the key and the gun come with her")
-	var left: Array = sim.dropped.get("hall", [])
+	var left: Array = sim.dropped.get("lz_hall", [])
 	check(left.size() == 3 and left.any(func(it): return it.kind == "blodex" and int(it.get("count", 1)) == 2) and left.filter(func(it): return it.has("rounds")).size() == 2, "they lie beside the body: the two injectors as one, each magazine with its rounds")
 	check(sim.message != "", "waking, the Library's corruption line shows (D-288)")
 	for i in 3:   # it closes; then the events waiting behind it run
@@ -4345,14 +4346,14 @@ func test_relay() -> void:
 	check(sim.count_of("blodex") == 2, "picked up again, both injectors come back")
 	# The save: what lasts, and where she wakes.
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.save_state()))
-	var again := RoomSim.new("start", "start")
+	var again := RoomSim.new("lz_tank_room", "start")
 	again.load_state(saved)
-	check(again.room_id == "hall" and again.relays == 1 and again.count_of("keycard") == 1 and again.corpses.get("hall", []).size() == 1 and again.count_of("blodex") == 2, "a save brings her back at the node with what she had, her old body still lying there")
+	check(again.room_id == "lz_hall" and again.relays == 1 and again.count_of("keycard") == 1 and again.corpses.get("lz_hall", []).size() == 1 and again.count_of("blodex") == 2, "a save brings her back at the node with what she had, her old body still lying there")
 	# In a training program there is no syncing.
-	var prog := RoomSim.new("hall", "start")
+	var prog := RoomSim.new("lz_hall", "start")
 	prog.program = "warmup"
 	prog._do({"do": "sync", "spawn": spawns[0]}, {})
-	check(prog.relay_room == "hall" and not prog.events.any(func(ev): return ev.type == "save"), "a program's simulation can't be synced with")
+	check(prog.relay_room == "lz_hall" and not prog.events.any(func(ev): return ev.type == "save"), "a program's simulation can't be synced with")
 
 
 ## The relay chair (D-318): the Library's one event answers every chair by its
@@ -4445,7 +4446,7 @@ func test_new_game_room() -> void:
 		var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/%s/room.json" % id))   # from disk: other tests change the cached rooms
 		if typeof(data) == TYPE_DICTIONARY and data.get("spawns", {}).has("start"):
 			starts.append(id)
-	check(starts == ["start"], "only the tank room has a start spawn, so a new game opens there (%s)" % str(starts))
+	check(starts == ["lz_tank_room"], "only the tank room has a start spawn, so a new game opens there (%s)" % str(starts))
 
 
 ## Something lying on a table is taken from beside the table (D-292): the cafeteria's

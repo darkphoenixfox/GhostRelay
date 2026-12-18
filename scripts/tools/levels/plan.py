@@ -5,7 +5,7 @@ stretch of wall, and their doors go in its middle. `passages` draws a corridor r
 between two doors that can't meet: map points from the first room's door to the
 second's, turning only at right angles.
 
-The painted rooms (start, hall, lab_storage, office) keep their places in world.json.
+The painted rooms (lz_tank_room, lz_hall, lz_decontamination, lz_office) keep their places in world.json.
 """
 
 ACT_I = {
@@ -34,7 +34,7 @@ ACT_I = {
     },
     "passages": {
         # The hall's east door: a service tunnel round the office and up to the stairwell.
-        ("hall", "lz_stairwell"): [(6.0, 9.4), (10.0, 9.4), (10.0, -21.9), (-3.33, -21.9)],
+        ("lz_hall", "lz_stairwell"): [(6.0, 9.4), (10.0, 9.4), (10.0, -21.9), (-3.33, -21.9)],
     },
 }
 

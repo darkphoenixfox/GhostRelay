@@ -18,7 +18,7 @@
    -8.4
   ]
  ],
- "wall_h": 3.0,
+ "wall_h": 3,
  "colors": {
   "floor": [
    0.13,
@@ -36,13 +36,13 @@
    "name": "gurney",
    "pos": [
     0.05,
-    0.0,
+    0,
     5.5
    ],
    "size": [
     0.7,
     0.9,
-    2.0
+    2
    ],
    "color": [
     0.32,
@@ -57,12 +57,12 @@
    "pos": [
     1.5,
     2.6,
-    0.0
+    0
    ],
    "size": [
     0.12,
     0.12,
-    16.0
+    16
    ],
    "color": [
     0.4,
@@ -75,12 +75,12 @@
    "pos": [
     -1.5,
     2.7,
-    0.0
+    0
    ],
    "size": [
     0.12,
     0.12,
-    16.0
+    16
    ],
    "color": [
     0.4,
@@ -92,12 +92,12 @@
    "name": "crates",
    "pos": [
     -1.1,
-    0.0,
+    0,
     -2.917
    ],
    "size": [
     0.9,
-    1.0,
+    1,
     1.2
    ],
    "color": [
@@ -110,14 +110,14 @@
   {
    "name": "cart",
    "pos": [
-    1.0,
-    0.0,
+    1,
+    0,
     -6.861
    ],
    "size": [
     0.6,
-    1.0,
-    1.0
+    1,
+    1
    ],
    "color": [
     0.75,
@@ -129,14 +129,14 @@
   {
    "name": "smear",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     1.056
    ],
    "size": [
     1.2,
     0.01,
-    3.0
+    3
    ],
    "color": [
     0.6,
@@ -147,12 +147,12 @@
   {
    "name": "sign_b4",
    "pos": [
-    0.0,
+    0,
     2.2,
     -8.3
    ],
    "size": [
-    1.0,
+    1,
     0.4,
     0.04
    ],
@@ -165,8 +165,8 @@
   {
    "name": "door_lab_storage",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     8.36
    ],
    "size": [
@@ -185,7 +185,7 @@
    "name": "door_lz_cafeteria",
    "pos": [
     -1.56,
-    0.0,
+    0,
     4.4
    ],
    "size": [
@@ -204,8 +204,8 @@
    "name": "door_lz_morgue",
    "pos": [
     -1.56,
-    0.0,
-    -4.0
+    0,
+    -4
    ],
    "size": [
     1.2,
@@ -223,7 +223,7 @@
    "name": "door_lz_medbay",
    "pos": [
     1.56,
-    0.0,
+    0,
     4.9
    ],
    "size": [
@@ -242,7 +242,7 @@
    "name": "shut_lab4b",
    "pos": [
     1.56,
-    0.0,
+    0,
     -3.5
    ],
    "size": [
@@ -260,8 +260,8 @@
   {
    "name": "door_lz_north_b4",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     -8.36
    ],
    "size": [
@@ -280,12 +280,12 @@
  "lights": [
   {
    "pos": [
-    0.0,
+    0,
     2.7,
     5.806
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
@@ -295,12 +295,12 @@
   },
   {
    "pos": [
-    0.0,
+    0,
     2.7,
-    0.0
+    0
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
@@ -310,12 +310,12 @@
   },
   {
    "pos": [
-    0.0,
+    0,
     2.7,
     -5.806
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
@@ -326,34 +326,34 @@
   {
    "name": "ceiling_0",
    "pos": [
-    0.0,
+    0,
     2.8,
     -2.1
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
    "pos": [
-    0.0,
+    0,
     2.8,
     2.1
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   }
  ],
  "cameras": [
@@ -394,7 +394,7 @@
    "pos": [
     1.3,
     2.45,
-    0.0
+    0
    ],
    "look": [
     -0.244,
@@ -405,11 +405,11 @@
    "zone": [
     [
      -1.6,
-     0.0
+     0
     ],
     [
      1.6,
-     0.0
+     0
     ],
     [
      1.6,
@@ -445,11 +445,11 @@
     ],
     [
      1.6,
-     0.0
+     0
     ],
     [
      -1.6,
-     0.0
+     0
     ]
    ]
   },
@@ -507,7 +507,7 @@
      7.85
     ]
    ],
-   "to": "lab_storage",
+   "to": "lz_decontamination",
    "spawn": "from_lz_corridor"
   },
   {
@@ -519,11 +519,11 @@
     ],
     [
      -1.6,
-     5.0
+     5
     ],
     [
      -1.05,
-     5.0
+     5
     ],
     [
      -1.05,
@@ -605,7 +605,7 @@
  ],
  "spawns": {
   "from_lab_storage": [
-   0.0,
+   0,
    7.5,
    180
   ],
@@ -616,7 +616,7 @@
   ],
   "from_lz_morgue": [
    -0.7,
-   -4.0,
+   -4,
    90
   ],
   "from_lz_medbay": [
@@ -625,111 +625,27 @@
    -90
   ],
   "from_lz_north_b4": [
-   0.0,
+   0,
    -7.5,
    0
   ]
  },
- "meshes": [
-  {
-   "id": "iv_1",
-   "type": "iv_stand",
-   "pos": [
-    1.2,
-    0.0,
-    3.167
-   ],
-   "yaw": 20,
-   "dynamic": true,
-   "weight": 4,
-   "foot": [
-    0.5,
-    0.5
-   ],
-   "rise": [
-    0.0,
-    1.9
-   ]
-  },
-  {
-   "id": "box_1",
-   "type": "cardboard_box",
-   "pos": [
-    -1.15,
-    0.0,
-    -0.844
-   ],
-   "yaw": 10,
-   "dynamic": true,
-   "weight": 3,
-   "foot": [
-    0.5,
-    0.4
-   ],
-   "rise": [
-    0.0,
-    0.4
-   ]
-  },
-  {
-   "id": "canister_1",
-   "type": "gas_canister",
-   "pos": [
-    1.25,
-    0.0,
-    -5.278
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 15,
-   "foot": [
-    0.3,
-    0.3
-   ],
-   "rise": [
-    0.0,
-    0.95
-   ],
-   "round": true
-  },
-  {
-   "id": "bucket_1",
-   "type": "bucket",
-   "pos": [
-    -1.2,
-    0.0,
-    6.65
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 1.5,
-   "foot": [
-    0.32,
-    0.32
-   ],
-   "rise": [
-    0.0,
-    0.35
-   ],
-   "round": true
-  }
- ],
  "enemies": [
   {
+   "id": "corr_down",
    "kind": "zombie",
    "pos": [
     0.4,
     1.583
    ],
    "yaw": 180,
-   "id": "corr_down",
    "down": true,
    "wake_sees": true
   },
   {
    "kind": "zombie",
    "pos": [
-    0.0,
+    0,
     -4.222
    ],
    "yaw": 0,
@@ -753,31 +669,133 @@
    ]
   },
   {
+   "id": "corr_runner",
    "kind": "grey_runner",
    "pos": [
-    0.0,
+    0,
     -6.861
    ],
    "yaw": 180,
-   "id": "corr_runner",
    "off": true
   },
   {
+   "id": "corr_runner2",
    "kind": "grey_runner",
    "pos": [
     0.5,
     6.333
    ],
    "yaw": 0,
-   "id": "corr_runner2",
    "off": true
+  }
+ ],
+ "meshes": [
+  {
+   "id": "iv_1",
+   "type": "iv_stand",
+   "pos": [
+    1.2,
+    0,
+    3.167
+   ],
+   "yaw": 20,
+   "dynamic": true,
+   "weight": 4,
+   "foot": [
+    0.5,
+    0.5
+   ],
+   "rise": [
+    0,
+    1.9
+   ]
+  },
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    -1.15,
+    0,
+    -0.844
+   ],
+   "yaw": 10,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0,
+    0.4
+   ]
+  },
+  {
+   "id": "canister_1",
+   "type": "gas_canister",
+   "pos": [
+    1.25,
+    0,
+    -5.278
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 15,
+   "foot": [
+    0.3,
+    0.3
+   ],
+   "rise": [
+    0,
+    0.95
+   ],
+   "round": true
+  },
+  {
+   "id": "bucket_1",
+   "type": "bucket",
+   "pos": [
+    -1.2,
+    0,
+    6.65
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 1.5,
+   "foot": [
+    0.32,
+    0.32
+   ],
+   "rise": [
+    0,
+    0.35
+   ],
+   "round": true
+  }
+ ],
+ "emitters": [
+  {
+   "id": "ceil_sparks",
+   "preset": "sparks",
+   "pos": [
+    0.9,
+    2.95,
+    -2.111
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "rate": 0.6
   }
  ],
  "events": [
   {
    "name": "With the power on, more of them come",
    "when": {
-    "on": "enter_room"
+    "on": "enter_room",
+    "room": ""
    },
    "if": [
     {
@@ -813,23 +831,6 @@
      "arg": ""
     }
    ]
-  }
- ],
- "emitters": [
-  {
-   "id": "ceil_sparks",
-   "preset": "sparks",
-   "pos": [
-    0.9,
-    2.95,
-    -2.111
-   ],
-   "normal": [
-    0,
-    -1,
-    0
-   ],
-   "rate": 0.6
   }
  ]
 }
