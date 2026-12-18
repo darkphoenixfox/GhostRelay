@@ -180,6 +180,9 @@ MESH_RELAY_NODE,relay node
 DESC_RELAY_NODE,"A relay node: a cradle of cables round a glowing core. It hums, low, as you come near."
 MESH_RELAY_CHAIR,relay chair
 DESC_RELAY_CHAIR,"A reclining chair wired into the relay node, like the one in the lab. The headrest is warm."
+MESH_RELAY_TANK,relay tank
+DESC_RELAY_TANK,"A tall steel tank with a curved glass front, cabled to the relay. Inside, straps and tubes wait for a body."
+DESC_RELAY_TANK_OPEN,"A tall steel tank with its glass door hanging open. The straps inside are still wet."
 RELAY_NODE_LOOK,"A cradle of cables round a glowing core. It hums, low, as if it knows you."
 RELAY_CHAIR_REST,"You lie back. The node's hum fills your head, and the pain drains out of you."
 RELAY_WAKE_FIRST,I have a feeling I've been here before.

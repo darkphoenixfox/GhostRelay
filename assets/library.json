@@ -414,6 +414,33 @@
     0.7,
     1.5
    ]
+  },
+  "relay_tank": {
+   "name": "MESH_RELAY_TANK",
+   "model": "assets/models/props/relay_tank.glb",
+   "desc": "DESC_RELAY_TANK",
+   "block": [
+    1.2,
+    1.2
+   ],
+   "states": [
+    {
+     "id": "closed"
+    },
+    {
+     "id": "open",
+     "look": "relay_tank_open"
+    }
+   ]
+  },
+  "relay_tank_open": {
+   "name": "MESH_RELAY_TANK",
+   "model": "assets/models/props/relay_tank_open.glb",
+   "desc": "DESC_RELAY_TANK_OPEN",
+   "block": [
+    1.2,
+    1.2
+   ]
   }
  },
  "enemies": {

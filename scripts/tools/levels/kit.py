@@ -699,29 +699,26 @@ def bolted(a, b):
     b.on(when_door(db), unlock(db), unlock(da, a.id), msg("You slide the heavy bolt back. The way through is open."), stop(), cond=[door_locked(db)])
 
 
-def relay_node(room, x, z, yaw=0, spawn=None, chair=1, chair_out=0.6):
-    """A relay node (D-288) and its relay chair beside it (D-318), on side `chair`
-    (1 or -1 along the wall; 0: none). Lying back in the chair heals you and makes
-    the node the place a new body wakes, without saying so: that event is the
-    Library's, for every relay chair. The node itself only hums."""
+def relay_node(room, x, z, yaw=0, tank=None, chair=None):
+    """A relay node (D-288), the relay tank a new body wakes in (D-320), and the
+    relay chair beside the tank (D-318). `tank` is (x, z, yaw), its back to a wall;
+    `chair` is (x, z), turned as the tank is, or (x, z, yaw). The `relay` spawn stands in front of
+    the tank, facing out. Lying back in the chair heals you and makes this the place
+    a new body wakes, without saying so: that event is the Library's, for every
+    relay chair. The node itself only hums."""
     mid = "relay_node"
     room.mesh(mid, "relay_node", x, z, yaw=yaw)
-    fx, fz = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
-    if spawn is None:
-        spawn = "relay"
+    if tank is not None:
+        tx, tz, tyaw = tank
+        room.mesh("relay_tank", "relay_tank", tx, tz, yaw=tyaw)
+        fx, fz = math.sin(math.radians(tyaw)), math.cos(math.radians(tyaw))
+        room.spawn("relay", round(tx + fx * 1.15, 2), round(tz + fz * 1.15, 2), tyaw)
+        if chair is not None:
+            room.mesh("relay_chair", "relay_chair", chair[0], chair[1], yaw=chair[2] if len(chair) > 2 else tyaw)
+    else:
+        fx, fz = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
         room.spawn("relay", x + fx * 1.0, z + fz * 1.0, yaw)
-    if chair:
-        cx, cz = relay_chair_at(x, z, yaw, chair, chair_out)
-        room.mesh("relay_chair", "relay_chair", cx, cz, yaw=yaw)
     room.on(when_mesh(mid), read("RELAY_NODE_LOOK", note=False), name="Relay node: it hums")
-
-
-def relay_chair_at(x, z, yaw, side, out=0.6):
-    """Where a relay chair stands for a node at x, z facing `yaw`: 1.25 m along the
-    wall on `side`, `out` metres further out into the room than the node."""
-    fx, fz = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
-    px, pz = fz * side, -fx * side
-    return x + px * 1.25 + fx * out, z + pz * 1.25 + fz * out
 
 
 def note(room, prop_name, text, once_name=None):

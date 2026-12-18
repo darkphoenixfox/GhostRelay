@@ -340,14 +340,24 @@
    "round": true
   },
   {
+   "id": "relay_tank",
+   "type": "relay_tank",
+   "pos": [
+    -3.35,
+    0,
+    -1.9
+   ],
+   "yaw": 90
+  },
+  {
    "id": "relay_chair",
    "type": "relay_chair",
    "pos": [
-    2.8,
+    -3.2,
     0,
-    -0.75
+    -0.6
    ],
-   "yaw": -90
+   "yaw": 90
   }
  ],
  "emitters": [
@@ -435,9 +445,9 @@
    0
   ],
   "relay": [
-   2.4,
-   -2,
-   -90
+   -2.2,
+   -1.9,
+   90
   ]
  },
  "lights": [

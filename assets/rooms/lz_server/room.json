@@ -187,14 +187,24 @@
    ]
   },
   {
+   "id": "relay_tank",
+   "type": "relay_tank",
+   "pos": [
+    -2.6,
+    0,
+    1.4
+   ],
+   "yaw": 90
+  },
+  {
    "id": "relay_chair",
    "type": "relay_chair",
    "pos": [
-    1.9,
+    -2.48,
     0,
-    1.25
+    2.6
    ],
-   "yaw": -90
+   "yaw": 90
   }
  ],
  "emitters": [
@@ -264,9 +274,9 @@
  ],
  "spawns": {
   "relay": [
-   1.5,
-   0,
-   -90
+   -1.45,
+   1.4,
+   90
   ],
   "from_lz_west_b3": [
    -2.6,

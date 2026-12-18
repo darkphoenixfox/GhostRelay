@@ -33,104 +33,6 @@
  },
  "props": [
   {
-   "name": "pod_base",
-   "pos": [
-    -3.6,
-    0,
-    -4.2
-   ],
-   "size": [
-    1.4,
-    0.12,
-    1.4
-   ],
-   "color": [
-    0.3,
-    0.32,
-    0.36
-   ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "pod_glass",
-   "pos": [
-    -3.6,
-    0.12,
-    -4.2
-   ],
-   "size": [
-    1.2,
-    2,
-    1.2
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "pod_cap",
-   "pos": [
-    -3.6,
-    2.12,
-    -4.2
-   ],
-   "size": [
-    1.4,
-    0.35,
-    1.4
-   ],
-   "color": [
-    0.3,
-    0.32,
-    0.36
-   ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "pod_ring",
-   "pos": [
-    -3.6,
-    2.08,
-    -4.2
-   ],
-   "size": [
-    1,
-    0.04,
-    1
-   ],
-   "color": [
-    0.3,
-    0.75,
-    1
-   ],
-   "emit": 2,
-   "shape": "cylinder"
-  },
-  {
-   "name": "pod_pipe",
-   "pos": [
-    -3.6,
-    2.47,
-    -4.2
-   ],
-   "size": [
-    0.3,
-    0.53,
-    0.3
-   ],
-   "color": [
-    0.16,
-    0.17,
-    0.2
-   ]
-  },
-  {
    "name": "pod_broken_1_base",
    "pos": [
     -1.7,
@@ -677,6 +579,17 @@
   }
  ],
  "meshes": [
+  {
+   "id": "tank",
+   "type": "relay_tank",
+   "pos": [
+    -3.6,
+    0,
+    -4.2
+   ],
+   "yaw": 0,
+   "state": "open"
+  },
   {
    "id": "glass_phone",
    "type": "glass_phone",

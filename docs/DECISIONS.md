@@ -2725,3 +2725,20 @@ The director: the four rooms they made and named first are renamed to the `lz_` 
 - In code, the fallback room is now `lz_hall` (`RoomData.start_room`, `RoomSim._init`). Also renamed: the level scripts (`act1.py`, `map_act1.py`, `plan.py`), `matte_comfy.py`'s fallback, the tests and their frozen fixtures (`tests/fixtures/rooms/lz_hall.json`, `lz_office.json`), `CLAUDE.md`'s example and `CREDITS.md`.
 - **Not renamed:** the `start` spawn, which still marks where a new game begins (D-065). Door and spawn ids such as `to_start`, `from_hall` and `to_office` stay; renaming them would mean repainting the door paintings named after them. `training` stays too: it is the disconnected debug room, not part of the floor.
 - The earlier decisions keep the old names.
+
+## D-320: the relay tank, in 3D, in the tank room and every relay room (2026-12-18)
+The director painted the tank out of the tank room's backgrounds and gave two models, the tank open and closed, to stand in for it and to reuse in each relay room. The closed one needed glass. The relay chairs (D-318) stand near the tanks.
+- **The models:** `scripts/tools/build_tank.py` builds `assets/models/props/relay_tank.glb` and `relay_tank_open.glb` from the director's files, kept in `assets/source/props/`.
+  - The closed tank goes from 1.3 million triangles to 90,000.
+  - Both are scaled by the same factor to 2.45 m, the old greybox pod's height, so a body fits inside. Both stand on the floor, centred on the tank's axis, with the front toward +Z.
+  - The closed tank's front opening is found by casting rays out from its axis: it spans 106° and from 0.30 m to 1.74 m up. It gets a curved pane of pale blue glass (object `glass`), just inside the frame, with the armor case's faint streaks (D-121).
+- **The Library:** a mesh type `relay_tank` with the states `closed` and `open`. Its `open` look is a second type, `relay_tank_open`, the open model. Both block a 1.2 m square.
+- **The tank room:** the greybox pod (`pod_base`, `pod_glass`, `pod_cap`, `pod_ring`, `pod_pipe`) is gone. The `relay_tank` stands where the pod stood (-3.6, -4.2), open, because you have just climbed out. The three cameras' depth, glass and renders were rebuilt without the pod. The paintings are the director's.
+- **The relay rooms:** each has a closed tank with its back to a wall (or a rack), the relay chair beside it, and the `relay` spawn 1.15 m in front of it, facing out: a new body steps out of the tank. Each spot was searched for, then checked in the game. The rules:
+  - It is clear of props, meshes, doors and the ways in from them, and of the node's front.
+  - It is in full view of the camera you wake into, at least 3.2 m from that camera, and the node doesn't hide it.
+  - In the noodle bar, the server cafe and the server floor no spot met every rule, so those three were placed by hand. The noodle bar's tank stands at the edge of its view: that small room has no other wall free.
+- The drafting kit's `relay_node()` now takes `tank=(x, z, yaw)` and `chair=(x, z[, yaw])`. The act scripts carry the new spots.
+- **Not done yet:**
+  - The open tank's door panel is the model's own opaque grey, not glass.
+  - Waking doesn't open the tank, and the death screen still shows SIGNAL LOST (D-318).
