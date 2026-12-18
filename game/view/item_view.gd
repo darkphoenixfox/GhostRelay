@@ -73,6 +73,7 @@ func setup(it: Dictionary) -> void:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if fixed:
 			_ground_shade(block)
+			_reflect_room(m, ItemKinds.tint(kind))
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE * GLINT_SIZE
@@ -210,6 +211,8 @@ func show_state(state: String, enter := true) -> void:
 			(mi as MeshInstance3D).layers = _layers
 			if _shadowless:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _layers & FIXED_LAYER:
+			_reflect_room(_swap, ItemKinds.tint(_look))
 		if _model != null:
 			_model.visible = false
 	var clip := str(def.get("anim", ""))
@@ -235,6 +238,51 @@ func look_of(state: String) -> String:
 
 func shown_state() -> String:
 	return _state
+
+
+## The room on a fixed prop's metal (D-323): every opaque material of the model
+## gets a pass that reflects the room's environment map. One copy per material,
+## so the room sets its map once (set_env).
+const PROP_ENV = preload("res://game/view/shaders/prop_env.gdshader")
+const PROP_ENV_STRENGTH := 2.2
+static var _env_mats := {}      # [base material, tint] -> the same with the reflection pass
+static var _env_passes: Array = []
+static var _env: Texture2D
+
+
+static func set_env(tex: Texture2D) -> void:
+	_env = tex
+	for m in _env_passes:
+		(m as ShaderMaterial).set_shader_parameter("env", tex)
+
+
+static func _reflect_room(model: Node, tint: Color) -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var base := mi.get_active_material(i) as BaseMaterial3D
+			if base == null or base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue   # glass keeps its own look
+			var key := [base, tint]
+			if not _env_mats.has(key):
+				var top := ShaderMaterial.new()
+				top.shader = PROP_ENV
+				top.set_shader_parameter("albedo_tex", base.albedo_texture)
+				top.set_shader_parameter("albedo_color", base.albedo_color)
+				top.set_shader_parameter("orm_tex", base.metallic_texture)
+				top.set_shader_parameter("metal_k", base.metallic)
+				top.set_shader_parameter("rough_k", base.roughness)
+				top.set_shader_parameter("env", _env)
+				top.set_shader_parameter("strength", PROP_ENV_STRENGTH)
+				_env_passes.append(top)
+				var with: BaseMaterial3D = base.duplicate()
+				with.albedo_color *= tint   # its type's grade, to sit with the paintings (D-323)
+				top.set_shader_parameter("albedo_color", with.albedo_color)
+				with.next_pass = top
+				_env_mats[key] = with
+			mi.set_surface_override_material(i, _env_mats[key])
 
 
 static func _dark_glass() -> StandardMaterial3D:

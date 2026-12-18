@@ -68,6 +68,12 @@ static func block(kind: String) -> Array:
 	return b if typeof(b) == TYPE_ARRAY and b.size() == 2 else []
 
 
+## A colour its model's own is multiplied by (D-323), to sit with the paintings: white by default.
+static func tint(kind: String) -> Color:
+	var t = _k(kind).get("tint", [])
+	return Color(float(t[0]), float(t[1]), float(t[2])) if typeof(t) == TYPE_ARRAY and t.size() == 3 else Color.WHITE
+
+
 ## More floor it blocks (D-322): outlines [[x, z], ...] in metres at yaw 0 (a door swung open), or [].
 static func blocks(kind: String) -> Array:
 	var b = _k(kind).get("blocks", [])

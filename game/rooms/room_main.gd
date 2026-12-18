@@ -1152,6 +1152,7 @@ func _show_camera() -> void:
 	_backdrop_quad.visible = painted
 	if _greybox == null or _greybox.get_meta("room", "") != sim.room_id:
 		Body.set_env(RoomData.env(sim.room_id))   # what her latex reflects in this room (D-160)
+		ItemView.set_env(RoomData.env(sim.room_id))   # and the metal of what stands in it (D-323)
 		if _greybox != null:
 			_greybox.queue_free()
 		_greybox = Greybox.build(room, RoomData.spec(sim.room_id))

@@ -1,6 +1,6 @@
 // The Library (D-152): everything the rooms place, defined once for the whole
 // game in assets/library.json. The game's side is game/rooms/library.gd.
-import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, text, vec, type Vec2 } from "./check.ts";
+import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, text, vec, type Vec2, type Vec3 } from "./check.ts";
 import { sanitizeEvents, type GameEvent } from "./events.ts";
 
 export const ITEM_TYPES = [
@@ -66,6 +66,7 @@ export interface MeshDef {
   desc?: string;
   model: string;
   block?: Vec2;         // the floor it stands on and blocks: wide, deep (m)
+  tint?: Vec3;          // its model's colour times this (D-323), to sit with the paintings
   blocks?: Vec2[][];    // more floor it blocks (D-322): outlines [x, z] in metres at yaw 0, e.g. a door swung open
   lay?: boolean;
   states?: MeshState[]; // the first is how it starts
@@ -264,6 +265,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "desc", (x) => text(x, `${p}.desc`, 300));
     o.model = model(v.model, `${p}.model`);
     opt(o, v, "block", (x) => vec(x, 2, `${p}.block`, 0.05, 50));
+    opt(o, v, "tint", (x) => vec(x, 3, `${p}.tint`, 0, 4) as Vec3);
     opt(o, v, "blocks", (x) => {
       if (!Array.isArray(x) || x.length > 8) fail(`${p}.blocks`, "expected up to 8 outlines");
       return (x as unknown[]).map((poly, i) => {

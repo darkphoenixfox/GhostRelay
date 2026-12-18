@@ -2768,3 +2768,19 @@ A report (F7, "clipping") had you walk through the open tank's door in the tank 
   - The roof garden: the tank, chair and spawn move 0.45 m south, clear of the nest.
   - Every relay room's door swing is now clear of walls, props, meshes, doors and spawns.
 - A test checks the report's spot, and that a closed tank's swing is free until it opens.
+
+## D-323: fixed props take the room's light from its paintings; the relay tank loses its blue (2026-12-18)
+The director: the 3D relay tank should look like the pre-rendered tanks beside it; the problem was a blue tint. Two causes: the model's steel texture is blue-grey (77, 87, 90 on average), and it was lit only by the grey studio sky and the room lights, one of them blue, right over the tank. The painted tanks are warm grey steel.
+- **The room on their metal:** fixed props (a mesh type with a `block`) get a second pass, `game/view/shaders/prop_env.gdshader`, using the room's environment map built from its paintings (`env.png`, D-160).
+  - It adds the map along the mirror direction, tinted by the metal's colour and weaker where the metal is rough.
+  - It also adds the map round the surface's normal as diffuse light on the non-metal parts.
+  - Glass and other see-through materials are left as they are.
+  - Mirror strength is 2.2, diffuse 1.0.
+- **A tint per mesh type:** a Library mesh type can have `tint` [r, g, b], multiplying its model's colour (white by default), and the editor's Library keeps it. `relay_tank` and `relay_tank_open` have (1.12, 1.03, 0.88).
+- **Measured** in the tank room, camera b:
+
+  | Part | Before | After | Painted tank |
+  |---|---|---|---|
+  | Cap | (48, 55, 57) | (69, 70, 59) | (72, 69, 56) |
+
+- **Not changed:** the room's lights, including the blue one, so your character is lit as before. In the greybox relay rooms the tank takes their teal light.
