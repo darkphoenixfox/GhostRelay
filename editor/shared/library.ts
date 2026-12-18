@@ -72,6 +72,12 @@ export interface MeshDef {
 }
 
 export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }] as const;
+/** Each base's awareness when its type doesn't set its own: the same as AWARE in game/rooms/zombie.gd (D-301). */
+export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: number }> = {
+  zombie: { sight: 7, view: 110, hear: 3 },
+  ninja: { sight: 12, view: 150, hear: 5 },
+  tenant: { sight: 9, view: 130, hear: 4 },
+};
 export interface EnemyDef {
   base: string;         // its body and behaviour (code)
   name: string;
@@ -82,6 +88,9 @@ export interface EnemyDef {
   speed?: number;       // times its walk's own pace
   eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
+  sight?: number;       // m: how far it sees the player before it is aggroed (D-301)
+  view?: number;        // degrees across: its field of view, round the way it faces (D-301)
+  hear?: number;        // m: it hears the player running this close, walking half as close, whichever way it faces (D-301)
   look?: "hologram" | "greywire"; // a neural training hologram (D-257): blue light, no blood; Greywire (D-289): greyed, veined, flickering; absent = as built
 }
 export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label: "Training hologram" }, { v: "greywire", label: "Greywire (corrupted)" }] as const;
@@ -286,6 +295,9 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
     opt(o, v, "delay", (x) => num(x, `${p}.delay`, 0, 10));
     opt(o, v, "eager", (x) => num(x, `${p}.eager`, 0, 1));
+    opt(o, v, "sight", (x) => num(x, `${p}.sight`, 0, 100));
+    opt(o, v, "view", (x) => num(x, `${p}.view`, 0, 360));
+    opt(o, v, "hear", (x) => num(x, `${p}.hear`, 0, 100));
     if (v.look !== undefined && v.look !== "") o.look = oneOf(v.look, `${p}.look`, ["hologram", "greywire"] as const);
     return o;
   });

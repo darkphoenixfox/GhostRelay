@@ -43,6 +43,13 @@
 ## its damage]), the range it starts from (`near`..`far`, facing her by `face`)
 ## and, for a charge, the clip's travel on the floor (`travel`: [s, m]), which
 ## the sim carries it along. The zombie has one move, its swipe.
+##
+## Awareness (D-301): until it is aggroed it notices her only within `sight`
+## metres and inside its field of view (`view`, degrees across, round the way
+## it faces), or by ear: running within `hear` metres, walking within half
+## that, whichever way it faces. Standing still she makes no sound. Each base
+## has its own (AWARE), and a type can set its own. Once aggroed it hunts her
+## as before, by line of sight alone.
 extends RefCounted
 
 const Geom = preload("res://game/rooms/geom.gd")
@@ -183,6 +190,8 @@ const TENANT_STRIKE := {"name": "strike", "clip": "punch2", "keys": [[0, 0.0], [
 const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [28, 0.3], [38, 0.42], [70, 0.83]],
 	"hits": [[38, 1.35, 0.5, 1.2]], "near": 0.6, "far": 1.3, "face": 0.8, "cool": 60, "track": 28, "chance": 0.45}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
+# Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
+const AWARE := {"zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0]}
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
 # slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
@@ -215,6 +224,9 @@ var eager := 0.4             # the chance a swipe comes with no hesitation, the 
 var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
 var hold := 0                # ticks of that hesitation left
 var counter := false         # its stagger just ran out: it swipes at once if she is in reach
+var sight := 7.0             # m it sees her from, before it is aggroed (D-301)
+var view_cos := cos(deg_to_rad(55.0))   # cos of half its field of view
+var hear := 3.0              # m it hears her running from (walking: half)
 var seen_said := false       # the room's "it sees her" events have happened
 var dead_said := false       # and its "it dies" events
 # Patrol (D-152): a spawn with an area walks it until it sees her: to a spot
@@ -311,6 +323,10 @@ func _init(spec: Dictionary) -> void:
 		getups = 0
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
 	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
+	var aware: Array = AWARE.get(base, AWARE.zombie)
+	sight = clampf(float(def.get("sight", aware[0])), 0.0, 100.0)
+	view_cos = cos(deg_to_rad(clampf(float(def.get("view", aware[1])), 0.0, 360.0) * 0.5))
+	hear = clampf(float(def.get("hear", aware[2])), 0.0, 100.0)
 	patrol = spec.get("patrol", [])
 	x = spec.pos[0]
 	z = spec.pos[1]
@@ -546,7 +562,7 @@ func step(sim, dt: float) -> void:
 	if dead:
 		return
 	if asleep:   # lying still until woken (D-197)
-		if wake_sees and Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z):
+		if wake_sees and Vector2(sim.x - x, sim.z - z).length() <= sight and Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z):   # lying, it has no facing: range alone (D-301)
 			wake()
 		return
 	if floor_t > 0:
@@ -571,7 +587,7 @@ func step(sim, dt: float) -> void:
 		return
 	var hit_back := counter
 	counter = false
-	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
+	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z) if aggro else notices(sim)
 	var her := Vector2(sim.x, sim.z)
 	if sees:
 		if not aggro and _ready_for("see"):
@@ -736,6 +752,20 @@ func _has_turn(sim) -> bool:
 
 ## Whether it may do `what` now. The first time it wants to, it picks how long
 ## it hesitates; it then says no until that has passed.
+## Not yet aggroed, whether it takes her in this tick (D-301): heard close by,
+## or seen within its sight and field of view, with nothing tall between.
+func notices(sim) -> bool:
+	var to := Vector2(sim.x - x, sim.z - z)
+	var d := to.length()
+	var heard: bool = sim.moving and d <= (hear if sim.running else hear * 0.5)
+	if not heard:
+		if d > sight:
+			return false
+		if d > 0.001 and (to.x * fx + to.y * fz) / d < view_cos:
+			return false
+	return Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
+
+
 func _ready_for(what: String) -> bool:
 	if intent != what:
 		intent = what

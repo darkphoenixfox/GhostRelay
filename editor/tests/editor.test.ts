@@ -10,6 +10,7 @@ import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { tuning } from "../shared/combat.ts";
 import { snapPoints, snapRoom, snapWall } from "../shared/map_snapping.ts";
 import { Store } from "../server/src/store.ts";
+import { ENEMY_AWARE } from "../shared/library.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ROOMS = ["hall", "office", "training"];
@@ -669,4 +670,13 @@ test("map snapping: rooms catch on corners and linked doors, walls on corners be
   // A wall from (0,0) to (0,4), moved out along +x: catches on (1, 2), not on (1, 9) far past its end.
   assert.equal(snapWall([0, 0], [0, 4], [1, 0], 0.85, [[1, 2]], 0.3), 1);
   assert.equal(snapWall([0, 0], [0, 4], [1, 0], 0.85, [[1, 9]], 0.3), null);
+});
+
+test("each enemy base's awareness matches the game (D-301)", () => {
+  const zombie = fs.readFileSync(path.join(ROOT, "game/rooms/zombie.gd"), "utf8");
+  const aware = JSON.parse(zombie.match(/^const AWARE := (.+)$/m)![1]);
+  assert.deepEqual(Object.keys(aware).sort(), Object.keys(ENEMY_AWARE).sort());
+  for (const [base, [sight, view, hear]] of Object.entries(aware) as [string, number[]][]) {
+    assert.deepEqual(ENEMY_AWARE[base], { sight, view, hear });
+  }
 });

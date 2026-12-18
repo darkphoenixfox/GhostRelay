@@ -2596,3 +2596,19 @@ Supersedes D-297. The director rejected the per-room plans: the rooms of a facil
 A door's look has a new type, `video`. Going through that side plays `door_<id>.ogv` full screen with its own sound, and the room changes behind it. Stairs are doors like any other: the side going up plays a climb video, the other side a descent.
 - **Length:** the editor stores the video's length (`look.length`, in seconds, from ffprobe). The simulation's door sequence then lasts the fade out, the whole video and the usual black tail (`RoomSim.door_ticks`), so a door can also be the cinematic on the way into a room.
 - **Upload:** the editor's server turns any video ffmpeg reads (MP4, MOV, WebM…) into Ogg Theora with Vorbis sound, the only video Godot plays.
+
+## D-301: each enemy has a sight range, a field of view and a hearing range (2026-12-18)
+The director: a zombie shouldn't notice you all the way across a long corridor, and shouldn't react if you come into the room behind it. Until now an enemy noticed you along any clear line, at any distance, in any direction.
+- **Until it notices you**, an enemy sees you only within its `sight` (m) and inside its field of view (`view`, degrees across, round the way it faces), with nothing tall between. It also hears you whichever way it faces: running within `hear` m, walking within half of that. Standing still makes no sound. Hearing still needs a clear line, so it doesn't carry through tall props.
+- **Once it notices you, or is hit**, nothing changes: it is aggroed for good and hunts you by line of sight alone (D-049).
+- **A body lying asleep** (D-197) has no facing, so `wake_sees` uses the range alone.
+- **Defaults by base** (`AWARE` in `game/rooms/zombie.gd`, `ENEMY_AWARE` in `editor/shared/library.ts`; an editor test checks that they match):
+
+  | Base | Sight | View | Hear |
+  |---|---|---|---|
+  | zombie | 7 m | 110° | 3 m |
+  | ninja | 12 m | 150° | 5 m |
+  | tenant | 9 m | 130° | 4 m |
+
+  A type in the Library can set its own `sight`, `view` and `hear`. The Library panel shows them, with the base's value as the default. No type sets its own yet.
+- **Not yet:** a gunshot, a scream or a fight doesn't alert other enemies; each one notices you only for itself.

@@ -4,7 +4,7 @@ import ParticlePreview from "./ParticlePreview";
 import ComicPreview from "./ComicPreview";
 import ShowPreview from "./ShowPreview";
 import { api, assetUrl } from "./api";
-import { CINEMATIC_KINDS, COMIC_FROM, type ComicPanel, ENEMY_BASES, ENEMY_LOOKS, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, type ProgramDef, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
+import { CINEMATIC_KINDS, COMIC_FROM, type ComicPanel, ENEMY_AWARE, ENEMY_BASES, ENEMY_LOOKS, ITEM_TYPES, LOOKS, type CinematicDef, type EnemyDef, type ItemDef, type Library, type MeshDef, type MeshState, type ParticleDef, PARTICLE_PRESETS, type ProgramDef, SPRITES, type Show, type ShowSet } from "../../shared/library.ts";
 import { ID_RE, type RoomSpec } from "../../shared/schema.ts";
 import { isAbout } from "../../shared/events.ts";
 import EventsEditor, { listen, refsFor } from "./events/EventsEditor";
@@ -378,6 +378,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
     }
     if (tab === "enemies") {
       const e = lib.enemies[cur];
+      const aw = ENEMY_AWARE[e.base] ?? ENEMY_AWARE.zombie;
       return (
         <Section icon={Skull} title={`Enemy type ${cur}`}>
           <Select label="Base" tip="Its body and behaviour. A new base is code" value={e.base} options={ENEMY_BASES.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => (d.base = v))} />
@@ -389,6 +390,9 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
           {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
           {num<EnemyDef>("Chance it swipes at once", e.eager, 0.4, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.4 = two times in five")}
+          {num<EnemyDef>("Sees the player from", e.sight, aw.sight, 0, 40, 0.5, (d, v) => (d.sight = v), "Before it has noticed the player, it sees no further than this. Once it has, it hunts by line of sight alone", " m")}
+          {num<EnemyDef>("Field of view", e.view, aw.view, 0, 360, 5, (d, v) => (d.view = v), "Degrees across, round the way it faces: coming in behind it, it doesn't see the player", "°")}
+          {num<EnemyDef>("Hears running from", e.hear, aw.hear, 0, 20, 0.25, (d, v) => (d.hear = v), "It hears the player running this close whichever way it faces, walking only half as close. Standing still makes no sound", " m")}
           <Select label="Look" tip="A training hologram (D-257) is drawn in blue light, casts no shadow, sparks instead of bleeding and fades once beaten. Greywire (D-289): its body greyed and veined, flickering where the plague has taken the hardware" value={e.look ?? ""} options={ENEMY_LOOKS.map((b) => ({ v: b.v, label: b.label }))} onChange={(v) => put<EnemyDef>((d) => { if (v === "hologram" || v === "greywire") d.look = v; else delete d.look; })} />
         </Section>
       );

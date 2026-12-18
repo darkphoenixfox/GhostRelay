@@ -110,6 +110,7 @@ func _initialize() -> void:
 	test_tank_controls()
 	test_enemy_timing()
 	test_dodge()
+	test_awareness()
 	test_guard_dodge()
 	test_enemies_apart()
 	test_magazine()
@@ -3669,6 +3670,40 @@ func test_enemy_timing() -> void:
 		if z._ready_for("attack"):
 			at_once += 1
 	check(at_once >= 65 and at_once <= 105, "about two swipes in five come at once (%d of 200; a zero hesitation counts too)" % at_once)
+
+
+## Awareness (D-301): range, field of view and hearing, until it is aggroed.
+func test_awareness() -> void:
+	var sim = RoomSim.new("hall", "start")
+	sim.enemies = []
+	sim.sight_walls = []   # open floor: only range and facing count
+	var z = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0], "yaw": 0})   # faces +z
+	var at := func(px: float, pz: float, moving := false, running := false) -> bool:
+		sim.x = px
+		sim.z = pz
+		sim.moving = moving
+		sim.running = running
+		return z.notices(sim)
+	check(z.sight == 7.0 and absf(z.hear - 3.0) < 0.001, "a zombie sees 7 m and hears running 3 m unless its type says otherwise")
+	check(at.call(0.0, 6.5), "it sees her ahead within its sight")
+	check(not at.call(0.0, 7.5), "but not past it: a zombie doesn't notice her down a long corridor")
+	check(at.call(2.0, 4.0), "it sees her ahead and to the side, inside its field of view")
+	check(not at.call(5.0, 0.5), "but not off to its side, outside it")
+	check(not at.call(0.0, -2.0), "standing behind it she goes unseen")
+	check(not at.call(0.0, -2.0, true), "walking in behind it, 2 m off, unheard")
+	check(at.call(0.0, -1.2, true), "walking right up behind it, heard")
+	check(at.call(0.0, -2.5, true, true), "running behind it, heard further off")
+	check(not at.call(0.0, -3.5, true, true), "but not from across the room")
+	var n = RoomSim.Zombie.new({"kind": "termininja", "pos": [0.0, 0.0]})
+	sim.x = 0.0
+	sim.z = 10.0
+	sim.moving = false
+	check(n.notices(sim) and not z.notices(sim), "a termininja sees further than a zombie")
+	z.aggro = true
+	sim.x = 0.0
+	sim.z = -12.0
+	z.step(sim, 1.0 / 60.0)
+	check(z.sees, "once aggroed it keeps her in sight by line of sight alone")
 
 
 ## The dodge (D-159): CANCEL with a direction.

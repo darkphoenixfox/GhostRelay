@@ -112,6 +112,14 @@ Attack fires, once every 16 ticks. A shot goes along the gun and hits the first 
 
 All enemies share one set of rules: sight, a cry when they first see you, the chase, taking turns, stagger, beatings, knockdowns and getting up. Each type has its own body, numbers and moves. A move is data: the range it starts from, its blows with their reach and damage, and its rest after (D-273). An enemy type and its look are Library data.
 
+An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each type has a sight range, a field of view round the way it faces, and a hearing range. It hears you running within that range whichever way it faces, and walking within half of it. Standing still makes no sound. So you can come into a room behind an enemy, or walk past one at the far end of a corridor, without it noticing. Once it has noticed you, or you hit it, it hunts you by line of sight alone.
+
+| Base | Sight | Field of view | Hears running / walking |
+|---|---|---|---|
+| Cyber zombie | 7 m | 110° | 3 m / 1.5 m |
+| Termininja | 12 m | 150° | 5 m / 2.5 m |
+| Tenant | 9 m | 130° | 4 m / 2 m |
+
 - **Cyber zombie** (the story's Greys): 7 life, gets up once, a single swipe for 20 life. It bleeds.
 - **Termininja** (the story's Hollows): a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
 - **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
