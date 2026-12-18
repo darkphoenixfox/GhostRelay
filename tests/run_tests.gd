@@ -2889,6 +2889,7 @@ func test_handgun() -> void:
 	check(s5.ammo == 0 and s5.spare == 20 and s5.reload_t == 0, "a blow during the reload stops it: the old magazine is gone and no new one is in")
 	test_magazines_dropped()
 	test_aim_lock()
+	test_dev_keys()
 	test_aim_low()
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
@@ -4008,6 +4009,24 @@ func test_magazines_dropped() -> void:
 ## Her aim locks on one enemy (D-172): the nearest as the gun comes up. It
 ## stays there when another comes nearer, the right stick moves it, and when
 ## the enemy dies she goes on facing the same way.
+## F6 and F4 (D-302): infinite ammo and no damage.
+func test_dev_keys() -> void:
+	var got := _armed(3.0)
+	var sim = got[0]
+	var e = got[1]
+	sim.infinite_ammo = true
+	sim.ammo = 0
+	var shots: int = sim.shot_n
+	for i in 120:
+		sim.step([RoomSim.AIM | (Buttons.ATTACK if i % 2 == 0 else 0)])
+	var full: int = ItemKindsT.rounds(sim.gear.handgun)
+	check(sim.shot_n - shots >= 5 and sim.ammo == full, "infinite ammo: an empty gun fires shot after shot and stays full (%d shots, %d rounds)" % [sim.shot_n - shots, sim.ammo])
+	sim.god = true
+	var hp: int = sim.hp
+	sim.take_hit(e, 50)
+	check(sim.hp == hp, "no damage: a blow takes no life")
+
+
 func test_aim_lock() -> void:
 	var Z = RoomSim.Zombie
 	var got := _armed(3.0)

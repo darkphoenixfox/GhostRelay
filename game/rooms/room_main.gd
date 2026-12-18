@@ -187,6 +187,11 @@ var _focus_on := Config.flag("gr-focus")
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _f5 := false              # F5 was down last frame (D-137)
+var _f4 := false              # F4 and F6 were down last frame (D-302)
+var _f6 := false
+var _dev_god := false         # dev, F4: no damage, kept across restarts (D-302)
+var _dev_ammo := false        # dev, F6: infinite ammo
+var _dev_label: Label         # says which of the two are on
 var _cursor := []             # where the keypad's and the terminal's cursors were last tick, for the beeps (D-130)
 var _warp_a := 0.0            # how black the picture is for an event's move to another room
 var _enemies_shown := -1      # how many enemies the views were made for
@@ -254,7 +259,10 @@ func _start_sim() -> void:
 	if not spawns.has(spawn) and not spawns.is_empty():
 		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
 	sim = RoomSim.new(rid, spawn, training)
-	sim.god = Config.flag("gr-god") or (_training() and training.get("god", 0) == 1)
+	sim.god = Config.flag("gr-god") or (_training() and training.get("god", 0) == 1) or _dev_god   # (F4 and F6 outlast a restart, D-302)
+	sim.infinite_ammo = _dev_ammo
+	_dev_god = sim.god
+	_show_dev()
 	# A new game starts with or without her armor as the editor's world file says (D-124). Dev:
 	# starting in a chosen room (--gr-room) or with --gr-armor she has it; --gr-bare takes it off.
 	sim.armored = (bool(RoomData.start().armored) or Config.value("gr-room", "") != "" or Config.flag("gr-armor")) and not Config.flag("gr-bare")
@@ -491,11 +499,31 @@ func _build_view() -> void:
 	add_child(_settings)
 	_settings.restart.connect(_reload_room)
 	_settings.exit.connect(func(): get_tree().quit())
+	_dev_label = Label.new()   # (D-302)
+	_dev_label.add_theme_font_size_override("font_size", 20)
+	_dev_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_dev_label.add_theme_constant_override("outline_size", 6)
+	_dev_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	layer.add_child(_dev_label)
+	_dev_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_dev_label.offset_left = -420.0
+	_dev_label.offset_right = -20.0
+	_dev_label.offset_top = 20.0
 	if Config.flag("gr-input"):
 		_input_label = Label.new()
 		_input_label.position = Vector2(20, 20)
 		_input_label.add_theme_font_size_override("font_size", 24)
 		layer.add_child(_input_label)
+
+
+## Dev (D-302): which of F4's no damage and F6's infinite ammo are on, top right.
+func _show_dev() -> void:
+	var on: PackedStringArray = []
+	if sim.god:
+		on.append(tr("DEV_NO_DAMAGE"))
+	if sim.infinite_ammo:
+		on.append(tr("DEV_INFINITE_AMMO"))
+	_dev_label.text = "\n".join(on)
 
 
 ## Her body and the meshes' states, as the sim has them now (D-124).
@@ -571,6 +599,19 @@ func _process(delta: float) -> void:
 	if f5 and not _f5:
 		_reload_room()
 	_f5 = f5
+	# Dev (D-302): F4 switches damage to her off and on, F6 infinite ammo.
+	var f4 := OS.is_debug_build() and Input.is_key_pressed(KEY_F4)
+	if f4 and not _f4:
+		_dev_god = not sim.god
+		sim.god = _dev_god
+		_show_dev()
+	_f4 = f4
+	var f6 := OS.is_debug_build() and Input.is_key_pressed(KEY_F6)
+	if f6 and not _f6:
+		_dev_ammo = not sim.infinite_ammo
+		sim.infinite_ammo = _dev_ammo
+		_show_dev()
+	_f6 = f6
 	# The editor's reflection sliders show here when the room is saved (D-104).
 	if OS.is_debug_build() and Engine.get_process_frames() % 30 == 0 and _shown != "" and RoomData.spec_changed(sim.room_id):
 		_show_reflections()

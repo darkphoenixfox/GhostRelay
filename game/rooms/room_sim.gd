@@ -339,7 +339,8 @@ var hurt := 0                 # ticks of stagger left after a blow
 var hurt_n := 0               # blows taken, so the view restarts the reaction
 var dead_t := 0               # ticks since her life ran out, 0 while she lives
 var dead_said := false        # the events "she dies" have happened
-var god := false              # dev (--gr-god): blows take no life
+var god := false              # dev (--gr-god, F4): blows take no life
+var infinite_ammo := false    # dev (F6): the gun in hand stays full (D-302)
 # Her armor (D-121): the game starts without it. Without it she can walk, run,
 # read, type codes and use the terminal, but not strike, and not leave the room.
 var armored := true           # (RoomMain starts a new game with it off)
@@ -1787,6 +1788,8 @@ func _aim_tick(m: int, pressed: int) -> void:
 		elif along < -0.5 and t != null:
 			aim_move = -1
 			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
+	if infinite_ammo and gear.handgun != "":   # dev (D-302): never runs dry, so never needs a reload
+		ammo = maxi(ammo, ItemKinds.rounds(gear.handgun))
 	if pressed & Buttons.SPECIAL and ammo < ItemKinds.rounds(gear.handgun) and not mags.is_empty():
 		reload_t = RELOAD_TICKS
 		var left := ammo   # the magazine in the gun falls with whatever is in it (D-172)
@@ -1833,7 +1836,8 @@ func _drop_magazine(rounds: int) -> Dictionary:
 ## way she faces. The first standing enemy on that line, with nothing in
 ## between, takes it.
 func _shoot(t) -> void:
-	ammo -= 1
+	if not infinite_ammo:
+		ammo -= 1
 	shot_n += 1
 	shot_cool = SHOT_TICKS
 	if t != null:

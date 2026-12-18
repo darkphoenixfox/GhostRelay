@@ -2612,3 +2612,9 @@ The director: a zombie shouldn't notice you all the way across a long corridor, 
 
   A type in the Library can set its own `sight`, `view` and `hear`. The Library panel shows them, with the base's value as the default. No type sets its own yet.
 - **Not yet:** a gunshot, a scream or a fight doesn't alert other enemies; each one notices you only for itself.
+
+## D-302: debug keys F4 (no damage) and F6 (infinite ammo) (2026-12-18)
+The director asked for two debug keys. Like F5 (D-137), they work only in debug builds of the rooms, so testers' release builds don't have them.
+- **F4** switches no damage on and off. It is the same switch as `--gr-god`: a blow still staggers you but takes no life, and the events' `hurt` action takes none either.
+- **F6** switches infinite ammo on and off. The gun in hand stays full: a shot uses no round, and an empty gun is filled the moment it is raised, so it never needs a reload. It works with any gun the `handgun` slot holds.
+- Each key shows its state top right ("NO DAMAGE (F4)", "INFINITE AMMO (F6)"). Both outlast F5 and a training restart, but not quitting the game.
