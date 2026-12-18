@@ -2701,3 +2701,6 @@ The director asked for muzzle flashes on gunshots, with a film still of a pistol
 - **After it:** a few white-hot sparks of burning powder thrown on ahead, and a thin wisp of smoke that drifts on and rises for about 1.3 s.
 - **Direction:** along the shot (your facing), not the gun model's line. The view kicks the gun up on the same frame.
 - `--gr-off=particles` leaves it out.
+
+## D-316: the menu names the room, not its id (2026-12-18)
+The director: the minimap should show room names, not their ids. The menu's header ("… // TERMINAL LINK_v4.2") and the minimap's title ("TACTICAL MINIMAP // …") now show the room's name from `world.json`, through `tr()` like other names from the data. A room without a name shows its id made readable: the act's prefix dropped and underscores turned into spaces, so `lt_noodle_bar` shows NOODLE BAR. That covers the training room and every room of Acts II and III, none of which has a name yet. A name set on the editor's world map takes over.

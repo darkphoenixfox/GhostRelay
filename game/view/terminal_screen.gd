@@ -289,6 +289,20 @@ func open(sim) -> void:
 	visible = true
 
 
+## The room's name as the world map gives it (world.json), translated like other
+## names from the data. A room without one shows its id made readable: the
+## act's prefix dropped, words apart (lt_noodle_bar: "noodle bar").
+func _room_name() -> String:
+	var id := str(_sim.room_id)
+	var w: Dictionary = (_minimap.get("_world") as Dictionary).get(id, {})
+	var name := str(w.get("name", ""))
+	if not name.strip_edges().is_empty():
+		return tr(name)
+	if id.length() > 3 and id[2] == "_":
+		id = id.substr(3)
+	return id.replace("_", " ")
+
+
 func close() -> void:
 	visible = false
 
@@ -308,8 +322,9 @@ func _process(dt: float) -> void:
 	var k := minf(vs.x / W, vs.y / H)
 	_frame.scale = Vector2(k, k)
 	_frame.position = (vs - Vector2(W, H) * k) / 2.0
-	_header.text = tr("INV_HEADER") % str(_sim.room_id).to_upper()
-	_minimap_title.text = tr("INV_MINIMAP") % str(_sim.room_id).to_upper()
+	var here := _room_name().to_upper()   # its name from world.json, not its id (D-316)
+	_header.text = tr("INV_HEADER") % here
+	_minimap_title.text = tr("INV_MINIMAP") % here
 	for i in _tabs.size():
 		UI.set_color(_tabs[i], UI.WHITE if i == _sim.menu_tab else Color(0.7, 0.82, 0.88))
 		_tabs[i].add_theme_stylebox_override("normal", _box(CELL_ON if i == _sim.menu_tab else CELL, LINE if i == _sim.menu_tab else LINE_DIM, 2, 10))
