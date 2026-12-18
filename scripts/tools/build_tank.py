@@ -1,4 +1,4 @@
-"""Builds the relay tanks from the director's two models (D-320).
+"""Builds the relay tanks from the director's two models (D-320, D-321).
 
     blender --background --python scripts/tools/build_tank.py -- <closed.glb> <open.glb> <out_dir> [preview_dir]
 
@@ -12,6 +12,11 @@ writes <out_dir>/relay_tank.glb (closed, with its glass) and relay_tank_open.glb
   casting rays out from the axis (where they leave the tank without hitting
   anything), and a slice of a cylinder, object "glass", is set just inside the
   frame: blue, faintly streaked like the armor case's glass (D-121).
+- The open tank's door is the closed tank's own (D-321): its frame, handle and
+  hinge are lifted out of the closed model (the pieces wholly in the opening's
+  sector), its glass is copied, and both are swung about the hinge to where the
+  open model's door hangs; the open model's own door, with its opaque panel, is
+  removed.
 """
 import bpy, sys, os, math
 import numpy as np
@@ -164,8 +169,99 @@ mat.use_backface_culling = False
 me.materials.append(mat)
 glass.parent = closed
 
+
+# The open tank's door (D-321): the closed tank's own door and glass, swung open.
+def islands(o):
+    """Each vertex's island (its connected piece of mesh)."""
+    n = len(o.data.vertices)
+    par = list(range(n))
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    ed = np.zeros(len(o.data.edges) * 2, dtype=np.int64)
+    o.data.edges.foreach_get("vertices", ed)
+    for u, v in ed.reshape(-1, 2):
+        ru, rv = find(int(u)), find(int(v))
+        if ru != rv:
+            par[ru] = rv
+    return np.array([find(i) for i in range(n)])
+
+
+def pieces(o):
+    """Per island: its vertex mask and its extents (angle round the axis, 0 = front, radius, height)."""
+    co = np.array([v.co[:] for v in o.data.vertices])
+    isl = islands(o)
+    ang = np.degrees(np.arctan2(co[:, 0], -co[:, 1]))
+    rad = np.hypot(co[:, 0], co[:, 1])
+    out = []
+    for i in np.unique(isl):
+        m = isl == i
+        out.append((m, ang[m].min(), ang[m].max(), rad[m].min(), rad[m].max(), co[m, 2].min(), co[m, 2].max(), co[m, 0].max(), co[m, 1].max()))
+    return co, out
+
+
+def keep_only(o, mask):
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(~mask)[0]], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+
+
+# The closed door: the pieces wholly in the front opening's sector, at the frame's
+# radius, between the base and the cap (frame, rivets, handle, hinge knuckles);
+# not the thin lips of the sill and the lintel, which are the tank's.
+cco, cp = pieces(closed)
+door_mask = np.zeros(len(cco), bool)
+for m, a0, a1, r0, r1, z0_, z1_, _, _ in cp:
+    if a0 >= -64 and a1 <= 64 and r0 >= 0.40 and z0_ >= 0.19 and z1_ <= 1.80 and not (z1_ - z0_ < 0.02 and r1 > 0.53):
+        door_mask |= m
+door = closed.copy()
+door.data = closed.data.copy()
+door.name = "door"
+bpy.context.scene.collection.objects.link(door)
+keep_only(door, door_mask)
+dco = np.array([v.co[:] for v in door.data.vertices])
+dang = np.degrees(np.arctan2(dco[:, 0], -dco[:, 1]))
+edge = dco[dang < dang.min() + 3.0]
+hc = edge[np.argmax(np.hypot(edge[:, 0], edge[:, 1]))][:2]            # its hinge: the outer edge on the left
+far_c = dco[np.argmax(np.hypot(dco[:, 0] - hc[0], dco[:, 1] - hc[1]))][:2]
+
+# The open model's door: the pieces out beyond the body, in front of its left side.
+oco, op = pieces(opened)
+odoor = np.zeros(len(oco), bool)
+for m, a0, a1, r0, r1, z0_, z1_, xmax, ymax in op:
+    if r1 > 0.665 and xmax < -0.40 and ymax < -0.08 and z0_ > 0.15 and z1_ < 1.85:
+        odoor |= m
+od = oco[odoor]
+orad = np.hypot(od[:, 0], od[:, 1])
+ho = od[orad < orad.min() + 0.03][:, :2].mean(0)                       # where it hangs from the body
+far_o = od[np.argmax(np.hypot(od[:, 0] - ho[0], od[:, 1] - ho[1]))][:2]
+phi = math.atan2(far_o[1] - ho[1], far_o[0] - ho[0]) - math.atan2(far_c[1] - hc[1], far_c[0] - hc[0])
+keep_only(opened, ~odoor)
+swing = (Matrix.Translation(Vector((ho[0], ho[1], 0))) @ Matrix.Rotation(phi, 4, "Z")
+         @ Matrix.Translation(Vector((-hc[0], -hc[1], 0))))
+door.data.transform(swing)
+door.data.update()
+door.parent = opened
+pane = glass.copy()
+pane.data = glass.data.copy()
+pane.name = "glass"
+bpy.context.scene.collection.objects.link(pane)
+pane.parent = None
+pane.data.transform(swing)
+pane.data.update()
+pane.parent = opened
+print("TANK door: %d of %d closed vertices; hinge %.3f, %.3f -> open hinge %.3f, %.3f; swung %.1f deg; the open model's own door (%d vertices) removed"
+      % (door_mask.sum(), len(cco), hc[0], hc[1], ho[0], ho[1], math.degrees(phi), odoor.sum()))
+
 os.makedirs(out_dir, exist_ok=True)
-for objs, name in (([closed, glass], "relay_tank.glb"), ([opened], "relay_tank_open.glb")):
+for objs, name in (([closed, glass], "relay_tank.glb"), ([opened, door, pane], "relay_tank_open.glb")):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -194,8 +290,8 @@ if preview:
     sc.camera = cam
     c = Vector((0, 0, HEIGHT / 2))
     for show, tag in ((closed, "closed"), (opened, "open")):
-        for o in (closed, glass, opened):
-            o.hide_render = not (o is show or (o is glass and show is closed))
+        for o in (closed, glass, opened, door, pane):
+            o.hide_render = not ((o in (closed, glass)) == (show is closed))
         for ang in (-30, 40):
             t = math.radians(ang)
             cam.location = c + Vector((math.sin(t) * 5.0, -math.cos(t) * 5.0, 0.9))

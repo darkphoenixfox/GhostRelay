@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb6f5xfot3ior"
-path="res://.godot/imported/relay_tank_open_Image_1.jpg-0155e987f1abb06c4d50496bc9783f8d.ctex"
+uid="uid://uxjobd2hs0n5"
+path="res://.godot/imported/relay_tank_open_Image_2.png-fd2aa2bb116e9b8d94027aa2b8915ba1.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "47b5b7819b09f226f4096a7409e9ba28"
+"md5": "8d91014ab4df2305d626c3356fdafe7f"
 }
 
 [deps]
 
-source_file="res://assets/models/props/relay_tank_open_Image_1.jpg"
-dest_files=["res://.godot/imported/relay_tank_open_Image_1.jpg-0155e987f1abb06c4d50496bc9783f8d.ctex"]
+source_file="res://assets/models/props/relay_tank_open_Image_2.png"
+dest_files=["res://.godot/imported/relay_tank_open_Image_2.png-fd2aa2bb116e9b8d94027aa2b8915ba1.ctex"]
 
 [params]
 

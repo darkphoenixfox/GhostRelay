@@ -2742,3 +2742,16 @@ The director painted the tank out of the tank room's backgrounds and gave two mo
 - **Not done yet:**
   - The open tank's door panel is the model's own opaque grey, not glass.
   - Waking doesn't open the tank, and the death screen still shows SIGNAL LOST (D-318).
+
+## D-321: the relay tank opens when you wake and closes when you rest; the open door is the closed door (2026-12-18)
+The director: yes to the tank opening when you wake in it and closing when you rest in the chair. The open tank's door should be the same door with the same glass, in another position.
+- **Two Library events:**
+  - "Relay tank: a new body steps out of it": on waking (`relay`), the room's `relay_tank` turns to `open`.
+  - The relay chair's event: resting also turns it back to `closed`, with a new body inside.
+  - Every relay room's tank has the id `relay_tank`, so the two events serve them all. The tank room's tank (`tank`) stays open.
+- **The open tank's door** (`build_tank.py`):
+  - The closed tank's own door is lifted out of its model: frame, rivets, handle and hinge knuckles, the pieces wholly in the opening's sector at the frame's radius.
+  - The door and a copy of its glass are swung about the door's hinge (-118.5°) to where the director's open model hangs its door.
+  - That model's own door, with its opaque grey panel, is removed. The open model now carries the closed one's textures for the door too (20 MB).
+- **The tank room:** `box1` (a glass slab) and `box2` stood in, in the depth, for the painted tank's open door and its handle (D-031 era). The painted tank is gone, so they are gone too. The cameras' depth and glass were rebuilt without them.
+- **Still to do:** the open door has no block of its own: the tank blocks a 1.2 m square, and the swung door stands outside it.

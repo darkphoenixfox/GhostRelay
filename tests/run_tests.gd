@@ -4382,6 +4382,14 @@ func test_relay_chair() -> void:
 	sim.dead_t = RoomSim.DEAD_TICKS - 1
 	sim.step([0])
 	check(sim.relays == 1 and sim.room_id == "lz_server" and sim.message == "RELAY_WAKE_FIRST", "her first new body wakes by the node and feels it has been here before")
+	check(sim.mesh_states.get("lz_server/relay_tank", "") == "open", "and steps out of the relay tank, which stands open (D-321)")
+	sim.x = float(chair.pos[0]) - 1.0
+	sim.z = float(chair.pos[2])
+	sim.fx = 1.0
+	sim.fz = 0.0
+	sim.message = ""
+	sim._use(sim._target_in_reach())
+	check(sim.mesh_states.get("lz_server/relay_tank", "") == "closed", "resting in the chair again closes the tank on a new body (D-321)")
 
 
 ## The Tenant (D-289): an enemy with her own body and two moves, a slow punch

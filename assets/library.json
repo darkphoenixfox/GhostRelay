@@ -1222,7 +1222,7 @@
  },
  "events": [
   {
-   "name": "Relay chair: rest; heals you, and you wake here (D-318)",
+   "name": "Relay chair: rest, heal, wake here; the tank closes (D-318, D-321)",
    "when": {
     "on": "interact",
     "what": "mesh",
@@ -1238,9 +1238,29 @@
      "spawn": "relay"
     },
     {
+     "do": "state",
+     "mesh": "relay_tank",
+     "state": "closed",
+     "room": ""
+    },
+    {
      "do": "message",
      "text": "RELAY_CHAIR_REST",
      "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "Relay tank: a new body steps out of it (D-321)",
+   "when": {
+    "on": "relay"
+   },
+   "do": [
+    {
+     "do": "state",
+     "mesh": "relay_tank",
+     "state": "open",
+     "room": ""
     }
    ]
   },
