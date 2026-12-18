@@ -118,7 +118,7 @@ TITLE_CONTROLS_LATER,You can change this at any time in the settings.
 MESH_VR_CHAIR,neural training terminal
 DESC_VR_CHAIR,A reclined chair with a neural headset: a combat training terminal.
 ENEMY_VR_ZOMBIE,Training hologram
-ENEMY_VR_NINJA,Training hologram (termininja)
+ENEMY_VR_NINJA,Training hologram (Hollow)
 TRAINING_ASK,This is a neural training terminal. I can use it to refine my combat skills.
 TRAINING_NEED_ARMOR,A neural training terminal. I should get my armor back before I train.
 PROGRAMS_TITLE,COMBAT PROGRAMS

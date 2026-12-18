@@ -2,6 +2,52 @@
 
 Ghost Relay is a single-player cyberpunk action game. The player explores an authored map of connected rooms, fights at close range and uses items and environmental clues to open routes. See [the decision log](DECISIONS.md), especially D-021 and D-213.
 
+## Story
+
+The director's story spine (D-287). Story work comes after the engine, editor and mechanics, so none of it is built yet. The names still need a name check before release. Acts I to III are the spine; more acts, places and enemy types can be added later.
+
+### World
+
+It is the late 22nd century. **Greywire**, a nanite plague grown from scrambled AI code, fuses dying flesh with failing hardware. Society fell within months. The surface is a lawless ruin. **Pickers** strip bodies for parts that Greywire hasn't touched. **Orison**, the corporation behind the research, sends sweepers to burn anything that leaves its sites. The infected, the **Greys**, wander, many still at the posts they held when they turned.
+
+Under the ruins lies **the Lazaret**, Orison's sealed quarantine lab and the home of **Project Tenant**: a synthetic body Greywire cannot infect.
+
+### You
+
+You are **Noor**, a human whose mind was erased and placed in a Tenant body to test it with a living mind. You wake in the only intact tank with no memory, only combat reflexes. The two shattered tanks beside yours held earlier attempts.
+
+### The relay
+
+When your body is destroyed, the screen shows SIGNAL LOST. Your last neural snapshot travels the relay to a fresh body in the last **relay node** you synced. The nodes are this game's save rooms: you start with the Lazaret's tank, and reaching a node in the world syncs it.
+
+- **Your old bodies stay where they died.** You can find them and take back what they carried.
+- **Every relay uploads a little more of someone else.** Corruption builds with your deaths: glitches in the HUD, a voice in the static, notes you don't remember writing. It never takes control away from you.
+- **The neural training terminal is the first clue.** Training sends your combat data up the relay as well.
+
+### The Patron and the Hollows
+
+**Halden Vey, the Patron**, funded Orison's research and created Greywire. Dying, they built Project Tenant as a vessel to upload into: a body their own plague cannot touch. The relay nodes are theirs, and so is the distress beacon in your HUD, a lure to bring you up to them.
+
+The **Hollows** are the vessels made before yours. They are immune to Greywire, but the upload failed and left obedient shells, with a blade on each forearm. They serve the Patron. The **First Hollow**, the earliest vessel, herds you up the Mast.
+
+Orison's strike team sealed the Lazaret from outside to keep Tenant from ever waking. Its sweepers now purge anything that comes out.
+
+### Acts
+
+1. **The Lazaret.** Escape the lab and follow the beacon. The Greys here were its staff and guards. Logs reveal that Orison sealed the lab from outside. In Lab Storage you find a sealed data core, the last clean backup of humanity's biological data, and carry it from then on. The rooms built so far belong to this act.
+2. **Lowtide.** A flooded, neon-lit city in the rain, with towers choked in black cable. Pickers hunt you for your clean body, Orison sweepers hunt anything from the Lazaret, and Hollows appear. Your goal is the Mast, to recover your memory. A log here reveals what the training terminal really does.
+3. **The Mast.** A corporate spire rotting from the inside, its server rooms overgrown with Greywire. At the top is the **Choir**, the Patron's server hall. You recover your name, and see how many of you there have been. The climax: the First Hollow, then the Patron's core, which demands your body.
+
+### Endings
+
+- **Sever the signal:** destroy the Mast's uplink and wipe the Patron. With no more relays, you leave as Noor, mortal and free, carrying the data core.
+- **Keep the relay:** cut the Patron out but keep the relay. Whether you are still Noor, an immortal or a new Patron is left open.
+- **Accept the upload:** the Patron overwrites you, and Greywire becomes a hive mind with you as its silent enforcer.
+
+The choice is always yours. The more you have died, the louder the Patron's voice is at the end.
+
+**Still open:** who Noor was before (Orison staff, or a test subject); how corruption is counted and shown; drones and lab robots as later enemies.
+
 ## Exploration
 
 A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). Tank controls exist but are not offered for now, because fighting with them does not work yet (D-279).
@@ -66,13 +112,13 @@ Attack fires, once every 16 ticks. A shot goes along the gun and hits the first 
 
 All enemies share one set of rules: sight, a cry when they first see you, the chase, taking turns, stagger, beatings, knockdowns and getting up. Each type has its own body, numbers and moves. A move is data: the range it starts from, its blows with their reach and damage, and its rest after (D-273). An enemy type and its look are Library data.
 
-- **Cyber zombie:** 7 life, gets up once, a single swipe for 20 life. It bleeds.
-- **Termininja:** a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
+- **Cyber zombie** (the story's Greys): 7 life, gets up once, a single swipe for 20 life. It bleeds.
+- **Termininja** (the story's Hollows): a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
 - **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
 
 ### Defeat
 
-At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. How a mind transfers to another body remains undecided.
+At zero health the character falls, SIGNAL LOST appears and the game restarts after five seconds. This is the current implementation. The relay in the [story](#the-relay), with relay nodes, old bodies left where they fell and corruption, is designed but not built yet.
 
 ### Neural training
 
