@@ -736,3 +736,17 @@ test("a saved room re-renders its unpainted cameras when their layout changed, a
   assert.deepEqual(staleCameras(moved, r.record("r"), { "cam_a_paint.png": 1 }), []);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("a camera behind a wall sees the room through it: that wall alone is left out of its renders (D-313)", async () => {
+  const { buildRoom, cutWalls } = await import("../client/src/room/scene.ts");
+  for (const floor of [[[-3, -2], [3, -2], [3, 2], [-3, 2]], [[-3, 2], [3, 2], [3, -2], [-3, -2]]] as Poly[]) {   // either winding
+    const room = buildRoom({ id: "r", floor, cameras: [], props: [] } as any, { shading: "lit", ceiling: false, forExport: true, onLoad: () => {} } as any);
+    const walls = room.getObjectByName("walls")!.children;
+    const shown = () => walls.filter((w) => w.visible).map((w) => (w.userData.edge as number[]).slice(2).map((v) => Math.sign(v)).join());
+    cutWalls(room, [-1.8, 2.7, 2.45]);   // 0.45 m past the z = 2 wall
+    assert.equal(walls.length, 4);
+    assert.deepEqual(shown().sort(), ["-1,0", "0,-1", "1,0"]);
+    cutWalls(room, [0, 2, 0]);           // inside: every wall
+    assert.equal(shown().length, 4);
+  }
+});

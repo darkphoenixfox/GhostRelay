@@ -40,16 +40,19 @@ export function polyMesh(poly: Poly, y: number, mat: THREE.Material): THREE.Mesh
 }
 
 
-/** Wall faces along each floor edge, wound to face into the room. */
-function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
+/** Wall faces along each floor edge, wound to face into the room: one mesh a
+ *  wall, each knowing its edge (userData.edge: a point and the outward normal,
+ *  in x, z), so a camera behind it can leave it out (D-313). */
+function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Group {
   let area = 0;
   for (let i = 0; i < floor.length; i++) {
     const a = floor[i];
     const b = floor[(i + 1) % floor.length];
     area += a[0] * b[1] - b[0] * a[1];
   }
-  const pos: number[] = [];
+  const group = new THREE.Group();
   for (let i = 0; i < floor.length; i++) {
+    const pos: number[] = [];
     const [ax, az] = floor[i];
     const [bx, bz] = floor[(i + 1) % floor.length];
     const p0 = [ax, 0, az], p1 = [bx, 0, bz], p2 = [bx, h, bz], p3 = [ax, h, az];
@@ -65,11 +68,23 @@ function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Mesh {
     };
     tri(p0, p1, p2);
     tri(p0, p2, p3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.userData.edge = [ax, az, -nx, -nz];
+    group.add(m);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, mat);
+  return group;
+}
+
+/** Leaves out the walls a camera at `cam` stands behind (on the far side of
+ *  their floor edge), as Blender's renders do (D-313); the others show. */
+export function cutWalls(root: THREE.Object3D, cam: readonly number[]): void {
+  root.traverse((n) => {
+    const e = n.userData.edge as number[] | undefined;
+    if (e) n.visible = (cam[0] - e[0]) * e[2] + (cam[2] - e[1]) * e[3] <= 0;
+  });
 }
 
 const loader = new GLTFLoader();
@@ -213,7 +228,7 @@ export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
   root.add(floor);
   const side = o.forExport ? THREE.DoubleSide : THREE.FrontSide;
   const w = walls(spec.floor, h, material(linearColor(cols.wall, [0.18, 0.17, 0.22]), o.shading, { rough: 0.8, side }));
-  w.receiveShadow = true;
+  w.traverse((n) => (n.receiveShadow = true));
   w.name = "walls";
   root.add(w);
   if (o.ceiling) {

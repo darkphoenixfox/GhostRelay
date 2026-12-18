@@ -76,7 +76,7 @@ try {
   await page.getByText("Reset defaults", { exact: true }).click();
   await page.getByText("Load A", { exact: true }).click();
   await page.getByText("Apply to training", { exact: true }).click();
-  await page.getByText(/Applied. Press F5/).waitFor();
+  await page.getByText(/Applied. Press F10/).waitFor();
   const tuning = JSON.parse(fs.readFileSync(path.join(data, "temp/combat.json"), "utf8"));
   check(tuning.enemies === 3 && tuning.kick2_start === 17, "training preset survives reset and applies to the checkout");
   await page.reload();

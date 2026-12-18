@@ -2679,3 +2679,9 @@ The director: the map drew the floors on top of each other. The floors of a buil
 
 ## D-312: a failed save when leaving a view opens the unsaved-changes dialog (2026-12-18)
 The director: the editor's Map, Library and Combat buttons only worked sometimes. With auto-save on, leaving a view with unsaved changes saves it first (D-062). When that save was refused, the click did nothing, and the reason was only shown in the view's status line. Now the unsaved-changes dialog opens and says the save failed, with Stay or Discard.
+
+## D-313: a camera behind a wall sees the room through it (2026-12-18)
+The director: `lz_maintenance` camera a's greybox was almost white, while the editor showed the camera framing the room. The camera stood 0.45 m behind a wall, past the floor's edge. The editor's view draws walls only from inside the room, so it saw straight through that wall. Blender and the editor's Export drew the wall solid, and the render showed its outside face filling the frame.
+- **The rule, now everywhere:** a wall is left out of a camera's picture when the camera stands on its far side of the floor edge. That holds for the render, the depth, the glass mask and the depth behind glass, in Blender (`build_room.py`: each wall knows its edge, and `camera()` hides the ones it stands behind) and in the editor's Export (`cutWalls` in `scene.ts`). The game's own greybox and shadow catcher already drew walls one-sided. So a camera can be set behind a wall for a wider shot, as in the classic fixed-camera games.
+- The depth ray tree keeps a cut wall's name, so the PSD layer ids don't move.
+- The browser test still expected the Combat panel's old "Press F5" message from before D-306: fixed. Four other browser checks (the map's hall-office link and three Library checks) were already failing at the last commit; they are left as found.

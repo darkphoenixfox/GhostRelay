@@ -178,7 +178,8 @@ def build(spec):
         t = 0.2
         p = [(ax, az), (bx, bz), (bx + nx * t, bz + nz * t), (ax + nx * t, az + nz * t)]
         vs = [b((x, 0.0, z)) for x, z in p] + [b((x, wall_h, z)) for x, z in p]
-        mesh_object("wall%d" % i, vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], wmat)
+        w = mesh_object("wall%d" % i, vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], wmat)
+        w["edge"] = (ax, az, nx, nz)   # where it stands and which way is out: cut for a camera behind it (D-313)
     for i, pr in enumerate(spec.get("props", [])):
         m = material(pr.get("name", "prop%d" % i), pr.get("color", (0.3, 0.3, 0.3)), emit=pr.get("emit", 0.0),
                      rough=pr.get("rough", 0.6))
@@ -216,10 +217,11 @@ def tree(skip=()):
     for ob in bpy.context.scene.objects:
         if ob.type != "MESH" or ob.name in skip:
             continue
-        base = len(verts)
-        verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
-        polys += [[base + i for i in p.vertices] for p in ob.data.polygons]
-        owner += [len(names)] * len(ob.data.polygons)
+        if not ob.hide_render:   # a wall cut for this camera (D-313) keeps its name, so layer ids stay put
+            base = len(verts)
+            verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
+            polys += [[base + i for i in p.vertices] for p in ob.data.polygons]
+            owner += [len(names)] * len(ob.data.polygons)
         names.append(ob.name)
     return BVHTree.FromPolygons(verts, polys), owner, names
 
@@ -233,6 +235,12 @@ def camera(c):
     co.location = b(c["pos"])
     co.rotation_euler = (b(c["look"]) - co.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(co)
+    # A camera behind a wall (on the far side of its floor edge) sees the room
+    # through it, as the editor's view shows walls only from inside (D-313).
+    for ob in bpy.context.scene.objects:
+        if "edge" in ob:
+            ax, az, nx, nz = ob["edge"]
+            ob.hide_render = (c["pos"][0] - ax) * nx + (c["pos"][2] - az) * nz > 0.0
     return co
 
 
@@ -437,6 +445,8 @@ def main():
             continue
         co = camera(c)
         sc.camera = co
+        if not json_only:
+            bvh, owner, _ = tree()   # without the walls this camera is behind (D-313)
         cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"],
                      **{k: c[k] for k in ("combat_hold", "combat_margin", "combat") if k in c}})   # D-224, D-239
         if json_only:

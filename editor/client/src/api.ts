@@ -2,7 +2,7 @@
 import type { RoomSpec, WorldMap } from "../../shared/schema.ts";
 import type { Library } from "../../shared/library.ts";
 
-const BASE = import.meta.env.BASE_URL + "api/";
+const BASE = ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/") + "api/";   // (no Vite under the tests)
 
 async function call<T>(method: string, route: string, body?: unknown, raw?: Blob | ArrayBuffer): Promise<T> {
   const res = await fetch(BASE + route, {

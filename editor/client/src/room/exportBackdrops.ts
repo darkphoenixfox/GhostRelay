@@ -8,7 +8,7 @@
 //   cam_<c>_behind.png  the depth behind the glass (packed like _depth)
 import * as THREE from "three";
 import { DEPTH_FAR, H, W, type Camera, type RoomSpec } from "../../../shared/schema.ts";
-import { buildLights, buildRoom, dispose, gradientRig, type Shading } from "./scene";
+import { buildLights, buildRoom, cutWalls, dispose, gradientRig, type Shading } from "./scene";
 
 const depthMaterial = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
@@ -122,6 +122,7 @@ export async function renderBackdrops(spec: RoomSpec, shading: Shading, onProgre
 
   for (const c of spec.cameras) {
     const cam = camera(c);
+    for (const sc of [look, depth, behind, mask]) cutWalls(sc, c.pos);   // the walls it stands behind are left out (D-313)
     onProgress(`camera ${c.id}: greybox`);
     headlamp.position.set(c.pos[0] + 1, c.pos[1] + 2, c.pos[2]);
     headlamp.target.position.set(...c.look);
