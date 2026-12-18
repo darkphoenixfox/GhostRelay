@@ -47,7 +47,7 @@ In view, nearest first:
 
 From (0.0, 2.85, 2.8) looking at (0.0, 0.6, -1.002), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-A fight camera high over the middle of the south wall, wide, looking north: the door to the lobby on the left, the console and the wall of CCTV screens ahead, the lockdown panel on the left of the north wall, the logo on the right.
+A fight camera, wide. From high over the middle of the south wall, looking north: the door to the lobby on the left, the console and the wall of CCTV screens ahead, the lockdown panel on the left of the north wall, the logo on the right.
 
 In view, nearest first:
 - the door to the lobby (left, 3.3 m)

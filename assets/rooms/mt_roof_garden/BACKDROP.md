@@ -23,7 +23,7 @@ From high in the south-west corner, looking north-east: the west glass balustrad
 
 In view, nearest first:
 - the glass balustrade, rain sheeting down it, cable climbing it (left, 5.8 m)
-- the glass doors into Vey's office (right, 6.0 m)
+- the glass doors into Vey's office (right, 6.7 m)
 - a raised bed of dead lavender, Greywire rooted in it (left, 7.6 m)
 - wet paved paths (centre, 8.7 m)
 - a dead cherry tree, its branches bare and dripping (centre, 9.1 m)
@@ -37,7 +37,7 @@ In view, nearest first:
 
 From (1.7, 5.75, 4.7) looking at (1.7, 0.6, 0.446), field of view 60 degrees vertical, 1920x1080.
 
-From high over the south side, east of centre, looking north: the wet paths below, the relay node glowing in its nest on the right, the cherry tree and its memorial ahead, the lavender bed on the left, the storm beyond the north balustrade.
+From high over the middle of the south wall, looking north: the wet paths below, the relay node glowing in its nest on the right, the cherry tree and its memorial ahead, the lavender bed on the left, the storm beyond the north balustrade.
 
 In view, nearest first:
 - a raised bed of dead grass (centre, 5.6 m)
@@ -56,8 +56,8 @@ From (5.7, 5.75, 4.7) looking at (2.692, 0.6, 1.692), field of view 60 degrees v
 From high in the south-east corner, looking north-west: the east balustrade with lightning beyond, the relay node in its nest, the paths, the cherry tree and memorial, the lavender bed and the west balustrade far off (left).
 
 In view, nearest first:
+- the glass doors into Vey's office (left, 5.4 m)
 - the glass balustrade, lightning beyond (right, 5.8 m)
-- the glass doors into Vey's office (left, 6.0 m)
 - a raised bed of dead grass (centre, 6.4 m)
 - a nest of cable against the east balustrade around the relay node, glowing cyan (right, 6.7 m)
 - a dead cherry tree, its branches bare and dripping (centre, 8.6 m)

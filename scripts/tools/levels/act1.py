@@ -14,6 +14,8 @@ maintenance (B2). Shortcuts: the stairwell unbolts the hall's east door; mainten
 unbolts its hatch down to the stairwell.
 """
 from kit import *
+import layout
+import map_act1 as PLAN
 
 ACT = "I"
 rooms = []
@@ -29,6 +31,7 @@ def R(id, title, **k):
 start = R("start", "Tank room", keep=True)
 hall = R("hall", "Hall", keep=True)
 lab_storage = R("lab_storage", "Lab Storage", keep=True)
+office = R("office", "Office", keep=True)
 
 # --- B4 ----------------------------------------------------------------------------
 corridor = R("lz_corridor", "B4 east corridor", w=3.2, d=16, h=3.0, colors=LAZARET,
@@ -127,38 +130,74 @@ exit_shaft = R("lz_exit_shaft", "Lift shaft", w=4, d=4, colors=LAZ_DARK,
                look="Inside a service lift car: scratched steel walls, a control panel, a grille ceiling with the shaft "
                     "above, a single caged light.")
 
-# --- Doors ---------------------------------------------------------------------------
-keep_link(lab_storage, "to_lz_corridor", corridor, "s", 0.0,
-          zone=[[-0.55, -7.75], [0.55, -7.75], [0.55, -7.2], [-0.55, -7.2]], spawn=[0.0, -6.85, 180],
-          label_b="the decontamination airlock door back to Lab Storage, steel with a round window")
-keep_link(hall, "to_lz_stairwell", stairwell, "s", 2.2,
-          zone=[[6.0, -3.2], [6.0, -2.0], [5.45, -2.0], [5.45, -3.2]], spawn=[5.1, -2.6, -90],
-          label_b="a fire door to the hall, with a heavy bolt on this side")
-bolted(hall, stairwell)
-link(corridor, "w", 2.0, cafeteria, "e", 0.0, label_a="double swing doors with porthole windows, CAFETERIA above",
-     label_b="double swing doors to the corridor", width=1.6)
-link(corridor, "e", -1.0, medbay, "w", 0.0, label_a="a white door with a red cross and MEDBAY", label_b="the door to the corridor")
-link(corridor, "w", -5.5, morgue, "e", 2.0, label_a="a heavy steel door marked MORTUARY, NO ENTRY", label_b="the steel door to the corridor")
-link(corridor, "n", 0.0, stairwell, "s", -1.5, label_a="a fire door to the stairwell, B4 painted beside it", label_b="the fire door to the corridor")
-link(cafeteria, "n", 3.0, kitchen, "s", 1.5, label_a="a swing door to the kitchen behind the counter", label_b="the swing door to the cafeteria")
-link(stairwell, "e", -1.0, generator, "w", -3.6, label_a="a yellow-striped plant room door, DANGER HIGH VOLTAGE", label_b="the plant room door to the stairwell")
-link(stairwell, "n", 2.0, research, "s", -0.5, lock_a=True, label_a="the top of the stairs behind the red security shutter",
-     label_b="the stairwell door, B3")
-link(research, "n", -3.0, observation, "s", 0.0, label_a="a narrow door marked OBSERVATION", label_b="the door to the lab")
-link(research, "n", 2.5, tank_hall, "s", 0.0, lock_a=True, label_a="a pressure door marked TENANT: VATS, with coolant warning lights",
-     label_b="the pressure door to the lab")
-link(research, "e", -2.0, server, "w", 0.0, label_a="a server room door with a card reader (dead)", label_b="the door to the lab")
-link(research, "w", 0.0, dorms, "e", 3.0, label_a="a plain door marked STAFF QUARTERS", label_b="the door to the lab")
-link(research, "e", 2.0, security, "w", -1.0, lock_a=True, label_a="a reinforced door with an Orison card reader: SECURITY",
-     label_b="the reinforced door to the lab")
-link(security, "e", 0.0, armory, "w", 0.0, lock_a=True, label_a="a steel door with a keypad: ARMORY", label_b="the steel door to security")
-link(security, "s", 2.0, maintenance, "n", 0.0, label_a="a service door marked MAINTENANCE", label_b="the service door to security")
-link(maintenance, "s", 0.0, stairwell, "e", 2.5, label_a="a floor hatch with a ladder down (drawn as a hatch in the south wall)",
-     label_b="a maintenance hatch high on the wall, a ladder up to it")
-bolted(stairwell, maintenance)
-link(security, "n", 2.6, checkpoint, "s", 0.0, label_a="a heavy door to the checkpoint", label_b="the door to security")
-link(checkpoint, "n", 0.0, lift_lobby, "s", 0.0, lock_a=True, label_a="the barricade's steel gate", label_b="the gate to the checkpoint")
-link(lift_lobby, "n", 0.0, exit_shaft, "s", 0.0, lock_a=True, label_a="the heavy service lift doors", label_b="the lift doors", width=1.8)
+# --- The plan's new spaces (D-299): corridors and the rooms they lead to -------------
+north_b4 = R("lz_north_b4", "B4 north corridor", w=20.6, d=3.2, colors=LAZARET,
+             purpose="Joins the west corridor, the stairwell, the east service corridor and the pharmacy store.",
+             look="A long low service corridor: scuffed linoleum, conduit along the ceiling, fire doors, red emergency light.")
+east_b4 = R("lz_east_b4", "B4 east service corridor", w=3.2, d=24.7, colors=LAZ_DARK,
+            purpose="The back way: the generator room, and the service bay behind the hall.",
+            look="A narrow service corridor of bare concrete and pipe runs, cable trays overhead, puddles under dripping joints.")
+service = R("lz_service", "Service bay", w=5.7, d=9.5, colors=LAZ_DARK,
+            purpose="Behind the hall: its fire door to the hall is bolted on this side (a shortcut back to the start).",
+            look="A cramped service bay: tool racks, a parked electric cart, coolant pipes running east into the pump room.")
+pharmacy = R("lz_pharmacy", "Pharmacy store", w=7.2, d=7.8, colors=LAZARET,
+             purpose="Locked from the corridor, bolted on this side; reached first by the hatch down from maintenance on B3 (a shortcut).",
+             look="A pharmacy store room: floor-to-ceiling steel shelving of boxed medicine, a dispensing hatch, a ladder up to a ceiling hatch.")
+north_b3 = R("lz_north_b3", "B3 north corridor", w=16.0, d=3.2, colors=LAZARET,
+             purpose="The top of the stairs: the observation room, the west corridor, maintenance and the checkpoint.",
+             look="A clean research corridor gone dark: white panels, glass doors with frosted labels, a security camera hanging by its cable.")
+west_b3 = R("lz_west_b3", "B3 west corridor", w=3.2, d=16.8, colors=LAZARET,
+            purpose="The research lab, the staff dorms and the server room open off it.",
+            look="A research corridor: white wall panels, handrails, a burst ceiling panel trailing insulation.")
+east_b3 = R("lz_east_b3", "B3 east corridor", w=3.2, d=34.2, colors=LAZ_DARK,
+            purpose="The long security corridor: maintenance, the security wing (Orison card) and the checkpoint.",
+            look="A long security corridor: grey panels, card-reader doors, a scorched barricade of desks halfway down.")
+
+nb = north_b4
+nb.prop("conduit", 0, -1.4, 20.0, 0.12, 0.12, RUST, y=2.6, block=False, desc="conduit along the north wall near the ceiling")
+nb.prop("trolley", 4.5, 1.0, 1.0, 0.6, 1.0, STEEL, desc="an abandoned laundry trolley")
+nb.light(-6, 0, EMERGENCY, power=120, energy=0.8, range_=6)
+nb.light(5, 0, EMERGENCY, power=120, energy=0.8, range_=6)
+nb.enemy("zombie", 2.0, 0.3, yaw=-90, patrol=[[-6.0, 0.3], [7.0, 0.3]])
+nb.physics("box_1", "cardboard_box", 7.5, -0.9, yaw=20)
+eb = east_b4
+eb.prop("pipes", 1.4, 0, 0.3, 24.0, 0.3, RUST, y=2.3, block=False, desc="pipe runs along the east wall")
+eb.prop("puddle", 0, 3.0, 1.4, 2.0, 0.01, DARK, block=False, desc="a puddle under a dripping joint")
+eb.light(0, -8, EMERGENCY, power=110, energy=0.7, range_=6)
+eb.light(0, 6, EMERGENCY, power=110, energy=0.7, range_=6)
+eb.enemy("grey_runner", 0.0, -4.0, yaw=180, respawn=1)
+eb.physics("bucket_1", "bucket", -1.1, 3.4)
+sb = service
+sb.prop("racks", 2.4, -2.0, 0.6, 3.0, 2.0, STEEL, desc="tool racks against the east wall")
+sb.prop("cart", -0.6, 1.8, 1.4, 2.4, 1.2, AMBER, desc="a parked electric service cart")
+sb.light(0, 0, AMBER, power=150, energy=0.7)
+sb.item("magazine", 2.3, -1.2, y=1.0, yaw=30)
+sb.enemy("zombie", 1.0, -3.0, yaw=180, id="sb_down", down=True, wake_sees=True)
+ph = pharmacy
+for i, z in enumerate((-0.4, 2.0)):
+    ph.prop(f"shelf_{i}", 0.6, z, 4.4, 0.6, 1.7, STEEL, desc="steel shelving of boxed medicine, half of it ransacked")
+ph.prop("ladder", -2.8, -3.6, 0.6, 0.1, 3.0, STEEL, block=False, desc="a steel ladder up to the ceiling hatch")
+ph.light(0, -2.0, COLD, energy=0.8)
+ph.item("blodex", 2.2, -2.6, yaw=40)
+ph.item("blodex", -1.0, 2.9, yaw=-20)
+ph.enemy("grey_runner", 1.1, 1.0, yaw=0)
+nc = north_b3
+nc.prop("camera", -3.0, -1.4, 0.3, 0.3, 0.3, DARK, y=2.2, block=False, desc="a security camera hanging by its cable")
+nc.light(-4, 0, COLD, power=140, energy=0.6)
+nc.light(4, 0, COLD, power=140, energy=0.6)
+nc.enemy("zombie", 3.0, 0.2, yaw=90, id="nb3_down", down=True, wake_sees=True)
+wc = west_b3
+wc.prop("insulation", 0.4, 2.0, 1.4, 2.2, 0.5, [0.7, 0.62, 0.4], y=2.4, block=False, desc="a burst ceiling panel trailing yellow insulation")
+wc.light(0, -5, COLD, power=130, energy=0.6, range_=6)
+wc.light(0, 5, COLD, power=130, energy=0.6, range_=6)
+wc.enemy("grey_runner", 0.0, -2.0, yaw=0)
+ec = east_b3
+ec.prop("barricade", -0.6, 2.0, 1.8, 1.2, 1.0, WOOD, desc="a scorched barricade of office desks")
+ec.light(0, -10, COLD, power=130, energy=0.6, range_=6)
+ec.light(0, 4, COLD, power=130, energy=0.6, range_=6)
+ec.light(0, 13, COLD, power=130, energy=0.6, range_=6)
+ec.enemy("grey_guard", 0.0, -6.0, yaw=180, patrol=[[0.0, -12.0], [0.0, -2.0]])
+ec.enemy("zombie", 0.4, 9.0, yaw=0)
 
 # --- B4 content ----------------------------------------------------------------------------
 # Lab storage: the data core in its sealed case (story: the last clean biobank backup).
@@ -278,7 +317,7 @@ st.prop("mark_b4", -3.95, 2.5, 0.02, 1.0, 0.6, WHITE, y=1.5, block=False, desc="
 st.light(0, 2.0, EMERGENCY, power=200, energy=0.9)
 st.light(-2.0, -3.0, COLD, power=200, energy=0.6, y=5.5)
 st.enemy("zombie", 0.5, -1.5, yaw=180)
-st.on(when_door("to_lz_research"), msg("A security shutter blocks the stairs up. Its motor is dead: there's no power."), stop(), cond=[var("power", neg=True)])
+st.on(when_door("to_lz_north_b3"), msg("A security shutter blocks the stairs up. Its motor is dead: there's no power."), stop(), cond=[var("power", neg=True)])
 st.on({"on": "enter_room"}, backdrop("powered"), cond=[var("power")], name="With the power on, the stairwell is lit")
 st.see = {"a": "The whole stairwell from the south-east, high up: the stairs climbing the west wall to the landing, the second flight along the north wall to the red shutter, the fire doors to the corridor (south) and the hall (west), the plant room door (east). Two painted variants: no power (red emergency light only) and powered (backdrop set 'powered', white light from the landing, the shutter raised)."}
 
@@ -293,7 +332,7 @@ g.light(0, 0, EMERGENCY, power=180, energy=0.8, range_=8)
 g.light(1.5, -3.5, AMBER, power=120, energy=0.6)
 g.enemy("grey_guard", 1.6, 1.0, yaw=0, patrol=[[1.6, 3.5], [1.6, -3.0]])
 g.item("magazine", 2.6, 3.8, yaw=70)
-done = [state("fuse_box", "live"), setv("power"), unlock("to_lz_research", "lz_stairwell"), sound("room/generator_start.mp3"), backdrop("powered"),
+done = [state("fuse_box", "live"), setv("power"), unlock("to_lz_north_b3", "lz_stairwell"), unlock("to_lz_stairwell", "lz_north_b3"), sound("room/generator_start.mp3"), backdrop("powered"),
         msg("The last fuse clicks home. The generators shudder and roar into life, and somewhere above a shutter grinds open.")]
 g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), msg("The fuse clicks home. Two sockets are still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 0)])
 g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), msg("The fuse clicks home. One socket is still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 1)])
@@ -326,7 +365,6 @@ note(rs, "terminal", "The terminal shows the facility log:\n\n_\"12 June. Orison
 lever_set(rs, ["lever_a", "lever_b", "lever_c"], {"lever_a": "down", "lever_b": "up", "lever_c": "down"},
           [unlock("to_lz_tank_hall"), sound("room/coolant_vent.mp3"), msg("Coolant roars through the pipes. The pressure door to the vats unlocks.")], "coolant")
 rs.on(when_door("to_lz_tank_hall"), msg("The pressure door is held shut. A sign: COOLANT BYPASS REQUIRED. SEE OBSERVATION."), stop(), cond=[door_locked("to_lz_tank_hall")])
-item_door(rs, "to_lz_security", "orison_card")
 rs.see = {
     "a": "From the south-east corner looking north-west: the lab benches, the fume hoods on the north wall, the lever plate by the pressure door (north wall, right of centre), the observation door (north wall, left), the terminal on the west wall.",
     "b": "From the north-west corner looking south-east: the benches, the specimen fridges on the east wall, the server door and the security door (east wall), the stairwell door (south wall, left).",
@@ -658,3 +696,43 @@ lift_lobby.see = {
     "b": "From the south-east corner looking north-west: the dead plant in the foreground, the lift doors and their key switch, the trash can.",
     "fight": FIGHT + "The lobby from wall to wall and the lift doors.",
 }
+
+
+# --- The plan (D-299): sizes, places, doors; then which doors lock and why ------------------
+PLACED, ZONES, NAMES = layout.build(rooms, {"B4": PLAN.B4, "B3": PLAN.B3}, PLAN.DOORS,
+                                    home={"lz_stairwell": "B4", "lz_tank_hall": "B3", "lz_exit_shaft": "B3"},
+                                    keep_doors={("hall", "lz_service"): "to_lz_stairwell", ("lab_storage", "lz_corridor"): "to_lz_corridor"})
+link(maintenance, "n", -2.5, pharmacy, "n", -2.5, label_a="a floor hatch with a ladder down to B4",
+     label_b="a ceiling hatch at the top of a ladder, up to B3")
+
+
+def lock_door(room, door):
+    for d in room.doors:
+        if d["id"] == door:
+            d["locked"] = True
+
+
+# The stairwell's shutter: the stairs up to B3 open with the power.
+lock_door(stairwell, "to_lz_north_b3")
+lock_door(north_b3, "to_lz_stairwell")
+north_b3.on(when_door("to_lz_stairwell"), msg("A security shutter blocks the stairs down. Its motor is dead."), stop(), cond=[door_locked("to_lz_stairwell")])
+# The vats: the coolant levers open the pressure door.
+lock_door(research, "to_lz_tank_hall")
+# The security wing: the Orison card from the tank hall.
+lock_door(east_b3, "to_lz_security")
+item_door(east_b3, "to_lz_security", "orison_card")
+# The armory's keypad, the checkpoint's gate, the lift.
+lock_door(security, "to_lz_armory")
+lock_door(checkpoint, "to_lz_lift_lobby")
+lock_door(lift_lobby, "to_lz_exit_shaft")
+# Shortcuts: the service bay unbolts the hall's fire door; the pharmacy unbolts its door to the corridor.
+for d in hall.doors:
+    if d["id"] == "to_lz_stairwell":
+        d["locked"] = True
+lock_door(service, "to_hall")
+hall.on(when_door("to_lz_stairwell"), msg("It won't open. It's bolted from the other side."), stop(), cond=[door_locked("to_lz_stairwell")])
+service.on(when_door("to_hall"), unlock("to_hall"), unlock("to_lz_stairwell", "hall"), msg("You slide the heavy bolt back. The way through is open."), stop(), cond=[door_locked("to_hall")])
+bolted(north_b4, pharmacy)
+TONES2 = {north_b4: EMERGENCY, east_b4: EMERGENCY, service: AMBER, pharmacy: COLD, north_b3: COLD, west_b3: COLD, east_b3: COLD}
+for room, tone in TONES2.items():
+    room.tone = tone

@@ -17,30 +17,29 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-2.7, 2.75, 0.0) looking at (-0.417, 0.6, -1.979), field of view 60 degrees vertical, 1920x1080.
+From (-2.7, 2.75, 0.0) looking at (-0.626, 0.6, -2.197), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west wall beside the door, looking north-east: the ledger open on the counter behind its bulletproof screen, the mesh cage of tools behind, the junk shelves on the right (east wall).
+From high over the middle of the west wall, looking north-east: the ledger open on the counter behind its bulletproof screen, the mesh cage of tools behind, the junk shelves on the right (east wall).
 
 In view, nearest first:
-- the pawn ledger lying open on the counter (centre, 2.6 m)
-- the bulletproof screen over the counter, a slot at its foot (right, 3.1 m)
-- the pawn counter under a scratched bulletproof screen (right, 3.7 m)
-- a mesh cage behind the counter full of hocked tools; a pair of bolt cutters hangs inside (centre, 5.0 m)
+- the pawn ledger lying open on the counter (centre, 2.5 m)
+- the bulletproof screen over the counter, a slot at its foot (right, 3.0 m)
+- the pawn counter under a scratched bulletproof screen (right, 3.6 m)
+- a mesh cage behind the counter full of hocked tools; a pair of bolt cutters hangs inside (centre, 4.9 m)
 
 ## Camera b
 
-From (2.7, 2.75, 2.7) looking at (0.292, 0.6, 0.874), field of view 60 degrees vertical, 1920x1080.
+From (-2.7, 2.75, 2.7) looking at (-0.609, 0.6, 0.519), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner, looking north-west: the pink WE BUY PARTS sign near on the left, the counter and its screen on the right with the ledger, the barred door to the market on the far west wall.
+From high in the south-west corner, looking north-east: the pink WE BUY PARTS sign near on the left, the counter and its screen on the right with the ledger, the barred door to the market on the far west wall.
 
 In view, nearest first:
-- shelves of hocked junk: cyberdecks, prosthetic hands in jars, a saxophone (right, 1.6 m)
-- a pink neon WE BUY PARTS sign on the south wall (left, 1.8 m)
-- the bulletproof screen over the counter, a slot at its foot (right, 3.9 m)
-- a mesh cage behind the counter full of hocked tools; a pair of bolt cutters hangs inside (right, 4.4 m)
-- the pawn counter under a scratched bulletproof screen (centre, 4.5 m)
-- the pawn ledger lying open on the counter (centre, 5.0 m)
-- the barred door to the market (centre, 6.0 m)
+- the barred door to the market (left, 2.4 m)
+- the pawn ledger lying open on the counter (centre, 4.1 m)
+- the bulletproof screen over the counter, a slot at its foot (centre, 4.6 m)
+- shelves of hocked junk: cyberdecks, prosthetic hands in jars, a saxophone (right, 4.7 m)
+- the pawn counter under a scratched bulletproof screen (centre, 5.2 m)
+- a mesh cage behind the counter full of hocked tools; a pair of bolt cutters hangs inside (centre, 6.5 m)
 
 ## Paint notes
 

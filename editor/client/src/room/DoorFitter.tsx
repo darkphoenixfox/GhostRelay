@@ -162,8 +162,8 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
     const right = hinge > ds.w / 2;
     let transform = "";
     if (L.type === "swing") transform = `rotateY(${(right ? 1 : -1) * OPEN_DEG * open}deg)`;
-    else {
-      const d = { slide_up: [0, -1], slide_down: [0, 1], slide_left: [-1, 0], slide_right: [1, 0] }[L.type as Exclude<DoorType, "swing">];
+    else if (L.type !== "video") {
+      const d = { slide_up: [0, -1], slide_down: [0, 1], slide_left: [-1, 0], slide_right: [1, 0] }[L.type as Exclude<DoorType, "swing" | "video">];
       transform = `translate(${d[0] * 102 * open}%, ${d[1] * 102 * open}%)`;
     }
     doorStyle = {
@@ -178,6 +178,9 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
     <Section icon={Film} title="Door sequence">
       <Select icon={DoorClosed} label="How it opens" value={L.type} options={DOOR_TYPES.map((t) => ({ v: t.v, label: t.label }))}
         onChange={(v) => set({ type: v as DoorType })} />
+      {L.type === "video" && <VideoDoor room={room} name={names.video} has={names.video in files} length={L.length} onFiles={setFiles} onStatus={onStatus}
+        onLength={(length) => set({ length })} />}
+      {L.type !== "video" && <>
       <div className="grid grid-cols-2 gap-1.5">
         <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("frame")} onClick={() => frameIn.current?.click()} title="Upload the frame painting (PNG with a see-through opening)"><Frame size={13} /> Frame…</button>
         <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("door")} onClick={() => doorIn.current?.click()} title="Upload the door painting"><Upload size={13} /> Door…</button>
@@ -229,6 +232,35 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       ) : (
         <Hint>Upload a frame painting (with a see-through opening) and a door painting, the same size and in register, to fit and preview the door. Saved as {names.frame} and {names.door}. Without them the game just fades.</Hint>
       )}
+      </>}
     </Section>
+  );
+}
+
+
+/** A filmed door (D-300): door_<id>.ogv, played full screen as you go through this side. */
+function VideoDoor({ room, name, has, length, onFiles, onStatus, onLength }: { room: string; name: string; has: boolean; length?: number; onFiles: (f: Files) => void; onStatus: (s: string) => void; onLength: (s: number) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const put = async (f: File) => {
+    try {
+      onStatus(`Converting the video…`);
+      const r = await api.putFile(room, name, f);
+      onFiles(r.files);
+      if (r.length) onLength(r.length);
+      onStatus(`Door video saved as ${name}${r.length ? `, ${r.length} s` : ""}.`);
+    } catch (e) {
+      onStatus((e as Error).message);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="text-[11px] text-zinc-400">Plays full screen going through this side of the door, its own sound included, as long as it runs ({length ? `${length} s` : "length not known yet: upload it again"}); then the next room. A cinematic on the way in works the same way. The other side has its own video. Any video (MP4, MOV, WebM...): it is converted to Ogg Theora, saved as {name}.</div>
+      <button className="btn h-7 justify-center" onClick={() => input.current?.click()}
+        onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) put(f); }}>
+        <Upload size={13} /> {has ? "Replace video…" : "Upload video…"}</button>
+      <input ref={input} type="file" accept="video/*,.ogv" className="hidden" aria-label="Door video"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) put(f); e.target.value = ""; }} />
+      {has && <video key={name} src={assetUrl(`assets/rooms/${room}/${name}`)} controls className="w-full rounded bg-black" />}
+    </div>
   );
 }

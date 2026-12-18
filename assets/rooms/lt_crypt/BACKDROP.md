@@ -18,47 +18,46 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-3.7, 3.25, 0.0) looking at (-1.489, 0.6, -2.188), field of view 60 degrees vertical, 1920x1080.
+From (-3.2, 3.25, 0.0) looking at (-1.124, 0.6, -2.316), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west side, looking north-east: the cable through the vault, the carved tomb on the right, the heap of grey-wired bodies under the drain, the east niches, the rusted ladder up to the drain grate ahead.
+From high over the middle of the west wall, looking north-east: the cable through the vault, the carved tomb on the right, the heap of grey-wired bodies under the drain, the east niches, the rusted ladder up to the drain grate ahead.
 
 In view, nearest first:
-- a stone tomb, its lid cracked (centre, 3.5 m)
-- water on the crypt floor (right, 3.6 m)
-- ossuary niches along the east wall (right, 5.2 m)
-- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (centre, 6.2 m)
-- a rusted ladder up through a storm drain grate (centre, 7.1 m)
+- water on the crypt floor (right, 3.2 m)
+- a stone tomb, its lid cracked (centre, 3.2 m)
+- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (centre, 5.2 m)
+- a rusted ladder up through a storm drain grate (centre, 5.8 m)
 
 ## Camera b
 
-From (3.7, 3.25, 4.7) looking at (1.413, 0.6, 2.591), field of view 60 degrees vertical, 1920x1080.
+From (3.7, 3.25, 4.7) looking at (1.618, 0.6, 2.388), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner, looking north-west: the carved tomb near, the stairs up to the church on the left, water on the floor, the cracked tomb, the heap of bodies on the right, the west niches.
+From high in the south-east corner, looking north-west: the carved tomb near, the stairs up to the church on the left, water on the floor, the cracked tomb, the heap of bodies on the right, the west niches.
 
 In view, nearest first:
-- ossuary niches along the east wall (right, 3.5 m)
-- the stairs up to the church (left, 4.4 m)
+- the stairs up to the church (left, 3.1 m)
+- ossuary niches along the east wall (right, 3.8 m)
 - a stone tomb with a carved effigy (centre, 4.9 m)
 - water on the crypt floor (centre, 6.1 m)
-- a rusted ladder up through a storm drain grate (right, 7.3 m)
+- ossuary niches along the west wall, skulls and candles (centre, 7.6 m)
 - a stone tomb, its lid cracked (centre, 7.7 m)
-- ossuary niches along the west wall, skulls and candles (centre, 7.7 m)
-- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (right, 8.6 m)
+- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (centre, 8.2 m)
+- a rusted ladder up through a storm drain grate (right, 8.7 m)
 
 ## Camera fight
 
-From (0.0, 3.35, 4.8) looking at (0.0, 0.6, 0.902), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.0, 3.05, 4.8) looking at (0.0, 0.6, 0.981), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-High over the middle of the south wall, wide (fov 72), looking down across the whole room for fights: both tombs, the niches either side, the water, the heap of bodies lit green and the ladder at the far end.
+A fight camera, wide. From high over the middle of the south wall, looking north: both tombs, the niches either side, the water, the heap of bodies lit green and the ladder at the far end.
 
 In view, nearest first:
 - black cable forced through the cracks of the vault (centre, 3.9 m)
-- a stone tomb with a carved effigy (centre, 4.6 m)
-- ossuary niches along the east wall (right, 5.0 m)
-- ossuary niches along the west wall, skulls and candles (left, 5.0 m)
-- water on the crypt floor (centre, 5.0 m)
-- a stone tomb, its lid cracked (centre, 6.4 m)
-- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (centre, 9.1 m)
+- a stone tomb with a carved effigy (centre, 4.4 m)
+- water on the crypt floor (centre, 4.8 m)
+- ossuary niches along the east wall (right, 4.9 m)
+- ossuary niches along the west wall, skulls and candles (left, 4.9 m)
+- a stone tomb, its lid cracked (centre, 6.3 m)
+- a heap of grey-wired bodies under the storm drain, burned, dumped from the post above (centre, 8.0 m)
 - a rusted ladder up through a storm drain grate (centre, 9.3 m)
 
 ## Paint notes

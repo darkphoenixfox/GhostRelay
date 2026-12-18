@@ -324,14 +324,14 @@ br.see = {
 }
 
 ac = archive
-for i, x in enumerate((-1.7, 0.0, 1.7)):
+for i, x in enumerate((-1.2, 1.2)):
     ac.prop(f"shelves_{i}", x, -1.6, 0.9, 4.0, 2.4, STEEL, desc="a tall rolling steel shelf of grey file boxes")
 ac.prop("desk", -1.6, 2.4, 1.6, 0.8, 0.76, WOOD, desc="a reading desk with a green-shaded lamp and an open file")
 ac.prop("noor_file", -1.6, 2.4, 0.4, 0.3, 0.03, WHITE, y=0.76, block=False, desc="an open personnel file on the desk, half its lines blacked out")
 ac.prop("door_log", 1.4, 3.95, 0.5, 0.06, 0.4, SCREEN, y=1.2, emit=2, block=False, desc="the archive's access terminal beside the door, its screen showing the door log")
 ac.prop("boxes", 1.6, 2.0, 1.2, 1.0, 0.5, [0.45, 0.45, 0.42], desc="toppled file boxes, papers across the floor")
 ac.light(-1.6, 2.4, [0.8, 1.0, 0.7], power=100, energy=0.8, y=1.2)
-ac.enemy("relapse", 0.85, -2.5, yaw=180, id="ar_relapse", down=True)
+ac.enemy("relapse", 0.0, -2.5, yaw=180, id="ar_relapse", down=True)
 ac.area("stacks", -3.0, -4.0, 3.0, -0.8)
 ac.on({"on": "enter_area", "area": "stacks"}, wake("ar_relapse"), once=True)
 ac.on({"on": "enemy_dead", "enemy": "ar_relapse"}, msg("Another one with my face. It was reading the files, like me."), once=True)
@@ -339,9 +339,11 @@ note(ac, "door_log", "RECORDS: DOOR LOG, LAST TEN ENTRIES.\n\n_\"VEY H. (EXEC) /
 note(ac, "noor_file", "A personnel file, PROJECT TENANT, open at its first page:\n\n_\"NAME: NOOR ████████\nSTATUS: ████████ (see addendum)\nASSIGNED: The Lazaret, B4. Clearance ██\nINTAKE / START DATE: 14 March\nCONSENT: on file. Witnessed: H. Vey\nNOTES: ███████████████████████. Selected for continuity of ██████. ██████ has no next of kin.\"_\n\nThe addendum has been torn out. Noor. The name sits in my mouth like it's been there before.")
 ac.on(when_prop("noor_file"), msg("Noor. I say it out loud. Nothing answers, but it doesn't feel wrong."), cond=[var("mt_noor_named", neg=True)])
 ac.on(when_prop("noor_file"), setv("mt_noor_named"))
+ac.aisles([(-3.0, -1.2, -2.3), (-1.2, 1.2, 0.0), (1.2, 3.0, 2.3)])
 ac.see = {
-    "a": "From high on the west wall, halfway along, looking north-east: the three tall rolling shelves of file boxes close in front, fading into darkness toward the north wall.",
-    "b": "From high in the south-east corner over the door, looking north-west: the door just below on the left, the reading desk with the open file under its green lamp, the three tall shelves receding into darkness on the right.",
+    "a": "From high on the south wall at its west end, looking straight north up the west aisle: the reading desk with the open file under its green lamp just below on the right, then the aisle between the west wall and the first tall rolling shelf of grey file boxes, narrowing into darkness at the north wall.",
+    "b": "From high over the door in the middle of the south wall, looking straight north up the middle aisle: the toppled file boxes and spilled papers below, then the aisle between the two tall shelves of file boxes, a long dark slot to the north wall.",
+    "c": "From high on the south wall at its east end, looking straight north up the east aisle: the access terminal beside the door just below on the left, the toppled boxes, then the aisle between the second shelf and the east wall, fading into darkness.",
 }
 
 # --- The labs -----------------------------------------------------------------------------------
@@ -415,11 +417,18 @@ sf.on({"on": "enter_room"}, backdrop("cooled"), spawn_enemy("sf_runner"), cond=[
 sf.on(when_door("to_mt_choir_antechamber"), msg("The blast door is too hot to touch. HEAT LOCK: SERVER CORE OVER TEMPERATURE. RESTART COOLING."), stop(),
       cond=[door_locked("to_mt_choir_antechamber")])
 note(sf, "terminal", "A maintenance ticket, never closed:\n\n_\"Chillers tripped again. The racks up here don't belong to us any more, they belong to the cable, and the cable runs HOT. Heat lock has sealed the stair to 70. Restart the plant per the chart on its wall. Do NOT open PRIMARY first.\"_")
-sf.see = {
+sf.aisles([(-6.0, -2.5, -4.5), (-2.5, 1.0, -0.75), (1.0, 4.0, 2.5), (4.0, 6.0, 5.25)])
+_unused_sf_see = {
     "a": "From high on the west wall, north of centre, looking east: the cable-wrapped server rows on the right, the blast door with its red HEAT LOCK display on the north wall (ahead, left), the cooling plant door on the east wall, the maintenance terminal far off. Variant 'cooled': no shimmer, cold blue light, the display green.",
     "b": "From high on the east wall, south of centre, looking west: the server rows, the cables thick as arms across the floor on the left, the blast door and its HEAT LOCK display on the right, the relay node glowing cyan in its nest of cable on the far west wall. Variant 'cooled': cold blue light, the display green.",
     "c": "From high in the south-west corner, looking east: the west server row on the left, the stair door to the vats ahead on the south wall, the cables across the floor, the far rows, the HEAT LOCK display (left) and the cooling plant door far off. Variant 'cooled' as above.",
     "fight": "A fight camera high over the middle of the south wall, wide, looking north over the whole floor: the cables across the floor below, the three cable-wrapped server rows, the relay node's glowing nest on the left, the terminal on the right, the blast door and its HEAT LOCK display on the far north wall. Variant 'cooled' as above.",
+}
+sf.see = {
+    "a": "From high on the south wall at its west end, looking straight north up the west aisle: the cables thick as arms across the floor below, then the aisle between the west wall and the first cable-wrapped server row, the relay node glowing cyan in its nest of cable on the west wall (left), the north wall far off. Variant 'cooled': no heat shimmer, cold blue light.",
+    "b": "From high on the south wall west of the stair door, looking straight north up the aisle between the first and second server rows: cables across the floor below, the two rows of black racks wrapped in Greywire like ivy, blue status lights under the cable, and at the far end the blast door with its red HEAT LOCK display. Variant 'cooled': cold blue light, the display green.",
+    "c": "From high on the south wall east of the stair door, looking straight north up the aisle between the second and third server rows: the racks close on both sides, and the HEAT LOCK display's red glow far off on the left. Variant 'cooled' as above.",
+    "d": "From high on the south wall at its east end, looking straight north up the east aisle: the third server row on the left, the cooling plant door on the east wall (right), the maintenance terminal at the far end. Variant 'cooled' as above.",
 }
 
 cp = cooling

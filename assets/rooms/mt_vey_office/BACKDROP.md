@@ -26,11 +26,11 @@ In view, nearest first:
 - a painting of a child among lavender, the wall safe behind it (left, 2.7 m)
 - shelves of real paper books (right, 4.6 m)
 - Vey's leather journal (centre, 6.2 m)
-- glass doors out to the roof garden, rain streaming down them (left, 6.6 m)
 - a wide desk of pale wood and steel, a journal and a framed photo on it (centre, 6.8 m)
 - the window wall, the roof garden and the storm beyond (centre, 6.8 m)
 - a framed photo of a girl in a garden (centre, 6.9 m)
 - a high-backed chair (centre, 7.1 m)
+- glass doors out to the roof garden, rain streaming down them (centre, 7.4 m)
 - a few strands of cable creeping in at the door (right, 7.5 m)
 - the door to the antechamber (right, 7.9 m)
 
@@ -50,7 +50,7 @@ In view, nearest first:
 - a high-backed chair (centre, 6.6 m)
 - the window wall, the roof garden and the storm beyond (centre, 6.8 m)
 - a painting of a child among lavender, the wall safe behind it (left, 7.3 m)
-- glass doors out to the roof garden, rain streaming down them (centre, 8.1 m)
+- glass doors out to the roof garden, rain streaming down them (centre, 7.4 m)
 
 ## Paint notes
 

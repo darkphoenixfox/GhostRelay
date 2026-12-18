@@ -18,63 +18,46 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-6.7, 5.75, 4.7) looking at (-3.692, 0.6, 1.692), field of view 60 degrees vertical, 1920x1080.
+From (-6.7, 5.75, -4.7) looking at (-3.692, 0.6, -1.692), field of view 60 degrees vertical, 1920x1080.
 
-From the south-west corner high over the tram, looking north-east: broken skylights, the staff lockers and the faded depot sign on the north wall, the workshop far right (bench, hoist chain, lathe), the DISPATCH door far along the north wall.
+From high in the north-west corner, looking south-east: broken skylights, the staff lockers and the faded depot sign on the north wall, the workshop far right (bench, hoist chain, lathe), the DISPATCH door far along the north wall.
 
 In view, nearest first:
-- the tram's cab at its west end, a key switch beside the controls (centre, 4.7 m)
-- the shutter to the market (left, 4.7 m)
-- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (right, 6.8 m)
-- staff lockers, doors hanging open (centre, 10.0 m)
-- the workshop bench with a vice (right, 11.2 m)
-- a thread-cutting lathe (right, 12.6 m)
+- LOWTIDE TRAMWAYS DEPOT in faded paint on the north wall (left, 3.9 m)
+- staff lockers, doors hanging open (left, 5.8 m)
+- the shutter to the market (right, 6.5 m)
+- the tram's cab at its west end, a key switch beside the controls (right, 7.9 m)
+- a door with frosted glass: DISPATCH (left, 8.3 m)
+- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (centre, 10.0 m)
+- a thread-cutting lathe (left, 11.2 m)
+- the workshop bench with a vice (left, 12.1 m)
 
 ## Camera b
 
-From (2.033, 5.75, 4.7) looking at (2.033, 0.6, 0.446), field of view 60 degrees vertical, 1920x1080.
+From (2.033, 5.75, -4.7) looking at (2.033, 0.6, -0.446), field of view 60 degrees vertical, 1920x1080.
 
-From the middle of the south side high up, looking north-west: the tram wires overhead, the hoist and lathe on the right, the market shutter on the far west wall (left), the DISPATCH door, the depot sign and the lockers.
+From high over the middle of the north wall, looking south: the tram wires overhead, the hoist and lathe on the right, the market shutter on the far west wall (left), the DISPATCH door, the depot sign and the lockers.
 
 In view, nearest first:
-- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (left, 4.0 m)
-- the workshop bench with a vice (right, 6.4 m)
-- a thread-cutting lathe (right, 7.9 m)
-- staff lockers, doors hanging open (left, 9.6 m)
-- a door with frosted glass: DISPATCH (centre, 9.7 m)
+- a hoist chain hanging from the roof truss (left, 2.6 m)
+- a thread-cutting lathe (left, 6.0 m)
+- the workshop bench with a vice (left, 7.7 m)
+- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (centre, 8.6 m)
+- the tram's cab at its west end, a key switch beside the controls (right, 8.6 m)
 
 ## Camera c
 
-From (6.7, 5.75, 4.7) looking at (3.692, 0.6, 1.692), field of view 60 degrees vertical, 1920x1080.
+From (6.7, 5.75, -4.7) looking at (3.692, 0.6, -1.692), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner over the workshop, looking north-west: the workbench near, the hoist chain and the lathe, the DISPATCH door, the depot sign, the lockers far left.
-
-In view, nearest first:
-- the workshop bench with a vice (centre, 6.3 m)
-- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (left, 6.8 m)
-- a thread-cutting lathe (right, 6.9 m)
-- the tram's cab at its west end, a key switch beside the controls (left, 8.9 m)
-- a door with frosted glass: DISPATCH (right, 9.2 m)
-- the shutter to the market (left, 11.0 m)
-- staff lockers, doors hanging open (centre, 11.8 m)
-
-## Camera fight
-
-From (0.0, 5.85, 4.8) looking at (0.0, 0.6, -0.518), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
-
-High over the middle of the south wall, wide (fov 72), looking down across the whole room for fights: the tram and its cab just below, the market shutter on the left, the workshop on the right, the lockers, sign and DISPATCH door ahead.
+From high in the north-east corner, looking south-west: the workbench near, the hoist chain and the lathe, the DISPATCH door, the depot sign, the lockers far left.
 
 In view, nearest first:
-- overhead tram wires, sagging and wrapped in black cable (centre, 1.4 m)
-- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (centre, 3.9 m)
-- the tram's cab at its west end, a key switch beside the controls (left, 3.9 m)
-- the shutter to the market (left, 5.3 m)
-- a hoist chain hanging from the roof truss (right, 6.3 m)
-- the workshop bench with a vice (right, 6.5 m)
-- a thread-cutting lathe (right, 8.1 m)
-- LOWTIDE TRAMWAYS DEPOT in faded paint on the north wall (centre, 8.4 m)
-- staff lockers, doors hanging open (centre, 10.1 m)
-- a door with frosted glass: DISPATCH (right, 10.3 m)
+- a hoist chain hanging from the roof truss (centre, 3.1 m)
+- a door with frosted glass: DISPATCH (right, 4.7 m)
+- a thread-cutting lathe (left, 5.6 m)
+- the workshop bench with a vice (left, 7.2 m)
+- staff lockers, doors hanging open (right, 7.6 m)
+- an old Lowtide tram car on its rails along the south road, pantograph up to the black wires (centre, 10.0 m)
 
 ## Paint notes
 

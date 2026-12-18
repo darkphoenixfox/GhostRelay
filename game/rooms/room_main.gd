@@ -60,6 +60,9 @@ const NINJA_BLADE_DB := -4.0
 const NINJA_STEP_DB := -6.0       # on top of an enemy's step loudness by distance
 const NINJA_DOWN_DB := -3.0
 const NINJA_GLOAT := 0.9          # s after she falls to it that it laughs
+## Enemies' growls, grunts and laughs vary a little each time, their speed
+## and their pitch apart, so no two zombies sound the same (D-294).
+const VOICE_VARY := 0.08          # up to 8 % either way (about 1.4 semitones)
 const SCREAM_FILE := "res://assets/sfx/zombie/scream.wav"   # its long grunt on first seeing her (D-135)
 const SCREAM_DB := -4.9       # (20 % quieter than its first -3 dB, D-153)
 const ENEMY_STEP_DB := -2.0   # an enemy's step against one of hers at the same distance (D-153)
@@ -719,24 +722,26 @@ func _on_events() -> void:
 				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
 				var dr: Dictionary = sim.room.doors[ev.index - 1]
+				if _door_scene.prepare_video(RoomData.door_video(sim.room_id, dr)):   # a filmed transition (D-300), sound and all
+					continue
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, dr), RoomData.door_back(sim.room_id, dr))
 				var take := _door_n % DOOR_PEAK.size()   # the heavy door's sound (D-129)
 				_door_n += 1
 				get_tree().create_timer(maxf(DoorScene.SWING[0] / 60.0 - DOOR_PEAK[take], 0.0)).timeout.connect(func(): Audio.play("door_%d" % take, DOOR_DB))
 			"enemy_roar":   # a zombie sees her for the first time and screams (D-049, D-135); the termininja laughs (D-274)
 				if ev.get("base", "") == "ninja":
-					Audio.play_pool("ninja_laugh", NINJA_LAUGH_DB, randf_range(0.97, 1.03))
+					_voice("ninja_laugh", NINJA_LAUGH_DB, 1.0)
 				elif ev.get("base", "") == "tenant":   # her own voice, wrong: low and slow (D-289)
-					Audio.play_pool("her_grunt", HER_GRUNT_HURT_DB, randf_range(0.62, 0.7))
+					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.66)
 				else:
-					Audio.play("zombie_scream", SCREAM_DB, randf_range(0.92, 1.0))
+					_voice("zombie_scream", SCREAM_DB, 0.96, false)
 			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
 				if ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
-					Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(0.7, 0.78))
+					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
 				elif ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
-					Audio.play_pool("grunt", GRUNT_SWING_DB, randf_range(0.8, 0.9))
+					_voice("grunt", GRUNT_SWING_DB, 0.85)
 			"enemy_whoosh":   # the termininja's blades only; a zombie's blow lands as a punch, in "hurt" (D-282)
 				if ev.get("base", "") == "ninja":
 					Audio.play("ninja_sword_miss", NINJA_BLADE_DB, randf_range(0.92, 1.08))
@@ -750,7 +755,7 @@ func _on_events() -> void:
 				if ev.dead:   # the blow that drops her: a loud impact, then her body on the floor (D-132)
 					Audio.play_pool("hit_ender", 0.0, randf_range(0.85, 0.92))
 					if ev.get("by", "") == "ninja":   # and the termininja laughs over her (D-274)
-						get_tree().create_timer(NINJA_GLOAT).timeout.connect(func(): Audio.play_pool("ninja_laugh", NINJA_LAUGH_DB, randf_range(0.97, 1.03)))
+						get_tree().create_timer(NINJA_GLOAT).timeout.connect(func(): _voice("ninja_laugh", NINJA_LAUGH_DB, 1.0))
 					_land(RoomSim.HURT_STOP / 60.0 + HER_LAND)
 				else:
 					Audio.play_pool("hit_heavy", 0.0, randf_range(0.8, 0.88))   # a heavy recorded blow, pitched down (D-128)
@@ -838,9 +843,9 @@ func _on_events() -> void:
 				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
 					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
 				elif ev.organic and ev.get("base", "") == "tenant":
-					Audio.play_pool("her_grunt", HER_GRUNT_HURT_DB, randf_range(0.7, 0.8))
+					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75)
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
-					Audio.play_pool("grunt", GRUNT_HIT_DB, randf_range(0.86, 1.0))
+					_voice("grunt", GRUNT_HIT_DB, 0.93)
 				if ev.ko:   # and its body on the floor
 					var land := ZOMBIE_LAND
 					if ev.get("fell", "") == "kick_fall":
@@ -967,9 +972,9 @@ func _draw() -> void:
 	var a := 0.0
 	var t := -1.0
 	if sim.door_t > 0:
-		t = RoomSim.DOOR_TICKS - sim.door_t
+		t = sim.door_len - sim.door_t
 		var out := clampf(t / 18.0, 0.0, 1.0)
-		var back := clampf((RoomSim.DOOR_TICKS - t) / float(RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER), 0.0, 1.0)
+		var back := clampf((sim.door_len - t) / float(RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER), 0.0, 1.0)
 		a = minf(out, back)
 	# Her life ran out (D-109): once she is down the room fades out under SIGNAL LOST.
 	if sim.dead_t > 0:
@@ -979,7 +984,8 @@ func _draw() -> void:
 	if sim.wave_t > 0:
 		_wave.text = tr("PROGRAM_NEXT_WAVE").replace("%d", str(ceili(sim.wave_t / 60.0)))
 	_fade.color.a = maxf(maxf(a, _swap_black()), _warp_a)
-	_door_scene.show_door(t if t < RoomSim.DOOR_ENTER else -1.0)
+	var enter_at: int = sim.door_len - (RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER)
+	_door_scene.show_door(t if t < enter_at else -1.0, enter_at)
 	if _input_label != null:
 		var held := []
 		var m: int = PlayerInput.mask(0)
@@ -1404,3 +1410,14 @@ static func _area(pts: PackedVector2Array) -> float:
 		var b := pts[(i + 1) % pts.size()]
 		s += a.x * b.y - b.x * a.y
 	return s / 2.0
+
+
+## An enemy's voice: the pool's take (or the one sound) at `base` speed and
+## pitch, each then varied by up to VOICE_VARY apart (D-294).
+func _voice(sfx: String, db: float, base: float, pool: bool = true) -> void:
+	var speed := base * randf_range(1.0 - VOICE_VARY, 1.0 + VOICE_VARY)
+	var pitch := base * randf_range(1.0 - VOICE_VARY, 1.0 + VOICE_VARY)
+	if pool:
+		Audio.play_pool_voice(sfx, db, speed, pitch)
+	else:
+		Audio.play_voice(sfx, db, speed, pitch)

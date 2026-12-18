@@ -17,30 +17,39 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-2.7, 2.75, 0.0) looking at (-0.501, 0.6, -2.072), field of view 60 degrees vertical, 1920x1080.
+From (-2.3, 2.75, 3.7) looking at (-2.3, 0.6, 0.678), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west wall, halfway along, looking north-east: the three tall rolling shelves of file boxes close in front, fading into darkness toward the north wall.
+From high in the south-west corner, looking north: the reading desk with the open file under its green lamp just below on the right, then the aisle between the west wall and the first tall rolling shelf of grey file boxes, narrowing into darkness at the north wall.
 
 In view, nearest first:
-- a tall rolling steel shelf of grey file boxes (centre, 2.4 m)
-- a tall rolling steel shelf of grey file boxes (centre, 3.4 m)
-- a tall rolling steel shelf of grey file boxes (right, 4.4 m)
+- an open personnel file on the desk, half its lines blacked out (centre, 2.2 m)
+- a reading desk with a green-shaded lamp and an open file (centre, 2.6 m)
+- a tall rolling steel shelf of grey file boxes (centre, 5.2 m)
+- a tall rolling steel shelf of grey file boxes (right, 5.2 m)
 
 ## Camera b
 
-From (2.7, 2.75, 3.7) looking at (0.408, 0.6, 1.731), field of view 60 degrees vertical, 1920x1080.
+From (0.0, 2.75, 3.7) looking at (0.0, 0.6, 0.678), field of view 60 degrees vertical, 1920x1080.
 
-From high in the south-east corner over the door, looking north-west: the door just below on the left, the reading desk with the open file under its green lamp, the three tall shelves receding into darkness on the right.
+From high over the middle of the south wall, looking north: the toppled file boxes and spilled papers below, then the aisle between the two tall shelves of file boxes, a long dark slot to the north wall.
 
 In view, nearest first:
-- the archive's access terminal beside the door, its screen showing the door log (left, 1.5 m)
-- the door to the elevator hall (left, 2.5 m)
-- toppled file boxes, papers across the floor (centre, 3.0 m)
-- a tall rolling steel shelf of grey file boxes (right, 4.3 m)
-- an open personnel file on the desk, half its lines blacked out (left, 4.5 m)
-- a reading desk with a green-shaded lamp and an open file (left, 4.7 m)
-- a tall rolling steel shelf of grey file boxes (right, 5.4 m)
-- a tall rolling steel shelf of grey file boxes (centre, 6.4 m)
+- an open personnel file on the desk, half its lines blacked out (left, 2.2 m)
+- a reading desk with a green-shaded lamp and an open file (left, 2.6 m)
+- toppled file boxes, papers across the floor (right, 2.8 m)
+- a tall rolling steel shelf of grey file boxes (centre, 5.2 m)
+- a tall rolling steel shelf of grey file boxes (centre, 5.2 m)
+
+## Camera c
+
+From (2.3, 2.75, 3.7) looking at (2.3, 0.6, 0.678), field of view 60 degrees vertical, 1920x1080.
+
+From high in the south-east corner, looking north: the access terminal beside the door just below on the left, the toppled boxes, then the aisle between the second shelf and the east wall, fading into darkness.
+
+In view, nearest first:
+- toppled file boxes, papers across the floor (centre, 2.8 m)
+- a tall rolling steel shelf of grey file boxes (centre, 5.2 m)
+- a tall rolling steel shelf of grey file boxes (left, 5.2 m)
 
 ## Paint notes
 

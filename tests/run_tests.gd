@@ -94,6 +94,7 @@ func _initialize() -> void:
 	test_dynamic_mesh()
 	test_room_loose_things()
 	test_new_game_room()
+	test_reach_on_table()
 	test_think()
 	test_topple_roll()
 	test_termininja()
@@ -4290,3 +4291,28 @@ func test_new_game_room() -> void:
 		if typeof(data) == TYPE_DICTIONARY and data.get("spawns", {}).has("start"):
 			starts.append(id)
 	check(starts == ["start"], "only the tank room has a start spawn, so a new game opens there (%s)" % str(starts))
+
+
+## Something lying on a table is taken from beside the table (D-292): the cafeteria's
+## magazine lies in the middle of a 0.9 m deep table.
+func test_reach_on_table() -> void:
+	var sim := RoomSim.new("lz_cafeteria", RoomData.load_room("lz_cafeteria").spawns.keys()[0])
+	sim.enemies.clear()
+	var it: Dictionary = {}
+	for q in sim.items:
+		if q.kind == "magazine":
+			it = q
+	var table: Array = []
+	for o in sim.room.obstacles:
+		if Geom.inside(o, float(it.pos[0]), float(it.pos[2])):
+			table = o
+	check(not table.is_empty(), "the magazine lies on a table")
+	var front := -INF   # the table's south edge, she stands against it facing north
+	for v in table:
+		front = maxf(front, float(v[1]))
+	sim.x = float(it.pos[0])
+	sim.z = front + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.02
+	sim.fx = 0.0
+	sim.fz = -1.0
+	var t := sim._target_in_reach()
+	check(t.get("what", "") == "item", "standing against the table, facing it, she can take it (%s)" % str(t))

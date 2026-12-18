@@ -7,9 +7,9 @@ What each camera sees: [`assets/rooms/lz_maintenance/BACKDROP.md`](../../assets/
 To make:
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
 - `cam_b_paint.png` (1920x1080) over `cam_b.png`, keeping its framing and depth
-- `cam_c_paint.png` (1920x1080) over `cam_c.png`, keeping its framing and depth
 - `env.png` follows from the paintings (room_env.py, D-160)
 
 Door transitions (one painting per door, `door_<id>.png` + `door_<id>_frame.png`, D-129):
-- `to_lz_security`: the service door to security
-- `to_lz_stairwell`: a floor hatch with a ladder down (drawn as a hatch in the south wall)
+- `to_lz_north_b3`: a door
+- `to_lz_east_b3`: a door
+- `to_lz_pharmacy`: a floor hatch with a ladder down to B4

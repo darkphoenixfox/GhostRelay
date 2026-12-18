@@ -11,5 +11,5 @@ To make:
 - `env.png` follows from the paintings (room_env.py, D-160)
 
 Door transitions (one painting per door, `door_<id>.png` + `door_<id>_frame.png`, D-129):
-- `to_lz_corridor`: double swing doors to the corridor
-- `to_lz_kitchen`: a swing door to the kitchen behind the counter
+- `to_lz_corridor`: a door
+- `to_lz_kitchen`: a door

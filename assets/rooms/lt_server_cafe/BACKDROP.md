@@ -18,48 +18,46 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-3.7, 2.95, 3.2) looking at (-1.55, 0.6, 1.05), field of view 60 degrees vertical, 1920x1080.
+From (-3.7, 2.75, 3.2) looking at (-1.563, 0.6, 1.063), field of view 60 degrees vertical, 1920x1080.
 
-From the south-west corner, looking north-east: the steel back door close on the left, black cable hanging from the ceiling (sparking where one is cut), the tables, the glowing booths along the north wall, the glass street door and the relay node's cable cage far right.
+From high in the south-west corner, looking north-east: the steel back door close on the left, black cable hanging from the ceiling (sparking where one is cut), the tables, the glowing booths along the north wall, the glass street door and the relay node's cable cage far right.
 
 In view, nearest first:
-- a steel back door with a bar across the far side (left, 2.2 m)
-- the cafe counter, a dead noodle machine and a tip jar (right, 3.7 m)
-- a middle row of terminal tables, chairs pushed back (centre, 5.9 m)
-- the booths' screens (left, 6.2 m)
-- a row of terminal booths along the north wall, screens still scrolling (left, 6.4 m)
-- the cafe's glass street door (right, 6.6 m)
-- a cage of cables on the east wall round the relay node, glowing cyan (centre, 8.0 m)
+- the cafe counter, a dead noodle machine and a tip jar (right, 3.6 m)
+- the cafe's glass street door (left, 5.6 m)
+- a middle row of terminal tables, chairs pushed back (centre, 5.8 m)
+- the booths' screens (left, 6.1 m)
+- a row of terminal booths along the north wall, screens still scrolling (centre, 7.3 m)
+- a cage of cables on the east wall round the relay node, glowing cyan (centre, 8.1 m)
 
 ## Camera b
 
-From (3.7, 2.95, 3.2) looking at (1.55, 0.6, 1.05), field of view 60 degrees vertical, 1920x1080.
+From (3.7, 2.75, 3.2) looking at (1.563, 0.6, 1.063), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner, looking north-west: the glass street door close on the right, the relay node in its cage, the tables, the booths, the back door on the far west wall.
+From high in the south-east corner, looking north-west: the glass street door close on the right, the relay node in its cage, the tables, the booths, the back door on the far west wall.
 
 In view, nearest first:
-- the cafe's glass street door (right, 2.2 m)
-- the cafe counter, a dead noodle machine and a tip jar (left, 3.7 m)
-- a cage of cables on the east wall round the relay node, glowing cyan (right, 3.8 m)
-- a middle row of terminal tables, chairs pushed back (centre, 5.9 m)
-- a steel back door with a bar across the far side (left, 6.6 m)
+- the cafe counter, a dead noodle machine and a tip jar (left, 3.6 m)
+- a cage of cables on the east wall round the relay node, glowing cyan (right, 3.7 m)
+- a steel back door with a bar across the far side (left, 4.6 m)
+- a middle row of terminal tables, chairs pushed back (centre, 5.8 m)
+- a row of terminal booths along the north wall, screens still scrolling (right, 6.5 m)
 - the booths' screens (centre, 7.3 m)
-- a row of terminal booths along the north wall, screens still scrolling (centre, 7.5 m)
+- the cafe's glass street door (centre, 8.3 m)
 
 ## Camera fight
 
-From (0.0, 3.05, 3.3) looking at (0.0, 0.6, -0.519), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.0, 2.75, 3.3) looking at (0.0, 0.6, -0.511), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-High over the middle of the south wall, wide (fov 72), looking down across the whole room for fights: the tables and booths ahead, the back door on the left, the street door and the relay node on the right, the cable jungle overhead.
+A fight camera, wide. From high over the middle of the south wall, looking north: the tables and booths ahead, the back door on the left, the street door and the relay node on the right, the cable jungle overhead.
 
 In view, nearest first:
-- a jungle of black cable hanging from the ceiling (centre, 2.8 m)
-- a steel back door with a bar across the far side (left, 3.0 m)
-- the cafe's glass street door (right, 3.0 m)
-- a middle row of terminal tables, chairs pushed back (centre, 4.9 m)
-- a cage of cables on the east wall round the relay node, glowing cyan (right, 5.4 m)
-- the booths' screens (centre, 6.5 m)
+- a jungle of black cable hanging from the ceiling (centre, 2.7 m)
+- a middle row of terminal tables, chairs pushed back (centre, 4.7 m)
+- a cage of cables on the east wall round the relay node, glowing cyan (right, 5.3 m)
 - a row of terminal booths along the north wall, screens still scrolling (centre, 6.5 m)
+- the booths' screens (centre, 6.5 m)
+- the cafe's glass street door (left, 6.7 m)
 
 ## Paint notes
 

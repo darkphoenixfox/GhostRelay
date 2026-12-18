@@ -20,7 +20,7 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 From (-1.7, 5.75, -2.333) looking at (0.77, 0.6, -5.797), field of view 60 degrees vertical, 1920x1080.
 
-The north stretch from high on the west side, looking north-east: the fire escape on the east wall (right), the crates, the ladder up to the rooftops at the end of the alley.
+From high over the middle of the west wall, looking north-east: the fire escape on the east wall (right), the crates, the ladder up to the rooftops at the end of the alley.
 
 In view, nearest first:
 - the fire escape zigzagging up the east wall toward the rooftops (right, 3.9 m)
@@ -31,7 +31,7 @@ In view, nearest first:
 
 From (1.7, 5.75, 2.333) looking at (-0.77, 0.6, -1.131), field of view 60 degrees vertical, 1920x1080.
 
-The middle from high on the east side, looking north-west: the pink signs on the west wall (left), the dumpster, the fire escape on the right, the steaming laundry vent, the crates and the ladder far off.
+From high over the middle of the east wall, looking north-west: the pink signs on the west wall (left), the dumpster, the fire escape on the right, the steaming laundry vent, the crates and the ladder far off.
 
 In view, nearest first:
 - vertical neon signs down the west wall (left, 3.4 m)
@@ -45,7 +45,7 @@ In view, nearest first:
 
 From (-1.7, 5.75, 6.7) looking at (0.895, 0.6, 3.329), field of view 60 degrees vertical, 1920x1080.
 
-From the south end high on the west side, looking north-east: the cyan sign on the right, the pink signs on the left, the dumpster, the vent's steam, the fire escape climbing the east wall.
+From high in the south-west corner, looking north-east: the cyan sign on the right, the pink signs on the left, the dumpster, the vent's steam, the fire escape climbing the east wall.
 
 In view, nearest first:
 - a vertical cyan sign on the east wall (right, 4.1 m)
@@ -58,18 +58,18 @@ In view, nearest first:
 
 ## Camera fight
 
-From (0.0, 5.85, 6.8) looking at (0.0, 0.6, 1.482), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.0, 4.85, 6.8) looking at (0.0, 0.6, 2.123), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-High over the middle of the south wall, wide (fov 72), looking down across the whole room for fights: the whole alley ahead: signs, dumpster, steam, the fire escape and the ladder at the far end.
+A fight camera, wide. From high over the middle of the south wall, looking north: the whole alley ahead: signs, dumpster, steam, the fire escape and the ladder at the far end.
 
 In view, nearest first:
-- a vertical cyan sign on the east wall (right, 3.1 m)
-- vertical neon signs down the west wall (left, 5.4 m)
-- a dumpster overflowing with sodden bags (centre, 6.4 m)
-- the fire escape zigzagging up the east wall toward the rooftops (centre, 9.1 m)
-- a laundry vent breathing steam into the alley (centre, 9.3 m)
-- crates under a tarp (centre, 11.8 m)
-- the fire escape's ladder up to the rooftops (centre, 13.1 m)
+- a vertical cyan sign on the east wall (right, 2.4 m)
+- vertical neon signs down the west wall (left, 4.9 m)
+- a dumpster overflowing with sodden bags (centre, 5.6 m)
+- the fire escape zigzagging up the east wall toward the rooftops (centre, 8.6 m)
+- a laundry vent breathing steam into the alley (centre, 8.7 m)
+- crates under a tarp (centre, 11.3 m)
+- the fire escape's ladder up to the rooftops (centre, 12.7 m)
 
 ## Paint notes
 

@@ -99,8 +99,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   }
   if (parts[0] === "rooms" && parts[2] === "files" && parts.length === 4) {
     if (m === "PUT") {
-      store.writePng(parts[1], parts[3], await readBody(req));
-      return send(res, 200, { files: store.roomFiles(parts[1]) });
+      const length = store.writePng(parts[1], parts[3], await readBody(req));
+      return send(res, 200, { files: store.roomFiles(parts[1]), ...(length !== undefined ? { length } : {}) });
     }
     if (m === "DELETE") {
       store.deletePng(parts[1], parts[3]);

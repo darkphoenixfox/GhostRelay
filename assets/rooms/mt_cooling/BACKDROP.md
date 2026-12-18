@@ -17,30 +17,30 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-4.2, 4.75, 0.0) looking at (-1.511, 0.6, -2.603), field of view 60 degrees vertical, 1920x1080.
+From (4.2, 4.75, 0.0) looking at (1.691, 0.6, -2.777), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west wall, halfway along, looking north-east: the blue and red pipes and the three valve wheels under their stencilled labels on the north wall (left), the sump grating, the split pipe steaming on the east wall, the second chiller tower on the right.
+From high over the middle of the east wall, looking north-west: the blue and red pipes and the three valve wheels under their stencilled labels on the north wall (left), the sump grating, the split pipe steaming on the east wall, the second chiller tower on the right.
 
 In view, nearest first:
-- a tall chiller tower, frost-streaked steel (right, 2.6 m)
+- a split pipe on the east wall, hissing steam (centre, 2.9 m)
 - insulated pipes along the north wall, painted blue and red (centre, 5.3 m)
+- steel grating over a coolant sump (centre, 5.7 m)
 - stencilled labels over the three valve wheels: PRIMARY, BYPASS, RETURN (centre, 6.0 m)
-- a split pipe on the east wall, hissing steam (right, 6.5 m)
-- steel grating over a coolant sump (right, 6.7 m)
+- a laminated restart chart on the west wall (left, 6.7 m)
 
 ## Camera b
 
-From (4.2, 4.75, 4.2) looking at (1.41, 0.6, 1.706), field of view 60 degrees vertical, 1920x1080.
+From (-4.2, 4.75, 4.2) looking at (-1.683, 0.6, 1.431), field of view 60 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the second chiller tower just below, the sump grating and the three valve wheels under the pipes on the right, the first chiller, the door to the server floor and the restart chart on the far west wall.
+From high in the south-west corner, looking north-east: the second chiller tower just below, the sump grating and the three valve wheels under the pipes on the right, the first chiller, the door to the server floor and the restart chart on the far west wall.
 
 In view, nearest first:
-- a second chiller tower (centre, 4.0 m)
-- a split pipe on the east wall, hissing steam (right, 4.7 m)
-- a tall chiller tower, frost-streaked steel (centre, 6.8 m)
-- steel grating over a coolant sump (centre, 7.7 m)
-- the door to the server floor (centre, 8.9 m)
-- a laminated restart chart on the west wall (centre, 8.9 m)
+- a tall chiller tower, frost-streaked steel (centre, 4.6 m)
+- a laminated restart chart on the west wall (left, 4.8 m)
+- a second chiller tower (right, 5.8 m)
+- a split pipe on the east wall, hissing steam (centre, 8.4 m)
+- steel grating over a coolant sump (centre, 8.7 m)
+- the door to the server floor (right, 8.7 m)
 
 ## Paint notes
 

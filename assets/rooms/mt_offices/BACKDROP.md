@@ -23,6 +23,7 @@ From high in the south-west corner, looking north-east: the manager's glass offi
 
 In view, nearest first:
 - the manager's office's glass wall (left, 4.4 m)
+- the glass doors to the elevator hall (right, 4.7 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (right, 5.3 m)
 - the floor manager's desk, a drawer with a keypad lock (left, 6.5 m)
 - the manager's office's glass wall, a sticky note on it (left, 6.7 m)
@@ -32,7 +33,6 @@ In view, nearest first:
 - a block of four white cubicle desks with dead monitors, papers and cups (right, 8.8 m)
 - floor-to-ceiling windows: the storm, and Lowtide's neon far below (centre, 9.0 m)
 - Greywire cable bursting up through the floor tiles (centre, 9.3 m)
-- the glass doors to the elevator hall (right, 10.1 m)
 - a steel waste bin, burning: someone's last fire (centre, 11.5 m)
 - a water cooler (centre, 12.3 m)
 
@@ -40,12 +40,11 @@ In view, nearest first:
 
 From (1.7, 2.75, 4.2) looking at (1.7, 0.6, 1.178), field of view 60 degrees vertical, 1920x1080.
 
-From high over the south wall, east of centre, looking north: the cubicle desks below, the burning bin and the water cooler on the right, the cable through the floor, the window wall ahead, the manager's glass office on the far left.
+From high over the middle of the south wall, looking north: the cubicle desks below, the burning bin and the water cooler on the right, the cable through the floor, the window wall ahead, the manager's glass office on the far left.
 
 In view, nearest first:
 - a block of four white cubicle desks with dead monitors, papers and cups (left, 2.7 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (right, 2.7 m)
-- the glass doors to the elevator hall (right, 4.4 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (centre, 4.8 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (left, 4.8 m)
 - the manager's office's glass wall, a sticky note on it (left, 6.5 m)
@@ -62,7 +61,7 @@ From (5.7, 2.75, 4.2) looking at (3.563, 0.6, 2.063), field of view 60 degrees v
 From high in the south-east corner, looking north-west: the doors to the elevator hall just below on the right, the cubicle desks, the burning bin, the cable through the floor, the window wall, and the manager's glass office in the far north-west corner (left).
 
 In view, nearest first:
-- the glass doors to the elevator hall (right, 3.2 m)
+- the glass doors to the elevator hall (left, 3.5 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (centre, 3.9 m)
 - a block of four white cubicle desks with dead monitors, papers and cups (centre, 5.4 m)
 - a steel waste bin, burning: someone's last fire (right, 5.7 m)
@@ -77,23 +76,22 @@ In view, nearest first:
 
 ## Camera fight
 
-From (0.0, 2.85, 4.3) looking at (0.0, 0.6, 0.498), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (-3.0, 2.85, 4.3) looking at (-1.773, 0.6, 0.701), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-A fight camera high over the middle of the south wall, wide, looking north over the whole floor: the four blocks of desks, the manager's glass office on the left, the doors to the elevator hall and the burning bin on the right, the window wall and the storm ahead.
+A fight camera, wide. From high in the south-west corner, looking north: the four blocks of desks, the manager's glass office on the left, the doors to the elevator hall and the burning bin on the right, the window wall and the storm ahead.
 
 In view, nearest first:
-- a block of four white cubicle desks with dead monitors, papers and cups (centre, 2.7 m)
-- a block of four white cubicle desks with dead monitors, papers and cups (right, 2.7 m)
-- the glass doors to the elevator hall (right, 4.6 m)
-- a block of four white cubicle desks with dead monitors, papers and cups (centre, 5.0 m)
-- a block of four white cubicle desks with dead monitors, papers and cups (right, 5.0 m)
-- the manager's office's glass wall (left, 5.4 m)
-- the manager's office's glass wall, a sticky note on it (left, 6.9 m)
-- a steel waste bin, burning: someone's last fire (right, 7.2 m)
-- Greywire cable bursting up through the floor tiles (centre, 7.2 m)
-- the floor manager's desk, a drawer with a keypad lock (left, 8.1 m)
-- a water cooler (right, 8.1 m)
-- floor-to-ceiling windows: the storm, and Lowtide's neon far below (centre, 8.2 m)
+- a block of four white cubicle desks with dead monitors, papers and cups (right, 3.3 m)
+- a block of four white cubicle desks with dead monitors, papers and cups (right, 4.3 m)
+- the manager's office's glass wall (left, 4.6 m)
+- a block of four white cubicle desks with dead monitors, papers and cups (centre, 5.5 m)
+- a block of four white cubicle desks with dead monitors, papers and cups (right, 6.4 m)
+- the manager's office's glass wall, a sticky note on it (centre, 6.7 m)
+- the floor manager's desk, a drawer with a keypad lock (left, 7.2 m)
+- Greywire cable bursting up through the floor tiles (centre, 8.1 m)
+- floor-to-ceiling windows: the storm, and Lowtide's neon far below (centre, 8.7 m)
+- a steel waste bin, burning: someone's last fire (right, 9.1 m)
+- a water cooler (right, 10.1 m)
 
 ## Paint notes
 

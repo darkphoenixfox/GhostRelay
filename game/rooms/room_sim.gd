@@ -268,8 +268,9 @@ var strafe := 0              # sidestepping: -1 left, 1 right, 2 stepping back (
 var strafe_pos := 0.0        # where in the sidestep clip she is, in its ticks
 var strafe_rate := 1.0       # its ticks a tick of hers
 var stop_t := 0              # ticks into the run stop, 0 when not stopping (D-247)
-var door_t := 0              # counts down through a door
+var door_t := 0              # counts down through a door, from door_len
 var door: Dictionary = {}
+var door_len := DOOR_TICKS   # this door's sequence; a filmed one lasts as long as its video (D-300)
 var events: Array = []
 var action := ""             # the attack under way, or ""
 var action_t := 0
@@ -538,6 +539,17 @@ var focus_enemy := FOCUS_ENEMY
 var counter_window := COUNTER_WINDOW
 var training_count := -1
 var training_ninjas := false   # the Combat panel: the training room's enemies come as termininjas (D-274)
+
+
+## How long going through door `d` takes (D-300): the usual sequence, or for a filmed
+## door the fade out, its whole video (look.length, seconds) and the black tail.
+static func door_ticks(d: Dictionary) -> int:
+	var look: Dictionary = d.get("look", {})
+	if str(look.get("type", "")) != "video" or float(look.get("length", 0.0)) <= 0.0:
+		return DOOR_TICKS
+	return VIDEO_IN + ceili(float(look.length) * 60.0) + (DOOR_TICKS - DOOR_ENTER)
+
+const VIDEO_IN := 18   # a filmed door starts once the room has faded out
 
 func _setting(data: Dictionary, key: String, fallback: float, lo: float, hi: float) -> float:
 	var v = data.get(key)
@@ -1018,7 +1030,7 @@ func step(inputs: Array) -> void:
 	_track_hold(m)
 	if door_t > 0:
 		door_t -= 1
-		if door_t == DOOR_TICKS - DOOR_ENTER:
+		if door_t == DOOR_TICKS - DOOR_ENTER:   # the same black tail, however long the sequence
 			enter(door.to, door.spawn)
 		moving = false
 		running = false
@@ -1239,7 +1251,8 @@ func step(inputs: Array) -> void:
 				_say("LOCK_SHUT")
 				break
 			door = d
-			door_t = DOOR_TICKS
+			door_len = door_ticks(d)
+			door_t = door_len
 			events.append({"type": "door", "to": d.to, "index": room.doors.find(d) + 1})
 			break
 
@@ -1359,6 +1372,18 @@ func _reach_to(px: float, pz: float, half: Vector2) -> float:
 	return sqrt(gx * gx + gz * gz)
 
 
+## How far in from the edge of the furniture it rests on a thing at `p` lies: a
+## table, a counter, a shelf (D-292). Its reach counts from that edge, so
+## whatever lies on a surface can be taken from beside it. 0 on the floor.
+func _on_surface(p: Array) -> float:
+	if float(p[1]) < 0.05:
+		return 0.0
+	var best := 0.0
+	for o in _base_obstacles:
+		best = maxf(best, Geom.inside_by(o, float(p[0]), float(p[2])))
+	return best
+
+
 ## What the interact button would act on: the nearest thing within PICK_RANGE
 ## that she roughly faces, {} for none. An item always counts; a 3D mesh or a
 ## static mesh (a prop) only when an event answers to it.
@@ -1368,7 +1393,7 @@ func _target_in_reach() -> Dictionary:
 	var bd := PICK_RANGE
 	for i in items.size():
 		var p: Array = items[i].pos
-		var d := _reach_to(p[0], p[2], _half_block(items[i]))
+		var d := _reach_to(p[0], p[2], _half_block(items[i])) - _on_surface(p)
 		if d < bd:
 			bd = d
 			best = {"what": "item", "id": str(items[i].get("id", "")), "kind": items[i].kind, "i": i, "x": p[0], "z": p[2]}
@@ -1376,7 +1401,7 @@ func _target_in_reach() -> Dictionary:
 		if not _usable.has("mesh/" + str(m.get("id", ""))) or not _mesh_there(m):
 			continue
 		var p: Array = m.pos
-		var d := _reach_to(p[0], p[2], _half_block(m))
+		var d := _reach_to(p[0], p[2], _half_block(m)) - _on_surface(p)
 		if d < bd:
 			bd = d
 			best = {"what": "mesh", "id": str(m.id), "kind": m.kind, "i": m.index, "x": p[0], "z": p[2]}
@@ -3666,7 +3691,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, relay_room, relay_spawn, relays, corpses])

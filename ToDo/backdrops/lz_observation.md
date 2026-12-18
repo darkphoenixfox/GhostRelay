@@ -11,4 +11,4 @@ To make:
 - `env.png` follows from the paintings (room_env.py, D-160)
 
 Door transitions (one painting per door, `door_<id>.png` + `door_<id>_frame.png`, D-129):
-- `to_lz_research`: the door to the lab
+- `to_lz_north_b3`: a door

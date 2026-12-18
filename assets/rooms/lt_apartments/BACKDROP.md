@@ -17,42 +17,43 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-3.7, 2.75, 0.0) looking at (-1.552, 0.6, -2.125), field of view 60 degrees vertical, 1920x1080.
+From (-3.7, 2.75, 0.0) looking at (-1.683, 0.6, -2.25), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west side, looking north-east: the unmade bed close on the left, the rain-streaked window with the Mast's light, the kitchenette ahead on the east wall.
+From high over the middle of the west wall, looking north-east: the unmade bed close on the left, the rain-streaked window with the Mast's light, the kitchenette ahead on the east wall.
 
 In view, nearest first:
-- an unmade bed (left, 3.9 m)
+- an unmade bed (left, 4.0 m)
 - a rain-streaked window over Lowtide, the Mast's light far off (centre, 5.6 m)
-- a kitchenette: a hotplate, ration tins, a water filter (right, 6.7 m)
+- a kitchenette: a hotplate, ration tins, a water filter (right, 6.5 m)
 
 ## Camera b
 
-From (3.7, 2.75, 4.7) looking at (1.478, 0.6, 2.652), field of view 60 degrees vertical, 1920x1080.
+From (3.7, 2.75, 4.7) looking at (1.678, 0.6, 2.455), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner by the door, looking north-west: the door and the dragged-aside wardrobe close on the left, the desk with its glowing terminal and the dead defector, the window on the right, the bed far off.
+From high in the south-east corner, looking north-west: the door and the dragged-aside wardrobe close on the left, the desk with its glowing terminal and the dead defector, the window on the right, the bed far off.
 
 In view, nearest first:
-- a wall of printouts and photos: the Lazaret, the Mast, Halden Vey's face circled in red (right, 1.7 m)
-- the flat's door, its barricade dragged aside (left, 3.0 m)
-- a wardrobe dragged aside from the door (left, 4.7 m)
-- a kitchenette: a hotplate, ration tins, a water filter (right, 5.1 m)
-- the defector, dead in the desk chair, an Orison uniform jacket over its back (centre, 7.1 m)
-- the terminal's screen, glowing (centre, 7.3 m)
-- a desk with a terminal still logged in (centre, 7.7 m)
-- a rain-streaked window over Lowtide, the Mast's light far off (right, 8.2 m)
-- an unmade bed (centre, 9.8 m)
+- a wall of printouts and photos: the Lazaret, the Mast, Halden Vey's face circled in red (right, 1.9 m)
+- the flat's door, its barricade dragged aside (right, 3.7 m)
+- a wardrobe dragged aside from the door (left, 4.4 m)
+- a kitchenette: a hotplate, ration tins, a water filter (right, 5.4 m)
+- the defector, dead in the desk chair, an Orison uniform jacket over its back (centre, 7.0 m)
+- the terminal's screen, glowing (left, 7.1 m)
+- a desk with a terminal still logged in (left, 7.5 m)
+- a rain-streaked window over Lowtide, the Mast's light far off (right, 8.5 m)
+- an unmade bed (centre, 9.9 m)
 
 ## Camera fight
 
 From (0.0, 2.85, 4.8) looking at (0.0, 0.6, 0.998), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-High over the middle of the south wall, wide (fov 72), looking down across the whole room for fights: the desk, the terminal and the defector on the left, the kitchenette on the right, the bed and the window ahead.
+A fight camera, wide. From high over the middle of the south wall, looking north: the desk, the terminal and the defector on the left, the kitchenette on the right, the bed and the window ahead.
 
 In view, nearest first:
 - the terminal's screen, glowing (left, 4.1 m)
 - the defector, dead in the desk chair, an Orison uniform jacket over its back (left, 4.5 m)
 - a desk with a terminal still logged in (left, 4.5 m)
+- the flat's door, its barricade dragged aside (right, 5.0 m)
 - a kitchenette: a hotplate, ration tins, a water filter (right, 7.1 m)
 - an unmade bed (centre, 8.4 m)
 - a rain-streaked window over Lowtide, the Mast's light far off (centre, 9.0 m)

@@ -62,7 +62,7 @@ In view, nearest first:
 
 From (0.0, 3.35, 3.3) looking at (0.0, 0.6, -0.598), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-A fight camera high over the middle of the south wall, wide, looking north: the backs of the south row of chairs below, the table, the chairman's chair and the wall screen on the right, the doors to the elevator hall on the left, the window wall ahead.
+A fight camera, wide. From high over the middle of the south wall, looking north: the backs of the south row of chairs below, the table, the chairman's chair and the wall screen on the right, the doors to the elevator hall on the left, the window wall ahead.
 
 In view, nearest first:
 - a leather chair, its occupant slumped in cable (centre, 3.3 m)

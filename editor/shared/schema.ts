@@ -71,6 +71,7 @@ export const DOOR_TYPES = [
   { v: "slide_down", label: "Sliding down" },
   { v: "slide_left", label: "Sliding left" },
   { v: "slide_right", label: "Sliding right" },
+  { v: "video", label: "A video (door_<id>.ogv)" },   // D-300: a filmed transition, a door or a flight of stairs
 ] as const;
 export type DoorType = (typeof DOOR_TYPES)[number]["v"];
 
@@ -82,6 +83,7 @@ export interface DoorLook {
   offset?: Vec2;   // where the door painting sits on the frame, in pixels
   hinge?: number;  // swing: the hinge barrel's x in the door painting; right of its middle = hinged on the right
   scale?: number;  // the door's size over the frame (D-080): 1 = as painted, pixel for pixel
+  length?: number; // video (D-300): the video's seconds; the transition lasts as long, set on upload
 }
 /** An enemy spawn (D-152): where it starts and which way it faces. With a
  *  `patrol` area it walks about inside it until it sees her; without, it waits.
@@ -163,7 +165,14 @@ export const reflectSurfaces = (spec: Pick<RoomSpec, "reflect">): ReflectSurface
 export const reflectFile = (cam: string, id: string) => (id === "floor" ? `cam_${cam}_reflect.png` : `cam_${cam}_reflect_${id}.png`);
 
 /** `start` (D-124): how a new game begins. The room is the one with a spawn called "start". */
-export interface WorldMap { rooms: Record<string, { pos: Vec2; rot?: number }>; start?: { armored: boolean } }
+/** What a space on the map is (D-299): drawn by kind, the ones she can't enter hatched. */
+export const MAP_KINDS = ["room", "corridor", "vertical", "sealed", "collapsed", "plant"] as const;
+export type MapKind = (typeof MAP_KINDS)[number];
+/** A room on the world map: where, turned how far, in which act and on which floor (D-298, D-299), and what it is. */
+export interface MapRoom { pos: Vec2; rot?: number; act?: string; level?: string; name?: string; kind?: MapKind }
+/** A space on the map that is no room of the game (D-299): sealed, collapsed or plant. Its outline is in map coordinates. */
+export interface MapZone { name: string; kind: MapKind; act?: string; level?: string; poly: Poly }
+export interface WorldMap { rooms: Record<string, MapRoom>; zones?: Record<string, MapZone>; start?: { armored: boolean } }
 
 export const W = 1920;
 export const H = 1080;
@@ -388,9 +397,23 @@ export function sanitizeWorld(raw: unknown): WorldMap {
   const out: WorldMap = { rooms: {} };
   for (const [id, v] of Object.entries(rooms)) {
     const r = obj(v, `world.rooms.${id}`);
-    const o: { pos: Vec2; rot?: number } = { pos: vec(r.pos, 2, `world.rooms.${id}.pos`) };
+    const o: MapRoom = { pos: vec(r.pos, 2, `world.rooms.${id}.pos`) };
     opt(o, r, "rot", (x) => num(x, `world.rooms.${id}.rot`, -360, 360));
+    opt(o, r, "act", (x) => str(x, `world.rooms.${id}.act`, /^[A-Za-z0-9 _-]{1,24}$/));
+    opt(o, r, "level", (x) => str(x, `world.rooms.${id}.level`, /^[A-Za-z0-9 _-]{1,24}$/));
+    opt(o, r, "name", (x) => str(x, `world.rooms.${id}.name`, /^.{1,60}$/));
+    opt(o, r, "kind", (x) => oneOf(x, `world.rooms.${id}.kind`, MAP_KINDS));
     out.rooms[str(id, "world room id", ID_RE)] = o;
+  }
+  if (w.zones !== undefined) {
+    out.zones = {};
+    for (const [id, v] of Object.entries(obj(w.zones, "world.zones"))) {
+      const z = obj(v, `world.zones.${id}`);
+      const o: MapZone = { name: str(z.name, `world.zones.${id}.name`, /^.{1,60}$/), kind: oneOf(z.kind, `world.zones.${id}.kind`, MAP_KINDS), poly: poly(z.poly, `world.zones.${id}.poly`) };
+      opt(o, z, "act", (x) => str(x, `world.zones.${id}.act`, /^[A-Za-z0-9 _-]{1,24}$/));
+      opt(o, z, "level", (x) => str(x, `world.zones.${id}.level`, /^[A-Za-z0-9 _-]{1,24}$/));
+      out.zones[str(id, "world zone id", ID_RE)] = o;
+    }
   }
   if (w.start !== undefined) out.start = { armored: obj(w.start, "world.start").armored !== false };
   return out;
@@ -763,8 +786,9 @@ function doorLook(v: unknown, path: string): DoorLook {
   opt(out, o, "offset", (x) => vec(x, 2, `${path}.offset`, -8192, 8192));
   opt(out, o, "hinge", (x) => num(x, `${path}.hinge`, -8192, 8192));
   opt(out, o, "scale", (x) => num(x, `${path}.scale`, 0.1, 10));
+  opt(out, o, "length", (x) => num(x, `${path}.length`, 0.1, 600));
   return out;
 }
 
 /** The door's sequence image names (D-075). */
-export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png` });
+export const doorImages = (id: string) => ({ door: `door_${id}.png`, frame: `door_${id}_frame.png`, video: `door_${id}.ogv` });

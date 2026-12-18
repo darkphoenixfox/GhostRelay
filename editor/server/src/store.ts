@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import os from "node:os";
 // The game's files the editor reads and writes (D-058), under DATA_ROOT (a
 // GhostRelay checkout). Every write is checked, then written atomically;
 // whatever it replaces or deletes is kept in editor-backup/ first.
@@ -9,7 +11,7 @@ import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, 
 import { renameInEvents } from "../../shared/events.ts";
 import { emptyLibrary, sanitizeLibrary, SCENE_RE, type Library } from "../../shared/library.ts";
 
-export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$/;
+export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$|^door_[a-z][a-z0-9_]{0,31}\.ogv$/;   // .ogv: a filmed door (D-300)
 // Door paintings named by the door's place in the list (D-053), from before
 // D-075: listed so the editor can show them, never written.
 const OLD_DOOR_RE = /^[a-z][a-z0-9_]{0,31}_door_\d+(_frame)?\.png$/;
@@ -159,15 +161,19 @@ export class Store {
   }
 
   /** A room image (an export or a painting), with its Godot import settings. */
-  writePng(id: string, name: string, data: Buffer): void {
+  writePng(id: string, name: string, data: Buffer): number | undefined {   // or a door video (D-300): returns its seconds
     if (!PNG_RE.test(name)) throw new Error("not an allowed image name");
-    if (data.length < 8 || !data.subarray(0, 8).equals(PNG_SIG)) throw new Error("not a PNG");
+    const video = name.endsWith(".ogv");
+    if (video && data.toString("latin1", 0, 4) !== "OggS") data = toOgv(data);   // an MP4, MOV, WebM... (D-300)
+    if (video ? data.length < 4 || data.toString("latin1", 0, 4) !== "OggS" : data.length < 8 || !data.subarray(0, 8).equals(PNG_SIG))
+      throw new Error(video ? "not an Ogg Theora video (.ogv)" : "not a PNG");
     const dir = this.roomDir(id);
     if (!fs.existsSync(path.join(dir, "spec.json"))) throw new Error("no such room");
     const file = path.join(dir, name);
     this.atomic(file, data);
     const res = "res://" + path.relative(this.root, file).split(path.sep).join("/");
-    if (!fs.existsSync(file + ".import")) fs.writeFileSync(file + ".import", IMPORT.replace("%s", res));
+    if (!video && !fs.existsSync(file + ".import")) fs.writeFileSync(file + ".import", IMPORT.replace("%s", res));
+    return video ? videoSeconds(file) : undefined;
   }
 
   deletePng(id: string, name: string): void {
@@ -278,4 +284,27 @@ export class Store {
     fs.writeFileSync(tmp, data);
     fs.renameSync(tmp, file);
   }
+}
+
+
+/** Any video ffmpeg reads, as Ogg Theora with Vorbis sound for Godot (D-300). Needs ffmpeg on the PATH. */
+export function toOgv(data: Buffer): Buffer {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gr-ogv-"));
+  try {
+    const src = path.join(dir, "in"), out = path.join(dir, "out.ogv");
+    fs.writeFileSync(src, data);
+    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-c:v", "libtheora", "-q:v", "8", "-c:a", "libvorbis", "-q:a", "5", out], { encoding: "utf8" });
+    if (r.error) throw new Error("converting the video needs ffmpeg on the PATH");
+    if (r.status !== 0 || !fs.existsSync(out)) throw new Error(`could not convert the video: ${(r.stderr || "").trim().split("\n").pop()}`);
+    return fs.readFileSync(out);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** A video's length in seconds, from ffprobe (D-300); undefined without it. */
+export function videoSeconds(file: string): number | undefined {
+  const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
+  const s = parseFloat(r.stdout ?? "");
+  return Number.isFinite(s) && s > 0 ? Math.round(s * 100) / 100 : undefined;
 }

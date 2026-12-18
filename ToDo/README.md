@@ -59,3 +59,8 @@ All are listed in their folders with prompts.
 **Known rough edges:**
 - The greybox renders show a ceiling in the outdoor rooms too: Lowtide's streets and rooftops, and the Mast's roof garden. The paintings replace them.
 - The kit's ceiling lights in those rooms stand in for street light.
+
+## Floor plans (D-297, 2026-12-18)
+- [ ] Camera descriptions in `assets/rooms/*/BACKDROP.md` (from the `see` texts in `scripts/tools/levels/act*.py`) still say where doors were before the plans. Where a door moved, rewrite the sentence. The renders and `room.json` are right.
+- [ ] `lz_pass_hall_stairwell`: the 45 m service tunnel from the hall to the stairwell is empty. Give it content (a scare, loose things, a note) or shorten it by moving the office or the stairwell.
+- [ ] Rooms whose furniture `clear_doors` moved off a doorway: check that they still read well.

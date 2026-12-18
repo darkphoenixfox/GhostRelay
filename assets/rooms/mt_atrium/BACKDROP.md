@@ -19,70 +19,59 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-5.7, 7.75, -2.333) looking at (-1.877, 0.6, -6.063), field of view 60 degrees vertical, 1920x1080.
+From (-5.7, 4.35, -2.333) looking at (-3.324, 0.6, -4.971), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west wall, north of centre, looking east across the atrium: ropes of hanging cable in the foreground, the dry fountain and its spire on the right, the mezzanine and the doors to the office floor ahead on the north side, the escalator climbing the east side.
+From high over the middle of the west wall, looking north-east: ropes of hanging cable in the foreground, the dry fountain and its spire on the right, the mezzanine and the doors to the office floor ahead on the north side, the escalator climbing the east side.
 
 In view, nearest first:
-- the fountain's stone spire, cable coiled up it (right, 5.9 m)
-- a wooden bench, a coat left on it (centre, 7.0 m)
-- a dry fountain of black stone, Greywire roots in its basin (right, 7.2 m)
-- the mezzanine along the north wall, glass-railed, the escalator arriving at its east end (right, 8.0 m)
-- a long escalator climbing the east side to the mezzanine (right, 8.6 m)
-- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 10.2 m)
+- a wooden bench, a coat left on it (centre, 4.1 m)
+- a steel service door, SERVICE STAIR, chained shut from the other side (left, 5.0 m)
+- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 7.8 m)
 
 ## Camera b
 
-From (5.7, 7.75, 2.333) looking at (1.877, 0.6, -1.397), field of view 60 degrees vertical, 1920x1080.
+From (-5.7, 4.35, 2.333) looking at (-3.324, 0.6, -0.304), field of view 60 degrees vertical, 1920x1080.
 
-From high on the east wall, south of centre, looking west: the glass doors to the lobby (left), the mezzanine and the office floor doors on the right, the fountain under its curtains of cable in the middle, the ficus and benches and the service stair door on the far west wall.
+From high over the middle of the west wall, looking north-east: the glass doors to the lobby (left), the mezzanine and the office floor doors on the right, the fountain under its curtains of cable in the middle, the ficus and benches and the service stair door on the far west wall.
 
 In view, nearest first:
-- a long escalator climbing the east side to the mezzanine (centre, 6.3 m)
-- the mezzanine along the north wall, glass-railed, the escalator arriving at its east end (right, 7.8 m)
-- the fountain's stone spire, cable coiled up it (centre, 7.9 m)
-- a dry fountain of black stone, Greywire roots in its basin (centre, 9.1 m)
-- a wooden bench (left, 9.7 m)
-- a steel service door, SERVICE STAIR, chained shut from the other side (left, 10.5 m)
-- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 11.1 m)
-- a wooden bench, a coat left on it (centre, 12.4 m)
+- the fountain's stone spire, cable coiled up it (right, 5.3 m)
+- a dry fountain of black stone, Greywire roots in its basin (right, 6.5 m)
+- a wooden bench, a coat left on it (left, 6.5 m)
+- a steel service door, SERVICE STAIR, chained shut from the other side (left, 7.4 m)
+- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 10.2 m)
 
 ## Camera c
 
-From (-5.7, 7.75, 6.7) looking at (-1.738, 0.6, 3.119), field of view 60 degrees vertical, 1920x1080.
+From (-5.7, 4.35, 6.7) looking at (-3.317, 0.6, 4.069), field of view 60 degrees vertical, 1920x1080.
 
-From high in the south-west corner, looking east and north: the cable ropes on the left, the lobby doors ahead on the south wall, a bench, the fountain, a dead ficus, the mezzanine and the office floor doors far off on the left, the escalator on the far east side.
+From high in the south-west corner, looking north-east: the cable ropes on the left, the lobby doors ahead on the south wall, a bench, the fountain, a dead ficus, the mezzanine and the office floor doors far off on the left, the escalator on the far east side.
 
 In view, nearest first:
-- a dead ficus in a steel pot (centre, 6.0 m)
-- a steel service door, SERVICE STAIR, chained shut from the other side (left, 7.1 m)
-- the tall glass doors to the lobby (right, 7.8 m)
-- a wooden bench (centre, 8.1 m)
-- a dead ficus in a steel pot (right, 9.0 m)
-- the fountain's stone spire, cable coiled up it (centre, 9.7 m)
-- a wooden bench, a coat left on it (left, 10.7 m)
-- a dry fountain of black stone, Greywire roots in its basin (centre, 10.9 m)
-- a long escalator climbing the east side to the mezzanine (centre, 12.4 m)
-- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (left, 13.9 m)
+- a dead ficus in a steel pot (centre, 3.1 m)
+- the tall glass doors to the lobby (right, 4.9 m)
+- a wooden bench (centre, 5.4 m)
+- a dead ficus in a steel pot (right, 6.3 m)
+- the fountain's stone spire, cable coiled up it (centre, 7.6 m)
+- a dry fountain of black stone, Greywire roots in its basin (centre, 8.7 m)
+- a wooden bench, a coat left on it (left, 8.7 m)
+- a steel service door, SERVICE STAIR, chained shut from the other side (left, 9.6 m)
 
 ## Camera fight
 
-From (0.0, 7.85, 6.8) looking at (0.0, 0.6, 0.119), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.0, 4.35, 6.8) looking at (0.0, 0.6, 2.42), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
 
-A fight camera high over the middle of the south wall, wide, looking north the length of the atrium: the hanging cable, the service stair door and a bench on the left, the fountain in the middle, the escalator on the right, the mezzanine and the office floor doors on the far north wall.
+A fight camera, wide. From high over the middle of the south wall, looking north: the hanging cable, the service stair door and a bench on the left, the fountain in the middle, the escalator on the right, the mezzanine and the office floor doors on the far north wall.
 
 In view, nearest first:
-- a dead ficus in a steel pot (centre, 5.8 m)
-- a dead ficus in a steel pot (left, 5.8 m)
-- ropes and curtains of black Greywire cable hanging from the glass roof (centre, 6.5 m)
-- a wooden bench (left, 7.8 m)
-- a steel service door, SERVICE STAIR, chained shut from the other side (left, 8.2 m)
-- the fountain's stone spire, cable coiled up it (centre, 8.6 m)
-- a long escalator climbing the east side to the mezzanine (right, 9.6 m)
-- a dry fountain of black stone, Greywire roots in its basin (centre, 9.8 m)
-- the mezzanine along the north wall, glass-railed, the escalator arriving at its east end (centre, 11.5 m)
-- a wooden bench, a coat left on it (centre, 12.2 m)
-- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 14.3 m)
+- a dead ficus in a steel pot (right, 3.0 m)
+- a wooden bench (left, 5.2 m)
+- the fountain's stone spire, cable coiled up it (centre, 6.4 m)
+- a dry fountain of black stone, Greywire roots in its basin (centre, 7.4 m)
+- a long escalator climbing the east side to the mezzanine (right, 7.5 m)
+- a wooden bench, a coat left on it (left, 10.1 m)
+- a steel service door, SERVICE STAIR, chained shut from the other side (left, 12.6 m)
+- glass doors under the mezzanine, beside the escalator's top: the way up to the office floor (centre, 12.6 m)
 
 ## Paint notes
 

@@ -228,6 +228,33 @@ class Room:
             self.desc["door_" + to] = label or "a door"
         return d
 
+    def redoor(self, to, wall, off):
+        """Moves the door to `to` onto `wall` at `off` (D-297): its zone, the spawn by it
+        and its door leaf. Its id and where it leads stay."""
+        d = next(x for x in self.doors if x["to"] == to)
+        xs = [p[0] for p in d["zone"]]
+        zs = [p[1] for p in d["zone"]]
+        width = round(max(max(xs) - min(xs), max(zs) - min(zs)), 3)
+        hw = width / 2
+        x0, z0 = self.wall_point(wall, off)
+        if wall in ("n", "s"):
+            zi = z0 + (DOOR_D if wall == "n" else -DOOR_D)
+            zone = [[x0 - hw, z0], [x0 + hw, z0], [x0 + hw, zi], [x0 - hw, zi]]
+        else:
+            xi = x0 + (DOOR_D if wall == "w" else -DOOR_D)
+            zone = [[x0, z0 - hw], [x0, z0 + hw], [xi, z0 + hw], [xi, z0 - hw]]
+        d["zone"] = [[r(a), r(b)] for a, b in zone]
+        x, z = self.wall_point(wall, off, INSET)
+        self.spawn("from_" + to, x, z, {"n": 0, "s": 180, "w": 90, "e": -90}[wall])
+        for p in self.props:
+            if p.get("name") == "door_" + to:
+                px, pz = self.wall_point(wall, off, 0.04)
+                p["pos"] = [r(px), p["pos"][1], r(pz)]
+                if wall in ("n", "s"):
+                    p.pop("rot", None)
+                else:
+                    p["rot"] = 90
+
     def door_meta(self):
         return {d["id"]: d for d in self.doors}
 
@@ -248,45 +275,153 @@ class Room:
         out = []
         along_z = self.d >= self.w
         L, S = (self.d, self.w) if along_z else (self.w, self.d)
-        h = self.h - 0.25
-        if L <= 4.5 and S <= 4.5:
-            n = 1
-        else:
-            n = max(2, math.ceil(L / 5.5))
+        n = 1 if L <= 4.5 and S <= 4.5 else max(2, math.ceil(L / 5.5))
+        xz = (lambda lat, al: [lat, al]) if along_z else (lambda lat, al: [al, lat])
+        prev_yaw = None
         for i in range(n):
             a = -L / 2 + L * i / n
             b = -L / 2 + L * (i + 1) / n
-            side = -1 if i % 2 == 0 else 1
-            lat = side * (S / 2 - 0.3)
-            # Across the room, but no more than 40 degrees off the room's axis, so two
-            # neighbours never face more than 80 degrees apart (D-099: over 120 is harsh).
-            reach = (b - a) + 0.3
-            swing = min(S - 1.1, reach * math.tan(math.radians(40)))
-            look_lat = lat - side * swing
-            if along_z:   # stretch from z=b (south end, the camera) to z=a
-                near = b - 0.3 if i == n - 1 else b
-                pos = [lat, h, near]
-                look = [look_lat, 0.6, a + 0.6]
+            if along_z:
                 zone = [[-S / 2, b], [S / 2, b], [S / 2, a], [-S / 2, a]]
-            else:         # stretch from x=a to x=b; the camera on the south wall at its outer end
+                end_al = b - 0.3 if i == n - 1 else b
+            else:
+                zone = [[a, -S / 2], [a, S / 2], [b, S / 2], [b, -S / 2]]
+                end_al = None
+            # Candidates (D-291): the usual corner first, then the other corners and wall middles of
+            # its stretch; each looks across its stretch. The one that shows most of the zone wins:
+            # a camera never hangs inside furniture or above a ceiling, nor looks into a wall of props.
+            side = -1 if i % 2 == 0 else 1
+            cands = []
+            if along_z:
+                for sd, inset in ((side, 0.3), (-side, 0.3), (side, 0.8), (-side, 0.8)):
+                    for al in (end_al, (a + b) / 2, a + 0.3):
+                        lat = sd * (S / 2 - inset)
+                        far = a + 0.6 if al > (a + b) / 2 - 0.01 else b - 0.6
+                        swing = min(S - 1.1, (abs(far - al) + 0.3) * math.tan(math.radians(40)))
+                        cands.append(([lat, al], [lat - sd * swing, far]))
+                # Straight down an aisle, from either end: for rooms with rows of shelves or racks.
+                for al in (end_al, a + 0.3):
+                    far = a + 0.6 if al > (a + b) / 2 - 0.01 else b - 0.6
+                    lat = -S / 2 + 0.8
+                    while lat <= S / 2 - 0.8 + 1e-6:
+                        cands.append(([lat, al], [lat, far]))
+                        lat += 0.5
+            else:
                 outer = b if (a + b) / 2 >= 0 else a
                 inner = a if outer == b else b
-                pos = [outer - 0.3 * (1 if outer > inner else -1), h, S / 2 - 0.3]
-                corner = abs(abs(outer) - L / 2) < 1e-6
-                inward = (1 if inner > outer else -1) if corner else 0   # a corner camera looks 45 degrees into the room
-                look = [pos[0] + inward * 5.0, 0.6, pos[2] - 5.0]
-                zone = [[a, -S / 2], [a, S / 2], [b, S / 2], [b, -S / 2]]
-            out.append((chr(ord("a") + i), [r(v) for v in pos], [r(v) for v in look], [[r(x), r(z)] for x, z in zone]))
-        out = [(c[0], c[1], self._tilt(c[1], c[2], self.fov), c[3]) for c in out]
+                o = 1 if outer > inner else -1
+                for al in (outer - 0.3 * o, (a + b) / 2, inner + 0.3 * o):
+                    for lat in (S / 2 - 0.3, -S / 2 + 0.3, S / 2 - 0.8, -S / 2 + 0.8):
+                        corner = abs(abs(al) - (L / 2 - 0.3)) < 1e-6
+                        inward = -o if corner and al == outer - 0.3 * o else (o if corner else 0)
+                        cands.append(([lat, al], [lat - math.copysign(5.0, lat), al + inward * 5.0]))
+                for al in (outer - 0.3 * o, inner + 0.3 * o):   # straight down an aisle
+                    lat = -S / 2 + 0.8
+                    while lat <= S / 2 - 0.8 + 1e-6:
+                        cands.append(([lat, al], [lat, al - o * 5.0]))
+                        lat += 0.5
+            best = None
+            for k, (c, lk) in enumerate(cands):
+                x, z = xz(*c)
+                lx, lz = xz(*lk)
+                h = self._cam_height(x, z)
+                if h is None:
+                    continue
+                pos = [r(x), r(h), r(z)]
+                look = self._tilt(pos, [lx, 0.6, lz], self.fov)
+                yaw = math.degrees(math.atan2(look[0] - pos[0], look[2] - pos[2]))
+                if prev_yaw is not None and abs((yaw - prev_yaw + 180) % 360 - 180) > 110:
+                    continue   # no harsh cut with the neighbour (D-099)
+                v = self.view(pos, look, self.fov, zone) - (0 if k == 0 else 0.05) - (0.1 if h < self.h - 0.9 else 0)   # high up is better
+                if best is None or v > best[0]:
+                    best = (v, pos, look, yaw)
+            if best is None:
+                raise ValueError(f"{self.id}: no place for camera {i}")
+            prev_yaw = best[3]
+            out.append((chr(ord("a") + i), best[1], best[2], [[r(x), r(z)] for x, z in zone]))
         fight = self.fight_cam
         if fight is None:
             fight = self.w * self.d >= 40 and len(self.enemies) >= 2
         if fight and n > 1:
             hw, hd = self.w / 2 - 1.0, self.d / 2 - 1.0
-            fpos = [0.0, r(self.h - 0.15), r(self.d / 2 - 0.2)]
-            out.append(("fight", fpos, self._tilt(fpos, [0.0, 0.0, -self.d / 2], 72),
-                        [[r(-hw), r(hd)], [r(hw), r(hd)], [r(hw), r(-hd)], [r(-hw), r(-hd)]], {"fov": 72, "combat": True}))
+            fz = [[r(-hw), r(hd)], [r(hw), r(hd)], [r(hw), r(-hd)], [r(-hw), r(-hd)]]
+            best = None
+            for x in (0.0, -self.w / 4, self.w / 4):
+                h = self._cam_height(x, self.d / 2 - 0.2, top=0.15)
+                if h is None:
+                    continue
+                fpos = [r(x), r(h), r(self.d / 2 - 0.2)]
+                look = self._tilt(fpos, [0.0, 0.0, -self.d / 2], 72)
+                v = self.view(fpos, look, 72, fz)
+                if best is None or v > best[0] + 0.05:
+                    best = (v, fpos, look)
+            if best:
+                out.append(("fight", best[1], best[2], fz, {"fov": 72, "combat": True}))
         return out
+
+    def aisles(self, strips):
+        """Cameras for a room of tall rows running north-south (shelves, racks): one per aisle,
+        on the south wall, looking straight up its aisle, each over a strip of the room
+        [(x0, x1, aisle_x)] west to east (D-291). Neighbours face the same way, so every cut is soft."""
+        self.cams = []
+        for i, (x0, x1, ax) in enumerate(strips):
+            pos = [r(ax), r(self._cam_height(ax, self.d / 2 - 0.3) or self.h - 0.25), r(self.d / 2 - 0.3)]
+            look = self._tilt(pos, [ax, 0.6, -self.d / 2], self.fov)
+            self.cams.append((chr(ord("a") + i), pos, look, [[r(x0), r(self.d / 2)], [r(x1), r(self.d / 2)], [r(x1), r(-self.d / 2)], [r(x0), r(-self.d / 2)]]))
+
+    def _parts(self):
+        """The props as boxes that can hide something: not doors, glass or flat decals."""
+        return [p for p in self.props if not p["name"].startswith("door_") and not p.get("glass") and p["size"][1] > 0.05]
+
+    def _cam_height(self, x, z, top=0.25):
+        """How high a camera at (x, z) can hang: under the ceiling and under any prop overhead (a
+        slab, a vault, trays), and None when it would hang inside something standing there."""
+        h = self.h - top
+        for p in self._parts():   # a large hanging prop (cable, a vault, ropes) has the cameras below it
+            if p["pos"][1] > 1.6 and p["size"][0] * p["size"][2] > 0.2 * self.w * self.d:
+                h = min(h, p["pos"][1] - 0.15)
+        for p in self._parts():
+            if not _in_box(p, x, z, 0.15):
+                continue
+            bottom, up = p["pos"][1], p["pos"][1] + p["size"][1]
+            if bottom > 1.6:
+                h = min(h, bottom - 0.15)
+            elif up > 1.0:
+                return None
+        return h if h >= 2.0 else None
+
+    def view(self, pos, look, fov, zone):
+        """What part of `zone` a camera shows (D-291): points 0.5 m apart at chest height where
+        she can stand, counted when they are in the 16:9 picture and no prop stands between.
+        scripts/tools/check_specs.ts measures the same."""
+        f = [look[k] - pos[k] for k in range(3)]
+        nf = math.sqrt(sum(v * v for v in f))
+        fw = [v / nf for v in f]
+        rn = math.hypot(fw[2], fw[0])
+        rt = [-fw[2] / rn, 0.0, fw[0] / rn]
+        up = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]]
+        tv = math.tan(math.radians(fov / 2))
+        th = tv * 16 / 9
+        parts = self._parts()
+        stand = [p for p in self.props if p.get("block")]
+        xs, zs = [q[0] for q in zone], [q[1] for q in zone]
+        seen = total = 0
+        x = min(xs) + 0.25
+        while x < max(xs):
+            z = min(zs) + 0.25
+            while z < max(zs):
+                if _inside(zone, x, z) and _inside(self.floor, x, z) and not any(_in_box(p, x, z) for p in stand):
+                    total += 1
+                    d = [x - pos[0], 1.0 - pos[1], z - pos[2]]
+                    cz = sum(d[k] * fw[k] for k in range(3))
+                    if cz > 0.1:
+                        cx = d[0] * rt[0] + d[2] * rt[2]
+                        cy = sum(d[k] * up[k] for k in range(3))
+                        if abs(cx / cz) <= th * 0.95 and abs(cy / cz) <= tv * 0.95 and not any(_hides(p, pos, [x, 1.0, z]) for p in parts):
+                            seen += 1
+                z += 0.5
+            x += 0.5
+        return seen / total if total else 1.0
 
     @staticmethod
     def _tilt(pos, look, fov):
@@ -329,7 +464,75 @@ class Room:
         return out
 
     # -- output ------------------------------------------------------------
+    def clear_doors(self):
+        """Keeps every doorway clear (D-297): furniture that stands where a door's spawn is, and
+        loose things or set pieces within 1.2 m of a door or 1 m of a spawn, move the least
+        distance to a free place. Doors moved when the act's plan was laid out land where the
+        room was furnished for something else; this tidies after them."""
+        def corners(p, pos=None):
+            x, _, z = pos or p["pos"]
+            w, _, d = p["size"]
+            a = math.radians(p.get("rot", 0))
+            c, s_ = math.cos(a), math.sin(a)
+            return [(x + lx * c + lz * s_, z - lx * s_ + lz * c) for lx, lz in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+
+        def in_poly(poly, x, z):
+            return _inside([list(q) for q in poly], x, z)
+
+        doors = [(sum(q[0] for q in d["zone"]) / 4, sum(q[1] for q in d["zone"]) / 4) for d in self.doors]
+        spawns = [(v[0], v[1]) for v in self.spawns.values()]
+        solid = [p for p in self.props if p.get("block") and not p["name"].startswith("door_")]
+
+        def prop_bad(p, pos):
+            poly = corners(p, pos)
+            if not all(_inside(self.floor, x, z) for x, z in poly):
+                return True
+            for sx, sz in spawns:   # a spawn and 0.3 m round it stay clear
+                if any(in_poly(poly, sx + dx, sz + dz) for dx, dz in ((0, 0), (0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3))):
+                    return True
+            for dx_, dz_ in doors:
+                if in_poly(poly, dx_, dz_):
+                    return True
+            for o in solid:
+                if o is not p and _overlap_polys(poly, corners(o)):
+                    return True
+            if any(in_poly(poly, m["pos"][0], m["pos"][2]) for m in self.meshes):
+                return True
+            return False
+
+        def point_bad(m, x, z):
+            if not _inside(self.floor, x, z):
+                return True
+            if any(math.hypot(x - sx, z - sz) < 1.05 for sx, sz in spawns):
+                return True
+            if any(math.hypot(x - dx_, z - dz_) < 1.25 for dx_, dz_ in doors):
+                return True
+            if any(in_poly(corners(o), x, z) for o in solid):
+                return True
+            return False
+
+        steps = [(dx * 0.25, dz * 0.25) for dx in range(-24, 25) for dz in range(-24, 25)]
+        steps.sort(key=lambda v: math.hypot(*v))
+        for p in solid:
+            if not prop_bad(p, None) or not any(in_poly(corners(p), sx, sz) or any(in_poly(corners(p), sx + dx, sz + dz) for dx, dz in ((0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3))) for sx, sz in spawns + doors):
+                continue
+            for dx, dz in steps:
+                pos = [r(p["pos"][0] + dx), p["pos"][1], r(p["pos"][2] + dz)]
+                if not prop_bad(p, pos):
+                    p["pos"] = pos
+                    break
+        for m in self.meshes:
+            x, z = m["pos"][0], m["pos"][2]
+            if not (any(math.hypot(x - sx, z - sz) < 1.0 for sx, sz in spawns) or any(math.hypot(x - dx_, z - dz_) < 1.2 for dx_, dz_ in doors)):
+                continue
+            for dx, dz in steps:
+                if not point_bad(m, x + dx, z + dz):
+                    m["pos"] = [r(x + dx), m["pos"][1], r(z + dz)]
+                    break
+
     def spec(self):
+        if not self.keep:
+            self.clear_doors()
         cams = []
         for c in self.camera_list():
             cam = {"id": c[0], "pos": c[1], "look": c[2], "fov": self.fov, "zone": c[3]}
@@ -524,3 +727,63 @@ def lever_set(room, levers, solution, on_solved, flag):
         room.on(when_mesh(lid), msg("It won't move any more."), cond=[var(flag)])
     conds = [mesh_is(lid, st) for lid, st in solution.items()] + [var(flag, neg=True)]
     room.on({"on": "var", "var": flag + "_moves"}, setv(flag), *on_solved, cond=conds, name="Levers set right")
+
+
+def _overlap_polys(a, b):
+    """Two convex polygons overlap (more than touching): no axis separates them."""
+    for poly in (a, b):
+        for i in range(len(poly)):
+            x0, z0 = poly[i]
+            x1, z1 = poly[(i + 1) % len(poly)]
+            nx, nz = z0 - z1, x1 - x0
+            pa = [nx * x + nz * z for x, z in a]
+            pb = [nx * x + nz * z for x, z in b]
+            ln = math.hypot(nx, nz) or 1
+            if max(pa) <= min(pb) + 0.01 * ln or max(pb) <= min(pa) + 0.01 * ln:
+                return False
+    return True
+
+
+def _inside(poly, x, z):
+    c = False
+    for i in range(len(poly)):
+        ax, az = poly[i]
+        bx, bz = poly[(i + 1) % len(poly)]
+        if (az > z) != (bz > z) and x < ax + (z - az) * (bx - ax) / (bz - az):
+            c = not c
+    return c
+
+
+def _local(p, x, z):
+    a = math.radians(p.get("rot", 0) or 0)
+    dx, dz = x - p["pos"][0], z - p["pos"][2]
+    return dx * math.cos(a) - dz * math.sin(a), dx * math.sin(a) + dz * math.cos(a)
+
+
+def _in_box(p, x, z, pad=0.0):
+    lx, lz = _local(p, x, z)
+    return abs(lx) <= p["size"][0] / 2 + pad and abs(lz) <= p["size"][2] / 2 + pad
+
+
+def _hides(p, a, b):
+    """Whether prop p's box stands across the segment a -> b."""
+    A = list(_local(p, a[0], a[2]))
+    B = list(_local(p, b[0], b[2]))
+    A = [A[0], a[1] - p["pos"][1], A[1]]
+    B = [B[0], b[1] - p["pos"][1], B[1]]
+    lo = [-p["size"][0] / 2, 0.0, -p["size"][2] / 2]
+    hi = [p["size"][0] / 2, p["size"][1], p["size"][2] / 2]
+    t0, t1 = 0.0, 1.0
+    for k in range(3):
+        d = B[k] - A[k]
+        if abs(d) < 1e-9:
+            if A[k] < lo[k] or A[k] > hi[k]:
+                return False
+            continue
+        u, v = (lo[k] - A[k]) / d, (hi[k] - A[k]) / d
+        if u > v:
+            u, v = v, u
+        t0, t1 = max(t0, u), min(t1, v)
+        if t0 > t1:
+            return False
+    return t1 > 0.001 and t0 < 0.97

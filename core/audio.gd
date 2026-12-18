@@ -8,6 +8,11 @@ const MUSIC_BUS := "Music"
 const MUSIC_DB := -11.9      # a track at full level, under the sound effects
 const MUSIC_OUT := 1.5       # seconds to fade out
 const MUSIC_IN := 4.0        # seconds to fade in
+## Voices (D-294): a sound played on one of these buses can change its pitch
+## and its speed apart, so the same growl or laugh needn't sound the same
+## twice. Each bus has a pitch shift and leads into the sound effects' bus.
+const VOICE_BUSES := 4
+const VOICE_BUS := "Voice%d"
 
 var _streams := {}
 var _pools := {}             # pool name -> its sounds (D-117)
@@ -16,6 +21,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _tracks := {}            # path -> {player, level (0 silent to 1 full), db}
 var _music_path := ""        # the track wanted
+var _voice_player: Array = []   # voice bus -> the player using it (null if free)
 
 
 func _ready() -> void:
@@ -24,6 +30,15 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
+	for v in VOICE_BUSES:
+		var bus_name := VOICE_BUS % v
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			var b := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(b, bus_name)
+			AudioServer.set_bus_send(b, SFX_BUS)
+			AudioServer.add_bus_effect(b, AudioEffectPitchShift.new())
+		_voice_player.append(null)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = SFX_BUS
@@ -45,8 +60,36 @@ func register_sfx(sfx: String, stream: AudioStream) -> void:
 
 
 func play(sfx: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	_start(sfx, volume_db, pitch, -1)
+
+
+## Plays a sound at `speed` (1 as recorded) with its pitch at `pitch` (1 as
+## recorded) apart from the speed (D-294). With no voice bus free, the pitch
+## follows the speed, as play() does.
+func play_voice(sfx: String, volume_db: float, speed: float, pitch: float) -> void:
+	var voice := -1
+	for v in _voice_player.size():
+		var q: AudioStreamPlayer = _voice_player[v]
+		if q == null or not q.playing:
+			voice = v
+			var fx := AudioServer.get_bus_effect(AudioServer.get_bus_index(VOICE_BUS % v), 0) as AudioEffectPitchShift
+			fx.pitch_scale = clampf(pitch / speed, 0.5, 2.0)
+			break
+	_start(sfx, volume_db, speed, voice)
+
+
+## play_voice with one of the pool's sounds, picked as play_pool picks.
+func play_pool_voice(pool: String, volume_db: float, speed: float, pitch: float) -> void:
+	var i := _pick(pool)
+	if i >= 0:
+		play_voice("%s#%d" % [pool, i], volume_db, speed, pitch)
+
+
+## Starts a sound on a free player (or the oldest), on voice bus `voice`
+## (-1: the sound effects' bus).
+func _start(sfx: String, volume_db: float, pitch: float, voice: int) -> AudioStreamPlayer:
 	if not _streams.has(sfx) or _players.is_empty():   # no players before _ready (the headless tests)
-		return
+		return null
 	var p: AudioStreamPlayer = null
 	for q in _players:
 		if not q.playing:
@@ -55,10 +98,17 @@ func play(sfx: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if p == null:
 		p = _players[_next]
 		_next = (_next + 1) % _players.size()
+	for v in _voice_player.size():   # off the voice bus it last had
+		if _voice_player[v] == p:
+			_voice_player[v] = null
+	p.bus = SFX_BUS if voice < 0 else VOICE_BUS % voice
+	if voice >= 0:
+		_voice_player[voice] = p
 	p.stream = _streams[sfx]
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+	return p
 
 
 ## Cuts a sound short if it is playing.
@@ -78,6 +128,13 @@ func register_pool(pool: String, streams: Array) -> void:
 ## Plays one of the pool's sounds at random, never the same one twice running.
 ## Returns which (its index), or -1 if the pool is empty.
 func play_pool(pool: String, volume_db: float = 0.0, pitch: float = 1.0) -> int:
+	var i := _pick(pool)
+	if i >= 0:
+		play("%s#%d" % [pool, i], volume_db, pitch)
+	return i
+
+
+func _pick(pool: String) -> int:
 	var n: int = _pools.get(pool, []).size()
 	if n == 0:
 		return -1
@@ -85,7 +142,6 @@ func play_pool(pool: String, volume_db: float = 0.0, pitch: float = 1.0) -> int:
 	if n > 1 and i == int(_pool_last.get(pool, -1)):
 		i = (i + 1 + randi() % (n - 1)) % n
 	_pool_last[pool] = i
-	play("%s#%d" % [pool, i], volume_db, pitch)
 	return i
 
 

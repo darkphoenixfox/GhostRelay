@@ -132,6 +132,14 @@ static func door_images(id: String, n: int, door: Dictionary = {}) -> Array:
 ## The door painting for the other side of `door` (D-082): in the room it
 ## leads to, the door that leads back here (the one nearest her arrival spawn,
 ## if several do), or "" when that side isn't painted.
+## A filmed door (D-300): door_<id>.ogv when this side's look is "video", else "".
+static func door_video(id: String, door: Dictionary) -> String:
+	if str(door.get("look", {}).get("type", "")) != "video" or not door.has("id"):
+		return ""
+	var p := DIR % id + "door_%s.ogv" % door.id
+	return p if ResourceLoader.exists(p) else ""
+
+
 static func door_back(id: String, door: Dictionary) -> String:
 	var to: String = door.get("to", "")
 	if to == "" or not FileAccess.file_exists(DIR % to + "room.json"):

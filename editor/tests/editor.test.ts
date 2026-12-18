@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { tuning } from "../shared/combat.ts";
+import { snapPoints, snapRoom, snapWall } from "../shared/map_snapping.ts";
 import { Store } from "../server/src/store.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -652,4 +653,20 @@ test("renaming a room moves it and changes every door and event that names it (D
   const imp = fs.readFileSync(path.join(tmp, "assets/rooms/bureau/cam_a.png.import"), "utf8");
   assert.ok(imp.includes('source_file="res://assets/rooms/bureau/cam_a.png"') && imp.includes("cam_a.png-" + crypto.createHash("md5").update("res://assets/rooms/bureau/cam_a.png").digest("hex")), "its images' imports follow");
   assert.throws(() => store.renameRoom("bureau", "hall"), /already/);
+});
+
+
+test("map snapping: rooms catch on corners and linked doors, walls on corners beside them (D-295)", () => {
+  const near = snapPoints([[0.1, 5], [3.1, 5]], [3, 10], [0], 0.3);
+  assert.deepEqual(near.d.map((v) => Math.round(v * 1000) / 1000), [-0.1, 0]);
+  assert.equal(near.guides.x, 3);
+  assert.equal(near.guides.y, undefined);
+  const door = snapRoom([[0, 0]], [[[1, 1], [1.2, 0.9]]], [[0.05, 0.05]], 0.3);
+  assert.ok(door.door);
+  assert.deepEqual(door.d.map((v) => Math.round(v * 1000) / 1000), [0.2, -0.1]);
+  const none = snapRoom([[0, 0]], [], [[5, 5]], 0.3);
+  assert.deepEqual(none.d, [0, 0]);
+  // A wall from (0,0) to (0,4), moved out along +x: catches on (1, 2), not on (1, 9) far past its end.
+  assert.equal(snapWall([0, 0], [0, 4], [1, 0], 0.85, [[1, 2]], 0.3), 1);
+  assert.equal(snapWall([0, 0], [0, 4], [1, 0], 0.85, [[1, 9]], 0.3), null);
 });

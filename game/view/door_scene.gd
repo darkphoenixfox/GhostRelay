@@ -8,6 +8,10 @@
 ## "offset" [x, y] placing it on the frame and, swinging, the "hinge" barrel's
 ## x, all in door pixels. Hinged right of its middle, it swings the other way.
 ##
+## A filmed door (D-300, look type "video"): door_<id>.ogv plays full screen
+## instead, with its own sound; the sequence lasts as long as the video (its look's
+## "length"), so a door can be a cinematic on the way into a room.
+##
 ## Driven by the sim's door clock (`show_door(t)`, t = ticks since the press),
 ## so it stays in step with the room change.
 extends CanvasLayer
@@ -16,6 +20,7 @@ const HEIGHT := 2.3          # metres the painting's height stands for
 const CAM_FROM := 5.4        # camera distance at the start of the push...
 const CAM_TO := 4.2          # ...and at the end: the door stays small, black all round (director)
 const FOV := 42.0
+const VIDEO_IN := 18          # as RoomSim.VIDEO_IN: a filmed door starts once the room has faded out (D-300)
 const OPEN_DEG := 100.0
 # Timeline in ticks (RoomSim.DOOR_TICKS long; the room changes at DOOR_ENTER).
 const IN := [18, 38]          # the door scene fades in over black
@@ -52,8 +57,40 @@ func _init() -> void:
 	visible = false
 
 
+var _video: VideoStreamPlayer
+
+
+## Loads a filmed door (RoomData.door_video); false if there is none.
+func prepare_video(path: String) -> bool:
+	if path == "":
+		return false
+	var res = load(path)
+	if not res is VideoStream:
+		return false
+	if _vp != null:
+		_vp.queue_free()
+		_vp = null
+	if _video == null:
+		_video = VideoStreamPlayer.new()
+		_video.expand = true
+		_video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_video.bus = &"Sfx"
+		add_child(_video)
+		move_child(_video, _cover.get_index())
+	_video.stream = res
+	_video.visible = true
+	_view.visible = false
+	_type = "video"
+	return true
+
+
 ## Loads the door (paths from RoomData.door_images); false if there is none.
 func prepare(paths: Array, back := "") -> bool:
+	if _video != null:
+		_video.stop()
+		_video.visible = false
+	_view.visible = true
 	if _vp != null:
 		_vp.queue_free()
 		_vp = null
@@ -145,7 +182,17 @@ func _quad(tex: Texture2D, size: Vector2, at: Vector3, mat: StandardMaterial3D) 
 
 
 ## Poses the sequence `t` ticks after the press (or hides it, t < 0).
-func show_door(t: float) -> void:
+func show_door(t: float, end := 200.0) -> void:
+	if _type == "video":
+		visible = t >= 0.0
+		if not visible:
+			_video.stop()
+			return
+		# The whole video from when the room has faded out to black, a short fade each end (D-300).
+		if not _video.is_playing() and t >= VIDEO_IN and t < VIDEO_IN + 6:
+			_video.play()
+		_cover.color.a = 1.0 - _span(t, [VIDEO_IN, VIDEO_IN + 8]) + _span(t, [end - 10, end])
+		return
 	visible = t >= 0.0 and _vp != null
 	if not visible:
 		return

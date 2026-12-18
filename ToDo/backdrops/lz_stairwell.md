@@ -12,8 +12,5 @@ To make:
 - `env.png` follows from the paintings (room_env.py, D-160)
 
 Door transitions (one painting per door, `door_<id>.png` + `door_<id>_frame.png`, D-129):
-- `to_hall`: a fire door to the hall, with a heavy bolt on this side
-- `to_lz_corridor`: the fire door to the corridor
-- `to_lz_generator`: a yellow-striped plant room door, DANGER HIGH VOLTAGE
-- `to_lz_research`: the top of the stairs behind the red security shutter
-- `to_lz_maintenance`: a maintenance hatch high on the wall, a ladder up to it
+- `to_lz_north_b4`: a door
+- `to_lz_north_b3`: a door

@@ -33,25 +33,6 @@
  },
  "props": [
   {
-   "name": "door_lz_research",
-   "pos": [
-    -3.46,
-    0.0,
-    0.0
-   ],
-   "size": [
-    1.2,
-    2.2,
-    0.08
-   ],
-   "color": [
-    0.1,
-    0.1,
-    0.12
-   ],
-   "rot": 90
-  },
-  {
    "name": "rack_0",
    "pos": [
     -2.0,
@@ -97,9 +78,9 @@
     0.0
    ],
    "size": [
-    7.0,
+    6.9,
     0.01,
-    7.0
+    6.9
    ],
    "color": [
     0.25,
@@ -143,6 +124,25 @@
     0.12
    ],
    "block": true
+  },
+  {
+   "name": "door_lz_west_b3",
+   "pos": [
+    -3.46,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2,
+    0.08
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "rot": 90
   }
  ],
  "lights": [
@@ -245,7 +245,7 @@
  ],
  "doors": [
   {
-   "id": "to_lz_research",
+   "id": "to_lz_west_b3",
    "zone": [
     [
      -3.5,
@@ -264,20 +264,20 @@
      -0.6
     ]
    ],
-   "to": "lz_research",
+   "to": "lz_west_b3",
    "spawn": "from_lz_server"
   }
  ],
  "spawns": {
-  "from_lz_research": [
-   -2.6,
-   0.0,
-   90
-  ],
   "relay": [
    1.5,
    0.0,
    -90
+  ],
+  "from_lz_west_b3": [
+   -2.6,
+   0.0,
+   90
   ]
  },
  "meshes": [

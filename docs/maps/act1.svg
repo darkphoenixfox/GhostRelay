@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1003" viewBox="0 0 1520 1003">
+<defs>
+<pattern id="h_sealed" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#55555c" stroke-width="3"/></pattern>
+<pattern id="h_collapsed" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#7a3a30" stroke-width="3"/></pattern>
+<pattern id="h_plant" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#3d5a46" stroke-width="3"/></pattern>
+</defs>
+<rect width="1520" height="1003" fill="#0f1115"/>
+<text x="40" y="28" font-size="24" font-weight="bold" fill="#f4f4f5" font-family="Segoe UI, Arial">Act I · The Lazaret: one building, two floors, 40 × 45.5 m</text>
+<polygon points="208.3,712.6 346.0,712.6 346.0,843.5 208.3,843.5" fill="#2f5a6e" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="346.0,792.5 499.0,792.5 499.0,682.0 550.0,682.0 550.0,843.5 346.0,843.5" fill="#2f5a6e" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="301.3,547.5 348.0,547.5 348.0,713.3 301.3,713.3" fill="#2f5a6e" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="456.5,580.0 592.5,580.0 592.5,682.0 456.5,682.0" fill="#2f5a6e" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,712.6 208.3,712.6 208.3,843.5 40.0,843.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,712.6 208.3,712.6 208.3,843.5 40.0,843.5" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="40.0,547.5 301.3,547.5 301.3,712.6 40.0,712.6" fill="#2a1a18" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,547.5 301.3,547.5 301.3,712.6 40.0,712.6" fill="url(#h_collapsed)" stroke="none"/>
+<polygon points="296.2,261.9 350.6,261.9 350.6,547.5 296.2,547.5" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,411.5 142.0,411.5 142.0,547.5 40.0,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="142.0,411.5 296.2,411.5 296.2,547.5 142.0,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,261.9 194.2,261.9 194.2,411.5 40.0,411.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,261.9 194.2,261.9 194.2,411.5 40.0,411.5" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="194.2,261.9 296.2,261.9 296.2,411.5 194.2,411.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="350.6,428.5 469.6,428.5 469.6,547.5 350.6,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="469.6,394.5 592.5,394.5 592.5,547.5 469.6,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="350.6,261.9 469.6,261.9 469.6,428.5 350.6,428.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="350.6,261.9 469.6,261.9 469.6,428.5 350.6,428.5" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="469.6,261.9 592.5,261.9 592.5,394.5 469.6,394.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 456.5,580.0 456.5,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 456.5,580.0 456.5,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="url(#h_plant)" stroke="none"/>
+<polygon points="296.2,207.5 646.9,207.5 646.9,261.9 296.2,261.9" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="592.5,261.9 646.9,261.9 646.9,682.0 592.5,682.0" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="550.0,682.0 646.9,682.0 646.9,843.5 550.0,843.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="646.9,682.0 720.0,682.0 720.0,843.5 646.9,843.5" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="646.9,682.0 720.0,682.0 720.0,843.5 646.9,843.5" fill="url(#h_plant)" stroke="none"/>
+<polygon points="646.9,207.5 720.0,207.5 720.0,682.0 646.9,682.0" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="646.9,207.5 720.0,207.5 720.0,682.0 646.9,682.0" fill="url(#h_plant)" stroke="none"/>
+<polygon points="296.2,70.0 432.2,70.0 432.2,207.5 296.2,207.5" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="432.2,139.5 500.2,139.5 500.2,207.5 432.2,207.5" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="40.0,70.0 210.0,70.0 210.0,261.9 40.0,261.9" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="210.0,70.0 296.2,70.0 296.2,261.9 210.0,261.9" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="210.0,70.0 296.2,70.0 296.2,261.9 210.0,261.9" fill="url(#h_plant)" stroke="none"/>
+<polygon points="432.2,70.0 720.0,70.0 720.0,207.5 500.2,207.5 500.2,139.5 432.2,139.5" fill="#2a1a18" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="432.2,70.0 720.0,70.0 720.0,207.5 500.2,207.5 500.2,139.5 432.2,139.5" fill="url(#h_collapsed)" stroke="none"/>
+<rect x="40.0" y="70.0" width="680.0" height="773.5" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+<rect x="342.0" y="807.8" width="8" height="20.4" fill="#4ade80"/>
+<rect x="313.4" y="708.6" width="20.4" height="8" fill="#4ade80"/>
+<rect x="514.3" y="678.0" width="20.4" height="8" fill="#4ade80"/>
+<rect x="204.3" y="767.8" width="8" height="20.4" fill="#ef4444"/>
+<text x="208.3" y="783.0" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="297.3" y="619.9" width="8" height="20.4" fill="#ef4444"/>
+<text x="301.3" y="635.1" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="314.5" y="543.5" width="20.4" height="8" fill="#4ade80"/>
+<rect x="292.2" y="469.3" width="8" height="20.4" fill="#4ade80"/>
+<rect x="138.0" y="469.3" width="8" height="20.4" fill="#4ade80"/>
+<rect x="292.2" y="326.5" width="8" height="20.4" fill="#4ade80"/>
+<rect x="190.2" y="326.5" width="8" height="20.4" fill="#ef4444"/>
+<text x="194.2" y="341.7" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="346.6" y="477.8" width="8" height="20.4" fill="#4ade80"/>
+<rect x="346.6" y="335.0" width="8" height="20.4" fill="#ef4444"/>
+<text x="350.6" y="350.2" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="313.2" y="257.9" width="20.4" height="8" fill="#4ade80"/>
+<rect x="354.0" y="203.5" width="20.4" height="8" fill="#4ade80"/>
+<rect x="456.0" y="203.5" width="20.4" height="8" fill="#ef4444"/>
+<text x="466.2" y="212.5" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="292.2" y="224.5" width="8" height="20.4" fill="#ef4444"/>
+<text x="296.2" y="239.7" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="609.5" y="257.9" width="20.4" height="8" fill="#4ade80"/>
+<rect x="520.8" y="257.9" width="20.4" height="8" fill="#fbbf24"/>
+<rect x="588.5" y="460.8" width="8" height="20.4" fill="#4ade80"/>
+<rect x="642.9" y="461.8" width="8" height="20.4" fill="#ef4444"/>
+<text x="646.9" y="477.0" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="546.0" y="752.5" width="8" height="20.4" fill="#fbbf24"/>
+<rect x="609.5" y="678.0" width="20.4" height="8" fill="#4ade80"/>
+<rect x="642.9" y="752.5" width="8" height="20.4" fill="#ef4444"/>
+<text x="646.9" y="767.8" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<text x="277.1" y="783.0" font-size="13" fill="#d9f3ff" text-anchor="middle" font-family="Segoe UI, Arial">Tank room</text>
+<text x="422.5" y="823.0" font-size="13" fill="#d9f3ff" text-anchor="middle" font-family="Segoe UI, Arial">Hall</text>
+<text x="324.7" y="635.4" font-size="13" fill="#d9f3ff" text-anchor="middle" font-family="Segoe UI, Arial">Decontamination corridor</text>
+<text x="524.5" y="636.0" font-size="13" fill="#d9f3ff" text-anchor="middle" font-family="Segoe UI, Arial">Office</text>
+<text x="124.1" y="775.5" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Patient intake</text>
+<text x="124.1" y="790.5" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="170.6" y="627.6" font-size="13" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">Isolation ward</text>
+<text x="170.6" y="642.6" font-size="11" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">collapsed</text>
+<text x="323.4" y="409.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial" transform="rotate(-90 323.4 404.7)">West corridor</text>
+<text x="91.0" y="484.5" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Kitchen</text>
+<text x="219.1" y="484.5" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Cafeteria</text>
+<text x="117.1" y="334.2" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Cold store</text>
+<text x="117.1" y="349.2" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="245.2" y="341.7" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Morgue</text>
+<text x="410.1" y="493.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Medbay</text>
+<text x="531.0" y="476.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Generator room</text>
+<text x="410.1" y="342.7" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Sterile lab 4B</text>
+<text x="410.1" y="357.7" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="531.0" y="333.2" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Pharmacy store</text>
+<text x="422.5" y="722.0" font-size="13" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">Air handling</text>
+<text x="422.5" y="737.0" font-size="11" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">plant, no access</text>
+<text x="471.5" y="239.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial">North corridor</text>
+<text x="619.7" y="483.0" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial" transform="rotate(-90 619.7 478.0)">East service corridor</text>
+<text x="598.5" y="767.8" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Service bay</text>
+<text x="683.4" y="760.2" font-size="13" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">Coolant pumps</text>
+<text x="683.4" y="775.2" font-size="11" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">plant, no access</text>
+<text x="683.4" y="442.3" font-size="13" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">Water treatment</text>
+<text x="683.4" y="457.3" font-size="11" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">plant, no access</text>
+<text x="364.2" y="136.3" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Stairwell</text>
+<text x="364.2" y="151.3" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(to B3)</text>
+<text x="466.2" y="171.0" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Lift shaft</text>
+<text x="466.2" y="186.0" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(B4 doors welded)</text>
+<text x="125.0" y="163.5" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Tank hall, floor</text>
+<text x="125.0" y="178.5" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(entered from B3)</text>
+<text x="253.1" y="163.5" font-size="13" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">Coolant plant</text>
+<text x="253.1" y="178.5" font-size="11" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">plant, no access</text>
+<text x="609.5" y="135.5" font-size="13" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">Freight bay</text>
+<text x="609.5" y="150.5" font-size="11" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">collapsed</text>
+<text x="40.0" y="52" font-size="22" font-weight="bold" fill="#e5e7eb" font-family="Segoe UI, Arial">B4 · where you wake</text>
+<polygon points="800.0,70.0 970.0,70.0 970.0,261.9 800.0,261.9" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="970.0,70.0 1056.2,70.0 1056.2,172.0 970.0,172.0" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="970.0,70.0 1056.2,70.0 1056.2,172.0 970.0,172.0" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="970.0,172.0 1056.2,172.0 1056.2,261.9 970.0,261.9" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1056.2,70.0 1192.2,70.0 1192.2,207.5 1056.2,207.5" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1192.2,139.5 1260.2,139.5 1260.2,207.5 1192.2,207.5" fill="#3b3352" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1192.2,70.0 1328.2,70.0 1328.2,139.5 1192.2,139.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1260.2,139.5 1328.2,139.5 1328.2,207.5 1260.2,207.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1260.2,139.5 1328.2,139.5 1328.2,207.5 1260.2,207.5" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="1328.2,70.0 1480.0,70.0 1480.0,261.9 1328.2,261.9" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1056.2,207.5 1328.2,207.5 1328.2,261.9 1056.2,261.9" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="800.0,261.9 1056.2,261.9 1056.2,462.5 800.0,462.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="800.0,462.5 1056.2,462.5 1056.2,631.0 800.0,631.0" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="800.0,631.0 1056.2,631.0 1056.2,843.5 800.0,843.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="800.0,631.0 1056.2,631.0 1056.2,843.5 800.0,843.5" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="1056.2,261.9 1110.6,261.9 1110.6,547.5 1056.2,547.5" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1110.6,261.9 1229.6,261.9 1229.6,428.5 1110.6,428.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1110.6,428.5 1229.6,428.5 1229.6,547.5 1110.6,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1229.6,261.9 1352.5,261.9 1352.5,360.5 1229.6,360.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1229.6,360.5 1352.5,360.5 1352.5,547.5 1229.6,547.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1352.5,261.9 1406.9,261.9 1406.9,843.5 1352.5,843.5" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1406.9,261.9 1480.0,261.9 1480.0,843.5 1406.9,843.5" fill="#2a1a18" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1406.9,261.9 1480.0,261.9 1480.0,843.5 1406.9,843.5" fill="url(#h_collapsed)" stroke="none"/>
+<polygon points="1056.2,547.5 1352.5,547.5 1352.5,843.5 1056.2,843.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="1056.2,547.5 1352.5,547.5 1352.5,843.5 1056.2,843.5" fill="url(#h_sealed)" stroke="none"/>
+<rect x="800.0" y="70.0" width="680.0" height="773.5" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+<rect x="1114.0" y="203.5" width="20.4" height="8" fill="#fbbf24"/>
+<rect x="1052.2" y="224.5" width="8" height="20.4" fill="#4ade80"/>
+<rect x="966.0" y="206.8" width="8" height="20.4" fill="#7dd3fc"/>
+<rect x="1073.2" y="257.9" width="20.4" height="8" fill="#4ade80"/>
+<rect x="1324.2" y="224.5" width="8" height="20.4" fill="#4ade80"/>
+<rect x="1268.7" y="257.9" width="20.4" height="8" fill="#4ade80"/>
+<rect x="1052.2" y="352.0" width="8" height="20.4" fill="#4ade80"/>
+<rect x="874.8" y="257.9" width="20.4" height="8" fill="#fbbf24"/>
+<rect x="1052.2" y="494.8" width="8" height="20.4" fill="#4ade80"/>
+<rect x="1106.6" y="477.8" width="8" height="20.4" fill="#4ade80"/>
+<rect x="1073.2" y="543.5" width="20.4" height="8" fill="#ef4444"/>
+<text x="1083.4" y="552.5" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="917.9" y="627.0" width="20.4" height="8" fill="#ef4444"/>
+<text x="928.1" y="636.0" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="1348.5" y="443.8" width="8" height="20.4" fill="#fbbf24"/>
+<rect x="1225.6" y="384.3" width="8" height="20.4" fill="#fbbf24"/>
+<rect x="1369.5" y="257.9" width="20.4" height="8" fill="#4ade80"/>
+<rect x="1402.9" y="542.5" width="8" height="20.4" fill="#ef4444"/>
+<text x="1406.9" y="557.7" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<rect x="1348.5" y="301.0" width="8" height="20.4" fill="#4ade80"/>
+<rect x="1324.2" y="94.6" width="8" height="20.4" fill="#fbbf24"/>
+<rect x="1216.0" y="135.5" width="20.4" height="8" fill="#fbbf24"/>
+<rect x="1324.2" y="163.3" width="8" height="20.4" fill="#ef4444"/>
+<text x="1328.2" y="178.5" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">×</text>
+<text x="885.0" y="163.5" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Tank hall, gantry</text>
+<text x="885.0" y="178.5" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(open to below)</text>
+<text x="1013.1" y="118.5" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Coolant control</text>
+<text x="1013.1" y="133.5" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="1013.1" y="222.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Observation room</text>
+<text x="1124.2" y="136.3" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Stairwell</text>
+<text x="1124.2" y="151.3" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(to B4)</text>
+<text x="1226.2" y="171.0" font-size="13" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">Lift shaft</text>
+<text x="1226.2" y="186.0" font-size="11" fill="#cbbcf0" text-anchor="middle" font-family="Segoe UI, Arial">(up to Lowtide)</text>
+<text x="1260.2" y="109.8" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Lift lobby</text>
+<text x="1294.2" y="171.0" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Security lock</text>
+<text x="1294.2" y="186.0" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="1404.1" y="171.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Orison checkpoint</text>
+<text x="1192.2" y="239.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial">North corridor</text>
+<text x="928.1" y="367.2" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Research lab</text>
+<text x="928.1" y="551.8" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Staff dorms</text>
+<text x="928.1" y="734.8" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Showers and lockers</text>
+<text x="928.1" y="749.8" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="1083.4" y="409.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial" transform="rotate(-90 1083.4 404.7)">West corridor</text>
+<text x="1170.1" y="350.2" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Armory</text>
+<text x="1170.1" y="493.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Server room</text>
+<text x="1291.0" y="308.7" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Maintenance</text>
+<text x="1291.0" y="323.7" font-size="11" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">(hatch to B4)</text>
+<text x="1291.0" y="459.0" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Security wing</text>
+<text x="1379.7" y="557.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial" transform="rotate(-90 1379.7 552.7)">East corridor</text>
+<text x="1443.5" y="550.2" font-size="13" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">Admin offices</text>
+<text x="1443.5" y="565.2" font-size="11" fill="#c79286" text-anchor="middle" font-family="Segoe UI, Arial">collapsed</text>
+<text x="1204.3" y="693.0" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Records and conference</text>
+<text x="1204.3" y="708.0" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
+<text x="800.0" y="52" font-size="22" font-weight="bold" fill="#e5e7eb" font-family="Segoe UI, Arial">B3 · one floor up</text>
+<rect x="40" y="883" width="22" height="16" fill="#2f5a6e" stroke="#555"/>
+<text x="70" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">your painted room</text>
+<rect x="199" y="883" width="22" height="16" fill="#3a3f47" stroke="#555"/>
+<text x="229" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">room</text>
+<rect x="267" y="883" width="22" height="16" fill="#26303d" stroke="#555"/>
+<text x="297" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">corridor</text>
+<rect x="363" y="883" width="22" height="16" fill="#3b3352" stroke="#555"/>
+<text x="393" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">through both floors</text>
+<rect x="536" y="883" width="22" height="16" fill="#1b1b1f" stroke="#555"/>
+<rect x="536" y="883" width="22" height="16" fill="url(#h_sealed)"/>
+<text x="566" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">sealed</text>
+<rect x="618" y="883" width="22" height="16" fill="#2a1a18" stroke="#555"/>
+<rect x="618" y="883" width="22" height="16" fill="url(#h_collapsed)"/>
+<text x="648" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">collapsed</text>
+<rect x="721" y="883" width="22" height="16" fill="#1d2420" stroke="#555"/>
+<rect x="721" y="883" width="22" height="16" fill="url(#h_plant)"/>
+<text x="751" y="896" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">plant, no access</text>
+<rect x="40" y="921" width="22" height="8" fill="#4ade80"/>
+<text x="70" y="930" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">door</text>
+<rect x="108" y="921" width="22" height="8" fill="#fbbf24"/>
+<text x="138" y="930" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">locked door (puzzle or key)</text>
+<rect x="337" y="921" width="22" height="8" fill="#ef4444"/>
+<text x="367" y="930" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">blocked door: rubble, welded or sealed</text>
+<rect x="643" y="921" width="22" height="8" fill="#7dd3fc"/>
+<text x="673" y="930" font-size="13" fill="#d4d4d8" font-family="Segoe UI, Arial">observation window</text>
+<text x="40" y="947" font-size="13" fill="#a1a1aa" font-family="Segoe UI, Arial">Between floors: the stairwell, the lift shaft (the way out, up to Lowtide), the double-height tank hall, and a maintenance hatch from B3 down into the B4 pharmacy store.</text>
+</svg>

@@ -17,28 +17,27 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 ## Camera a
 
-From (-3.2, 3.75, 0.0) looking at (-0.768, 0.6, -2.212), field of view 60 degrees vertical, 1920x1080.
+From (-3.2, 3.75, -3.2) looking at (-0.954, 0.6, -0.8), field of view 60 degrees vertical, 1920x1080.
 
-From high on the west wall, halfway along, looking north-east: the ceiling ring dripping rain, the antenna mast rising through it, the cyan console in front of the mast and the white console on the right.
+From high in the north-west corner, looking south-east: the ceiling ring dripping rain, the antenna mast rising through it, the cyan console in front of the mast and the white console on the right.
 
 In view, nearest first:
-- a console lit red: SIGNAL / SEVER (centre, 2.9 m)
-- the base of the antenna mast, rising through the ceiling into the storm, cable up it like roots (right, 3.5 m)
-- a console lit cyan: RELAY / ROUTING (right, 3.7 m)
-- a console lit white: UPLOAD / ACCEPT (right, 5.2 m)
+- the base of the antenna mast, rising through the ceiling into the storm, cable up it like roots (centre, 3.8 m)
+- a console lit red: SIGNAL / SEVER (centre, 4.3 m)
+- a console lit cyan: RELAY / ROUTING (centre, 5.8 m)
+- a console lit white: UPLOAD / ACCEPT (centre, 6.5 m)
+- the door down to the Choir (centre, 6.9 m)
 
 ## Camera b
 
-From (3.2, 3.75, 3.2) looking at (0.652, 0.6, 1.123), field of view 60 degrees vertical, 1920x1080.
+From (3.2, 3.75, 0.3) looking at (0.954, 0.6, 2.7), field of view 60 degrees vertical, 1920x1080.
 
-From high in the south-east corner over the door, looking north-west: the white console just below, the door to the Choir on the left, the cyan console, the mast rising through the ceiling ring into the storm, the red console on the far side.
+From high over the middle of the east wall, looking south-west: the white console just below, the door to the Choir on the left, the cyan console, the mast rising through the ceiling ring into the storm, the red console on the far side.
 
 In view, nearest first:
-- the door down to the Choir (left, 3.5 m)
-- a console lit white: UPLOAD / ACCEPT (right, 4.4 m)
-- the base of the antenna mast, rising through the ceiling into the storm, cable up it like roots (centre, 5.0 m)
-- a console lit cyan: RELAY / ROUTING (centre, 5.2 m)
-- a console lit red: SIGNAL / SEVER (centre, 6.8 m)
+- a console lit cyan: RELAY / ROUTING (right, 4.0 m)
+- a console lit red: SIGNAL / SEVER (right, 4.6 m)
+- the door down to the Choir (centre, 5.1 m)
 
 ## Paint notes
 

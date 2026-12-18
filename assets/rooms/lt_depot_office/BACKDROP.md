@@ -19,12 +19,12 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 From (-2.7, 2.75, 2.2) looking at (-0.563, 0.6, 0.063), field of view 60 degrees vertical, 1920x1080.
 
-From the south-west corner, looking north-east: the key cabinet close on the left (west wall), the dispatcher's desk with its green lamp, the route map on the north wall, the lockers on the right.
+From high in the south-west corner, looking north-east: the key cabinet close on the left (west wall), the dispatcher's desk with its green lamp, the route map on the north wall, the lockers on the right.
 
 In view, nearest first:
 - an internal window in the south wall over the depot floor (right, 1.4 m)
 - a key cabinet on the west wall, tram keys on numbered hooks (left, 1.6 m)
-- the door to the depot floor (right, 3.2 m)
+- the door to the depot floor (right, 2.4 m)
 - the dispatcher's desk: route boards, a dead radio, a green lamp, the last dispatch sheet (centre, 4.8 m)
 - a route map of Lowtide's tram lines on the north wall (centre, 5.4 m)
 - a pair of lockers (centre, 6.2 m)
@@ -33,9 +33,10 @@ In view, nearest first:
 
 From (2.7, 2.75, 2.2) looking at (0.563, 0.6, 0.063), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner by the door, looking north-west: the lockers on the right, the desk, the route map, the key cabinet on the far west wall (left).
+From high in the south-east corner, looking north-west: the lockers on the right, the desk, the route map, the key cabinet on the far west wall (left).
 
 In view, nearest first:
+- the door to the depot floor (left, 2.4 m)
 - an internal window in the south wall over the depot floor (left, 2.8 m)
 - a pair of lockers (right, 3.2 m)
 - a route map of Lowtide's tram lines on the north wall (right, 4.3 m)

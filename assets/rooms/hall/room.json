@@ -357,7 +357,7 @@
      -3.2
     ]
    ],
-   "to": "lz_stairwell",
+   "to": "lz_service",
    "spawn": "from_hall",
    "locked": true
   }
@@ -446,6 +446,11 @@
    90
   ],
   "from_lz_stairwell": [
+   5.1,
+   -2.6,
+   -90
+  ],
+  "from_lz_service": [
    5.1,
    -2.6,
    -90

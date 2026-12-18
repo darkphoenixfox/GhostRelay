@@ -19,11 +19,11 @@ Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies
 
 From (-3.2, 2.75, 2.7) looking at (-1.063, 0.6, 0.563), field of view 60 degrees vertical, 1920x1080.
 
-From the south-west corner, looking north-east: the relay node glowing in its cable shrine near on the left (west wall), paper lanterns, the counter with its steaming pots and neon menus ahead, the Orison flyer on the east wall (right).
+From high in the south-west corner, looking north-east: the relay node glowing in its cable shrine near on the left (west wall), paper lanterns, the counter with its steaming pots and neon menus ahead, the Orison flyer on the east wall (right).
 
 In view, nearest first:
 - a shrine of cables, paper charms and offerings on the west wall around the relay node, glowing cyan (left, 2.3 m)
-- the sliding door to the market (right, 3.8 m)
+- the sliding door to the market (right, 2.7 m)
 - big stock pots on a burner behind the counter, one still steaming (left, 5.0 m)
 - the noodle counter with chopsticks, bowls and a rain of condensation (centre, 5.5 m)
 - neon menu boards over the stove (centre, 5.8 m)
@@ -33,10 +33,11 @@ In view, nearest first:
 
 From (3.2, 2.75, 2.7) looking at (1.063, 0.6, 0.563), field of view 60 degrees vertical, 1920x1080.
 
-From the south-east corner by the sliding door, looking north-west: the Orison flyer near on the right, the counter, the steaming pots and neon menus, the relay node's cyan shrine far left on the west wall.
+From high in the south-east corner, looking north-west: the Orison flyer near on the right, the counter, the steaming pots and neon menus, the relay node's cyan shrine far left on the west wall.
 
 In view, nearest first:
 - an Orison flyer pasted to the east wall (right, 1.8 m)
+- the sliding door to the market (left, 2.7 m)
 - a red vinyl booth, its table sticky with old broth (left, 4.7 m)
 - neon menu boards over the stove (right, 5.2 m)
 - the noodle counter with chopsticks, bowls and a rain of condensation (centre, 6.1 m)

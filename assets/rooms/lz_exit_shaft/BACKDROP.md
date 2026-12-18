@@ -8,21 +8,22 @@ Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops
 
 Inside a service lift car: scratched steel walls, a control panel, a grille ceiling with the shaft above, a single caged light.
 
-Size: 4 m wide (x) by 4 m deep (z), walls 3.0 m high. North is the far wall (z = -2.0), south the near wall (z = +2.0).
+Size: 4.0 m wide (x) by 4.0 m deep (z), walls 3.0 m high. North is the far wall (z = -2.0), south the near wall (z = +2.0).
 
 Doors:
-- to **Lift lobby**: the lift doors
+- to **Lift lobby**: a door
 
 Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
 
 ## Camera a
 
-From (-1.7, 2.75, 1.7) looking at (0.364, 0.6, -0.507), field of view 60 degrees vertical, 1920x1080.
+From (-1.7, 2.75, 1.7) looking at (0.346, 0.6, -0.523), field of view 60 degrees vertical, 1920x1080.
 
-Inside the lift car from a top corner: scratched steel walls, the control panel, the grille ceiling.
+From high in the south-west corner, looking north-east: Inside the lift car from a top corner: scratched steel walls, the control panel, the grille ceiling.
 
 In view, nearest first:
-- the lift doors (right, 1.7 m)
+- a shut door to the north corridor: welded shut (right, 1.7 m)
+- a door (centre, 4.1 m)
 - the lift's control panel (centre, 4.4 m)
 
 ## Paint notes

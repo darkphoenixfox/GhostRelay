@@ -11,7 +11,5 @@ To make:
 - `env.png` follows from the paintings (room_env.py, D-160)
 
 Door transitions (one painting per door, `door_<id>.png` + `door_<id>_frame.png`, D-129):
-- `to_lz_research`: the reinforced door to the lab
-- `to_lz_armory`: a steel door with a keypad: ARMORY
-- `to_lz_maintenance`: a service door marked MAINTENANCE
-- `to_lz_checkpoint`: a heavy door to the checkpoint
+- `to_lz_east_b3`: a door
+- `to_lz_armory`: a door

@@ -2523,3 +2523,76 @@ The director: a magazine shows in her left hand on the way back to the gun. The 
   - Each is a Library mesh with a Forma placeholder model, placed as a dynamic mesh with its weight, footprint, height and roundness, so it is pushed, kicked, toppled and rolled (D-268 to D-271).
   - The painted rooms are left as the director made them.
 - `check_specs.ts` now also checks spawns standing in furniture, spawns that no camera's zone covers, loose things in doorways, on spawns or inside furniture, and where an event's `move` goes. It reports harsh cuts as warnings, since the painted rooms have some by the director's choice. It found and fixed seven Act I doors whose spawns stood in furniture.
+
+## D-292 — What lies on furniture is reached from the furniture's edge; cameras placed to see their zone; the map without overlaps (the director's reports of 2026-12-18)
+- **Reach** (report: "item can't be picked up, out of reach"; director: "expand the activation area"):
+  - An item, or a usable mesh, resting on a blocking prop (a table, a counter, a shelf, its top within 25 cm of the thing) counts its reach from that prop's nearest edge, not from where it lies.
+  - Anything on a surface can be taken from beside it, however deep the surface. Things on the floor are unchanged (`PICK_RANGE` 0.85 m).
+- **Cameras** (report: "camera angle hides most of the room"):
+  - The kit tries several spots for each camera (the corners and wall middles of its stretch, two insets from the wall, and straight down each aisle). It keeps the one that shows most of its zone: points 0.5 m apart at chest height where you can stand, in the 16:9 picture with no prop between. It prefers hanging high.
+  - A camera never hangs inside furniture, and hangs below any slab, vault or mass of hanging cable.
+  - Rooms of tall rows (the archive, the server floor) get one camera per aisle looking straight along it (`Room.aisles`). Neighbours face the same way, so every cut is soft.
+  - BACKDROP.md now writes each camera's "From ... looking ...:" from where it really hangs.
+  - `check_specs.ts` fails a drafted camera that shows under 55% of its zone (the director's painted rooms only warn).
+- **The map** (report: "map rooms overlap"):
+  - The drafted rooms are laid out afresh from their doors each time. A room that would overlap one already placed (a loop of doors, or floors stacked above each other) moves on, away through its door, until it is clear.
+  - `check_specs.ts` fails any overlap on the map.
+
+## D-293 — Placeholder matte paintings for the drafted rooms, from ComfyUI (director: "generate the matte backgrounds with Comfy; these will be replaced with better versions later; in the order the player reaches the rooms")
+- **How:** `scripts/tools/matte_comfy.py` sends each camera's greybox render to the local ComfyUI's Qwen Image 2.1 image edit. The prompt asks for a photorealistic matte painting with the same camera, walls, doorways and furniture, plus the room's text and the camera's text from BACKDROP.md. The result becomes the camera's painting, `cam_<id>_paint.png` (D-031).
+  - The depth and occlusion still come from the greybox (D-031), and the edit keeps the outlines close.
+  - The prompt asks for no furniture on bare floor and no seats, since chairs are live 3D models. Where a room's text itself names fixed seats (the cafeteria's bolted stools), some are painted anyway; walking through them is a placeholder fault.
+  - A painting darker than a mean brightness of 0.2 is lifted with a gamma curve, so the floor stays readable.
+- **Order:** rooms run cheapest first from the start room. A room costs 1 and a locked door 10 more, and act joins count as doors, so the order follows roughly how the player reaches them.
+- **Bookkeeping:** `assets/source/rooms/<room>/matte.json` records the model, seed, prompt and the render's MD5 for each camera painted.
+  - A camera whose painting is not recorded there is the director's, and the script never touches it.
+  - `--stale` redoes paintings whose greybox render has changed since.
+- **Licence:** Qwen Image 2.1 is non-commercial. These are placeholders until better paintings replace them; CREDITS says so.
+- **Not yet:** the backdrop variants (`powered`, `drained`, `lit`, `cooled`) and the door transition paintings.
+
+## D-294: enemy voices vary in speed and pitch apart (2026-12-18)
+The director: the growls and laughs should vary a little each time so the zombies don't all sound the same. Before, each was played with a small random `pitch_scale`, which changes pitch and speed together (by 3 to 5 %). Now the zombie's scream and grunts, the termininja's laugh and the Tenant's grunts as an enemy go through `_voice()` in `room_main.gd`: speed and pitch are each the sound's base times a random 0.92 to 1.08, picked apart. The Audio autoload has four voice buses (`Voice0`..`Voice3`), each with an `AudioEffectPitchShift` and sending into `Sfx`: the player's `pitch_scale` sets the speed, and the bus's shift corrects the pitch to the one wanted. With all four busy, a fifth voice plays with its pitch following its speed. Your character's own grunts and the other sounds are unchanged.
+
+## D-295: snapping on the world map can be switched on and off (2026-12-18)
+The director asked for a setting on the editor's world map to switch grid and object snapping on and off. Its header has the room editor's two buttons (D-066), each kept between visits (`gr.mapSnapGrid`, `gr.mapSnapObjects` in the browser's storage, both on at first):
+- **Grid:** rooms move in 0.5 m steps, corners and walls in 10 cm (D-060). Off, they move in 1 cm steps.
+- **Objects:** a dragged room's doors catch on the doors they link to (both axes at once), or else its corners on the lines through other rooms' corners. A dragged corner catches the same way, on other rooms' corners and the room's own. A dragged wall catches where its line passes through a corner beside it. The catch reaches 0.3 m, or a handle's size on screen when zoomed out. A pink dashed line shows what it caught on. An axis that caught nothing falls back to the grid.
+The logic is pure, in `editor/shared/map_snapping.ts`, with a test.
+
+## D-296: several rooms selected and moved together on the world map (2026-12-18)
+The director wants to select several rooms on the world map and move them together.
+- **Selecting:** Shift- or Ctrl-click adds a room to the selection or takes it out. Shift-drag on empty map draws a box that selects every room whose whole floor lies inside it, added to what was already selected. Ctrl+A selects all and Esc clears.
+- **Moving:** dragging any selected room moves them all by the same amount, so their relative places stay exact. Snapping (D-295) treats the group as one: its corners catch on rooms outside it, and its doors catch on the doors they link to outside it. The grid steps the grabbed room.
+- **Panel:** with several selected, the panel lists them. Reshaping, turning, renaming and deleting stay one room at a time.
+
+## D-297: every act laid out as a place that could be built (2026-12-18)
+The director: rooms on the map were physically impossible. Doors that link didn't meet, a room could only be reached through another, and links crossed over rooms. Each room's doors sat on walls picked while drafting it alone, and the old layout only pushed rooms apart.
+- **A floor plan per act** (`scripts/tools/levels/plan.py`): each drafted room's map place (its north-west corner), its turn (0/90/180/270) and, where needed, a new size. Changed sizes: research lab 14 x 10 (was 10 x 8), elevator hall 10 x 10 (was 10 x 6), choir antechamber 12 x 12 (was 10 x 10). Rooms that link share a stretch of wall (at least 1.3 m). The painted rooms keep their places.
+- **Doors follow the plan** (`apply_plan` in `draft_levels.py`, `Room.redoor` in the kit): each door goes to the middle of the shared wall, with its spawn and door leaf. It keeps its id, so events, locks and puzzles that name it still work. A painted room's door stays where it is, and the other room lines up with it.
+- **Passages** only where the plan draws one: a corridor room of its own (`fit.make_passage`), with cameras along it, lights, BACKDROP.md and ToDo like any drafted room. Both rooms keep their doors, which now lead into it. Act I has one: `lz_pass_hall_stairwell`, the service tunnel from the hall's east door round the office to the stairwell (about 45 m). Acts II and III need none.
+- **Doorways kept clear** (`Room.clear_doors`): furniture standing on a spawn or door, and loose things or set pieces within 1.2 m of a door or 1 m of a spawn, move the least distance to a free place.
+- **Checks:** `draft_levels.py` stops if a plan has rooms overlapping, a link whose rooms don't touch, or a passage through a room. `check_specs.ts` now turns rooms as the map does, and tests overlap by the floors' outlines, not their boxes.
+- `scripts/tools/levels/fit.py` also holds an automatic fitter (rotate, move, add passages). It is used only for an act without a plan. Tried on these acts, it needed 9 to 12 passages for Act I and found no layout for Act III, so the plans are drawn by hand.
+- **Not yet:** the camera descriptions in BACKDROP.md were written before the plans and still say where doors were ("the door to the corridor on the left"). Where a door moved, a sentence may be wrong. Tracked in ToDo.
+
+## D-298: each act has its own map in the editor (2026-12-18)
+`world.json` rooms carry `act` ("I", "II", "III"); the drafting script sets it for every act room. A room of no act that an act room leads to joins that act (the office), and training has none. The editor's world map has a dropdown (All acts, each act, No act). It shows that act's rooms framed to fit, and remembers the choice. A door into another act's room shows as an amber ring. Snapping, box select and Ctrl+A use only the rooms shown. The room panel (one or several rooms) picks a room's act, or a new one, and a new room joins the act on show.
+
+## D-299: acts laid out as buildings, from floor plans the director approves (2026-12-18)
+Supersedes D-297. The director rejected the per-room plans: the rooms of a facility must add up to a building, with outer walls, and gaps between rooms are not allowed.
+- **Floor plans first.** Each act is drawn as floor plans before rooms are furnished: `scripts/tools/levels/map_act1.py` writes `docs/maps/act1.svg`. Every space is labelled by what it is.
+- **Spaces you can't enter** fill the building out. They are sealed, collapsed or plant spaces. Their doors are props with a line saying why (director: a locked door is a prop with a message).
+- **Rooms on two floors.** A room through two floors (stairwell, tank hall, lift shaft) lives on its home floor and is drawn as a zone on the other.
+- **The level generator** (`levels/layout.py`) builds an act from its plan:
+  - each room gets its plan size and place; its furnishings spread or close in, and things by a wall stay by it;
+  - a door goes in where two spaces share a wall, and a shut-door prop where one side can't be entered;
+  - the director's painted rooms keep their own doors.
+  Act I is laid out this way: B4 and B3 of one 40 × 45.5 m block. The plan's labels, kinds and floors go in `world.json`, and its other spaces become `world.zones`.
+- **The editor's world map is drawn like the plans.** Spaces are filled by kind, with hatching for those you can't enter. Each shows its name with the id under it. Door marks are green when open and amber when locked. A white outer wall is drawn where no other space shares an edge. A door between rooms that don't meet shows a red dashed line, and a door to another floor shows a ring with that floor's name. The act dropdown also lists each floor, and the room panel sets a room's name, kind and floor.
+- `check_specs.ts` checks overlaps only between rooms on the same floor.
+- **Not yet:** in rooms that changed size or had doors moved, the camera descriptions in BACKDROP.md and some furniture still follow the old layout. Furnishing each room for the plan is the next step, after the director approves it.
+
+## D-300: a door can play a video, and the transition lasts as long as it (2026-12-18)
+A door's look has a new type, `video`. Going through that side plays `door_<id>.ogv` full screen with its own sound, and the room changes behind it. Stairs are doors like any other: the side going up plays a climb video, the other side a descent.
+- **Length:** the editor stores the video's length (`look.length`, in seconds, from ffprobe). The simulation's door sequence then lasts the fade out, the whole video and the usual black tail (`RoomSim.door_ticks`), so a door can also be the cinematic on the way into a room.
+- **Upload:** the editor's server turns any video ffmpeg reads (MP4, MOV, WebM…) into Ogg Theora with Vorbis sound, the only video Godot plays.

@@ -21,8 +21,15 @@ static func inside(poly: Array, x: float, z: float) -> bool:
 
 ## How far (x, z) lies outside `poly`, in metres: 0 inside it (D-224).
 static func outside_by(poly: Array, x: float, z: float) -> float:
-	if inside(poly, x, z):
-		return 0.0
+	return 0.0 if inside(poly, x, z) else _edge_dist(poly, x, z)
+
+
+## How far (x, z) lies inside `poly`, from its nearest edge: 0 outside it (D-292).
+static func inside_by(poly: Array, x: float, z: float) -> float:
+	return _edge_dist(poly, x, z) if inside(poly, x, z) else 0.0
+
+
+static func _edge_dist(poly: Array, x: float, z: float) -> float:
 	var best := INF
 	var n := poly.size()
 	for i in n:
