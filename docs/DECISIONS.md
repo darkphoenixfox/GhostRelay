@@ -2618,3 +2618,9 @@ The director asked for two debug keys. Like F5 (D-137), they work only in debug 
 - **F4** switches no damage on and off. It is the same switch as `--gr-god`: a blow still staggers you but takes no life, and the events' `hurt` action takes none either.
 - **F6** switches infinite ammo on and off. The gun in hand stays full: a shot uses no round, and an empty gun is filled the moment it is raised, so it never needs a reload. It works with any gun the `handgun` slot holds.
 - Each key shows its state top right ("NO DAMAGE (F4)", "INFINITE AMMO (F6)"). Both outlast F5 and a training restart, but not quitting the game.
+
+## D-303: a bullet that lands throws a spurt of blood out of the wound (2026-12-18)
+The director wants to see blood come out where a bullet hits, enemies on the floor included: thin particles like electric sparks, but red and with less travel.
+- **Where:** the sim's shot `hit` event carries `impact` [x, y, z]. For a standing enemy it is where the bullet's line meets the body's near side, 0.18 m from its middle, at chest height: 1.05 m on the cyber zombie, in proportion on the other bodies. For a body on the floor it is 0.1 m short of the spot the aim went down to, at the aim's height there (0.25 m). The view puts all of a shot's hit effects there, the existing spray and sparks too.
+- **The spurt** (`blood.gd`, `bullet`): about 26 thin streaks out of the wound and up, toward you, and for a standing enemy about 10 more out of the far side, as if through. They are streaks along their flight, like sparks. They are short-lived (about 0.24 s) and slowed hard, so each travels under 0.4 m, where the sparks preset flies metres. They thin as they go and fade at the end.
+- **Whose blood:** each tint has its own streak colours: dark red, the termininja's black oil, or a Tenant's neon blue. They are unlit, so the thin streaks still read in a dark room. A machine still sparks, and a training hologram shows nothing (D-261).

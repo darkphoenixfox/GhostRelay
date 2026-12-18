@@ -862,9 +862,13 @@ func _on_events() -> void:
 				var at := Vector3(ev.x - ev.dx * 0.15, ev.get("height", 1.15), ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.get("low", false):   # a sweep on a body on the floor (D-138)
 					at = Vector3(ev.x, 0.2, ev.z)
+				if ev.has("impact"):   # a bullet: where it went in (D-303)
+					at = Vector3(ev.impact[0], ev.impact[1], ev.impact[2])
 				var ninja: bool = ev.get("base", "") == "ninja"
 				if ev.organic:   # the termininja bleeds black oil (D-274)
 					var tint: Dictionary = _blood.OIL if ninja else (_blood.NEON if ev.get("base", "") == "tenant" else _blood.RED)   # a Tenant bleeds her neon blue (D-289)
+					if ev.has("impact"):   # its spurt of thin streaks, out of the wound (D-303)
+						_blood.bullet(at, Vector2(ev.dx, ev.dz), tint, not ev.get("low", false))
 					_blood.hit(at, Vector2(ev.dx, ev.dz), ev.heavy or ev.ko, _floor_ok, tint)
 					if ev.dead:   # down for good: a pool spreads under the body once it lands (D-040)
 						_blood.pool(Vector3(ev.body_x, 0.0, ev.body_z), Vector2(-ev.fx, -ev.fz), tint)

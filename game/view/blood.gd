@@ -12,15 +12,19 @@ const FIGHTER_LAYER := 2          # droplets are lit like the characters, by the
 ## What bleeds what (D-110): enemies bleed red, her cyborg body neon blue,
 ## which glows (its drops are unlit and its floor splatters brighter).
 const RED := {"drop_a": Color(0.13, 0.004, 0.004), "drop_b": Color(0.26, 0.012, 0.01),
+	"streak": [Color(0.62, 0.035, 0.025), Color(0.24, 0.0, 0.0)],
 	"thin": Color(0.34, 0.015, 0.015), "thick": Color(0.12, 0.0, 0.005), "glow": false}
 const NEON := {"drop_a": Color(0.05, 0.55, 1.0), "drop_b": Color(0.35, 0.9, 1.0),
+	"streak": [Color(0.5, 0.95, 1.0), Color(0.05, 0.45, 1.0)],
 	"thin": Color(0.25, 0.85, 1.0), "thick": Color(0.02, 0.4, 1.0), "glow": true}
 ## The termininja bleeds black oil (director, D-274): near black, a faint
 ## blue-grey where it is thin, wet like blood.
 const OIL := {"drop_a": Color(0.008, 0.008, 0.01), "drop_b": Color(0.03, 0.03, 0.036),
+	"streak": [Color(0.09, 0.09, 0.11), Color(0.02, 0.02, 0.025)],
 	"thin": Color(0.045, 0.046, 0.055), "thick": Color(0.004, 0.004, 0.006), "glow": false}
 
 var _drop_mat: StandardMaterial3D
+var _streak_mat: StandardMaterial3D   # a bullet's spurt (D-303): unlit streaks, coloured by their ramp
 var _glow_mat: StandardMaterial3D   # neon drops: unlit, so they glow in a dark room
 var _masks: Array = []
 var _splats: Array = []          # this room's hit splatters (oldest first; pools are never dropped)
@@ -37,6 +41,10 @@ func _ready() -> void:
 	_glow_mat = StandardMaterial3D.new()
 	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_mat.vertex_color_use_as_albedo = true
+	_streak_mat = StandardMaterial3D.new()
+	_streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_streak_mat.vertex_color_use_as_albedo = true
+	_streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for i in SPLATS:
 		_masks.append(load("res://assets/textures/fx/blood_splat_%d.png" % i))
 
@@ -57,6 +65,59 @@ func hit(at: Vector3, dir: Vector2, heavy: bool, floor_ok: Callable, tint: Dicti
 		if floor_ok.call(p.x, p.y):
 			var size := randf_range(0.3, 0.5) * (1.25 if heavy else 1.0)
 			_splat(Vector3(p.x, 0.0, p.y), dir, size, 0.18 + dist * 0.12, 0.2, false, tint)
+
+
+## A bullet goes in at `at` (D-303), flying along `dir` (on the floor, unit): a
+## quick spurt of thin streaks, like sparks but blood and much shorter, mostly
+## back out of the wound and up, a few through and out the far side.
+func bullet(at: Vector3, dir: Vector2, tint: Dictionary = RED, through := true) -> void:
+	var d3 := Vector3(dir.x, 0.0, dir.y)
+	_streaks(at, (-d3 + Vector3(0, 0.45, 0)).normalized(), 70.0, 26, tint)
+	if through:
+		_streaks(at + d3 * 0.3, (d3 + Vector3(0, 0.2, 0)).normalized(), 35.0, 10, tint)
+
+
+func _streaks(at: Vector3, d: Vector3, spread: float, n: int, tint: Dictionary) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = n
+	p.lifetime = 0.24
+	p.lifetime_randomness = 0.45
+	p.direction = d
+	p.spread = spread
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 3.0      # with the drag, under 0.4 m of travel (sparks fly metres)
+	p.damping_min = 9.0
+	p.damping_max = 13.0
+	p.gravity = Vector3(0, -5.0, 0)
+	p.particle_flag_align_y = true    # each one a streak along its flight
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var sc := Curve.new()             # thinning to nothing
+	sc.add_point(Vector2(0, 1.0))
+	sc.add_point(Vector2(1, 0.1))
+	p.scale_amount_curve = sc
+	var ramp := Gradient.new()        # fresh to dark, fading out at the end
+	var c0: Color = tint.streak[0]
+	var c1: Color = tint.streak[1]
+	ramp.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	ramp.colors = PackedColorArray([c0, c1, Color(c1, 0.0)])
+	p.color_ramp = ramp
+	var m := CylinderMesh.new()
+	m.top_radius = 0.0035
+	m.bottom_radius = 0.0035
+	m.height = 0.075
+	m.radial_segments = 4
+	m.rings = 1
+	m.material = _streak_mat
+	p.mesh = m
+	p.layers = 1 | FIGHTER_LAYER
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = at
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.6).timeout.connect(p.queue_free)
 
 
 ## She coughs blood (D-115): a small, slow spray from her mouth at `at`, thrown

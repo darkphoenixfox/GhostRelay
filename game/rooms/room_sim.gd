@@ -454,6 +454,9 @@ const SPIN_FRICTION := 14.0   # rad/s² its turn slows by
 const PUSH_TWIST := 0.5       # how much pushing it off its middle turns it
 const ROLL_FRICTION := 0.8    # m/s² a round thing on its side slows by, rolling (sliding is MESH_FRICTION)
 const GUN_SIDE := 0.16        # m: the muzzle is this far to her side of her middle (measured from the aiming pose, D-265)...
+const BULLET_IN := 0.18       # m: a bullet goes in this far from a standing body's middle (D-303)...
+const BULLET_IN_LOW := 0.1    # ...and this far short of the middle of one on the floor
+const BULLET_Y := 1.05        # m: chest high on the cyber zombie, in proportion on the others
 const SHOT_SLACK := 0.12      # ...and a bullet's line takes a body this much wider than its footprint, so one that looks on it lands
 const LYING_AIM_Y := 0.25     # m: the height of a body on the floor, where her aim goes when it is locked on one (D-265)
 const RELOAD_SEAT := 49       # ticks into it her hand is back at the gun: the magazine goes in, with its sound (D-168)
@@ -1892,8 +1895,17 @@ func _shoot(t) -> void:
 		struck.take_hit(x, z, SHOT_PUSH, SHOT_STUN, ItemKinds.damage(gear.handgun))
 		if struck.lying():
 			struck.make_room(self)
+	# Where the bullet went in (D-303), for its spurt of blood: on the bullet's
+	# line, at the body's near surface; chest high, or on the body on the floor.
+	var impact: Array
+	if low:
+		impact = [hx - fx * BULLET_IN_LOW, LYING_AIM_Y, hz - fz * BULLET_IN_LOW]
+	else:
+		var off: float = fx * (struck.z - gz) - fz * (struck.x - gx)   # how far the line passes from its middle
+		var along: float = fx * (struck.x - gx) + fz * (struck.z - gz) - sqrt(maxf(BULLET_IN * BULLET_IN - off * off, 0.0))
+		impact = [gx + fx * along, BULLET_Y * struck.size / struck.SCALE, gz + fz * along]
 	var body: Vector2 = struck.body_at()
-	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying() and not low, "dead": struck.dead, "shot": true, "low": low, "last": _last_down(struck),
+	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying() and not low, "dead": struck.dead, "shot": true, "low": low, "last": _last_down(struck), "impact": impact,
 		"body_x": body.x, "body_z": body.y,
 		"organic": struck.organic, "look": struck.look, "base": struck.base, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 

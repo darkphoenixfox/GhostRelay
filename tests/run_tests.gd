@@ -4017,8 +4017,17 @@ func test_dev_keys() -> void:
 	sim.infinite_ammo = true
 	sim.ammo = 0
 	var shots: int = sim.shot_n
+	var impact = null
 	for i in 120:
 		sim.step([RoomSim.AIM | (Buttons.ATTACK if i % 2 == 0 else 0)])
+		for ev in sim.events:
+			if ev.type == "hit" and ev.get("shot", false) and impact == null:
+				impact = ev.impact + [ev.x, ev.z]
+	if impact != null:
+		var near := Vector2(impact[0] - impact[3], impact[2] - impact[4]).length()
+		check(near > 0.1 and near < 0.3 and impact[1] > 0.8 and impact[1] < 1.3, "a bullet goes in on the body's near side, chest high (D-303): %s" % [impact])
+	else:
+		check(false, "a shot that lands says where it went in (D-303)")
 	var full: int = ItemKindsT.rounds(sim.gear.handgun)
 	check(sim.shot_n - shots >= 5 and sim.ammo == full, "infinite ammo: an empty gun fires shot after shot and stays full (%d shots, %d rounds)" % [sim.shot_n - shots, sim.ammo])
 	sim.god = true
