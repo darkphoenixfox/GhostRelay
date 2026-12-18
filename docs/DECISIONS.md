@@ -2704,3 +2704,6 @@ The director asked for muzzle flashes on gunshots, with a film still of a pistol
 
 ## D-316: the menu names the room, not its id (2026-12-18)
 The director: the minimap should show room names, not their ids. The menu's header ("… // TERMINAL LINK_v4.2") and the minimap's title ("TACTICAL MINIMAP // …") now show the room's name from `world.json`, through `tr()` like other names from the data. A room without a name shows its id made readable: the act's prefix dropped and underscores turned into spaces, so `lt_noodle_bar` shows NOODLE BAR. That covers the training room and every room of Acts II and III, none of which has a name yet. A name set on the editor's world map takes over.
+
+## D-317: a camera's preview shows its floor zone (2026-12-18)
+The director: the 3D view's preview of what the selected camera sees (D-185) should draw the camera's blue floor zone. The preview still leaves out the other helpers, markers and zones. Only the selected camera's own zone shows in it, as the blue fill and outline of the 3D view (`zoneOverlay` in `scene.ts`), so you can see from the camera where its shot takes over.

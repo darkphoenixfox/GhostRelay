@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { clampDoorPoint, constrainDoorZone, isRound, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
-import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, type Shading, type Show } from "./scene";
+import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, zoneOverlay, type Shading, type Show } from "./scene";
 import { asItem, clone, moveBy, polyOf, r3, resizeProp, sameItem, type Sel } from "./model";
 import ViewCube, { type CubeRig } from "./ViewCube";
 import { snapToObjects, type Guide, type Moving } from "../../../shared/snapping.ts";
@@ -157,7 +157,7 @@ export default function Viewport(p: Props) {
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
     cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
     clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3; guides: THREE.Group;
-    pip: THREE.PerspectiveCamera; pipSrc: THREE.PerspectiveCamera | null; helpers: THREE.Group | null;
+    pip: THREE.PerspectiveCamera; pipSrc: THREE.PerspectiveCamera | null; pipZone: THREE.Group | null; helpers: THREE.Group | null;
     gizmos: THREE.Scene; paint: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; paintCam: THREE.OrthographicCamera;
   } | null>(null);
   const props = useRef(p);
@@ -207,7 +207,7 @@ export default function Viewport(p: Props) {
     clay.add(key);
     const guides = new THREE.Group();   // the lines a snap caught on (D-066)
     scene.add(content, lights, clay, guides);
-    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, pip: new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200), pipSrc: null as THREE.PerspectiveCamera | null, helpers: null as THREE.Group | null, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, pip: new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200), pipSrc: null as THREE.PerspectiveCamera | null, pipZone: null as THREE.Group | null, helpers: null as THREE.Group | null, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
     const showGuides = (gs: Guide[], at: THREE.Vector3) => {
       for (const c of [...guides.children]) {
         guides.remove(c);
@@ -619,6 +619,7 @@ export default function Viewport(p: Props) {
           const hid = s.helpers?.visible;
           if (s.helpers) s.helpers.visible = false;   // the room as the camera sees it: no zones or markers
           preview.visible = false;
+          if (s.pipZone) s.pipZone.visible = true;   // its floor zone, in blue (D-317)
           renderer.setScissorTest(true);
           renderer.setViewport(w - pw - PIP_MARGIN, PIP_MARGIN, pw, ph);
           renderer.setScissor(w - pw - PIP_MARGIN, PIP_MARGIN, pw, ph);
@@ -626,6 +627,7 @@ export default function Viewport(p: Props) {
           renderer.setScissorTest(false);
           renderer.setViewport(0, 0, w, h);
           if (s.helpers) s.helpers.visible = !!hid;
+          if (s.pipZone) s.pipZone.visible = false;
           preview.visible = true;
         }
       }
@@ -823,6 +825,11 @@ export default function Viewport(p: Props) {
     }
     s.helpers = helpers.group;
     const selCam = p.sel?.k === "camera" ? p.sel.i : -1;
+    s.pipZone = selCam >= 0 && p.spec.cameras[selCam]?.zone ? zoneOverlay(p.spec.cameras[selCam].zone) : null;
+    if (s.pipZone) {
+      s.pipZone.visible = false;   // only in the camera's preview
+      s.content.add(s.pipZone);
+    }
     s.pipSrc = (helpers.picks.find((o) => { const c = o.userData.sel as { k?: string; i?: number; part?: string } | undefined; return c?.k === "camera" && c.i === selCam && c.part === "pos"; })?.userData.cam as THREE.PerspectiveCamera | undefined) ?? null;
     s.content.add(helpers.figures);   // her figure frames shots in the camera view too
     const inScene = (o: THREE.Object3D | null): boolean => !!o && (o === s.scene || inScene(o.parent));

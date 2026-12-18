@@ -275,6 +275,16 @@ function outline(poly: Poly, y: number, color: number): THREE.LineLoop {
   return new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color }));
 }
 
+/** A camera's floor zone as the editor shows it, the blue fill and its outline,
+ *  for the camera's own preview (D-317): nothing to click. */
+export function zoneOverlay(poly: Poly): THREE.Group {
+  const g = new THREE.Group();
+  const m = polyMesh(poly, 0.012, flat(HELPER.zone, 0.15));
+  m.renderOrder = 2;
+  g.add(m, outline(poly, 0.014, HELPER.zone));
+  return g;
+}
+
 function zone(poly: Poly, y: number, color: number, sel: Sel, active: boolean, picks: Pick[], out: THREE.Group) {
   const m = polyMesh(poly, y, flat(color, active ? 0.35 : 0.15));
   m.renderOrder = 2;
