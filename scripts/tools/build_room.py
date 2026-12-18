@@ -17,6 +17,8 @@ Reads <id>/spec.json and writes, next to it:
   cam_<cam>_behind.png the depth behind the glass (packed like _depth)
 
     ... build_room.py -- assets/rooms/<id> --glass-only   # only the two glass images
+    ... build_room.py -- assets/rooms/<id> --renders-only --cams=a,b   # those cameras' images only (D-310):
+                       the render, depth and glass; room.json and the PSDs are left alone
 
 Spec coordinates are Godot's: x right, y up, z toward the viewer; metres.
 Blender's are x, -z, y. Spec fields:
@@ -398,6 +400,8 @@ def import_file(png, folder):
     the depth image's bytes must arrive exactly as written."""
     root = folder
     while not os.path.exists(os.path.join(root, "project.godot")):
+        if os.path.dirname(root) == root:   # no project above it: nothing to set up
+            return
         root = os.path.dirname(root)
     res = "res://" + os.path.relpath(png, root).replace(os.sep, "/")
     if os.path.exists(png + ".import"):
@@ -426,7 +430,11 @@ def main():
         return _inside(spec["floor"], x, z) and not any(_inside(o, x, z) for o in obstacles)
     sc = bpy.context.scene
     cams = []
+    renders_only = "--renders-only" in args   # the editor re-rendering unpainted cameras on save (D-310)
+    only = next((a.split("=", 1)[1].split(",") for a in args if a.startswith("--cams=")), None)
     for c in spec["cameras"]:
+        if renders_only and only is not None and c["id"] not in only:
+            continue
         co = camera(c)
         sc.camera = co
         cams.append({"id": c["id"], "pos": c["pos"], "look": c["look"], "fov": c.get("fov", 50.0), "zone": c["zone"],
@@ -441,6 +449,8 @@ def main():
             import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
         glass_pngs(co, spec, folder, c["id"])
         print("camera", c["id"], "done")
+    if renders_only:
+        return
     room = {
         "id": spec["id"],
         "floor": spec["floor"],

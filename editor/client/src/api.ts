@@ -30,8 +30,10 @@ export const api = {
   login: (credential: string) => call<{ user: string }>("POST", "login", { credential }),
   logout: () => call("POST", "logout", {}),
   rooms: () => call<string[]>("GET", "rooms"),
-  room: (id: string) => call<{ spec: RoomSpec; files: Files }>("GET", `rooms/${id}`),
-  saveRoom: (spec: RoomSpec) => call<{ spec: RoomSpec }>("PUT", `rooms/${spec.id}`, spec),
+  room: (id: string) => call<{ spec: RoomSpec; files: Files; renders: Record<string, string> }>("GET", `rooms/${id}`),
+  /** D-310: `rendering`, the cameras Blender re-renders now; `stale`, painted cameras whose layout changed. */
+  saveRoom: (spec: RoomSpec) => call<{ spec: RoomSpec; rendering: string[]; stale: string[]; renders: Record<string, string> }>("PUT", `rooms/${spec.id}`, spec),
+  renders: (id: string) => call<{ rendering: string[]; error?: string; renders: Record<string, string>; files: Files }>("GET", `rooms/${id}/renders`),
   deleteRoom: (id: string) => call("DELETE", `rooms/${id}`),
   renameRoom: (id: string, to: string) => call("POST", `rooms/${id}/rename`, { to }),
   putFile: (id: string, name: string, data: Blob) => call<{ files: Files; length?: number }>("PUT", `rooms/${id}/files/${name}`, undefined, data),

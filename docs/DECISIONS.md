@@ -2661,3 +2661,21 @@ The director: the map should show discovered doors, red when locked shut, yellow
 
 ## D-309: debug key F5 opens every door of the room (2026-12-18)
 The director asked for a key that opens all the doors in the current room, with every requirement met: items, codes and earlier interactions. F5, in debug builds of the rooms, unlocks every door of the room for good. Going through them skips their events too: no keypad, no key check, no message, no cinematic. It shows "DOORS OPEN (F5)" top right for two seconds. F10 still reloads the room (D-306).
+
+## D-310: a saved room re-renders its unpainted cameras when their layout changed, and warns about painted ones (2026-12-18)
+The director: a lit greybox render (D-307) goes out of date when the layout changes, so saving a room should render it again; where a camera is already painted, the editor should warn that the layout changed.
+- **What counts as the layout** (`cameraLayout` in `editor/shared/schema.ts`): what the camera's picture shows, which is the floor, the wall height and colours, the props without models, the lights, the glass areas and the camera's own position, aim and lens. Events, spawns, zones and items don't count.
+- **The record:** `assets/rooms/<id>/renders.json` gives, for each camera, the layout its render shows. A camera without a record is taken to show the room as it was before the save. Exporting a camera's greybox from the editor records it as the room as saved.
+- **On save** (`editor/server/src/renders.ts`):
+  - A camera without a painting (`cam_<id>_paint.png`) whose layout changed, or that has no render, is rendered again by Blender in the background: `build_room.py --renders-only --cams=a,b`. That writes only those cameras' `cam_<id>.png` and depth image (about 12 seconds a camera). `room.json` and the PSDs are left alone.
+  - Renders run one at a time per room. A save during a render queues another render.
+  - The editor's status line says which cameras are rendering and when they are done, and the pictures refresh.
+  - Blender is `$BLENDER`, else the newest under `C:/Program Files/Blender Foundation`, else `blender` on the PATH.
+- **A painted camera** is never re-rendered: its painting was made over its render, and its depth must match the painting. If its layout changed, the save message names it, and the camera's Inspector shows an amber warning until its greybox is exported and recorded again.
+- `build_room.py`'s Godot import files now skip a folder with no `project.godot` above it. Before, it searched up the tree forever.
+
+## D-311: the in-game map shows one floor at a time (2026-12-18)
+The director: the map drew the floors on top of each other. The floors of a building, and the buildings of the acts, share map space. The map now shows only the visited rooms on your current act and floor, as `world.json` gives them (`act`, `level`). The big map names the floor in its top right corner.
+
+## D-312: a failed save when leaving a view opens the unsaved-changes dialog (2026-12-18)
+The director: the editor's Map, Library and Combat buttons only worked sometimes. With auto-save on, leaving a view with unsaved changes saves it first (D-062). When that save was refused, the click did nothing, and the reason was only shown in the view's status line. Now the unsaved-changes dialog opens and says the save failed, with Stay or Discard.

@@ -575,7 +575,8 @@ class _MapView extends Control:
 	const DOOR_COLORS := {"open": Color(0.3, 0.55, 1.0), "locked": Color(1.0, 0.8, 0.2), "shut": Color(0.95, 0.25, 0.25)}
 	var rooms := {}      # id -> PackedVector2Array of the floor in map space
 	var doors: Array = []   # [map point a, map point b, state]
-	var legend := false     # the big map names the colours
+	var legend := false     # the big map names the colours, and the floor
+	var floor_name := ""    # the floor shown (world.json's level), "" for a place of one floor
 	var her := Vector2.ZERO
 	var her_dir := Vector2.DOWN
 	var here := ""
@@ -589,8 +590,15 @@ class _MapView extends Control:
 		var seen: Array = sim.visits.keys()
 		if not seen.has(sim.room_id):
 			seen.append(sim.room_id)
+		# One floor of one act at a time (D-311): the floors of a building, and the
+		# acts' buildings, share map space, so the others would lie on top of it.
+		var mine: Dictionary = _world.get(sim.room_id, {})
+		floor_name = str(mine.get("level", ""))
 		for id in seen:
 			if not _world.has(id):
+				continue
+			var w: Dictionary = _world[id]
+			if w.get("act", null) != mine.get("act", null) or w.get("level", null) != mine.get("level", null):
 				continue
 			var room := RoomData.load_room(id)
 			var poly := PackedVector2Array()
@@ -678,6 +686,10 @@ class _MapView extends Control:
 			draw_polyline(pts, Color(0.36, 0.78, 0.92), 3.0 if id == here else 2.0)
 		for dr in doors:
 			draw_line(dr[0] * k + off, dr[1] * k + off, DOOR_COLORS[dr[2]], maxf(4.0, 0.35 * k))
+		if legend and floor_name != "":
+			var ff := ThemeDB.fallback_font
+			var fw := ff.get_string_size(floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+			draw_string(ff, Vector2(size.x - fw - 14, 34), floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.75, 0.88, 0.95))
 		if legend:
 			var font := ThemeDB.fallback_font
 			var y := size.y - 14.0

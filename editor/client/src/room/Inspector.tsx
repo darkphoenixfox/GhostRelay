@@ -29,6 +29,7 @@ interface Props {
   setFiles: (f: Files) => void;
   onStatus: (msg: string) => void;
   lib: Library;
+  stale?: string[];   // painted cameras whose layout changed since their render (D-310)
   refs: Refs;
   setSel: (s: Sel) => void;
   /** The height that sets mesh i's model on the surface under it (D-266), or null while its model loads. */
@@ -58,7 +59,7 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
-export default function Inspector({ spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh, footOf }: Props) {
+export default function Inspector({ stale = [], spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh, footOf }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
@@ -391,6 +392,12 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
               </div>
             );
           })}
+          {stale.includes(c.id) && (
+            <div className="mx-2 mt-2 flex gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
+              <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+              <span>The layout changed since this camera's painting was made: the room, its props, lights or the camera itself no longer match the render it was painted over. The game still shows the painting and its old depth. Export this camera's greybox again and repaint it.</span>
+            </div>
+          )}
           {c.locked && <LockNote text="Locked: its backdrop is painted, so its framing stays. Its zone can still change." onUnlock={() => C((q) => delete q.locked).onChange(null)} />}
           <Frozen on={c.locked}>
           <Section icon={Camera} title={`Camera ${c.id}`}>

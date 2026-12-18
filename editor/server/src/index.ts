@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { authConfig, setCookie, makeSession, verifyGoogle, who, isLocal } from "./auth.ts";
 import { Store } from "./store.ts";
+import { Renders } from "./renders.ts";
 import * as Git from "./git.ts";
 import { SpecError } from "../../shared/schema.ts";
 
@@ -24,6 +25,7 @@ const MAX_BODY = 64 << 20;
 
 const cfg = authConfig(process.env, BASE);
 const store = new Store(ROOT, path.join(EDITOR, "editor-backup"));
+const renders = new Renders(ROOT, (id) => store.roomDir(id));   // re-rendering unpainted cameras on save (D-310)
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
@@ -84,12 +86,21 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   if (route === "rooms" && m === "GET") return send(res, 200, store.listRooms());
   if (parts[0] === "rooms" && parts.length === 2) {
     const id = parts[1];
-    if (m === "GET") return send(res, 200, { spec: store.readSpec(id), files: store.roomFiles(id) });
-    if (m === "PUT") return send(res, 200, { spec: store.writeSpec(id, await json(req)) });
+    if (m === "GET") return send(res, 200, { spec: store.readSpec(id), files: store.roomFiles(id), renders: renders.record(id) });
+    if (m === "PUT") {
+      const raw = await json(req);
+      let prev = null;
+      try { prev = store.readSpec(id); } catch { /* a new room */ }
+      const spec = store.writeSpec(id, raw);
+      return send(res, 200, { spec, ...renders.saved(id, prev, spec), renders: renders.record(id) });
+    }
     if (m === "DELETE") {
       store.deleteRoom(id);
       return send(res, 200, { ok: true });
     }
+  }
+  if (parts[0] === "rooms" && parts[2] === "renders" && parts.length === 3 && m === "GET") {   // D-310
+    return send(res, 200, { ...renders.status(parts[1]), renders: renders.record(parts[1]), files: store.roomFiles(parts[1]) });
   }
   if (parts[0] === "rooms" && parts[2] === "rename" && parts.length === 3 && m === "POST") {
     const { to } = (await json(req)) as { to?: unknown };
@@ -100,6 +111,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   if (parts[0] === "rooms" && parts[2] === "files" && parts.length === 4) {
     if (m === "PUT") {
       const length = store.writePng(parts[1], parts[3], await readBody(req));
+      const cam = /^cam_([a-z0-9]+)\.png$/.exec(parts[3]);   // an exported render shows the room as saved (D-310)
+      if (cam) renders.uploaded(parts[1], cam[1]);
       return send(res, 200, { files: store.roomFiles(parts[1]), ...(length !== undefined ? { length } : {}) });
     }
     if (m === "DELETE") {

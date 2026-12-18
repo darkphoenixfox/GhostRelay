@@ -702,3 +702,37 @@ test("an interactable the player can never use is found (D-305)", () => {
   const hidden = { ...board, doors: [wide], props: [box("board", [-2.98, 1.1, 0], [0.04, 0.9, 0.3])] };
   assert.deepEqual(unreachableUsables(hidden as any).map((u) => u.by), [["door d"]]);
 });
+
+test("a saved room re-renders its unpainted cameras when their layout changed, and flags painted ones (D-310)", async () => {
+  const { cameraLayout, staleCameras } = await import("../shared/schema.ts");
+  process.env.BLENDER = process.execPath;   // a stand-in that fails at once: no real render here
+  const { Renders } = await import("../server/src/renders.ts");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gr-renders-"));
+  const room = path.join(dir, "r");
+  fs.mkdirSync(room);
+  const cam = (id: string, x: number) => ({ id, pos: [x, 2, 3], look: [0, 1, 0], fov: 50, zone: [[-1, -1], [1, -1], [1, 1], [-1, 1]] });
+  const spec: any = { id: "r", floor: [[-3, -3], [3, -3], [3, 3], [-3, 3]], props: [{ name: "box", pos: [0, 0, 0], size: [1, 1, 1] }], cameras: [cam("a", 1), cam("b", -1)], events: [] };
+  fs.writeFileSync(path.join(room, "spec.json"), JSON.stringify(spec));
+  for (const f of ["cam_a.png", "cam_a_depth.png", "cam_a_paint.png", "cam_b.png", "cam_b_depth.png"]) fs.writeFileSync(path.join(room, f), "");
+  const r = new Renders(dir, () => room);
+  // Saved as it was: nothing to do, and each camera's render is recorded as showing this layout.
+  assert.deepEqual(r.saved("r", spec, spec), { rendering: [], stale: [] });
+  assert.equal(r.record("r").b, cameraLayout(spec, "b"));
+  // An event changes nothing in the picture.
+  const evented = { ...spec, events: [{ when: { on: "enter" }, do: [] }] };
+  assert.equal(cameraLayout(evented, "a"), cameraLayout(spec, "a"));
+  // The box moves: b (unpainted) is re-rendered, a (painted) is stale and left alone.
+  const moved = { ...spec, props: [{ name: "box", pos: [1, 0, 0], size: [1, 1, 1] }] };
+  fs.writeFileSync(path.join(room, "spec.json"), JSON.stringify(moved));
+  const out = r.saved("r", spec, moved);
+  assert.deepEqual(out, { rendering: ["b"], stale: ["a"] });
+  assert.deepEqual(staleCameras(moved, r.record("r"), { "cam_a_paint.png": 1 }), ["a"]);
+  // The stand-in fails: the error is reported, and b's record still shows the old layout.
+  for (let i = 0; i < 50 && r.status("r").rendering.length; i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.match(r.status("r").error ?? "", /could not render/);
+  assert.equal(r.record("r").b, cameraLayout(spec, "b"));
+  // An exported render uploaded for a camera shows the room as saved.
+  r.uploaded("r", "a");
+  assert.deepEqual(staleCameras(moved, r.record("r"), { "cam_a_paint.png": 1 }), []);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

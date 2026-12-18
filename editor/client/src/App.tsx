@@ -24,7 +24,7 @@ export default function App() {
   const [room, setRoom] = useState<string | null>(roomInHash);
   const [syncTick, setSyncTick] = useState(0);
   const [autoSave, setAutoSave] = useState(loadAutoSave);
-  const [ask, setAsk] = useState<{ to: string | null; what: string } | null>(null);
+  const [ask, setAsk] = useState<{ to: string | null; what: string; failed?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [rooms, setRooms] = useState<string[]>([]);
   const guard = useRef<Guard | null>(null);
@@ -50,7 +50,11 @@ export default function App() {
       setBusy(true);
       const ok = await guard.current!.save();
       setBusy(false);
-      if (!ok) return putBack();   // the view shows why it couldn't save
+      if (!ok) {   // the view says why it couldn't save; the click must not just do nothing
+        putBack();
+        setAsk({ to, what, failed: true });
+        return;
+      }
     }
     setAsk(null);
     setRoom(to);
@@ -132,7 +136,7 @@ export default function App() {
                 <TriangleAlert size={16} className="text-amber-400" /> Unsaved changes
               </div>
               <p className="mt-2 text-zinc-400 text-xs">
-                {ask.what[0].toUpperCase() + ask.what.slice(1)} has changes that aren't saved. Save them before opening {ask.to === LIBRARY ? "the Library" : ask.to ? `room ${ask.to}` : "the map"}?
+                {ask.what[0].toUpperCase() + ask.what.slice(1)} has changes that {ask.failed ? "could not be saved: the message in the view says why. Stay to fix them, or discard them and open" : "aren't saved. Save them before opening"} {ask.to === LIBRARY ? "the Library" : ask.to === COMBAT ? "Combat" : ask.to ? `room ${ask.to}` : "the map"}{ask.failed ? "." : "?"}
               </p>
               <div className="mt-4 flex justify-end gap-2">
                 <button className="btn" onClick={() => setAsk(null)}>Stay</button>
@@ -140,13 +144,13 @@ export default function App() {
                   setAsk(null);
                   setRoom(ask.to);
                 }}>Discard</button>
-                <button className="btn btn-on" disabled={busy} onClick={async () => {
+                {!ask.failed && <button className="btn btn-on" disabled={busy} onClick={async () => {
                   setBusy(true);
                   const ok = await guard.current!.save();
                   setBusy(false);
                   setAsk(null);
                   if (ok) setRoom(ask.to);
-                }}>Save</button>
+                }}>Save</button>}
               </div>
             </div>
           </div>

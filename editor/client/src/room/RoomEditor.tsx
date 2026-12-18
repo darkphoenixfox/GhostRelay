@@ -7,7 +7,7 @@ import {
   Flame,
 } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
-import { aimCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound } from "../../../shared/schema.ts";
+import { aimCameras, staleCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound } from "../../../shared/schema.ts";
 import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
@@ -53,6 +53,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [spec, setSpec] = useState<RoomSpec | null>(null);
   const [saved, setSaved] = useState<RoomSpec | null>(null);
   const [files, setFiles] = useState<Files>({});
+  const [renders, setRenders] = useState<Record<string, string>>({});   // the layout each camera's render shows (D-310)
+  const [rendering, setRendering] = useState<string[]>([]);              // cameras Blender is re-rendering
   const [undo, setUndo] = useState<RoomSpec[]>([]);
   const [redo, setRedo] = useState<RoomSpec[]>([]);
   const [rawSel, setRawSel] = useState<Sel>(null);
@@ -149,6 +151,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       setSpec(r.spec);
       setSaved(r.spec);
       setFiles(r.files);
+      setRenders(r.renders ?? {});
     }).catch((e: Error) => setStatus(e.message));
     api.rooms().then(setRooms);
     api.me().then((m) => setRoot(m.root ?? "")).catch(() => {});
@@ -203,7 +206,14 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     try {
       const r = await api.saveRoom(spec);
       setSaved(r.spec);
-      setStatus("Saved: spec.json and room.json");
+      setRenders(r.renders ?? {});
+      setRendering(r.rendering ?? []);
+      // D-310: unpainted cameras whose layout changed are re-rendered; painted ones only warned about.
+      const notes = [
+        r.rendering?.length ? `re-rendering the lit greybox for camera${r.rendering.length > 1 ? "s" : ""} ${r.rendering.join(", ")} in Blender` : "",
+        r.stale?.length ? `the layout changed since camera${r.stale.length > 1 ? "s" : ""} ${r.stale.join(", ")} ${r.stale.length > 1 ? "were" : "was"} painted: repaint to match` : "",
+      ].filter(Boolean);
+      setStatus(`Saved: spec.json and room.json${notes.length ? "; " + notes.join("; ") : ""}`);
       onSaved();
       ok = true;
     } catch (e) {
@@ -212,6 +222,24 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
     setBusy(false);
     return ok;
   };
+
+  // While Blender re-renders cameras (D-310), check every few seconds; the new pictures show when done.
+  useEffect(() => {
+    if (!rendering.length) return;
+    const t = setInterval(async () => {
+      try {
+        const r = await api.renders(id);
+        setRenders(r.renders);
+        setFiles(r.files);
+        if (!r.rendering.length) {
+          setStatus(r.error ?? `Lit greybox re-rendered for camera${rendering.length > 1 ? "s" : ""} ${rendering.join(", ")}.`);
+          setRendering([]);
+        } else if (r.rendering.join() !== rendering.join()) setRendering(r.rendering);
+      } catch { /* try again next time */ }
+    }, 3000);
+    return () => clearInterval(t);
+  }, [id, rendering]);
+  const stale = useMemo(() => (spec ? staleCameras(spec, renders, files) : []), [spec, renders, files]);
 
   // App asks before switching to the map or another room (D-062).
   useEffect(() => {
@@ -803,7 +831,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
               </div>
             );
           })()}
-          <Inspector spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus}
+          <Inspector stale={stale} spec={spec} sel={sel} commit={commit} preview={preview} rooms={rooms} models={models} files={files} setFiles={setFiles} onStatus={setStatus}
             lib={lib} refs={refsFor(lib, media, rooms, spec)} setSel={setSel} dropMesh={(i) => dropRef.current?.(i) ?? null} footOf={(i) => footRef.current?.(i) ?? null} />
         </aside>
       </div>

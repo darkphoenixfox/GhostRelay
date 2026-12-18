@@ -703,6 +703,37 @@ export function harshCuts(spec: Pick<RoomSpec, "cameras">): { a: number; b: numb
   return out;
 }
 
+// --- what a camera's render shows (D-310) --------------------------------------
+
+/** A fingerprint of what a camera's lit greybox render shows: the room's
+ *  floor, walls, colours, the props drawn into it (not the live models), its
+ *  lights and glass, and the camera itself. Two specs with the same
+ *  fingerprint render the same picture and depth for that camera. null when
+ *  the room has no such camera. */
+export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas">, camId: string): string | null {
+  const c = (spec.cameras ?? []).find((q) => q.id === camId);
+  if (!c) return null;
+  const props = (spec.props ?? []).filter((p) => !p.model).map((p) => [p.pos, p.size, p.color, p.emit, p.rough, p.glass, p.shape, p.rot, p.parts]);
+  const lights = (spec.lights ?? []).map((l) => [l.pos, l.color, l.power, l.range]);
+  const key = JSON.stringify([spec.floor, spec.wall_h, spec.colors, props, lights, spec.glass_areas ?? [], c.pos, c.look, c.fov]);
+  // cyrb53: a 53-bit string hash, the same on the server and in the browser.
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < key.length; i++) {
+    const ch = key.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** Painted cameras whose layout changed since the render they were painted over (D-310). */
+export function staleCameras(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas">,
+  renders: Record<string, string>, files: Record<string, unknown>): string[] {
+  return (spec.cameras ?? []).filter((c) => files[`cam_${c.id}_paint.png`] !== undefined && renders[c.id] !== undefined && renders[c.id] !== cameraLayout(spec, c.id)).map((c) => c.id);
+}
+
 // --- interactables the player can't reach (D-305) ------------------------------
 
 /** A prop or mesh the interact button works on. */
