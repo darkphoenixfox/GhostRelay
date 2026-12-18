@@ -205,7 +205,7 @@ s.light(-3.0, -1.0, NEON_CYAN, power=150, energy=0.7)
 s.light(1.5, -2.2, NEON_PINK, power=100, energy=0.8, y=1.5)
 s.light(4.0, -2.5, WARM, power=150, energy=0.7)
 s.spawn("from_lazaret", -5.1, 0.0, 90)
-s.spawn("start", -4.4, 0.0, 90)
+s.spawn("act2", -4.4, 0.0, 90)
 s.enemy("zombie", 0.5, -0.6, yaw=-90, id="sub_down", down=True, wake_sees=True)
 s.enemy("zombie", 0.0, 0.6, yaw=90, patrol=[[-3.0, 0.6], [3.5, 0.6]])
 s.on({"on": "enter_room"}, {"do": "control", "on": True}, msg("Rain. Real rain, coming through the roof. I'm out of the Lazaret."),

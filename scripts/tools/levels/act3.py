@@ -187,7 +187,7 @@ lb.prop("directory", 5.95, 2.0, 0.04, 1.2, 1.6, SCREEN, y=0.8, block=False, emit
 lb.light(-3.0, -0.5, COLD, power=250, energy=0.8, range_=9)
 lb.light(2.5, 3.5, [0.6, 0.7, 0.9], power=200, energy=0.6, range_=8, y=3.0)
 lb.spawn("from_bridge", 0.0, 3.8, 180)
-lb.spawn("start", 0.8, 3.4, 180)
+lb.spawn("act3", 0.8, 3.4, 180)
 lb.enemy("zombie", -3.0, -1.4, yaw=180, id="receptionist", down=True, wake_sees=True)
 lb.enemy("grey_guard", 2.0, -2.5, yaw=90, patrol=[[-2.0, -3.0], [4.0, -3.0]])
 lb.item("blodex", 3.2, 1.8, y=0.7, yaw=20)

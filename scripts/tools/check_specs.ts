@@ -57,5 +57,8 @@ for (const id of ids) {
     }
   }
 }
+// A new game opens in the first room (alphabetically) with a spawn called "start" (D-065): only one may have it.
+const starts = [...specs.entries()].filter(([, r]) => (r.spawns ?? {}).start).map(([k]) => k);
+if (starts.length > 1) fail(starts.join(", "), `more than one room has a "start" spawn; a new game opens in ${starts.sort()[0]}`);
 console.log(bad ? `${bad} problems` : `${ids.length} rooms ok`);
 process.exit(bad ? 1 : 0);

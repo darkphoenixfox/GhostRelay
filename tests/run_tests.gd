@@ -93,6 +93,7 @@ func _initialize() -> void:
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
 	test_room_loose_things()
+	test_new_game_room()
 	test_think()
 	test_topple_roll()
 	test_termininja()
@@ -4279,3 +4280,13 @@ func test_room_loose_things() -> void:
 	check(n > 0, "the rooms have loose things (%d)" % n)
 	check(still.is_empty(), "a kick moves every loose thing (still: %s)" % str(still))
 	check(off.is_empty(), "none leaves the floor (%s)" % str(off))
+
+
+## A new game opens in the Lazaret's tank room, and only that room has a "start" spawn (D-065).
+func test_new_game_room() -> void:
+	var starts: Array = []
+	for id in _room_ids():
+		var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/%s/room.json" % id))   # from disk: other tests change the cached rooms
+		if typeof(data) == TYPE_DICTIONARY and data.get("spawns", {}).has("start"):
+			starts.append(id)
+	check(starts == ["start"], "only the tank room has a start spawn, so a new game opens there (%s)" % str(starts))
