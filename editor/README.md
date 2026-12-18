@@ -57,8 +57,8 @@ node tests/e2e.mjs   # headless Chromium on a scratch copy: map, edit, save, exp
 Open **Combat** in the header. Run `scripts\training.ps1` from the project root on the same checkout as the editor server. The game starts armoured with one opponent by default. Choose zero for movement practice or up to three to practise fighting a group. **No damage** keeps the stagger reaction.
 
 - **Apply to training** writes `temp/combat.json` on the editor server. Git ignores this file. Switching views follows the editor's auto-save preference.
-- Press **F5** in the game to restart with the latest settings and room layout.
-- **Save A** and **Save B** remember the full panel in this browser. Load either preset, apply it and press F5 to compare. **Reset defaults** also needs Apply and F5.
+- Press **F10** in the game to restart with the latest settings and room layout.
+- **Save A** and **Save B** remember the full panel in this browser. Load either preset, apply it and press F10 to compare. **Reset defaults** also needs Apply and F10.
 - The room editor controls the `training` room's cameras and enemy positions. The encounter takes the first N enemy entries in list order. Keep the `practice` spawn and leave the room disconnected from the campaign.
 - Timing uses 60 ticks per second. Adjusting recovery scales the point where walking can resume. Retiming the double kick preserves the second contact within its active phase. Speed changes can cause foot sliding while experimenting.
 
@@ -68,6 +68,6 @@ Open **Combat** in the header. Run `scripts\training.ps1` from the project root 
 
 Normal launches and release builds retain the gameplay defaults.
 
-**Previous timing** recalls D-217 and **Current timing** restores the heavier D-218 attacks. Both change startup, recovery, hit-stop and follow-through while preserving encounter and movement settings. The follow-through slider controls the wait after hit-stop or a miss. Dodge timing is independent. Apply and press F5 after each switch. Saved presets retain their own values.
+**Previous timing** recalls D-217 and **Current timing** restores the heavier D-218 attacks. Both change startup, recovery, hit-stop and follow-through while preserving encounter and movement settings. The follow-through slider controls the wait after hit-stop or a miss. Dodge timing is independent. Apply and press F10 after each switch. Saved presets retain their own values.
 
 Select **Running kick** to set **Run-up** (12 ticks by default) and **Target range** (4 m). These apply independently of the two timing buttons. The grid marks one metre per square.

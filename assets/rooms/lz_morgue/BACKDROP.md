@@ -2,7 +2,7 @@
 
 Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
 
-**In play:** The third fuse in drawer 7 (the clipboard says so); drawer 3 holds a Grey.
+**In play:** The third fuse in drawer 2 (the clipboard says so); drawer 3 holds a Grey.
 
 ## The room
 

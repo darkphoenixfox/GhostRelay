@@ -2,7 +2,7 @@
 
 The chain: armor (code 2142) -> hall -> office keycard -> Lab Storage, decontamination
 and the data core -> the B4 corridor -> three fuses (medbay cabinet 0417, kitchen,
-morgue drawer 7) -> generator: power -> the stairwell's shutter opens -> B3 research
+morgue drawer 2) -> generator: power -> the stairwell's shutter opens -> B3 research
 -> the coolant levers (A down, B up, C down, from Observation) -> the tank hall: the
 first Relapse, and the Orison security card -> the security wing: the armory (3091,
 from the dorms), the captain's safe (1206, from the research log) for the lift key
@@ -56,7 +56,7 @@ kitchen = R("lz_kitchen", "Kitchen", w=6, d=6, colors=LAZ_DARK,
                  "a walk-in freezer door on the east wall standing ajar with frost on its seal, pans on the floor. Dim, "
                  "one fluorescent tube buzzing over the counters, the freezer's pale blue light spilling out.")
 morgue = R("lz_morgue", "Morgue", w=6, d=8, colors=LAZ_DARK,
-           purpose="The third fuse in drawer 7 (the clipboard says so); drawer 3 holds a Grey.",
+           purpose="The third fuse in drawer 2 (the clipboard says so); drawer 3 holds a Grey.",
            look="The Lazaret morgue: a wall of eight square steel body drawers on the west wall, two steel autopsy "
                 "tables with drains, a hanging scale, a clipboard on a hook, tiled walls in pale green. Very cold, "
                 "breath-fog light: one surgical lamp over the tables, the rest dark.")
@@ -293,12 +293,12 @@ mg.prop("table_2", 0.4, 1.5, 0.9, 2.0, 0.9, STEEL, desc="a second autopsy table,
 mg.prop("clipboard", 2.95, -0.5, 0.04, 0.35, 0.45, WHITE, y=1.3, block=False, desc="a clipboard hanging on a hook")
 mg.light(0.4, 0, [0.85, 1.0, 0.95], power=200, energy=1.0)
 mg.enemy("zombie", -2.0, -1.65, yaw=90, id="drawer_grey", off=True)
-note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 7: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_")
-mg.on(when_prop("drawer_7"), {"do": "offer", "item": "fuse"}, setv("morgue_fuse"), cond=[var("morgue_fuse", neg=True)])
-mg.on(when_prop("drawer_7"), msg("Sergeant Pell's effects. Nothing else of use."), cond=[var("morgue_fuse")])
+note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_")
+mg.on(when_prop("drawer_2"), {"do": "offer", "item": "fuse"}, setv("morgue_fuse"), cond=[var("morgue_fuse", neg=True)])
+mg.on(when_prop("drawer_2"), msg("Sergeant Pell's effects. Nothing else of use."), cond=[var("morgue_fuse")])
 mg.on(when_prop("drawer_3"), msg("Something inside slams against the door. It bursts open!"), spawn_enemy("drawer_grey"), setv("drawer3"), cond=[var("drawer3", neg=True)])
 mg.on(when_prop("drawer_3"), msg("Empty now."), cond=[var("drawer3")])
-for i in (1, 2, 4, 5, 6, 8):
+for i in (1, 4):   # only the lower row answers: a drawer above another can't be told apart from it (D-305)
     mg.on(when_prop(f"drawer_{i}"), msg("A body under a sheet. A lab coat folded at its feet."))
 mg.see = {
     "a": "From the south-east corner: the wall of eight body drawers in two rows on the left, the two autopsy tables under the surgical lamp, the clipboard on the right wall.",

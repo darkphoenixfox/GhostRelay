@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
+import { unreachableUsables, harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { tuning } from "../shared/combat.ts";
 import { snapPoints, snapRoom, snapWall } from "../shared/map_snapping.ts";
@@ -679,4 +679,26 @@ test("each enemy base's awareness matches the game (D-301)", () => {
   for (const [base, [sight, view, hear]] of Object.entries(aware) as [string, number[]][]) {
     assert.deepEqual(ENEMY_AWARE[base], { sight, view, hear });
   }
+});
+
+test("an interactable the player can never use is found (D-305)", () => {
+  const floor: Poly = [[-3, -3], [3, -3], [3, 3], [-3, 3]];
+  const on = (id: string) => ({ when: { on: "interact", what: "prop", id }, do: [] }) as any;
+  const box = (name: string, pos: [number, number, number], size: [number, number, number]) => ({ name, pos, size });
+  // Two drawers one above the other: neither can be told apart.
+  const stacked = { floor, props: [box("low", [-2.85, 0.2, 0], [0.3, 0.85, 0.9]), box("high", [-2.85, 1.2, 0], [0.3, 0.85, 0.9])], events: [on("low"), on("high")] };
+  assert.deepEqual(unreachableUsables(stacked as any).map((u) => u.id).sort(), ["high", "low"]);
+  // Side by side, each has its own place.
+  const apart = { floor, props: [box("a", [-2.85, 0.2, -1], [0.3, 0.85, 0.9]), box("b", [-2.85, 0.2, 1], [0.3, 0.85, 0.9])], events: [on("a"), on("b")] };
+  assert.deepEqual(unreachableUsables(apart as any), []);
+  // Without events, a stack is scenery.
+  assert.deepEqual(unreachableUsables({ ...stacked, events: [on("low")] } as any), []);
+  // A board on the wall beside a door: the door takes its zone, the board is read from beside it.
+  const door = { id: "d", zone: [[-3, -0.6], [-3, 0.6], [-2.45, 0.6], [-2.45, -0.6]] };
+  const board = { floor, props: [box("board", [-2.98, 1.1, 0.5], [0.04, 0.9, 1.4])], doors: [door], events: [on("board")] };
+  assert.deepEqual(unreachableUsables(board as any), []);
+  // One reached only from inside a door's zone is the door's.
+  const wide = { id: "d", zone: [[-3, -1.2], [-3, 1.2], [-1.9, 1.2], [-1.9, -1.2]] };
+  const hidden = { ...board, doors: [wide], props: [box("board", [-2.98, 1.1, 0], [0.04, 0.9, 0.3])] };
+  assert.deepEqual(unreachableUsables(hidden as any).map((u) => u.by), [["door d"]]);
 });

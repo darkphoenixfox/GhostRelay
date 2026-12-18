@@ -2,26 +2,26 @@
  "id": "lz_morgue",
  "floor": [
   [
-   -3.0,
+   -3,
    4.4
   ],
   [
-   3.0,
+   3,
    4.4
   ],
   [
-   3.0,
+   3,
    -4.4
   ],
   [
-   -3.0,
+   -3,
    -4.4
   ]
  ],
  "obstacles": [
   [
    [
-    -3.0,
+    -3,
     -3.6
    ],
    [
@@ -33,13 +33,13 @@
     -2.6999999999999997
    ],
    [
-    -3.0,
+    -3,
     -2.6999999999999997
    ]
   ],
   [
    [
-    -3.0,
+    -3,
     -2.306
    ],
    [
@@ -51,13 +51,13 @@
     -1.4060000000000001
    ],
    [
-    -3.0,
+    -3,
     -1.4060000000000001
    ]
   ],
   [
    [
-    -3.0,
+    -3,
     -1.012
    ],
    [
@@ -69,13 +69,13 @@
     -0.11200000000000004
    ],
    [
-    -3.0,
+    -3,
     -0.11200000000000004
    ]
   ],
   [
    [
-    -3.0,
+    -3,
     0.28099999999999997
    ],
    [
@@ -87,7 +87,7 @@
     1.181
    ],
    [
-    -3.0,
+    -3,
     1.181
    ]
   ],
@@ -134,7 +134,7 @@
    "pos": [
     2.7,
     2.75,
-    0.0
+    0
    ],
    "look": [
     0.672,
@@ -144,19 +144,19 @@
    "fov": 60,
    "zone": [
     [
-     -3.0,
-     0.0
+     -3,
+     0
     ],
     [
-     3.0,
-     0.0
+     3,
+     0
     ],
     [
-     3.0,
+     3,
      -4.4
     ],
     [
-     -3.0,
+     -3,
      -4.4
     ]
    ]
@@ -176,20 +176,20 @@
    "fov": 60,
    "zone": [
     [
-     -3.0,
+     -3,
      4.4
     ],
     [
-     3.0,
+     3,
      4.4
     ],
     [
-     3.0,
-     0.0
+     3,
+     0
     ],
     [
-     -3.0,
-     0.0
+     -3,
+     0
     ]
    ]
   }
@@ -199,11 +199,11 @@
    "id": "to_lz_corridor",
    "zone": [
     [
-     3.0,
+     3,
      -0.6
     ],
     [
-     3.0,
+     3,
      0.6
     ],
     [
@@ -221,13 +221,13 @@
  ],
  "enemies": [
   {
+   "id": "drawer_grey",
    "kind": "zombie",
    "pos": [
-    -2.0,
+    -2,
     -1.856
    ],
    "yaw": 90,
-   "id": "drawer_grey",
    "off": true
   }
  ],
@@ -238,7 +238,7 @@
    "type": "med_cart",
    "pos": [
     1.9,
-    0.0,
+    0,
     -3.263
    ],
    "yaw": 0,
@@ -249,7 +249,7 @@
     0.45
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ]
   },
@@ -258,7 +258,7 @@
    "type": "bucket",
    "pos": [
     -1.5,
-    0.0,
+    0,
     3.7
    ],
    "yaw": 0,
@@ -269,7 +269,7 @@
     0.32
    ],
    "rise": [
-    0.0,
+    0,
     0.35
    ],
    "round": true
@@ -285,7 +285,7 @@
    "do": [
     {
      "do": "read",
-     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 7: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
+     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
      "note": true
     }
    ]
@@ -294,7 +294,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_7"
+    "id": "drawer_2"
    },
    "if": [
     {
@@ -321,7 +321,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_7"
+    "id": "drawer_2"
    },
    "if": [
     {
@@ -411,63 +411,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_2"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
     "id": "drawer_4"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_5"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_6"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_8"
    },
    "do": [
     {
@@ -496,7 +440,7 @@
  "spawns": {
   "from_lz_corridor": [
    2.1,
-   0.0,
+   0,
    -90
   ]
  },
@@ -505,15 +449,15 @@
    "pos": [
     0.4,
     2.7,
-    0.0
+    0
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
-   "energy": 1.0,
-   "range": 7.0
+   "energy": 1,
+   "range": 7
   },
   {
    "pos": [
@@ -523,11 +467,11 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "pos": [
@@ -537,11 +481,11 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "pos": [
@@ -551,11 +495,11 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "pos": [
@@ -565,15 +509,15 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   }
  ],
- "depth_far": 64.0,
- "wall_h": 3.0,
+ "depth_far": 64,
+ "wall_h": 3,
  "props": [
   {
    "name": "drawer_1",
@@ -683,26 +627,26 @@
    "name": "table_1",
    "pos": [
     0.4,
-    0.0,
+    0,
     -1.688
    ],
    "size": [
     0.9,
     0.9,
-    2.0
+    2
    ]
   },
   {
    "name": "table_2",
    "pos": [
     0.4,
-    0.0,
+    0,
     1.688
    ],
    "size": [
     0.9,
     0.9,
-    2.0
+    2
    ]
   },
   {
@@ -722,8 +666,8 @@
    "name": "door_lz_corridor",
    "pos": [
     2.96,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     1.2,
@@ -736,8 +680,8 @@
    "name": "shut_cold_store",
    "pos": [
     -2.96,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     1.2,

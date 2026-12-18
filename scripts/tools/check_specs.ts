@@ -4,7 +4,7 @@
 //   cd editor; node --import tsx ../scripts/tools/check_specs.ts [room ...]
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { sanitizeSpec, doorZoneOk, inside, solids, footprint, harshCuts } from "../../editor/shared/schema.ts";
+import { sanitizeSpec, doorZoneOk, inside, solids, footprint, harshCuts, unreachableUsables } from "../../editor/shared/schema.ts";
 
 
 // What part of its zone a camera shows (D-291): points 0.5 m apart at chest height (1 m) where
@@ -60,6 +60,7 @@ for (const id of readdirSync(ROOMS)) {
   const p = join(ROOMS, id, "spec.json");
   if (existsSync(p)) specs.set(id, JSON.parse(readFileSync(p, "utf8")));
 }
+const LIB = JSON.parse(readFileSync(join(ROOMS, "..", "library.json"), "utf8"));
 let bad = 0;
 const fail = (id: string, what: string) => { bad++; console.log(`${id}: ${what}`); };
 for (const id of ids) {
@@ -86,6 +87,8 @@ for (const id of ids) {
     const v = cameraView(raw, c);
     if (v < 0.55) (drafted ? fail : (i: string, w: string) => console.log(`${i}: warning: ${w}`))(id, `camera ${c.id} shows ${Math.round(v * 100)}% of its zone`);
   }
+  // Every interactable has somewhere it takes the interact button (D-305): not stacked over another, nor crowded by a door.
+  for (const u of unreachableUsables(raw, LIB)) fail(id, `${u.what} ${u.id} can't be interacted with: ${u.by.length ? u.by.join(", ") + " always takes the button" : "nowhere on the floor reaches it"}`);
   for (const h of harshCuts(raw)) console.log(`${id}: warning: harsh cut between cameras ${raw.cameras[h.a].id} and ${raw.cameras[h.b].id} (${h.deg} degrees, D-099)`);
   // Every spawn is seen by a camera whose zone holds it.
   for (const [k, s] of Object.entries(raw.spawns ?? {}) as [string, number[]][])

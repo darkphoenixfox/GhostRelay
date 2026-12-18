@@ -2890,6 +2890,7 @@ func test_handgun() -> void:
 	test_magazines_dropped()
 	test_aim_lock()
 	test_dev_keys()
+	test_door_over_things()
 	test_aim_low()
 	# Letting go of L1 lowers the gun: Square punches again.
 	s3.step([0])
@@ -2932,7 +2933,7 @@ func test_run_kick_needs_target() -> void:
 
 
 func test_reload_room() -> void:
-	# Dev (F5, D-137): the room again as it was when she last came in.
+	# Dev (F10, D-137): the room again as it was when she last came in.
 	var sim := RoomSim.new("hall", "start")
 	var e = sim.enemies[0]
 	var spawn := Vector2(sim.x, sim.z)
@@ -4009,6 +4010,27 @@ func test_magazines_dropped() -> void:
 ## Her aim locks on one enemy (D-172): the nearest as the gun comes up. It
 ## stays there when another comes nearer, the right stick moves it, and when
 ## the enemy dies she goes on facing the same way.
+## In a door's zone the interact button is the door's (D-305): the cafeteria's
+## noticeboard hangs beside the kitchen door and used to take the press.
+func test_door_over_things() -> void:
+	var sim = RoomSim.new("lz_cafeteria", "from_lz_kitchen")
+	sim.enemies = []
+	sim.x = -4.2
+	sim.z = 0.3
+	sim.fx = -1.0
+	sim.fz = 0.0
+	check(sim._target_in_reach().is_empty(), "standing in the kitchen door's zone, the noticeboard isn't the target")
+	sim.step([RoomSim.INTERACT])
+	check(sim.door_t > 0 and sim.message == "", "the button takes her through the door")
+	var t = RoomSim.new("lz_cafeteria", "from_lz_kitchen")
+	t.enemies = []
+	t.x = -4.2
+	t.z = 1.0
+	t.fx = -1.0
+	t.fz = 0.0
+	check(t._target_in_reach().get("id", "") == "noticeboard", "beside the door, the noticeboard can still be read")
+
+
 ## F6 and F4 (D-302): infinite ammo and no damage.
 func test_dev_keys() -> void:
 	var got := _armed(3.0)

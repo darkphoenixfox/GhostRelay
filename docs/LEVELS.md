@@ -41,7 +41,7 @@ Orison's quarantine lab, four levels underground. The staff turned into Greys at
 3. **Power.** The stairwell's way up is behind a shutter with no power. The generator's fuse box needs three fuses:
    - **Medbay:** the drug cabinet's keypad. A nurse's note says the code is "my birthday, month first, I.O.", and a card in the cafeteria wishes Ines a happy birthday on 17 April, so the code is **0417**.
    - **Kitchen:** on the floor, guarded by a Grey brute (the cook).
-   - **Morgue:** the clipboard says drawer 7 holds Sgt Pell's effects and the fuse, and warns not to open drawer 3. A Grey bursts out of drawer 3.
+   - **Morgue:** the clipboard says drawer 2 holds Sgt Pell's effects and the fuse, and warns not to open drawer 3. A Grey bursts out of drawer 3.
 4. **Up.** Power raises the shutter and the stairwell gets its lit backdrop. Grey runners now come back to the corridor.
 5. **B3.** The tank hall's pressure door needs the coolant bypass. Observation's diagram says **A down, B up, C down** (the levers are meshes). The tank hall holds the first **Relapse**, a Tenant body with your face, and a dead guard's **Orison security card**.
 6. **Security.** The card opens the security wing:

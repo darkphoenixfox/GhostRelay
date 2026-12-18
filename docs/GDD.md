@@ -140,12 +140,12 @@ Dying in a program brings the programs back after two seconds instead of ending 
 
 ## Combat training
 
-Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F5** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger. **Termininjas** brings the room's enemies as termininjas instead (D-274).
+Run `scripts\training.ps1` from the project root. The isolated room starts with armour and one enemy by default. To practise against a group, open the [Combat panel](../editor/README.md#combat-training), choose three enemies, select **Apply to training** and press **F10** in the game. This restarts the encounter with the saved settings and layout. **No damage** still allows stagger. **Termininjas** brings the room's enemies as termininjas instead (D-274).
 
 The painted floor measures 9.6 by 7.2 metres, in the simulation's near-white with cyan lines (D-257, D-258). Its shadows are at 0.45 strength so they stay soft on the white floor (D-263). Each square spans one metre with 10 cm marks. The cyan axes cross at the centre. Four close cameras each cover a quarter of the floor, split by dashed amber cut lines 1.2 metres right of centre and along the centre line (D-276). Cameras a and c look from the near side over the left half (a the near quarter, c the far one); cameras b and d look from the right side, a quarter turn away, over the right half. The `practice` spawn stands in a's quarter, 1.2 metres from both lines. Use the grid to repeat these checks.
 
 1. **Reach**. Start four squares from a standing enemy. Run toward them for 0.4 seconds, then kick. Try again closer to see the rising leg connect before the finisher. The finisher can still land if the first leg misses.
-2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F5** between runs. Watch the contact pose and the time before the next wind-up.
+2. **Rhythm**. Compare **Previous timing** and **Current timing** on the same punch chain. Apply and press **F10** between runs. Watch the contact pose and the time before the next wind-up.
 3. **Crowding**. With three enemies, walk sideways near one, hold the direction and dodge. Check that the fighter keeps facing the opponent and that enemies move smoothly as they pass each other, recoil and stand up.
 
 ### Default melee timing

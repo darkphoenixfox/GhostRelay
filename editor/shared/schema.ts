@@ -703,6 +703,100 @@ export function harshCuts(spec: Pick<RoomSpec, "cameras">): { a: number; b: numb
   return out;
 }
 
+// --- interactables the player can't reach (D-305) ------------------------------
+
+/** A prop or mesh the interact button works on. */
+export interface UsableRef { what: "prop" | "mesh"; id: string; i: number }
+/** Why one can't be reached: what takes the press instead (things, or "door <id>"). */
+export interface Unreachable extends UsableRef { by: string[] }
+const PICK_RANGE = 0.85;   // m: as the game's PICK_RANGE, from her middle to the thing's footprint
+const PICK_MARGIN = 0.05;  // m: nearer than everything else by at least this, to count as hers
+const PICK_STEP = 0.05;    // m: the grid of places she might stand
+
+/** Which props and meshes an event answers to with the interact button (as the game's _index_events). */
+function usableIds(events: GameEvent[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of events) {
+    const w = (e as { when?: { on?: string; what?: string; id?: string | string[] } }).when;
+    if (w?.on !== "interact") continue;
+    for (const id of Array.isArray(w.id) ? w.id : [w.id ?? ""]) out.add(`${w.what}/${id}`);
+  }
+  return out;
+}
+
+/** Its reach on the floor, as the game measures it: [x, z, half x, half z]. */
+function usableHalf(what: "prop" | "mesh", t: Prop | Mesh, meshBlock: (type: string) => Vec2 | undefined): [number, number, number, number] {
+  if (what === "prop") {   // the game takes a prop's size as it stands, unturned
+    const p = t as Prop;
+    return [p.pos[0], p.pos[2], p.size[0] / 2, p.size[2] / 2];
+  }
+  const m = t as Mesh;   // a mesh: its Library type's block, scaled and turned with it (the game's _half_block)
+  const [w, d] = meshBlock(m.type) ?? [0, 0];
+  const side = Math.abs(Math.round(m.yaw ?? 0)) % 180 === 90;
+  const hw = (w * (m.scale?.[0] ?? 1)) / 2, hd = (d * (m.scale?.[2] ?? 1)) / 2;
+  return [m.pos[0], m.pos[2], side ? hd : hw, side ? hw : hd];
+}
+
+/** How far inside a polygon (x, z) lies, 0 outside (the game's Geom.inside_by). */
+function insideBy(poly: Poly, x: number, z: number): number {
+  if (!inside(poly, x, z)) return 0;
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length];
+    const ex = bx - ax, ez = bz - az, ln = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / ln));
+    best = Math.min(best, Math.hypot(x - ax - t * ex, z - az - t * ez));
+  }
+  return best;
+}
+
+const reachTo = (b: [number, number, number, number], x: number, z: number) => {
+  const dx = Math.max(Math.abs(x - b[0]) - b[2], 0), dz = Math.max(Math.abs(z - b[1]) - b[3], 0);
+  return Math.hypot(dx, dz);
+};
+
+/** Interactables the player can never use (D-305). The game gives the
+ *  interact button to the nearest thing on the floor within reach, and to the
+ *  door when she stands in a door's zone. So each needs a place on the floor,
+ *  out of door zones and furniture, where it is in reach and nearer than
+ *  anything else. Two things stacked one over the other (a drawer above a
+ *  drawer) never are, nor is one crowded by a door or a bigger thing beside
+ *  it. `libEvents`: the Library's events, which can answer to a room's things. */
+export function unreachableUsables(spec: Pick<RoomSpec, "floor" | "props" | "meshes" | "events" | "doors">,
+  lib: { events?: GameEvent[]; meshes?: Record<string, { block?: Vec2 }> } = {}): Unreachable[] {
+  const ids = usableIds([...(spec.events ?? []), ...(lib.events ?? [])]);
+  const meshBlock = (type: string) => lib.meshes?.[type]?.block;
+  const blocks = (spec.props ?? []).filter((p) => p.block).flatMap((p) => solids(p).map(footprint));
+  // Raised on furniture (a table, a plinth), a thing's reach counts from the furniture's edge (the game's _on_surface, D-292).
+  const surface = (y: number, x: number, z: number) => (y < 0.05 ? 0 : Math.max(0, ...blocks.map((q) => insideBy(q, x, z))));
+  const all: { ref: UsableRef; b: [number, number, number, number]; up: number }[] = [];
+  (spec.props ?? []).forEach((p, i) => { if (ids.has(`prop/${p.name}`)) all.push({ ref: { what: "prop", id: p.name, i }, b: usableHalf("prop", p, meshBlock), up: 0 }); });
+  (spec.meshes ?? []).forEach((m, i) => {
+    if (ids.has(`mesh/${m.id}`)) all.push({ ref: { what: "mesh", id: m.id, i }, b: usableHalf("mesh", m, meshBlock), up: surface(m.pos[1], m.pos[0], m.pos[2]) });
+  });
+  const doors = spec.doors ?? [];
+  const out: Unreachable[] = [];
+  for (const u of all) {
+    const by = new Set<string>();
+    let ok = false;
+    const [cx, cz, hx, hz] = u.b;
+    const far = PICK_RANGE + u.up;
+    for (let x = cx - hx - far; x <= cx + hx + far && !ok; x += PICK_STEP)
+      for (let z = cz - hz - far; z <= cz + hz + far && !ok; z += PICK_STEP) {
+        const mine = reachTo(u.b, x, z) - u.up;
+        if (mine >= PICK_RANGE || !inside(spec.floor, x, z) || blocks.some((q) => inside(q, x, z))) continue;
+        const door = doors.find((d) => inside(d.zone, x, z));
+        if (door) { by.add(`door ${door.id}`); continue; }
+        let rival: string | null = null;
+        for (const o of all) if (o !== u && reachTo(o.b, x, z) - o.up < mine + PICK_MARGIN) { rival = `${o.ref.what} ${o.ref.id}`; break; }
+        if (rival) by.add(rival);
+        else ok = true;
+      }
+    if (!ok) out.push({ ...u.ref, by: [...by] });
+  }
+  return out;
+}
+
 // --- placing new things (D-063) ----------------------------------------------
 
 /** An axis-aligned square of half-size `half` centred at (x, z). */

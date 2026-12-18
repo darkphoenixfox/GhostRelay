@@ -24,12 +24,12 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 ## Combat and training
 
 - Read [melee routes and timing](docs/GDD.md#melee-routes) and D-215 through D-223. Keep default timings in `game/rooms/room_sim.gd`, the Combat panel in `editor/shared/combat.ts` and the GDD table in sync. The actor view follows the simulation's clip position, including the contact hold. Check both running kick windows when changing startup.
-- Only debug launches with both `--gr-room=training` and `--gr-training` load `temp/combat.json`. Use [Apply and F5](editor/README.md#combat-training) for tuning and room layout changes. Restart for script or shader changes. Check for local overrides before comparing defaults.
+- Only debug launches with both `--gr-room=training` and `--gr-training` load `temp/combat.json`. Use [Apply and F10](editor/README.md#combat-training) for tuning and room layout changes. Restart for script or shader changes. Check for local overrides before comparing defaults.
 - Preserve the disconnected training room's `practice` spawn and the camera alignment with the painted grid and depth. In `game/view/shaders/backdrop.gdshader`, packed depth is axial distance. Keep camera ray reconstruction confined to reflections (D-223).
 
 ## Commands
 ```powershell
-scripts\training.ps1                  # Combat panel settings, debug only. F5 reloads the encounter (D-215)
+scripts\training.ps1                  # Combat panel settings, debug only. F10 reloads the encounter (D-215)
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
 scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows.zip for testers (D-170)
@@ -75,8 +75,8 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-god`: players take no damage. In the rooms a blow still staggers her (D-109).
 - `--seed=N`
 - `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
-- **F5** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
-- **F4** / **F6** in the rooms (debug builds): no damage / infinite ammo for the gun in hand, each on and off, shown top right. They outlast F5 (D-302).
+- **F10** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
+- **F4** / **F6** in the rooms (debug builds): no damage / infinite ammo for the gun in hand, each on and off, shown top right. They outlast F10 (D-302).
 - **F7** anywhere (desktop): report an issue, a screenshot to mark up and a description, saved as a zip in `reports/` next to the game (D-283, D-285).
 
 ## Rooms are data (D-152)

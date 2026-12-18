@@ -519,7 +519,7 @@
    "do": [
     {
      "do": "read",
-     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 7: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
+     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
      "note": true
     }
    ]
@@ -528,7 +528,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_7"
+    "id": "drawer_2"
    },
    "if": [
     {
@@ -555,7 +555,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_7"
+    "id": "drawer_2"
    },
    "if": [
     {
@@ -645,63 +645,7 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "drawer_2"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
     "id": "drawer_4"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_5"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_6"
-   },
-   "do": [
-    {
-     "do": "message",
-     "text": "A body under a sheet. A lab coat folded at its feet.",
-     "arg": ""
-    }
-   ]
-  },
-  {
-   "when": {
-    "on": "interact",
-    "what": "prop",
-    "id": "drawer_8"
    },
    "do": [
     {

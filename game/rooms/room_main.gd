@@ -186,7 +186,7 @@ var _tint := 0.0              # how far the focus tint is in, 0 to 1
 var _focus_on := Config.flag("gr-focus")
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
-var _f5 := false              # F5 was down last frame (D-137)
+var _f10 := false             # F10 was down last frame (D-137)
 var _f4 := false              # F4 and F6 were down last frame (D-302)
 var _f6 := false
 var _dev_god := false         # dev, F4: no damage, kept across restarts (D-302)
@@ -295,7 +295,7 @@ func _start_sim() -> void:
 			sim.load_state(saved)
 			sim.mark_entry()
 			return
-	sim.mark_entry()   # the dev reload (F5, D-137) goes back to how this game starts, dev flags included
+	sim.mark_entry()   # the dev reload (F10, D-137) goes back to how this game starts, dev flags included
 	sim.start_game()
 	if (Config.flag("press") or Config.flag("screenshot")) and not Config.flag("gr-title") and not Config.flag("gr-intro"):   # a test run starts in the room, past the intro (D-232)
 		sim.end_cinematic()
@@ -594,11 +594,11 @@ func _process(delta: float) -> void:
 		_settings.open()
 		return
 	sim.tank = Settings.tank
-	# Dev (D-137): F5 puts the room back as it was when she last came in.
-	var f5 := OS.is_debug_build() and Input.is_key_pressed(KEY_F5)
-	if f5 and not _f5:
+	# Dev (D-137): F10 puts the room back as it was when she last came in.
+	var f10 := OS.is_debug_build() and Input.is_key_pressed(KEY_F10)
+	if f10 and not _f10:
 		_reload_room()
-	_f5 = f5
+	_f10 = f10
 	# Dev (D-302): F4 switches damage to her off and on, F6 infinite ammo.
 	var f4 := OS.is_debug_build() and Input.is_key_pressed(KEY_F4)
 	if f4 and not _f4:

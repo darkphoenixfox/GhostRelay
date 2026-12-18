@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { harshCuts, ID_RE, isRound, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { harshCuts, unreachableUsables, ID_RE, isRound, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, fitParts, floorSize, joinProps, joinRefusal, polyOf, r3, resizeProp, splitProp, stretchFloor, toParts, type Sel } from "./model";
 import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import { previewState } from "./scene";
@@ -256,6 +256,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       };
       return (
         <>
+          <StackedNote spec={spec} lib={lib} what="prop" i={sel.i} />
           {lockNote}
           <div className={p.locked ? "pointer-events-none opacity-50 select-none" : ""} aria-disabled={!!p.locked}>
           <Section icon={propIcon(p)} title={p.model ? "3D model" : p.parts ? `Joined prop · ${p.parts.length} parts` : info.label}>
@@ -635,6 +636,7 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       };
       return (
         <>
+          <StackedNote spec={spec} lib={lib} what="mesh" i={sel.i} />
           <Section icon={Package} title="3D mesh">
             <TextField icon={Tag} label="Id" tip="Events name it by this" value={ms.id}
               onChange={(v) => reId("mesh", spec.meshes!.map((q) => q.id), ms.id, v, (s) => (s.meshes![sel.i].id = v))} />
@@ -741,4 +743,17 @@ export default function Inspector({ spec, sel, commit, preview, rooms, models, f
       );
     }
   }
+}
+
+
+/** This interactable can't be used (D-305): something else always takes the interact button. */
+function StackedNote({ spec, lib, what, i }: { spec: RoomSpec; lib: Library; what: "prop" | "mesh"; i: number }) {
+  const u = unreachableUsables(spec, lib).find((h) => h.what === what && h.i === i);
+  if (!u) return null;
+  return (
+    <div className="mx-2 mt-2 flex gap-2 rounded border border-amber-700/60 bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-300">
+      <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+      <span>The player can't interact with this: {u.by.length ? <>wherever it is in reach, {u.by.join(", ")} takes the button instead.</> : "nowhere on the floor reaches it."} The game picks the nearest thing on the floor, ignoring height, and a door's zone always goes to the door. Move it apart, or take the interact events off one.</span>
+    </div>
+  );
 }

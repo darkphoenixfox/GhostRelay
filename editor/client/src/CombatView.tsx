@@ -26,7 +26,7 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
       set(data);
       remember(data);
       fail("");
-      notify("Applied. Press F5 in the game to restart with these settings.");
+      notify("Applied. Press F10 in the game to restart with these settings.");
       return true;
     } catch (e) {
       fail(String(e));
@@ -83,7 +83,7 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
         <button className="btn" onClick={() => change(defaults)}>Reset defaults</button>
         <button className="btn btn-on" onClick={apply}>Apply to training</button>
       </div>
-      <div className="text-zinc-400">Run <code className="text-cyan-300">scripts\\training.ps1</code> from the same checkout. Apply changes here, then press <kbd className="text-white">F5</kbd> in the game to reset the encounter.</div>
+      <div className="text-zinc-400">Run <code className="text-cyan-300">scripts\\training.ps1</code> from the same checkout. Apply changes here, then press <kbd className="text-white">F10</kbd> in the game to reset the encounter.</div>
       <div role="status" className={error ? "text-rose-400" : "text-cyan-300"}>{error || note}</div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">

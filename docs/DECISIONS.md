@@ -2630,3 +2630,16 @@ Supersedes D-165's window. The director: enemies should have no invulnerability 
 - `open()` is now true from the first tick of getting up (`floor_t <= RISE`). While it lies there, landed and not yet rising, the leg sweep (D-138) and a shot aimed down at it (D-265) still reach it, so there is no gap between the two. The fall itself, before the body has landed, still can't be hit.
 - As before (D-165), a blow on a rising enemy puts it on its feet at once, with full life less the blow, staggered.
 - **No jump:** the stand clip's root moves from where the fall left the body to where it stands over its first 30 ticks (D-040). Caught in those ticks, it takes the rest of that move at once (`_finish_rise`), so it stands where the rise would have put it. The view eases from the stand clip into the hit reaction over 0.2 s, not 0.04 s.
+
+## D-305: every interactable must be reachable, and a door's zone belongs to the door (2026-12-18)
+The director found two things they couldn't interact with. In the morgue, the drawers stand in two rows, and the upper one in each column could never be opened. In the cafeteria, the noticeboard beside the kitchen door usually took the press meant for the door. The game picks what the interact button acts on by distance on the floor alone, ignoring height (D-292), so two things stacked over each other, or one crowded by another, can't be told apart.
+- **The game:** standing in a door's zone, the interact button always goes to the door. Things beside a door are used from beside it.
+- **The rule** (`unreachableUsables` in `editor/shared/schema.ts`): every prop or mesh an event answers to with the interact button needs at least one place on the floor where it takes the press. That place is in its reach (0.85 m, as the game measures it), out of door zones and furniture, and nearer than every other interactable by at least 5 cm. Reach is measured as the game does: a prop by its size, unturned; a mesh by its Library block; a thing on furniture from the furniture's edge.
+  - The editor's Inspector shows a warning on a prop or mesh that fails, naming what takes the press instead.
+  - `check_specs.ts` fails the room.
+  - Items are left out, since picking one up removes it.
+- **The morgue:** only the lower row of drawers answers the button now; the upper drawers are scenery. Sgt Pell's effects and the fuse moved from drawer 7, which was right above drawer 3, to drawer 2. The clipboard's log and LEVELS.md say so. The change is in `act1.py` and in the drafted spec (its `.draft` hash updated).
+- **Noticed, not changed:** the morgue's sealed cold-store door stands behind the drawer bank on the west wall, a leftover of the D-299 layout.
+
+## D-306: the dev room reload is F10, not F5 (2026-12-18)
+The director moved D-137's room reload from F5 to F10. It works as before, in debug builds of the rooms, and for the training encounter (D-215). The editor's Combat panel and the guides say F10.

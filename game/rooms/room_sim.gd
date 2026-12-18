@@ -854,7 +854,7 @@ func end_cinematic() -> void:
 	events.append({"type": "cinematic_close"})
 	_trigger({"on": "cinematic_end", "cinematic": id}, {})
 
-## Dev (F5, D-137): the room again as it was when she last came in. She is back
+## Dev (F10, D-137): the room again as it was when she last came in. She is back
 ## at that spawn with what she carried and the life she had, the room's items,
 ## meshes and locks are as they were, and every enemy of the room is back
 ## at full life, those killed on earlier visits too.
@@ -1389,10 +1389,12 @@ func _on_surface(p: Array) -> float:
 
 
 ## What the interact button would act on: the nearest thing within PICK_RANGE
-## that she roughly faces, {} for none. An item always counts; a 3D mesh or a
+## that she roughly faces, {} for none, and none in a door's zone (D-305). An item always counts; a 3D mesh or a
 ## static mesh (a prop) only when an event answers to it.
 ## {what: "item" | "mesh" | "prop", id, kind, i, x, z}
 func _target_in_reach() -> Dictionary:
+	if room.doors.any(func(d): return Geom.inside(d.zone, x, z)):   # in a door's zone the button is the door's (D-305)
+		return {}
 	var best := {}
 	var bd := PICK_RANGE
 	for i in items.size():
