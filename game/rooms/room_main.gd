@@ -841,6 +841,9 @@ func _on_events() -> void:
 			"block":   # a blow on her block (D-349): a dull knock, a small jolt of the picture
 				Audio.play_pool("hit_light", -4.0, randf_range(0.62, 0.7))
 				_shake = maxf(_shake, SHAKE_HURT * 0.4)
+			"kip_up":   # up off the floor with a kick (D-362): the legs through the air, and her effort
+				Audio.play("whoosh", -3.0, 0.85)
+				Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
 			"parry":   # a blow turned aside (D-360): a sharp ring and a jolt
 				Audio.play_pool("hit_heavy", -3.0, randf_range(1.5, 1.6))
 				Audio.play_pool("hit_light", -5.0, randf_range(1.25, 1.35))

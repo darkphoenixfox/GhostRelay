@@ -92,7 +92,8 @@ const DODGE_COOL := 12        # ticks after one before the next
 ## direction changes, the dodge is judged from the way she faced before it
 ## changed, and she is put back to face that way (D-161).
 const DODGE_WINDOW := 14      # ticks (0.23 s)
-const DODGE_AHEAD := 0.5      # cos: a direction this much ahead of her is no dodge
+const DODGE_AHEAD := 0.5      # cos: a direction this much ahead of her is the roll forward (D-363)
+const ROLL_SCALE := 0.5       # of the roll clip's 5.4 m: 2.7 m in its 53 ticks, about her running pace
 const DIRS := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
 const CHAIN_DELAY := 7       # follow-through after hit-stop, or after the last active tick on a miss
 const DODGE_AFTER_HIT := 2   # defence remains available before the next attack
@@ -239,6 +240,24 @@ const FLOOR_RISE_SPEED := 2.0
 const FLOOR_RISE_TO := 0.25
 const FLOOR_RISE := 59         # ticks: (FALL_CLIP - FLOOR_RISE_TO) / FLOOR_RISE_SPEED s
 const FLOOR_TICKS := FLOOR_FALL + FLOOR_LIE + FLOOR_RISE
+## The kip up (D-362): a kick pressed while she falls or lies is kept, and from
+## KIP_FROM ticks into the fall (her body on the floor) she springs up with the
+## kip_up clip instead of lying and rising. At KIP_HIT her legs whip round: every
+## enemy on its feet within KIP_RANGE, all round her, takes KIP_DAMAGE, staggers
+## and is shoved back. From KIP_FREE a button or the stick ends it. Nothing
+## lands on her meanwhile.
+const KIP_FROM := 54
+const KIP_TICKS := 68         # the clip at make_anims.py's KIP_SPEED
+const KIP_HIT := 32
+const KIP_FREE := 54
+const KIP_RANGE := 1.6        # m
+const KIP_DAMAGE := 1
+const KIP_PUSH := 1.0         # m
+const KIP_STUN := 50
+const KIP_STOP := 6           # hit-stop ticks
+var kip_t := 0                # ticks into it, 0 when not
+var kip_n := 0                # kip ups so far (the view)
+var kip_buf := false          # the kick was pressed in this fall
 ## Her stagger clip (react_high, 60 ticks) starts slowly; a blow should snap
 ## her back (D-127): its first HURT_CLIP[1] ticks play in HURT_CLIP[0] of hers,
 ## the rest to HURT_CLIP[2] in what is left.
@@ -519,6 +538,9 @@ const RELOAD_SEAT := 49       # ticks into it her hand is back at the gun: the m
 const RELOAD_TICKS := 60      # ticks a reload takes: the director's reload sound is a second long (D-166)
 const GUN_WALK := 1.25        # m/s walking forward while aiming: the gun walk clip's stride
 const GUN_BACK := 0.96        # m/s backing away: its clip's stride
+const GUN_STRAFE := STRAFE_SPEED   # m/s stepping sideways, locked on a target (D-364)
+var aim_pos := 0.0            # where in the sidestep clip she is, stepping sideways with the gun up
+var aim_rate := 1.0           # its ticks a tick of hers (for the view)
 var belt: Array = []
 var gear := {"handgun": "", "melee": "", "utility": ""}
 ## The terminal screen (D-089): START opens it on the inventory; LB / RB
@@ -554,7 +576,7 @@ var message := ""             # translation key of the message shown, "" when no
 var message_arg := ""         # its %s
 var aiming := false           # the gun is up (D-141)
 var aim_t := 0                # ticks it has been up
-var aim_move := 0             # walking while aiming: 1 forward, -1 back, 0 standing
+var aim_move := 0             # walking while aiming: 1 forward, -1 back, 2 to her right, -2 to her left (D-364), 0 standing
 var aim_at := -1              # the index of the enemy her aim is locked on, -1 for none (D-172)
 var shot_cool := 0            # ticks until the next shot may go
 var shot_n := 0               # shots fired, so the view kicks the gun each time
@@ -1226,6 +1248,8 @@ func step(inputs: Array) -> void:
 		evade_cam = hold_cam if hold_cam >= 0 else cam
 	if freeze > 0:   # hit-stop: she holds, the rest of the room goes on
 		freeze -= 1
+		if floored > 0 and pressed & Buttons.SPECIAL:
+			kip_buf = true
 		_queue(pressed)
 		_buffer(pressed)
 		_step_enemies()
@@ -1244,18 +1268,39 @@ func step(inputs: Array) -> void:
 		return
 	if buf_t > 0:
 		buf_t -= 1
-	if floored > 0:   # floored (D-331): she falls, lies, gets up; the buttons and the stick do nothing
-		var fall: Array = root_motion().get("fall", [])
-		if not fall.is_empty():
-			var d: float = _root_at(fall, floor_clip(floored) * 60.0) - _root_at(fall, floor_clip(floored - 1) * 60.0)   # (its root travel is by frame)
-			_try_move(fx * d, fz * d)
-		floored = 0 if floored >= FLOOR_TICKS else floored + 1
-		if floored == 0:   # up again: a moment no blow lands (D-348)
-			guard_t = HURT_GUARD
-			hurt_chain = 0
+	if floored > 0:   # floored (D-331): she falls, lies, gets up; the buttons and the stick do nothing, but for the kip up
+		if pressed & Buttons.SPECIAL and floored <= FLOOR_FALL + FLOOR_LIE:
+			kip_buf = true
+		if kip_buf and floored >= KIP_FROM and floored <= FLOOR_FALL + FLOOR_LIE:   # the kip up (D-362)
+			floored = 0
+			kip_buf = false
+			kip_t = 1
+			kip_n += 1
+			events.append({"type": "kip_up"})
+		else:
+			var fall: Array = root_motion().get("fall", [])
+			if not fall.is_empty():
+				var d: float = _root_at(fall, floor_clip(floored) * 60.0) - _root_at(fall, floor_clip(floored - 1) * 60.0)   # (its root travel is by frame)
+				_try_move(fx * d, fz * d)
+			floored = 0 if floored >= FLOOR_TICKS else floored + 1
+			if floored == 0:   # up again: a moment no blow lands (D-348)
+				guard_t = HURT_GUARD
+				hurt_chain = 0
 		queued = ""
 		m = 0
 		pressed = 0
+	elif kip_t > 0:   # springing up (D-362)
+		if kip_t == KIP_HIT:
+			_kip_strike()
+		kip_t += 1
+		if kip_t > KIP_TICKS or (kip_t > KIP_FREE and (pressed & (Buttons.ATTACK | Buttons.SPECIAL | DODGE | BLOCK) != 0 or m & DIRS != 0)):
+			kip_t = 0   # on her feet: a moment no blow lands (D-348)
+			guard_t = HURT_GUARD
+			hurt_chain = 0
+		else:
+			queued = ""
+			m = 0
+			pressed = 0
 	if hurt > 0:   # staggered by a blow: the buttons and the stick do nothing
 		var ht := HURT_TICKS - hurt + 1
 		_reel("react_high", hurt_pos(ht - 1), hurt_pos(ht))
@@ -1341,8 +1386,10 @@ func step(inputs: Array) -> void:
 		# Keep a counterattack tapped just before her feet settle.
 		if dodge_ticks(dodge) - dodge_t <= EVADE_BUFFER:
 			_buffer(pressed)
+		var rolling := dodge == "roll"
 		_dodge_tick()
-		m &= ~DIRS
+		if dodge != "" or not rolling:   # (the roll's last tick: the stick takes her straight on)
+			m &= ~DIRS
 		pressed = 0
 	aiming = dodge == "" and action == "" and hurt == 0 and armored and equipped == "handgun" and gear.handgun != "" and (m & AIM != 0 or reload_t > 0)   # (a reload is seen through, D-166)
 	if not aiming:
@@ -1364,6 +1411,8 @@ func step(inputs: Array) -> void:
 					break
 	if action == "" and not aiming and dodge == "":
 		_move(m, guard)
+	elif dodge == "roll":
+		pass   # (its pace is the run's, taken up as it ends)
 	else:
 		move_speed = 0.0
 		pace = 1.0
@@ -1993,9 +2042,10 @@ func _turn_toward(wx: float, wz: float, rate: float) -> void:
 	fz /= l
 
 
-## A tick with the gun up (D-141). She turns to her target; with none, the
-## stick turns her. The stick toward where she faces walks her forward, away
-## from it backs her off, gun still up. ATTACK fires, SPECIAL reloads.
+## A tick with the gun up (D-141). She turns to her target, and the stick
+## walks her any way round it, still facing it (D-364). With none, the stick
+## turns her, and held the way she faces walks her forward. ATTACK fires,
+## SPECIAL reloads.
 func _aim_tick(m: int, pressed: int) -> void:
 	moving = false
 	running = false
@@ -2036,12 +2086,28 @@ func _aim_tick(m: int, pressed: int) -> void:
 	aim_move = 0
 	if not w.is_empty():
 		var along: float = fx * w[0] + fz * w[1]
-		if along > (0.5 if t != null else 0.9):
+		if t != null:   # locked on: any way, facing it (D-364)
+			var speed := GUN_WALK
+			if along > 0.5:
+				aim_move = 1
+			elif along < -0.5:
+				aim_move = -1
+				speed = GUN_BACK
+			else:
+				aim_move = 2 if fx * w[1] - fz * w[0] > 0.0 else -2
+				speed = GUN_STRAFE
+			_try_move(w[0] * speed * DT, w[1] * speed * DT)
+		elif along > 0.9:
 			aim_move = 1
 			_try_move(fx * GUN_WALK * DT, fz * GUN_WALK * DT)
-		elif along < -0.5 and t != null:
-			aim_move = -1
-			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
+	if absi(aim_move) == 2:   # her place in the sidestep clip, at the pace that matches its stride
+		var tr: Array = root_motion().get("sidestep_right" if aim_move > 0 else "sidestep_left", [])
+		var n := float(maxi(tr.size() - 1, 1))
+		var stride: float = absf(tr[-1]) if not tr.is_empty() else 0.0
+		aim_rate = GUN_STRAFE * n / (stride * 60.0) if stride > 0.001 else 1.0
+		aim_pos = fmod(aim_pos + aim_rate, n)
+	else:
+		aim_pos = 0.0
 	if infinite_ammo and gear.handgun != "":   # dev (D-302): never runs dry, so never needs a reload
 		ammo = maxi(ammo, ItemKinds.rounds(gear.handgun))
 	if pressed & Buttons.SPECIAL and ammo < ItemKinds.rounds(gear.handgun) and not mags.is_empty():
@@ -3726,7 +3792,7 @@ func _camera_at(current: int) -> int:
 ## turns her to face it, breaks off her move and staggers her; at no life she
 ## falls. The enemy holds for the hit-stop too.
 func take_hit(e, damage: int, share := 1.0) -> void:
-	if dead_t > 0 or door_t > 0 or floored > 0:   # (floored, nothing lands, D-331)
+	if dead_t > 0 or door_t > 0 or floored > 0 or kip_t > 0:   # (floored or kipping up, nothing lands: D-331, D-362)
 		return
 	if dodge != "" and perfect:   # she slipped this blow (D-233)
 		return
@@ -3810,6 +3876,7 @@ func take_hit(e, damage: int, share := 1.0) -> void:
 	elif share >= FLOOR_SHARE and not broke:   # a blow like the flip kick floors her (D-331); breaking a block, it staggers (D-349)
 		hurt = 0
 		floored = 1
+		kip_buf = false
 		knock = 0.0
 	else:
 		hurt = HURT_TICKS
@@ -3856,6 +3923,30 @@ func _block_tick(m: int, pressed: int) -> void:
 		fz = cos(a)
 
 
+## The kip up's kick (D-362): every enemy on its feet within KIP_RANGE, all
+## round her, takes it.
+func _kip_strike() -> void:
+	for e in enemies:
+		if not e.open():
+			continue
+		var dx: float = e.x - x
+		var dz: float = e.z - z
+		var d := sqrt(dx * dx + dz * dz)
+		if d > KIP_RANGE or not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			continue
+		d = maxf(d, 0.001)
+		e.braced = false
+		e.take_hit(x, z, KIP_PUSH, KIP_STUN, KIP_DAMAGE)
+		if e.lying():
+			e.make_room(self)
+		freeze = KIP_STOP
+		engage_t = engage_ticks
+		var body: Vector2 = e.body_at()
+		events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8, "heavy": true, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": false, "last": _last_down(e),
+			"body_x": body.x, "body_z": body.y,
+			"organic": e.organic, "look": e.look, "base": e.base, "voice": e.voice, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": KIP_STOP, "move": "kip_up"})
+
+
 ## No blow lands on her now (D-348): just free from a stagger or up from the
 ## floor, or her stagger has already taken HURT_CHAIN blows in a row.
 func guarded() -> bool:
@@ -3886,11 +3977,17 @@ func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 	# In combat accept diagonal sidesteps, but never invent a forward dodge.
 	var locked := guard != Vector2.ZERO or (attack_cam >= 0 and melee_target >= 0)
 	var ahead := GUARD_FORWARD if locked else DODGE_AHEAD
-	if ln < 0.001 or along / ln > ahead:
+	if ln < 0.001:
 		fx = was_fx
 		fz = was_fz
 		return
-	if -along >= absf(left):
+	if along / ln > ahead:   # ahead: the roll, where the stick points (D-363)
+		dodge = "roll"
+		dodge_x = wx / ln
+		dodge_z = wz / ln
+		fx = dodge_x
+		fz = dodge_z
+	elif -along >= absf(left):
 		dodge = "dodge_back"
 		dodge_x = -fx
 		dodge_z = -fz
@@ -3913,7 +4010,8 @@ func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 		events.append({"type": "perfect_dodge", "clip": dodge})
 	moving = false
 	running = false
-	run_t = 0
+	if dodge != "roll":   # (a roll out of a run is still the run, for the running kick)
+		run_t = 0
 	buf = 0
 	buf_t = 0
 	events.append({"type": "dodge", "clip": dodge})
@@ -3924,13 +4022,18 @@ func _dodge_tick() -> void:
 	var tr: Array = root_motion().get(dodge, [])
 	dodge_t += 1
 	if dodge_t >= tr.size():
+		if dodge == "roll":   # up into a run (D-363): she goes on at that pace if the stick is held
+			move_speed = run_speed
+			walk_x = dodge_x
+			walk_z = dodge_z
+			walk_tick = tick - 1
 		dodge = ""
 		if perfect:   # her feet settle: the drop kick's moment (D-246)
 			drop_t = DROP_LATE + 1
 		perfect = false
 		dodge_cool = dodge_cooldown
 		return
-	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * dodge_scale
+	var d: float = (absf(tr[dodge_t]) - absf(tr[dodge_t - 1])) * (ROLL_SCALE if dodge == "roll" else dodge_scale)
 	_try_move(dodge_x * d, dodge_z * d)
 
 
@@ -4066,7 +4169,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, back, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, engage_t, slip_index, slip_tick, parry_t, parry_cool, parry_n, block_press, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_chain, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, back, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, snappedf(aim_pos, 0.0001), melee_target, guard_index, engage_t, slip_index, slip_tick, parry_t, parry_cool, parry_n, block_press, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, kip_t, kip_n, kip_buf, hurt_chain, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.body.state() if m.has("body") else null), shove.snappedf(0.0001), pickup, pick_yes, belt, gear, quick, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, beaten, relay_room, relay_spawn, relays, corpses])

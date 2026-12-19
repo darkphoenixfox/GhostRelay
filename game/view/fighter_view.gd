@@ -10,7 +10,7 @@ extends Node3D
 
 const Body = preload("res://game/view/body.gd")
 const ANIMS := "res://assets/models/anims/fighter.glb"
-const LOOPS := ["idle", "idle0", "walk", "run", "idle_hurt", "idle0_hurt", "walk_hurt", "run_hurt", "gun_aim", "gun_walk", "gun_back", "walk_back", "walk_back_hurt", "turn_left", "turn_right", "turn_left_hurt", "turn_right_hurt", "combat_idle", "sidestep_left", "sidestep_right", "step_back"]
+const LOOPS := ["idle", "idle0", "walk", "run", "idle_hurt", "idle0_hurt", "walk_hurt", "run_hurt", "gun_aim", "gun_walk", "gun_back", "walk_back", "walk_back_hurt", "gun_left", "gun_right", "combat_idle", "sidestep_left", "sidestep_right", "step_back"]
 const BLEND := 0.07
 const LOOP_BLEND := 0.25      # idle <-> walk eases over this long (D-020)
 const TURN_YAW := 80.0        # facing along the street, 10 degrees toward the camera (D-019)
@@ -81,7 +81,30 @@ static func _moves() -> AnimationLibrary:
 			a.loop_mode = Animation.LOOP_LINEAR if n in LOOPS else Animation.LOOP_NONE
 			_library.add_animation(n, a)
 		scene.free()
+		for side in ["left", "right"]:   # stepping sideways with the gun up (D-364)
+			if _library.has_animation("sidestep_" + side) and _library.has_animation("gun_aim"):
+				_library.add_animation("gun_" + side, _gun_step(_library.get_animation("sidestep_" + side), _library.get_animation("gun_aim")))
 	return _library
+
+
+## Stepping sideways with the gun up (D-364): the sidestep's hips and legs
+## under the aiming pose's body, arms and head. No clip was made for it.
+static func _gun_step(step: Animation, aim: Animation) -> Animation:
+	var out: Animation = step.duplicate()
+	out.loop_mode = Animation.LOOP_LINEAR
+	var lower := func(path: NodePath) -> bool:
+		var bone := str(path.get_concatenated_subnames())
+		return bone.contains("Leg") or bone.contains("Foot") or bone.contains("Toe") or bone.ends_with("Hips")
+	for i in range(out.get_track_count() - 1, -1, -1):
+		if not lower.call(out.track_get_path(i)):
+			out.remove_track(i)
+	for i in aim.get_track_count():
+		if lower.call(aim.track_get_path(i)) or aim.track_get_key_count(i) == 0:
+			continue
+		var t := out.add_track(aim.track_get_type(i))
+		out.track_set_path(t, aim.track_get_path(i))
+		out.track_insert_key(t, 0.0, aim.track_get_key_value(i, 0))
+	return out
 
 
 func flash() -> void:

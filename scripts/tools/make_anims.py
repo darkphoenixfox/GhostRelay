@@ -105,7 +105,9 @@ MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."
 # furthest reach on the sim's first active tick.
 KICK_SPEED = 1.4
 RUN_KICK_SPEED = 1.1   # so it carries on at about the run's speed
-TURN_RATE = 3.0        # degrees a tick she turns on the spot (RoomSim.TANK_COS / TANK_SIN)
+TURN_RATE = 3.0        # degrees a tick a "turn" clip turns on the spot (no clip uses it now: D-355)
+KIP_SPEED = 1.8        # the kip up from the floor (D-362)
+ROLL_SPEED = 1.6       # the roll forward (D-363)
 DODGE_SPEED = 1.25     # her dodges (D-159)
 DROP_SPEED = 1.5       # the drop kick after a perfect dodge (D-246)
 REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
@@ -114,6 +116,11 @@ REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
 def _even(first, last, speed):
     """Source frames first..last (30 fps) at `speed` x their own pace, in 60 Hz ticks."""
     return [(first, 0), (last, round((last - first) * 2.0 / speed))]
+
+
+def _steps(frames, speed):
+    """As _even, through each of `frames` (so the contact sheet shows them)."""
+    return [(f, round((f - frames[0]) * 2.0 / speed)) for f in frames]
 
 
 MIXAMO = {
@@ -174,15 +181,16 @@ MIXAMO = {
     "dodge_back": {"file": "kuno_dodge_back.fbx", "align": True, "map": _even(1, 19, DODGE_SPEED), "root": True},
     "dodge_left": {"file": "kuno_dodge_left.fbx", "align": True, "map": _even(1, 15, DODGE_SPEED), "root": "side"},
     "dodge_right": {"file": "kuno_dodge_right.fbx", "align": True, "map": _even(1, 15, DODGE_SPEED), "root": "side"},
-    # Backing away (tank controls, D-154, D-159): in-place loops at their own pace;
+    # The kip up (D-362): from her back, the legs whip over (highest on frame
+    # 26), she lands on her feet by frame 37 and stands by frame 52.
+    "kip_up": {"file": "kuno_kip_up.fbx", "map": _steps([1, 12, 20, 27, 34, 40, 52, 62], KIP_SPEED)},
+    # The roll forward (D-363): a dive, a roll over the shoulder, and up into
+    # a run. All of its travel goes to the game.
+    "roll": {"file": "kuno_roll.fbx", "map": _steps([1, 8, 16, 22, 28, 34, 43], ROLL_SPEED), "root": True},
+    # Backing away from an opponent (D-159): in-place loops at their own pace;
     # RoomSim.WALK_BACK / WALK_BACK_HURT match their strides.
     "walk_back": {"file": "kuno_walk_back.fbx", "align": True, "map": [(1, 0), (30, 58)]},
     "walk_back_hurt": {"file": "kuno_injured_walk_back.fbx", "align": True, "map": [(1, 0), (51, 100)]},
-    # Turning on the spot (tank controls, D-162): see "turn" in mocap().
-    "turn_left": {"file": "kuno_turn_left.fbx", "turn": True},
-    "turn_right": {"file": "kuno_turn_right.fbx", "turn": True},
-    "turn_left_hurt": {"file": "kuno_injured_turn_left.fbx", "turn": True},
-    "turn_right_hurt": {"file": "kuno_injured_turn_right.fbx", "turn": True},
     "react_high": {"file": "kuno_react_high.fbx", "map": _even(1, 42, REACT_SPEED), "root": True},
     "react_low": {"file": "kuno_react_low.fbx", "map": _even(1, 56, REACT_SPEED)},
     "fall": {"file": "kuno_fall.fbx", "map": _even(1, 67, 1.0), "root": True},

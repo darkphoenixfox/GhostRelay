@@ -127,6 +127,8 @@ func _initialize() -> void:
 	test_exchange()
 	test_counter_aim()
 	test_parry()
+	test_kip_up()
+	test_aim_strafe()
 	test_enemies_apart()
 	test_magazine()
 	test_hit_rising()
@@ -4026,7 +4028,13 @@ func test_dodge() -> void:
 	var back: Array = run.call(Buttons.UP, -stick_up)   # (up the screen is along the hall: room for the dodge)
 	check(back[0] == "dodge_back" and back[1].dot(stick_up) > 1.2 and absf(back[1].dot(stick_right)) < 0.01, "dodge back: the stick away from where she faces springs her back about a metre and a half (%.2f m in %d ticks)" % [back[1].dot(stick_up), back[2]])
 	check(back[3].distance_to(-stick_up) < 0.01, "and still faces the way she did")
-	check(run.call(Buttons.UP, stick_up)[0] == "", "there is no forward dodge: the stick the way she faces")
+	var roll: Array = run.call(Buttons.UP, stick_up)
+	check(roll[0] == "roll" and absf(roll[1].dot(stick_up) - 5.4011 * RoomSim.ROLL_SCALE) < 0.1 and absf(roll[1].dot(stick_right)) < 0.01, "the stick the way she faces is the roll forward (D-363): %.2f m in %d ticks" % [roll[1].dot(stick_up), roll[2]])
+	var after = roll[4]
+	check(after.moving and after.move_speed > after.walk_speed * 1.3, "she comes out of it at a run's pace, the stick still held")
+	var rest: Array = run.call(Buttons.UP, stick_up)
+	rest[4].step([0])
+	check(rest[4].stop_t > 0, "and pulls up with the run stop when it is let go")
 	check(run.call(0, stick_up)[0] == "", "nor one without a direction")
 	var left: Array = run.call(Buttons.UP, Vector2(-stick_up.y, stick_up.x))
 	var right: Array = run.call(Buttons.UP, Vector2(stick_up.y, -stick_up.x))
@@ -4067,7 +4075,7 @@ func test_dodge() -> void:
 	for i in 40:
 		slow.step([Buttons.RIGHT])
 	slow.step([Buttons.RIGHT | Buttons.EVADE])
-	check(slow.dodge == "", "long after the direction she is walking that way, and that is no dodge")
+	check(slow.dodge == "roll" and Vector2(slow.dodge_x, slow.dodge_z).dot(stick_right) > 0.99, "long after the direction she is walking that way: the roll, on the way she goes")
 
 
 ## D-357: she squares up to an opponent only in an exchange; else she moves freely.
@@ -4254,6 +4262,129 @@ func test_parry() -> void:
 	check(sim.hp == RoomSim.MAX_HP - 20 and sim.hurt > 0, "a blow from behind is not parried")
 
 
+## D-362: a kick pressed while she falls springs her up with a kick all round.
+func test_kip_up() -> void:
+	var setup := func() -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 2})
+		sim.armored = true
+		sim.step([0])
+		var e = sim.enemies[0]
+		var o = sim.enemies[1]
+		for z in [e, o]:
+			z.aggro = true
+			z.roar = 0
+			z.cool = 9999
+			z.hold = 9999
+			z.freeze = 9999
+		e.x = sim.x + sim.fx
+		e.z = sim.z + sim.fz
+		o.x = sim.x + 9.0
+		o.z = sim.z
+		sim.take_hit(e, 20, RoomSim.FLOOR_SHARE)
+		sim.freeze = 0
+		return [sim, e, o]
+	var r: Array = setup.call()
+	var sim = r[0]
+	var e = r[1]
+	var o = r[2]
+	check(sim.floored > 0, "a heavy blow floors her")
+	for i in 10:
+		sim.step([0])
+	sim.step([Buttons.SPECIAL])
+	check(sim.floored > 0 and sim.kip_t == 0 and sim.kip_buf, "the kick pressed in the fall is kept until her body is down")
+	var n := 0
+	while sim.kip_t == 0 and n < 200:
+		sim.step([0])
+		n += 1
+	check(sim.kip_t > 0 and sim.floored == 0 and n + 11 <= RoomSim.KIP_FROM + 1 and sim.events.any(func(v): return v.type == "kip_up"), "she kips up as she lands, %d ticks into the fall" % (n + 11))
+	e.x = sim.x - sim.fx * 1.2   # one behind her, one in front: all round
+	e.z = sim.z - sim.fz * 1.2
+	o.x = sim.x + sim.fx * 1.3
+	o.z = sim.z + sim.fz * 1.3
+	e.freeze = 0
+	o.freeze = 0
+	e.stun = 0
+	var hp_e: int = e.hp
+	var hp_o: int = o.hp
+	var hp0: int = sim.hp
+	sim.take_hit(o, 20)
+	check(sim.hp == hp0 and sim.hurt == 0, "no blow lands on her meanwhile")
+	var hits := 0
+	for i in RoomSim.KIP_HIT + 2:
+		sim.step([0])
+		for ev in sim.events:
+			if ev.type == "hit" and ev.move == "kip_up":
+				hits += 1
+		sim.freeze = 0
+	check(hits == 2 and e.hp == hp_e - RoomSim.KIP_DAMAGE and o.hp == hp_o - RoomSim.KIP_DAMAGE, "its kick takes %d from each enemy round her (%d hits)" % [RoomSim.KIP_DAMAGE, hits])
+	check(e.stun > 0 and o.stun > 0 and e.push > 0.0 and o.push > 0.0, "and staggers them back")
+	n = 0
+	while sim.kip_t > 0 and n < 200:
+		sim.step([0])
+		n += 1
+	check(sim.kip_t == 0 and sim.guard_t > 0, "she is on her feet, guarded for a moment")
+	# No kick: the slow fall and rise, as before.
+	r = setup.call()
+	sim = r[0]
+	for i in RoomSim.FLOOR_FALL + RoomSim.FLOOR_LIE + 5:
+		sim.step([0])
+	sim.step([Buttons.SPECIAL])
+	sim.step([0])
+	check(sim.floored > 0 and sim.kip_t == 0, "pressed once she is already rising, it does nothing")
+	# The stick ends it early, once she is on her feet.
+	r = setup.call()
+	sim = r[0]
+	sim.step([Buttons.SPECIAL])
+	n = 0
+	while sim.kip_t <= RoomSim.KIP_FREE and n < 300:
+		sim.step([0])
+		sim.freeze = 0
+		n += 1
+	sim.step([Buttons.RIGHT])
+	sim.step([Buttons.RIGHT])
+	check(sim.kip_t == 0 and sim.moving, "from her feet the stick takes her out of it")
+
+
+## D-364: locked on a target, the stick walks her any way round it, facing it.
+func test_aim_strafe() -> void:
+	var got := _armed(3.0)
+	var sim = got[0]
+	var e = got[1]
+	e.freeze = 9999
+	for i in 30:
+		sim.step([RoomSim.AIM])
+	check(sim.aim_at == e.index, "locked on")
+	var basis: Array = sim.camera_basis(sim.cam)
+	var side_mask := 0
+	var back_mask := 0
+	for m in [Buttons.UP, Buttons.DOWN, Buttons.LEFT, Buttons.RIGHT, Buttons.UP | Buttons.LEFT, Buttons.UP | Buttons.RIGHT, Buttons.DOWN | Buttons.LEFT, Buttons.DOWN | Buttons.RIGHT]:
+		var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
+		var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
+		var w := Vector2(basis[0] * sx + basis[2] * sy, basis[1] * sx + basis[3] * sy).normalized()
+		var along := w.dot(Vector2(sim.fx, sim.fz))
+		if absf(along) < 0.45 and side_mask == 0:
+			side_mask = m
+		if along < -0.6:
+			back_mask = m
+	check(side_mask != 0 and back_mask != 0, "directions to her side and behind her are found")
+	if side_mask == 0:
+		return
+	var at := Vector2(sim.x, sim.z)
+	for i in 60:
+		sim.step([RoomSim.AIM | side_mask])
+	var moved := Vector2(sim.x, sim.z).distance_to(at)
+	var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+	check(absi(sim.aim_move) == 2 and moved > RoomSim.GUN_STRAFE * 0.8, "the stick to her side steps her sideways (%.2f m in a second)" % moved)
+	check(Vector2(sim.fx, sim.fz).dot(to) > 0.99, "still aiming at her target")
+	sim.step([RoomSim.AIM])
+	check(sim.aim_move == 0, "letting go, she stands")
+	if back_mask != 0:
+		at = Vector2(sim.x, sim.z)
+		for i in 30:
+			sim.step([RoomSim.AIM | back_mask])
+		check(sim.aim_move == -1 and Vector2(sim.x, sim.z).distance_to(at) > 0.3, "the stick away from it backs her off")
+
+
 func test_guard_dodge() -> void:
 	for held in [Buttons.LEFT, Buttons.RIGHT, Buttons.DOWN, Buttons.UP, Buttons.UP | Buttons.RIGHT]:
 		var sim := RoomSim.new("lz_hall", "start")
@@ -4274,7 +4405,7 @@ func test_guard_dodge() -> void:
 		sim.step([held | Buttons.EVADE])
 		var expected := "dodge_left" if held == Buttons.LEFT else "dodge_right"
 		if held == Buttons.UP:
-			expected = ""
+			expected = "roll"
 		elif held == Buttons.DOWN:
 			expected = "dodge_back"
 		check(sim.dodge == expected, "held combat direction %d gives '%s' (got '%s')" % [held, expected, sim.dodge])

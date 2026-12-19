@@ -33,7 +33,6 @@ const STEPS := {"walk": [0.4, 1.067], "run": [0.25, 0.617],
 ## Without her armor (D-121): another model of her, with its own idle, walk and
 ## run. It is 1.9 m tall as built; BARE_SCALE brings its joints to her height (D-122).
 const BARE := "res://assets/models/characters/kuno_bare/kuno_bare.glb"
-const BARE_TURNS := "res://assets/models/anims/bare.glb"   # this body's turns on the spot, from make_anims.py --only (D-164)
 const BARE_SCALE := RoomSim.BARE_SCALE
 const BARE_STEPS := {"walk": [0.083, 0.633], "run": [0.2, 0.5]}
 const FIGHTER_LAYER := 2
@@ -81,12 +80,13 @@ var _cough_at := 0.0          # how far into idle_hurt she was last frame
 const DODGE_BLEND := 0.05
 const BLOCK_BLEND := 0.08     # into her block (D-349)
 const BLOCK_AT := 0.0         # s into combat_idle: the frame her block holds
-const TURN_BLEND := 0.1         # into a turn on the spot
+const KIP_BLEND := 0.12         # from lying into the kip up (D-362)
 const SWING_TIME := 0.08       # s she takes to swing back to her old facing as a dodge starts
 var _yaw := 0.0
 var _swing := 0.0
 var _dodge_seen := 0
 var _dodge_n := 0
+var _kip_n := 0
 var _block_n := 0
 var _blocked := false         # her block was shown last frame
 var _block_t := 0.0           # s since her block began
@@ -199,6 +199,15 @@ func show_sim(sim) -> void:
 		_player.seek(0.0, true)
 		_flinch.jolt(1.3, 1.0 if _hurt_n % 2 == 0 else -1.0)
 		_strike = true   # blends out like a strike
+	if sim.kip_t > 0:   # the kip up (D-362): its clip from the top, at the sim's place in it
+		if sim.kip_n != _kip_n:
+			_kip_n = sim.kip_n
+			_play("kip_up", KIP_BLEND)
+			_player.seek(0.0, true)
+			_strike = true   # blends out like a strike
+		if sim.freeze == 0:
+			_follow(float(sim.kip_t), 1.0)
+		return
 	if sim.floored > 0:   # floored (D-331): her fall, a beat down, then the fall played back, at the sim's place in it
 		if _anim != "fall":
 			_play("fall", REACT_BLEND)
@@ -272,7 +281,7 @@ func show_sim(sim) -> void:
 	elif want == "idle0" and sim.guard_index >= 0:   # squared up to an opponent (D-247)
 		want = "combat_idle"
 	if sim.aiming:   # the gun is up (D-141)
-		want = ["gun_back", "gun_aim", "gun_walk"][sim.aim_move + 1]
+		want = ["gun_left", "gun_back", "gun_aim", "gun_walk", "gun_right"][sim.aim_move + 2]   # (sideways: D-364)
 	elif sim.think_t > 0:   # X three times with nothing to use: she stops to think (D-269)
 		want = "think"
 	if STEPS.has(_anim) and want == _anim:   # a foot came down since last frame
@@ -308,6 +317,8 @@ func show_sim(sim) -> void:
 		_follow(float(sim.stop_t - 1) * RoomSim.STOP_RATE, RoomSim.STOP_RATE)
 	elif (_anim.begins_with("sidestep") or _anim == "step_back") and want == _anim and sim.freeze == 0:
 		_follow(sim.strafe_pos, sim.strafe_rate)
+	elif (_anim == "gun_left" or _anim == "gun_right") and want == _anim and sim.freeze == 0:   # in step with her sideways travel (D-364)
+		_follow(sim.aim_pos, sim.aim_rate)
 
 
 ## The gun in her hands while she aims (D-141), level and pointing the way she faces.
@@ -373,14 +384,6 @@ func show_armor(on: bool) -> void:
 				var mat := (m as MeshInstance3D).get_active_material(i)
 				if mat is BaseMaterial3D:
 					(m as MeshInstance3D).set_surface_override_material(i, Body.with_latex(mat))
-		var lib := _bare_player.get_animation_library("")
-		var turns: Node = load(BARE_TURNS).instantiate()
-		var from: AnimationPlayer = turns.find_child("AnimationPlayer", true, false)
-		for n in from.get_animation_list():
-			var a: Animation = from.get_animation(n).duplicate()
-			a.loop_mode = Animation.LOOP_LINEAR
-			lib.add_animation(n, a)
-		turns.free()
 		_bare_player.play("idle")
 		_bare_anim = "idle"
 	if _bare != null:
