@@ -125,6 +125,9 @@ export interface ComicPanel {
   view_to?: [number, number, number];     // where that view has moved by the end of its seconds: a pan, a zoom or both
   page?: boolean;                         // it starts a new page: the earlier panels leave
   after?: number;                         // seconds it stays, inked, before the next comes (D-249)
+  at?: number;                            // seconds from the start it comes, at the video's own time (D-327)
+  ink_still?: string;                     // a video's: the picture that turns to ink in place of its last frame (D-327)
+  ink_over?: string;                      // a picture (with transparency) laid over the panel as it inks, never inked: words that must read (D-327)
 }
 export interface CinematicDef {
   kind: "scroll" | "still" | "video" | "comic";
@@ -135,6 +138,7 @@ export interface CinematicDef {
   seconds?: number;
   x?: number; y?: number; w?: number;   // a still's or video's middle and width, as shares of the screen
   back?: number;        // how dark the room behind is
+  line?: string;        // a comic page: a line said first over the dimmed room; X starts the page (D-327)
   loop?: boolean;
   skip?: boolean;
   sound?: string;       // in assets/sfx
@@ -335,13 +339,33 @@ export function sanitizeLibrary(raw: unknown): Library {
         if (c.view_to !== undefined && out.view === undefined) fail(`${q}.view_to`, "a view_to needs a view to start from");
         opt(out, c, "view_to", view("view_to"));
         opt(out, c, "after", (x) => num(x, `${q}.after`, 0, 30));
+        opt(out, c, "at", (x) => num(x, `${q}.at`, 0, 600));
         if (out.view && /\.ogv$/.test(out.file)) fail(`${q}.view`, "a video is always shown whole");
         opt(out, c, "page", bool(`${q}.page`));
+        opt(out, c, "ink_still", (x) => {
+          if (typeof x !== "string" || !SCENE_RE.test(x) || x.endsWith(".ogv")) fail(`${q}.ink_still`, "expected a .png or .jpg in assets/scenes");
+          if (!/\.ogv$/.test(out.file)) fail(`${q}.ink_still`, "only a video panel has an ink still");
+          return x as string;
+        });
+        opt(out, c, "ink_over", (x) => {
+          if (typeof x !== "string" || !SCENE_RE.test(x) || !x.endsWith(".png")) fail(`${q}.ink_over`, "expected a .png in assets/scenes");
+          return x as string;
+        });
         return out;
       });
       opt(comic, v, "hold", (x) => num(x, `${p}.hold`, 0, 30));
+      opt(comic, v, "line", (x) => {
+        if (typeof x !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(x)) fail(`${p}.line`, "expected a translation key");
+        return x as string;
+      });
       opt(comic, v, "ink", bool(`${p}.ink`));
       opt(comic, v, "skip", bool(`${p}.skip`));
+      opt(comic, v, "back", (x) => num(x, `${p}.back`, 0, 1));   // how dark the screen behind the page is (D-327)
+      opt(comic, v, "sound", (x) => {   // the whole soundtrack, through the page (D-327)
+        if (typeof x !== "string" || (x !== "" && (!SOUND_RE.test(x) || x.includes("..")))) fail(`${p}.sound`, "expected a sound file under assets/sfx");
+        return x;
+      });
+      if (comic.sound === "") delete comic.sound;
       return comic as unknown as CinematicDef;
     }
     if (typeof v.file !== "string" || !SCENE_RE.test(v.file)) fail(`${p}.file`, "expected a .png, .jpg or .ogv in assets/scenes");

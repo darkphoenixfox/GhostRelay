@@ -18,6 +18,8 @@ You are **Noor**, a human whose mind was erased and placed in a Tenant body to t
 
 ### The relay
 
+Resting in a relay chair heals you and syncs the node. The screen dims, "You lie back…" waits for X, then the upload plays as a comic page at the video's pace: three cuts up your body, the whole picture, and UPLOAD COMPLETE inked (D-327).
+
 When your body is destroyed, the screen shows SIGNAL LOST. Your last neural snapshot travels the relay to a fresh body in the last **relay node** you synced. The nodes are this game's save rooms: you start with the Lazaret's tank, and reaching a node in the world syncs it.
 
 - **Your old bodies stay where they died.** You can find them and take back what they carried.
@@ -98,7 +100,7 @@ In DANGER (25 life or less) it takes two more blows to die: no blow kills you be
 
 **Perfect dodge (D-233).** A dodge started in the last 10 ticks before a swipe would land, while you are in its reach, slips it: time slows for a moment and nothing hits you for the rest of that dodge. The first strike you start within 75 ticks after it is a counter: its wind-up plays at double pace, and its blows take 2 life, stagger 1.5 times as long and add 4 ticks of hit-stop. The fight's last blow slows time for half a second (D-234).
 
-A perfect dodge also starts focus (D-243): for about 3.3 seconds time runs at 60 % and the enemies at half your pace on top of that, so at 30 %. You leave neon-blue afterimages as you move and strike. The picture turns slightly blue, and nothing can hurt you while it lasts (D-245). Focus ends early when the fight does.
+A perfect dodge also starts focus (D-243): for about 3.3 seconds time runs at 60 % and the enemies at half your pace on top of that, so at 30 %. You leave red afterimages as you move and strike (blue before D-328). The picture turns slightly blue, and nothing can hurt you while it lasts (D-245). Focus ends early when the fight does.
 
 A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodge two ticks after hit-stop or four recovery ticks after a miss. Jumping kicks must reach their landing phase. A strike tapped in the last seven ticks of a dodge comes out as the dodge finishes.
 
@@ -125,7 +127,7 @@ An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each t
 
 - **Cyber zombie** (the story's Greys): 7 life, gets up once, a single swipe for 20 life. It bleeds.
 - **Termininja** (the story's Hollows): a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
-- **AlterEgo**: your own body, its reds turned blue, with your own moves at your own pace. It opens with your jab or first kick, wound up longer than yours so there is a tell (14 and 30 ticks), or with your running kick from 2.3 to 3.5 m. While you are in reach it goes on down your strings: jab, cross, then the hook or the kick; kick, double kick, then the jumping kick or the hook. Three times in ten it springs back from your first blow with your dodge. 16 life, 14 damage at a full blow, never gets up; it bleeds neon blue (D-325).
+- **AlterEgo**: your own body, its reds turned blue, with your own moves at your own pace. It opens with your jab or first kick, wound up longer than yours so there is a tell (14 and 30 ticks), or with your running kick from 2.3 to 3.5 m. While you are in reach it goes on down your strings: jab, cross, then the hook or the kick; kick, double kick, then the jumping kick or the hook. Three times in ten it springs back from your first blow with your dodge; one dodge in five is instead a shadow step, your side dodge, leaving blue afterimages. Hit, it takes your own reaction; knocked down by a drop kick it falls, lies and gets up as you do. Its eyes glow blue. 16 life, 14 damage at a full blow, never gets up once beaten; it bleeds neon blue (D-325, D-328).
 - **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
 
 ### Defeat

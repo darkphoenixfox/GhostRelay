@@ -4378,8 +4378,16 @@ func test_relay_chair() -> void:
 	sim.hp = 30
 	sim._use(t)
 	check(sim.hp == RoomSim.MAX_HP and sim.relay_room == "lz_server" and sim.relay_spawn == "relay" and sim.events.any(func(ev): return ev.type == "save"), "lying back heals her, makes the node her wake point and saves")
-	check(sim.message == "RELAY_CHAIR_REST", "and says only that she rests, not that it saved")
-	sim.message = ""
+	check(sim.cinematic == "chair_upload" and sim.cine_line and sim.message == "RELAY_CHAIR_REST", "the room dims and the line says only that she rests, not that it saved (D-327)")
+	sim.step([0])
+	sim.step([0])
+	check(sim.cine_t == 0 and sim.cine_line, "the upload waits for X")
+	sim.step([RoomSim.INTERACT])
+	sim.step([0])
+	sim.step([0])
+	check(not sim.cine_line and sim.message == "" and sim.cine_t == 2, "X closes the line and the upload plays")
+	sim.end_cinematic()
+	sim.prev_mask = 0
 	sim.hp = 0
 	sim.dead_t = RoomSim.DEAD_TICKS - 1
 	sim.step([0])
@@ -4392,6 +4400,13 @@ func test_relay_chair() -> void:
 	sim.message = ""
 	sim._use(sim._target_in_reach())
 	check(sim.mesh_states.get("lz_server/relay_tank", "") == "closed", "resting in the chair again closes the tank on a new body (D-321)")
+	check(sim.cinematic == "chair_upload", "and every rest plays the upload again (D-327)")
+	var cine := Library.cinematic("chair_upload")
+	check(cine.get("back", 1.0) == 0.9 and cine.panels.size() == 4 and cine.panels[3].get("ink_still", "") == "upload_ink.png", "three cuts, then the whole picture, inked from 2 s before its end, over the room at 90 % black")
+	for p in cine.panels:
+		check(ResourceLoader.exists("res://assets/scenes/" + p.file), "its clip is there: %s" % p.file)
+	check(Library.comic_times(cine) == [0, 117, 235, 353, 706], "the cuts come at the video's own times, and it lasts the video's 11.75 s")
+	check(ResourceLoader.exists("res://assets/sfx/" + str(cine.get("sound", ""))), "one soundtrack plays through it")
 
 
 
@@ -4464,6 +4479,34 @@ func test_alter_ego() -> void:
 	check(swings.has("punch2") or swings.has("kick2") or swings.has("kick1_link"), "it goes on down her strings: %s" % [swings.keys()])
 	check(hurt > 0, "its blows land on her (%d)" % hurt)
 	check(dodges > 0, "it dodges back from her blows (%d)" % dodges)
+	# Knocked down, it lies and gets up on her timing (D-327), not the zombie's seven seconds.
+	var ks := RoomSim.new("training", "practice", {"enemies": 0})
+	var kd = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.0]})
+	ks.enemies = [kd]
+	kd.kick_down(ks.x, ks.z, 1)
+	var down_for := 0
+	var rise_for := 0
+	for i in 400:
+		kd.step(ks, 1.0 / 60.0)
+		if kd.rising():
+			rise_for += 1
+		elif kd.lying():
+			down_for += 1
+	check(not kd.lying() and rise_for == Zb.ALTER_RISE_TICKS and down_for < Zb.ALTER_DOWN_TICKS + 2, "knocked down it lies %d ticks and gets up over %d, as she does" % [down_for, rise_for])
+	# Its shadow step springs it to a side (D-327).
+	var sh = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.2]})
+	ks.enemies = [sh]
+	sh.aggro = true
+	sh._turn_to(ks.x, ks.z)
+	var was := Vector2(sh.x, sh.z)
+	var face := Vector2(sh.fx, sh.fz)
+	sh._begin(ks, Zb.ALTER_SHADOW_L)
+	var shadowed := false
+	for i in 40:
+		sh.step(ks, 1.0 / 60.0)
+		shadowed = shadowed or sh.shadowing()
+	var moved := Vector2(sh.x, sh.z) - was
+	check(shadowed and absf(moved.dot(Vector2(-face.y, face.x))) > 1.0 and absf(moved.dot(face)) < 0.3, "its shadow step springs it %.2f m to a side" % moved.length())
 	# The glitched program (D-326): two AlterEgos, a gun, two magazines, two injectors, after The One.
 	var g := RoomSim.new("training", "practice", {"enemies": 0})
 	check(RoomSim.program_options().find("glitch") == RoomSim.program_options().find("the_one") + 1, "the glitched program comes after The One")

@@ -105,6 +105,12 @@ static func comic_times(def: Dictionary) -> Array:
 	var t := 0
 	var first := true
 	for p in def.get("panels", []):
+		if p.has("at"):   # at the video's own time (D-327): s from the start, the page before fading as it comes
+			t = roundi(float(p.at) * 60.0)
+			first = false
+			out.append(t)
+			t += roundi((float(p.get("seconds", 5.0)) + float(p.get("after", 0.0))) * 60.0)
+			continue
 		if p.get("page", false) and not first:   # the page before is seen inked, then fades out (D-229)
 			t += roundi((COMIC_INKED + COMIC_FLIP) * 60.0)
 		first = false

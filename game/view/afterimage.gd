@@ -6,17 +6,22 @@ const SHADER := preload("res://game/view/shaders/afterimage.gdshader")
 const LIFE := 0.45     # s of game time (in focus that is longer in real time)
 const START := 0.6     # how strong the newest is
 
-static var _mat: ShaderMaterial
+static var _mats := {}   # tint -> its material (D-327: red for her focus, blue for AlterEgo's shadow step)
+const RED := Color(1.0, 0.08, 0.12)
+const BLUE := Color(0.05, 0.55, 1.0)
 
 var _age := 0.0
 var _meshes: Array = []
 
 
 ## A copy of every visible skinned mesh under `body`, in place, added to `parent`.
-static func of(body: Node3D, parent: Node) -> Node3D:
-	if _mat == null:
-		_mat = ShaderMaterial.new()
-		_mat.shader = SHADER
+static func of(body: Node3D, parent: Node, tint: Color = RED) -> Node3D:
+	if not _mats.has(tint):
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER
+		mat.set_shader_parameter("tint", tint)
+		_mats[tint] = mat
+	var _mat: ShaderMaterial = _mats[tint]
 	var ghost := new()
 	parent.add_child(ghost)
 	for n in body.find_children("*", "MeshInstance3D", true, false):

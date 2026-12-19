@@ -736,8 +736,13 @@ func _on_events() -> void:
 				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"))
 			"cinematic_open":
 				_cinematic.open(Library.cinematic(ev.id))
+				_message.layer = 6 if str(Library.cinematic(ev.id).get("line", "")) == "" else 21   # its opening line, over the dimmed room (D-327)
+			"cinematic_start":
+				_cinematic.start()
+				_message.layer = 6
 			"cinematic_close":
 				_cinematic.close()
+				_message.layer = 6
 			"sound":   # an event's sound: a file under assets/sfx
 				var file: String = "res://assets/sfx/" + str(ev.file)
 				if not _sfx.has(file) and ResourceLoader.exists(file):
@@ -804,7 +809,7 @@ func _on_events() -> void:
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
 					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
 				elif ev.get("base", "") == "alter_ego":   # her own swing and effort, a shade lower (D-325)
-					if ev.get("move", "") != "dodge_back":
+					if not str(ev.get("move", "")).begins_with("dodge"):   # (a dodge or a shadow step is silent)
 						Audio.play("gr_swing_heavy", -8.0, 1.0)
 						_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.92)
 				elif ev.get("base", "") != "ninja":
@@ -1018,7 +1023,7 @@ func _draw() -> void:
 				v.show_state(st)
 	# A cinematic (D-125) hides the room better than black does: under it the change is
 	# made as soon as it covers the screen, and there is no fade.
-	_cinematic.show_at(sim.cine_t, sim.cinematic_ticks() if sim.cinematic != "" else 1, get_process_delta_time())
+	_cinematic.show_at(-1 if sim.cine_line else sim.cine_t, sim.cinematic_ticks() if sim.cinematic != "" else 1, get_process_delta_time())
 	if sim.cinematic != "":
 		if differs and _cinematic.covers():
 			_apply_looks()

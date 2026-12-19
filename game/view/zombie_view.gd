@@ -44,8 +44,12 @@ const TENANT_STEPS := {"walk": [0.45, 1.4]}
 const TENANT_WALK_PLAY := 0.85
 ## AlterEgo (D-325): her body in blue, walking her own walk, in her stance.
 const ALTER_BODY := "kunoichi_blue"
-const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "hurt", "stand": "getup",
-	"death": "fall", "kick_fall": "fall", "scream": "combat_idle"}
+const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "react_high", "stand": "getup", "kick_fall": "knock",   # her own reaction to a blow, at her pace (D-327)
+	"death": "fall", "scream": "combat_idle"}
+const ALTER_GETUP_SPEED := 0.6
+const Afterimage = preload("res://game/view/afterimage.gd")
+const SHADOW_TINT := Afterimage.BLUE        # AlterEgo's shadow step leaves blue afterimages, hers red (D-327)
+const SHADOW_EVERY := 0.05                  # s between them   # her getup clip, over the sim's rise (Zombie.ALTER_RISE_TICKS)
 const ALTER_STEPS := {"walk": [0.4, 1.067]}   # her own walk's (actor_view STEPS)
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
 
@@ -68,6 +72,7 @@ var _hits := 0
 var _attacks := 0
 var _sway: SkeletonModifier3D   # life on top of its near-still idle (D-049)
 var _flinch: SkeletonModifier3D # a blow's jolt through its body (D-127)
+var _shadow_t := 0.0            # s to its next red afterimage (D-327)
 var _stop := 1                  # the longest the hit-stop under way has been, for the shudder's fade
 
 
@@ -171,6 +176,13 @@ func show_enemy(e) -> void:
 	if base == "ninja" and look != "hologram":   # (a beaten hologram fades out instead, D-257)
 		_smoulder(e)
 	_player.speed_scale *= e.pace
+	if base == "alter_ego" and e.shadowing():
+		_shadow_t -= get_process_delta_time()
+		if _shadow_t <= 0.0:
+			_shadow_t = SHADOW_EVERY
+			Afterimage.of(self, get_parent(), SHADOW_TINT)
+	else:
+		_shadow_t = 0.0
 	if e.pace < 1.0 and e.freeze == 0:
 		var k := 1.0 - exp(-SLOWED_EASE * get_process_delta_time())
 		position = was.lerp(position, k)
@@ -186,6 +198,11 @@ func _show_enemy(e) -> void:
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
+	if e.rising() and base == "alter_ego":   # her own getup, from its start (D-327)
+		if _anim != "stand":
+			_play("stand", 0.08, ALTER_GETUP_SPEED)
+			_player.seek(0.0, true)
+		return
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
 			_play("stand", Zombie.RISE_BLEND / 60.0, Zombie.STAND_SPEED)
@@ -195,14 +212,16 @@ func _show_enemy(e) -> void:
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != e.fell:
 			_play(e.fell, 0.0 if e.asleep else 0.06)
-			if e.fell == "kick_fall":   # from where the blow lands (D-248)
+			if e.fell == "kick_fall" and base == "alter_ego":   # her knock, then she lies as she does (D-327)
+				_player.queue("down")
+			elif e.fell == "kick_fall":   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
-		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, Zombie.HIT_SPEED)   # caught getting up, it straightens into it (D-304)
+		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, 1.0 if base == "alter_ego" else Zombie.HIT_SPEED)   # caught getting up, it straightens into it (D-304)
 		_player.seek(0.0, true)
 		# The harder the blow (the longer its stagger), the bigger the jolt; it twists a different way each time.
 		_flinch.jolt(clampf(e.stun / 36.0, 0.7, 1.7), 1.0 if _hits % 2 == 0 else -1.0)

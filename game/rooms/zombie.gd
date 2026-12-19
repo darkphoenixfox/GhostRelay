@@ -200,6 +200,14 @@ const ALTER_WALK := 1.23         # her walk's stride (room_sim WALK)
 const ALTER_ROAR := 24           # it takes its stance on seeing her
 const ALTER_DODGE_CHANCE := 0.3  # it dodges her first blow this often
 const ALTER_DODGE_FROM := 1.6    # m: her blow must be this close to make it dodge
+## Now and then its dodge is her shadow step instead (D-327): a long spring to a
+## side with her side dodge, leaving red afterimages, as her focus leaves blue ones.
+const ALTER_SHADOW_CHANCE := 0.2  # of its dodges
+const ALTER_SHADOW_L := {"name": "dodge_left", "clip": "dodge_left", "keys": [[0, 0.0], [30, 0.367]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 30, "track": 0, "travel": [[0.0, 0.0], [0.033, 0.055], [0.067, 0.164], [0.1, 0.327], [0.133, 0.525], [0.167, 0.737], [0.2, 0.947], [0.233, 1.149], [0.267, 1.329], [0.3, 1.462], [0.333, 1.539], [0.367, 1.566]], "side": -1, "shadow": true}
+const ALTER_SHADOW_R := {"name": "dodge_right", "clip": "dodge_right", "keys": [[0, 0.0], [30, 0.367]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 30, "track": 0, "travel": [[0.0, 0.0], [0.033, 0.055], [0.067, 0.164], [0.1, 0.327], [0.133, 0.525], [0.167, 0.737], [0.2, 0.947], [0.233, 1.149], [0.267, 1.329], [0.3, 1.462], [0.333, 1.539], [0.367, 1.566]], "side": 1, "shadow": true}
+const ALTER_KNOCK_TICKS := 26    # her knock clip (0.42 s): the body is down
+const ALTER_DOWN_TICKS := 80     # ticks lying, the fall included (her down clip held)
+const ALTER_RISE_TICKS := 38     # her getup clip (0.38 s) at 0.6 of its pace
 const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 0.1], [18, 0.167], [28, 0.333]], "hits": [[14, 1.1, 0.5, 0.6]], "near": 0.0, "far": 1.1, "face": 0.7, "cool": 30, "track": 12, "then": [["punch2", 0.8]]}
 const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
 const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.0], [27, 0.6], [36, 0.75], [70, 1.45]], "hits": [[14, 1.0, 0.5, 0.4], [27, 1.35, 0.6, 1.5]], "near": 2.3, "far": 3.5, "face": 0.9, "cool": 90, "track": 14, "chance": 0.5, "travel": [[0.0, 0.0], [0.067, 0.231], [0.133, 0.442], [0.2, 0.858], [0.267, 1.373], [0.333, 1.904], [0.4, 2.451], [0.467, 2.941], [0.533, 3.303], [0.6, 3.435], [0.667, 3.421], [0.733, 3.405], [0.8, 3.397], [0.867, 3.334], [0.933, 3.232], [1.0, 3.148], [1.067, 3.143], [1.133, 3.163], [1.2, 3.139], [1.267, 3.106], [1.333, 3.066], [1.4, 3.031], [1.45, 3.016]]}
@@ -210,7 +218,8 @@ const ALTER_KICK2 := {"name": "kick2", "clip": "kick2", "keys": [[0, 0.0], [16, 
 const ALTER_KICK3 := {"name": "kick3", "clip": "kick3", "keys": [[0, 0.0], [19, 0.383], [23, 0.45], [48, 0.9]], "hits": [[19, 1.35, 0.6, 1.5]], "near": 0.0, "far": 1.35, "face": 0.6, "cool": 60, "track": 16}
 const ALTER_DODGE := {"name": "dodge_back", "clip": "dodge_back", "keys": [[0, 0.0], [29, 0.483]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 24, "track": 0, "travel": [[0.0, 0.0], [0.05, -0.038], [0.1, -0.156], [0.15, -0.415], [0.2, -0.703], [0.25, -0.985], [0.3, -1.247], [0.35, -1.432], [0.4, -1.479], [0.45, -1.512], [0.483, -1.522]], "back": true}
 const ALTER_MOVES := {"punch1": ALTER_JAB, "punch2": ALTER_CROSS, "punch3": ALTER_HOOK, "kick1": ALTER_KICK, "kick1_link": ALTER_KICK_LINK,
-	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "dodge_back": ALTER_DODGE}
+	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "dodge_back": ALTER_DODGE,
+	"dodge_left": ALTER_SHADOW_L, "dodge_right": ALTER_SHADOW_R}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 # Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
 const AWARE := {"zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
@@ -230,6 +239,10 @@ var death_ticks := FALL_TICKS
 var body_half := BODY_HALF
 var death_body := BODY_AT
 var rise_shift := RISE_SHIFT
+var down_t := DOWN            # ticks lying before it rises (D-327: her body lies less long)
+var rise_t := RISE            # ticks getting up
+var rise_blend := RISE_BLEND  # ticks of the fall-to-stand blend
+var kick_fall_t := KICK_FALL_TICKS   # ticks from a drop kick until its body is down
 var kick_body := KICK_BODY_AT
 var kick_rise_shift := KICK_RISE_SHIFT
 var moves: Array = [SWIPE]
@@ -347,6 +360,13 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = Vector2.ZERO
 		moves = [ALTER_RUN_KICK, ALTER_KICK, ALTER_JAB]
 		move = ALTER_JAB
+		# Knocked down, it falls, lies and gets up as she does (D-327): her knock,
+		# down and getup clips, in place, at her pace.
+		kick_fall_t = ALTER_KNOCK_TICKS
+		down_t = ALTER_DOWN_TICKS
+		rise_t = ALTER_RISE_TICKS
+		rise_blend = 1
+		kick_body = Vector2(0.0, -0.6)
 	max_hp = maxi(int(def.get("hp", HP)), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
@@ -375,9 +395,14 @@ func _init(spec: Dictionary) -> void:
 	if spec.get("down", false):   # lying on the floor, landed, the moment before it would rise (D-197)
 		asleep = true
 		wake_sees = bool(spec.get("wake_sees", false))
-		floor_t = RISE + 1
+		floor_t = rise_t + 1
 		if base == "ninja":   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
 			fell = "kick_fall"
+
+
+## In her shadow step (D-327): the view leaves red afterimages.
+func shadowing() -> bool:
+	return attack_t > 0 and move.get("shadow", false)
 
 
 ## Her own body (D-289, D-325): the Tenant and AlterEgo.
@@ -473,7 +498,7 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 		fell = "death"
 		if getups > 0:
 			getups -= 1
-			floor_t = DOWN + RISE
+			floor_t = down_t + rise_t
 		else:
 			dead = true
 		return
@@ -524,12 +549,12 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 		return
 	if hp <= 0:
 		getups -= 1
-	floor_t = DOWN + RISE
+	floor_t = down_t + rise_t
 
 
 ## Ticks from the blow that drops it until its body is on the floor.
 func fall_ticks() -> int:
-	return KICK_FALL_TICKS if fell == "kick_fall" else death_ticks
+	return kick_fall_t if fell == "kick_fall" else death_ticks
 
 
 ## Down, getting up, or dead: not hittable and not in the way.
@@ -540,28 +565,28 @@ func lying() -> bool:
 ## Whether a blow or a shot can land on it: on its feet, or getting up, from
 ## the first tick of it (D-304; halfway up before, D-165).
 func open() -> bool:
-	return not dead and floor_t <= RISE and not airborne()
+	return not dead and floor_t <= rise_t and not airborne() and not shadowing()   # (nothing reaches it in its shadow step either, D-327)
 
 
 ## Caught at the start of getting up (D-304): the rest of the root's shift from
 ## where the fall left it to where the stand clip starts, at once, so it takes
 ## the blow standing where its body is.
 func _finish_rise() -> void:
-	var left := floor_t - (RISE - RISE_BLEND) - 1
-	if floor_t > RISE or left <= 0:
+	var left := floor_t - (rise_t - rise_blend) - 1
+	if floor_t > rise_t or left <= 0:
 		return
-	var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) * float(left) / RISE_BLEND)
+	var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) * float(left) / rise_blend)
 	x = p.x
 	z = p.y
 
 
 func rising() -> bool:
-	return floor_t > 0 and floor_t <= RISE
+	return floor_t > 0 and floor_t <= rise_t
 
 
 ## Lying on the floor, landed and not yet getting up: her leg sweep can hit it (D-138).
 func grounded() -> bool:
-	return not dead and floor_t > RISE and floor_t <= RISE + DOWN - fall_ticks()
+	return not dead and floor_t > rise_t and floor_t <= rise_t + down_t - fall_ticks()
 
 
 ## The point of its lying body nearest to (px, pz): the body lies BODY_HALF
@@ -584,7 +609,7 @@ func take_ground_hit() -> void:
 		dead = true
 		floor_t = 0
 	else:
-		floor_t = mini(floor_t + GROUND_HOLD, RISE + DOWN - fall_ticks())
+		floor_t = mini(floor_t + GROUND_HOLD, rise_t + down_t - fall_ticks())
 
 
 ## Gets up (D-197), if it lies asleep: from the next tick it rises, then hunts her.
@@ -593,7 +618,7 @@ func wake() -> void:
 		return
 	asleep = false
 	aggro = true
-	floor_t = RISE + 1
+	floor_t = rise_t + 1
 
 
 ## A point given in its own frame (model x, z ahead) on the floor.
@@ -625,10 +650,10 @@ func step(sim, dt: float) -> void:
 		return
 	if floor_t > 0:
 		floor_t -= 1
-		if floor_t <= RISE and floor_t > RISE - RISE_BLEND:
+		if floor_t <= rise_t and floor_t > rise_t - rise_blend:
 			# The two clips have different hip origins. Move the root by the
 			# same fraction as the animation blend instead of jumping to it.
-			var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) / RISE_BLEND)
+			var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) / rise_blend)
 			x = p.x
 			z = p.y
 		if floor_t == 0 and hp <= 0:   # (knocked down by a kick with life left, it keeps what it has, D-248)
@@ -673,7 +698,10 @@ func step(sim, dt: float) -> void:
 		attack_t += 1
 		if move.has("travel"):   # its clip's travel on the floor, up to her (D-272)
 			var d: float = (_travel(clip_pos(attack_t)) - _travel(clip_pos(attack_t - 1))) * size
-			if move.get("back", false):   # a dodge springs back from her (D-325)
+			if move.has("side"):   # a shadow step springs to a side (D-327): +1 its right
+				var sd := float(move.side)
+				_slide(sim, -fz * d * sd, fx * d * sd)
+			elif move.get("back", false):   # a dodge springs back from her (D-325)
 				if d < 0.0:
 					_slide(sim, fx * d, fz * d)
 			else:
@@ -773,7 +801,10 @@ func _dodges(sim, her: Vector2) -> bool:
 	if rng.randf() >= ALTER_DODGE_CHANCE:
 		return false
 	_turn_to(sim.x, sim.z)
-	_begin(sim, ALTER_DODGE)
+	if rng.randf() < ALTER_SHADOW_CHANCE:
+		_begin(sim, ALTER_SHADOW_L if rng.randf() < 0.5 else ALTER_SHADOW_R)
+	else:
+		_begin(sim, ALTER_DODGE)
 	return true
 
 

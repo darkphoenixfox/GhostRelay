@@ -415,6 +415,7 @@ const WAVE_ASK_TICKS := 60    # a wave beaten: a beat before Reload / Exit simul
 const PROG_KEPT := ["belt", "gear", "equipped", "hp", "ammo", "mags", "danger_hits"]   # what a program sets aside and gives back
 var cinematic := ""           # the cinematic on show (a Library id), or ""
 var cine_t := 0               # ticks it has been up
+var cine_line := false        # its opening line is up over the dimmed room: X starts it (D-327)
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
 var taken := {}               # room id -> indices of its items picked up (they don't come back)
 var mesh_at := {}             # "room/index" -> [x, z]: where a dynamic mesh was pushed or kicked to (D-268)
@@ -868,6 +869,10 @@ func end_cinematic() -> void:
 	var id := cinematic
 	cinematic = ""
 	cine_t = 0
+	if cine_line:
+		cine_line = false
+		message = ""
+		events.append({"type": "message_close"})
 	events.append({"type": "cinematic_close"})
 	_trigger({"on": "cinematic_end", "cinematic": id}, {})
 
@@ -913,6 +918,7 @@ func reload_room() -> void:
 	examine = false
 	cinematic = ""
 	cine_t = 0
+	cine_line = false
 	still_t = IDLE_RELAX
 	var id := room_id
 	visits[id] = int(visits.get(id, 1)) - 1   # the same visit again
@@ -984,6 +990,7 @@ func _relay() -> void:
 	examine = false
 	cinematic = ""
 	cine_t = 0
+	cine_line = false
 	control = true
 	still_t = IDLE_RELAX
 	var to := relay_room
@@ -2268,6 +2275,10 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 				moving = false
 				running = false
 				events.append({"type": "cinematic_open", "id": id})
+				var line := str(Library.cinematic(id).get("line", ""))
+				if line != "":   # its line first, over the dimmed room; X starts it (D-327)
+					cine_line = true
+					_say(line)
 		"panel":
 			var id := str(a.get("panel", ""))
 			if panel_def(id).get("type", "keypad") == "keypad" and not panel_def(id).is_empty():
@@ -2405,6 +2416,14 @@ func cinematic_ticks() -> int:
 
 func _cinematic_tick(pressed: int) -> void:
 	var c: Dictionary = Library.cinematic(cinematic)
+	if cine_line:   # its opening line waits for X (or a strike button), then it plays (D-327)
+		if pressed & (INTERACT | Buttons.ATTACK | Buttons.SPECIAL):
+			cine_line = false
+			message = ""
+			message_arg = ""
+			events.append({"type": "message_close"})
+			events.append({"type": "cinematic_start"})
+		return
 	var total := cinematic_ticks()
 	var done := false
 	if c.get("kind", "scroll") == "scroll":   # it pans, then waits for the button (D-125)
@@ -3765,7 +3784,7 @@ func in_combat() -> bool:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
-		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t,
+		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, relay_room, relay_spawn, relays, corpses])
 

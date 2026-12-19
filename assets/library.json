@@ -867,6 +867,70 @@
     }
    ],
    "hold": 2
+  },
+  "chair_upload": {
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "upload_legs.ogv",
+     "seconds": 1.958,
+     "rect": [
+      0.04,
+      0.6,
+      0.46,
+      0.36
+     ],
+     "tilt": -1.5,
+     "from": "left",
+     "at": 0.0
+    },
+    {
+     "file": "upload_waist.ogv",
+     "seconds": 1.958,
+     "rect": [
+      0.27,
+      0.32,
+      0.46,
+      0.36
+     ],
+     "tilt": 1.2,
+     "from": "right",
+     "at": 1.958
+    },
+    {
+     "file": "upload_eyes.ogv",
+     "seconds": 1.958,
+     "rect": [
+      0.6,
+      0.03,
+      0.36,
+      0.6
+     ],
+     "tilt": -1.0,
+     "from": "top",
+     "at": 3.917
+    },
+    {
+     "file": "upload_full.ogv",
+     "seconds": 3.875,
+     "rect": [
+      0.05,
+      0.05,
+      0.9,
+      0.9
+     ],
+     "tilt": 0.6,
+     "from": "bottom",
+     "page": true,
+     "ink_still": "upload_ink.png",
+     "ink_over": "upload_ink_text.png",
+     "at": 5.875
+    }
+   ],
+   "hold": 2.0,
+   "back": 0.9,
+   "sound": "upload.ogg",
+   "line": "RELAY_CHAIR_REST"
   }
  },
  "panels": {},
@@ -1356,9 +1420,8 @@
      "room": ""
     },
     {
-     "do": "message",
-     "text": "RELAY_CHAIR_REST",
-     "arg": ""
+     "do": "cinematic",
+     "cinematic": "chair_upload"
     }
    ]
   },

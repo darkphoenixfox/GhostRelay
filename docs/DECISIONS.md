@@ -2820,3 +2820,28 @@ The director: a new VR training difficulty whose name is a string of glitched ch
 - **Items:** the handgun, two magazines and two healing injectors, in the corners as The One's.
 - **Music:** the boss music, as The One. The director did not ask for it; it can be removed in the editor's Training tab.
 - The tests check it comes after The One and brings what it should.
+
+## D-327: the relay chair plays the upload, at the video's pace (2026-12-19)
+The director: `neural_chair_upload.mp4` plays every time you save in the chair. The screen dims to 90 % black, and "You lie back…" waits for X. Then the first half of the video plays as three quick comic cuts (legs, waist, eyes), and the second half plays whole in 90 % of the screen's height. It ends on a comic effect, using the frame 2 s before the video's end, with UPLOAD COMPLETE fully legible in white with a black border. The audio runs without a break, and the page keeps the video's pace.
+- **Clips** (`scripts/tools/cut_upload.py`): `upload_legs`, `upload_waist` (800 x 400) and `upload_eyes` (640 x 640) are each a third of the first 5.875 s.
+  - The eyes cut holds still on the head, and the video's own push-in is its zoom (director).
+  - `upload_full.ogv` is the second half, and `upload_ink.png` is the frame at 9.75 s.
+  - The clips are silent. The whole soundtrack is `sfx/upload.ogg`.
+- **Comic page options:**
+  - `line`: a translation key said over the dimmed room. X closes it, then the page and its `sound` begin. In the sim it is `cine_line`, and `cine_t` waits at 0.
+  - `back`: how dark the room behind is.
+  - A panel's `at`: seconds from the start, so the cuts come at 0, 1.958, 3.917 and 5.875 s whatever came before. The page before fades as an `at` panel comes. The page lasts 11.75 s, the video's length.
+  - `ink_still`: the picture that turns to ink in place of a video's last frame.
+  - `ink_over`: a picture laid over the panel as it inks, never inked itself. `scripts/tools/upload_text.py` draws `upload_ink_text.png`: UPLOAD COMPLETE in Oxanium, white with a 9 px black border, over the video's own glowing words.
+- The chair's event heals, syncs and closes the tank, then plays `chair_upload`. Its line is `RELAY_CHAIR_REST`, now the cinematic's `line` (the after-event is gone).
+- Tests check the line waits for X, the panels' times, the clips and the soundtrack.
+
+## D-328: AlterEgo reacts, falls and gets up as you do, and sometimes shadow-steps (2026-12-19)
+The director: hit, AlterEgos took a stance with both arms out; they should take your pose. Their eyes should glow blue. They sometimes stood up instantly after falling, with no animation. They should now and then use the shadow-trail evade. For consistency, your afterimages are red and AlterEgo's blue.
+- **Hit:** your `react_high` at its own pace, not the zombie's hit clip at 1.9.
+- **Eyes:** `kunoichi_blue/textures/eyes_glow.png`, an emission mask of the irises, is on every part (`emissiveTexture`, strength 4).
+- **Knocked down** (a drop kick with life left): it plays your `knock`, then your `down` held, then your `getup` from its start at 0.6 of its pace. The zombie's fall, lie and rise timings are per enemy now (`down_t`, `rise_t`, `rise_blend`, `kick_fall_t`). AlterEgo's are 26 ticks to the floor, 80 down and 38 getting up, with no root shift.
+  - Before, it took the zombie's 221-tick rise but played the 0.38 s getup clip from 1.2 s in, past its end, so it stood at once.
+- **Shadow step:** one dodge in five (`ALTER_SHADOW_CHANCE`) is your side dodge, left or right at random. It springs 1.57 m sideways, nothing reaches it meanwhile, and it leaves afterimages every 0.05 s.
+- **Afterimage colours:** `Afterimage.of` takes a tint. Yours (focus, D-243) are red now and AlterEgo's blue.
+- Tests check the knockdown timings and that the shadow step carries it over a metre to a side.

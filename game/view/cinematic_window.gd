@@ -127,13 +127,19 @@ func open(def: Dictionary) -> void:
 		_comic.build(def)
 	_pic.visible = not video and not comic
 	_video.visible = video
-	_black.color.a = 1.0 if def.get("kind", "scroll") in ["scroll", "comic"] else clampf(float(def.get("back", 1.0)), 0.0, 1.0)
-	var snd := "res://assets/sfx/" + str(def.get("sound", ""))
-	if str(def.get("sound", "")) != "" and ResourceLoader.exists(snd):
-		Audio.register_sfx("cine:" + snd, load(snd))
-		Audio.play("cine:" + snd)
+	_black.color.a = 1.0 if def.get("kind", "scroll") == "scroll" else clampf(float(def.get("back", 1.0)), 0.0, 1.0)   # a comic page may leave the room showing through (D-327)
+	if str(def.get("line", "")) == "":   # (with an opening line, the sound waits for it to close, D-327)
+		start()
 	_open = true
 	visible = true
+
+
+## Its sound plays: as it opens, or once its opening line is closed (D-327).
+func start() -> void:
+	var snd := "res://assets/sfx/" + str(_def.get("sound", ""))
+	if str(_def.get("sound", "")) != "" and ResourceLoader.exists(snd):
+		Audio.register_sfx("cine:" + snd, load(snd))
+		Audio.play("cine:" + snd)
 
 
 ## Fully in at once, with no fade: a cinematic the game opens on must not
@@ -164,7 +170,7 @@ func show_at(t: int, total: int, dt: float) -> void:
 	var kind: String = _def.get("kind", "scroll")
 	_hint.position = Vector2(screen.x - 96.0, screen.y - 96.0)
 	if kind == "comic":
-		_hint.modulate.a = 1.0 if _def.get("skip", true) else 0.0   # X skips it
+		_hint.modulate.a = 1.0 if _def.get("skip", true) and t >= 0 else 0.0   # X skips it (its opening line has its own, D-327)
 		_blur.visible = false
 		_comic.show_at(t, screen, dt)
 		return

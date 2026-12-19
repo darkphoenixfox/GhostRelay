@@ -13,7 +13,15 @@
 ## of its seconds (a pan, a zoom or both). "page": true starts a new page: the
 ## page before fades out, then the panel comes.
 ## When a panel has played its seconds, its last frame turns to black-and-white
-## comic ink over INK seconds (D-228), unless the page sets "ink": false.
+## comic ink over INK seconds (D-228), unless the page sets "ink": false. A video
+## panel's "ink_still" (a picture in assets/scenes) is what turns to ink instead
+## of its last frame (D-327): a frame from before the video's own ending. A
+## panel's "ink_over" (a picture with transparency, the panel's size) comes in
+## over it as it inks, itself never inked: words that must read whole (D-327).
+## A panel's "at" (s from the start) times it to the video it was cut from
+## (D-327): it comes then, whatever came before, and the cinematic's "sound"
+## carries the whole soundtrack through it. A comic's "line" (a translation key)
+## is said first over the dimmed room; X closes it and the page begins.
 extends Control
 
 const Library = preload("res://game/rooms/library.gd")
@@ -149,10 +157,51 @@ func show_at(t: int, screen: Vector2, _dt: float) -> void:
 		var ink := 0.0
 		if _def.get("ink", true):   # its picture has played: the last frame turns to ink
 			ink = clampf((t - int(_times[i]) - float(d.get("seconds", 5.0)) * 60.0) / (INK * 60.0), 0.0, 1.0)
+		if ink > 0.0 and p.video and str(d.get("ink_still", "")) != "" and not p.has("stilled"):
+			_still_for_ink(p, DIR + str(d.ink_still))
 		if ink > 0.0 and not p.has("exposure"):   # once, from the frame it stops on
 			p.exposure = _exposure(p.media)
 			(p.media.material as ShaderMaterial).set_shader_parameter("exposure", p.exposure)
 		(p.media.material as ShaderMaterial).set_shader_parameter("ink", ink * ink * (3.0 - 2.0 * ink))
+		if ink > 0.0 and str(d.get("ink_over", "")) != "":
+			if not p.has("over"):
+				p.over = _overlay(p, DIR + str(d.ink_over))
+			if p.over != null:
+				(p.over as TextureRect).size = p.inner.size
+				(p.over as TextureRect).modulate.a = ink
+
+
+## A video panel's picture becomes its ink still (D-327): it stops, and the
+## still takes its place, with its ink material.
+func _still_for_ink(p: Dictionary, path: String) -> void:
+	p.stilled = true
+	if not ResourceLoader.exists(path):
+		return
+	var v := p.media as VideoStreamPlayer
+	v.stop()
+	var r := TextureRect.new()
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture = load(path)
+	r.material = v.material
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.inner.add_child(r)
+	v.visible = false
+	p.media = r
+	p.video = false
+
+
+## The picture laid over a panel as it inks (D-327), or null.
+func _overlay(p: Dictionary, path: String) -> TextureRect:
+	if not ResourceLoader.exists(path):
+		return null
+	var r := TextureRect.new()
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture = load(path)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.inner.add_child(r)
+	return r
 
 
 ## Each page shows from the start until the next page begins, then fades out
@@ -164,8 +213,9 @@ func _turn_pages(t: int, _screen: Vector2) -> void:
 	for k in firsts.size():
 		var page: Control = _pages[firsts[k]]
 		var f := 0.0   # how far it has faded
-		if k + 1 < firsts.size():
-			f = clampf((t - (float(_times[firsts[k + 1]]) - out)) / out, 0.0, 1.0)
+		if k + 1 < firsts.size():   # (a panel timed "at" its moment fades the page before as it comes, D-327)
+			var by := float(_times[firsts[k + 1]]) + (out if (_def.panels[firsts[k + 1]] as Dictionary).has("at") else 0.0)
+			f = clampf((t - (by - out)) / out, 0.0, 1.0)
 		page.visible = f < 1.0
 		page.modulate.a = 1.0 - f
 

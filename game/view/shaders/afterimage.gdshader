@@ -1,5 +1,5 @@
-// Afterimages left behind in focus (D-243): a see-through silhouette of her
-// pose, deep blue with a neon-blue edge, fading out. It hides its own inner
+// Afterimages (D-243): a see-through silhouette of a pose in its tint (red for
+// her focus, blue for AlterEgo, D-327), with a bright edge, fading out. It hides its own inner
 // surfaces (depth first), and the room hides it as it hides her.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_prepass_alpha, cull_back, shadows_disabled;
