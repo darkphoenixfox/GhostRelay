@@ -50,6 +50,7 @@ func _initialize() -> void:
 	test_footwork()
 	test_two_blows_from_danger()
 	test_no_stun_lock()
+	test_block()
 	test_flip_not_always()
 	test_programs()
 	test_relay()
@@ -1329,6 +1330,77 @@ func test_no_stun_lock() -> void:
 	check(fs.guarded(), "up from the floor, she is guarded too")
 	fs.step([Buttons.ATTACK])
 	check(fs.action != "" and not fs.guarded(), "her own attack ends the guard")
+
+
+## Blocking (D-349): L2 held, she stands her ground; a blow from in front takes
+## a quarter of its damage and shoves her back; the bar breaks after four
+## ordinary blows or two heavy ones, that blow staggering her; it drains again.
+func test_block() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	sim.armored = true
+	var e = sim.enemies[0]
+	e.aggro = false
+	var fresh := func() -> void:   # (the enemy a metre in front of her, she unhurt and not blocking)
+		sim.hp = RoomSim.MAX_HP
+		sim.hurt = 0
+		sim.guard_t = 0
+		sim.freeze = 0
+		sim.block_bar = 0.0
+		sim.danger_hits = 0
+		e.x = sim.x + sim.fx
+		e.z = sim.z + sim.fz
+	fresh.call()
+	var at := Vector2(sim.x, sim.z)
+	for i in 20:
+		sim.step([RoomSim.BLOCK | Buttons.UP])
+	check(sim.blocking and Vector2(sim.x, sim.z).distance_to(at) < 0.001, "L2 held: she blocks, and the stick does not walk her")
+	fresh.call()
+	sim.take_hit(e, 20)
+	check(sim.hp == RoomSim.MAX_HP - 5 and sim.hurt == 0 and sim.knock > 0.0 and sim.blocking, "a blocked blow takes a quarter of its damage and shoves her, no stagger")
+	sim.freeze = 0
+	for i in 10:
+		sim.step([RoomSim.BLOCK])
+	check(sim.knock < 0.01 and Vector2(sim.x, sim.z).distance_to(at) > 0.1, "she is pushed back a bit")
+	fresh.call()
+	e.x = sim.x - sim.fx
+	e.z = sim.z - sim.fz
+	sim.take_hit(e, 20)
+	check(sim.hp == RoomSim.MAX_HP - 20 and sim.hurt > 0, "a blow from behind is not blocked")
+	fresh.call()
+	sim.step([RoomSim.BLOCK])
+	var lives := []
+	for i in 4:
+		sim.take_hit(e, 20)
+		sim.freeze = 0
+		lives.append([sim.hp, sim.hurt > 0, sim.blocking])
+		sim.step([RoomSim.BLOCK])
+	check(lives[2][1] == false and lives[2][2] and lives[3][1] and not lives[3][2] and lives[3][0] == RoomSim.MAX_HP - 20, "three ordinary blows are held; the fourth breaks the block and staggers her, still at a quarter (%s)" % [lives])
+	check(sim.block_bar == 0.0, "and the bar is empty again")
+	fresh.call()
+	sim.hurt = 0
+	sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20, RoomSim.FLOOR_SHARE)
+	sim.freeze = 0
+	var first_held: bool = sim.hurt == 0 and sim.floored == 0
+	sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20, RoomSim.FLOOR_SHARE)
+	check(first_held and sim.hurt > 0 and sim.floored == 0, "two heavy blows break it, the second a stagger, not a fall")
+	fresh.call()
+	sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20)
+	sim.freeze = 0
+	for i in RoomSim.BLOCK_REST + RoomSim.BLOCK_DRAIN + 2:
+		sim.step([0])
+	check(sim.block_bar == 0.0, "the bar drains after a rest")
+	fresh.call()
+	sim.hp = 3
+	sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20)
+	check(sim.hp == 1 and sim.dead_t == 0, "a blocked blow never takes her last life point")
+	fresh.call()
+	sim.step([RoomSim.BLOCK])
+	sim.step([RoomSim.BLOCK | RoomSim.DODGE | Buttons.LEFT])
+	check(not sim.blocking and sim.dodge != "", "a dodge breaks off the block")
 
 
 ## The flip is often, not every time it could (D-348): over many seeds at its

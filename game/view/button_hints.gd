@@ -16,11 +16,11 @@ const SIZE := 30.0            # a face button's badge, in canvas pixels
 ## buttons are shapes, drawn, not text.
 const NAMES := {
 	"ps": {"interact": "cross", "attack": "square", "special": "triangle", "cancel": "circle", "tab_l": "L1", "tab_r": "R1", "start": "OPTIONS",
-		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad"},
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "L2"},
 	"xbox": {"interact": "A", "attack": "X", "special": "Y", "cancel": "B", "tab_l": "LB", "tab_r": "RB", "start": "MENU",
-		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad"},
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "LT"},
 	"keys": {"interact": "K", "attack": "J", "special": "L", "cancel": "BKSP", "tab_l": "Q", "tab_r": "E", "start": "ENTER",
-		"quick_u": "2", "quick_l": "1", "quick_r": "3", "quick_d": "4", "quick": "1-3"},
+		"quick_u": "2", "quick_l": "1", "quick_r": "3", "quick_d": "4", "quick": "1-3", "block": "F"},
 }
 const SHAPES := ["cross", "square", "triangle", "circle"]
 ## The D-pad (D-346), drawn: the whole cross, or one arm of it lit. In a text they are words.

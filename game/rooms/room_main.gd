@@ -838,6 +838,11 @@ func _on_events() -> void:
 			"enemy_blow":
 				if ev.landed and ev.get("base", "") == "ninja":
 					Audio.play("ninja_sword_hit", NINJA_BLADE_DB, randf_range(0.94, 1.06))
+			"block":   # a blow on her block (D-349): a dull knock, a small jolt of the picture
+				Audio.play_pool("hit_light", -4.0, randf_range(0.62, 0.7))
+				_shake = maxf(_shake, SHAKE_HURT * 0.4)
+			"block_break":   # her block gives: the blow lands as any other (its "hurt" follows), with a crack over it
+				Audio.play_pool("hit_heavy", -2.0, randf_range(1.05, 1.12))
 			"hurt":   # a blow lands on her: blood off her far side, and the thud
 				_blood.hit(Vector3(ev.x, 1.25, ev.z), Vector2(ev.dx, ev.dz), ev.dead, _floor_ok, _blood.NEON)   # her blood is neon blue (D-110)
 				if ev.dead:   # a pool spreads where she falls (her fall carries her back about 0.5 m)

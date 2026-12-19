@@ -225,6 +225,21 @@ const HURT_TICKS := 40       # ticks a blow staggers her: no moves, no steering
 ## stagger or getting up no blow lands, her chance to dash away. Her own attack ends it.
 const HURT_CHAIN := 3
 const HURT_GUARD := 30
+## Blocking (D-349): BLOCK held (L2), she stands her ground with her fists up;
+## the stick turns her, a dodge breaks off. A blow from in front then takes
+## BLOCK_CUT of its damage, never her last life point, and shoves her back
+## BLOCK_PUSH. Each fills the block's bar: 1, more for a harder blow (2 for one
+## that would floor her); full at BLOCK_BAR it breaks, and that blow staggers
+## her. The bar drains BLOCK_REST ticks after the last blocked blow.
+const BLOCK := Buttons.BLOCK
+const BLOCK_CUT := 0.25
+const BLOCK_PUSH := 0.18      # m
+const BLOCK_STOP := 4         # hit-stop ticks of a blocked blow
+const BLOCK_BAR := 4.0
+const BLOCK_REST := 60
+const BLOCK_DRAIN := 45       # ticks a point of the bar takes to drain
+const BLOCK_ARC := 0.0        # cos: blows from up to 90 degrees either side of ahead are blocked
+const BLOCK_TURN := 0.12      # rad a tick the stick turns her while she blocks
 # A blow as hard as the running flip kick (share FLOOR_SHARE or more) floors her
 # (D-331): her fall clip at FLOOR_FALL_SPEED, a beat lying, then the fall played
 # back at FLOOR_RISE_SPEED to FLOOR_RISE_TO s into it. Nothing lands meanwhile.
@@ -358,6 +373,10 @@ var hp := MAX_HP              # life points (D-109)
 var hurt := 0                 # ticks of stagger left after a blow
 var hurt_chain := 0           # blows in a row that have staggered her, the stagger not yet over (D-348)
 var guard_t := 0              # ticks left in which no blow lands on her (D-348)
+var blocking := false         # BLOCK held, and she is free to (D-349)
+var block_bar := 0.0          # how full the block is: it breaks at BLOCK_BAR
+var block_rest := 0           # ticks before the bar drains
+var block_n := 0              # blocked blows so far (the view's jolt)
 var floored := 0              # ticks into being floored by a heavy blow (D-331), 0 when not
 var hurt_n := 0               # blows taken, so the view restarts the reaction
 var dead_t := 0               # ticks since her life ran out, 0 while she lives
@@ -949,6 +968,9 @@ func reload_room() -> void:
 	hurt = 0
 	hurt_chain = 0
 	guard_t = 0
+	blocking = false
+	block_bar = 0.0
+	block_rest = 0
 	floored = 0
 	freeze = 0
 	knock = 0.0
@@ -1023,6 +1045,9 @@ func _relay() -> void:
 	hurt = 0
 	hurt_chain = 0
 	guard_t = 0
+	blocking = false
+	block_bar = 0.0
+	block_rest = 0
 	floored = 0
 	freeze = 0
 	knock = 0.0
@@ -1238,6 +1263,10 @@ func step(inputs: Array) -> void:
 		queued = ""
 		if hurt < BUFFER:   # a press as it ends is kept (D-127)
 			_buffer(pressed)
+		m = 0
+		pressed = 0
+	_block_tick(m, pressed)
+	if blocking:   # her fists up (D-349): she stands her ground, and nothing else is pressed
 		m = 0
 		pressed = 0
 	if action == "" and pressed & (Buttons.QUICK_U | Buttons.QUICK_L | Buttons.QUICK_R):   # a D-pad shortcut (D-346)
@@ -2755,6 +2784,9 @@ func _revive() -> void:
 	hurt = 0
 	hurt_chain = 0
 	guard_t = 0
+	blocking = false
+	block_bar = 0.0
+	block_rest = 0
 	floored = 0
 	freeze = 0
 	knock = 0.0
@@ -3716,10 +3748,32 @@ func take_hit(e, damage: int, share := 1.0) -> void:
 		return
 	if guarded():   # no stun lock (D-348)
 		return
-	hurt_chain = hurt_chain + 1 if hurt > 0 else 1
+	var from := Vector2(e.x - x, e.z - z)
+	var blocked := blocking and (from.length() < 0.001 or (fx * from.x + fz * from.y) / from.length() >= BLOCK_ARC)
+	var broke := false
+	if blocked:   # (D-349) a quarter of the blow; the bar fills, more for a harder one
+		block_bar += maxf(1.0, 1.0 + (share - 1.0) * 2.0)
+		block_rest = BLOCK_REST
+		broke = block_bar >= BLOCK_BAR - 0.001
+		damage = roundi(damage * BLOCK_CUT)
 	guard_index = e.index
 	stop_t = 0
 	strafe = 0
+	if blocked and not broke:   # held: a shove, a beat of hit-stop, and the blow never takes her last point
+		if not god:
+			hp = maxi(hp - damage, mini(hp, 1))
+		knock = BLOCK_PUSH
+		freeze = BLOCK_STOP
+		e.freeze = BLOCK_STOP
+		block_n += 1
+		events.append({"type": "block", "x": x, "z": z, "dx": -fx, "dz": -fz, "bar": block_bar / BLOCK_BAR, "by": e.base if e != null else ""})
+		return
+	if broke:   # the block breaks: this blow staggers her, whatever it is
+		blocking = false
+		block_bar = 0.0
+		block_rest = 0
+		events.append({"type": "block_break", "x": x, "z": z})
+	hurt_chain = hurt_chain + 1 if hurt > 0 else 1
 	if not god:
 		# Two blows from DANGER to death (D-244): a blow while she is not yet in
 		# DANGER, or the first one in it, leaves her at least 1 life point.
@@ -3752,13 +3806,42 @@ func take_hit(e, damage: int, share := 1.0) -> void:
 	if hp <= 0:
 		hurt = 0
 		dead_t = 1
-	elif share >= FLOOR_SHARE:   # a blow like the flip kick floors her (D-331)
+	elif share >= FLOOR_SHARE and not broke:   # a blow like the flip kick floors her (D-331); breaking a block, it staggers (D-349)
 		hurt = 0
 		floored = 1
 		knock = 0.0
 	else:
 		hurt = HURT_TICKS
 	events.append({"type": "hurt", "floored": floored > 0, "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0, "by": e.base if e != null else ""})
+
+
+## BLOCK held (D-349): she blocks when she is free to, armoured, standing, not
+## aiming or reloading; a dodge pressed with a direction breaks off. The stick
+## turns her on the spot; a blocked blow's shove plays out; the bar drains.
+func _block_tick(m: int, pressed: int) -> void:
+	if block_rest > 0:
+		block_rest -= 1
+	elif block_bar > 0.0:
+		block_bar = maxf(0.0, block_bar - 1.0 / BLOCK_DRAIN)
+	blocking = armored and m & BLOCK != 0 and action == "" and dodge == "" and hurt == 0 and floored == 0 \
+		and dead_t == 0 and not aiming and reload_t == 0 and not (pressed & DODGE and m & DIRS)
+	if not blocking:
+		return
+	moving = false
+	running = false
+	run_t = 0
+	relaxed = false
+	still_t = 0
+	if knock > 0.0:   # a blocked blow's shove, most of it at once
+		var part := minf(0.05, minf(knock, maxf(knock / 3.0, 0.01)))
+		_try_move(-fx * part, -fz * part)
+		knock -= part
+	var w := _stick(m)
+	if not w.is_empty():
+		var now := atan2(fx, fz)
+		var a := now + clampf(angle_difference(now, atan2(w[0], w[1])), -BLOCK_TURN, BLOCK_TURN)
+		fx = sin(a)
+		fz = cos(a)
 
 
 ## No blow lands on her now (D-348): just free from a stagger or up from the
@@ -3974,7 +4057,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_chain, guard_t, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_chain, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.body.state() if m.has("body") else null), shove.snappedf(0.0001), pickup, pick_yes, belt, gear, quick, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, beaten, relay_room, relay_spawn, relays, corpses])

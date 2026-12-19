@@ -79,12 +79,17 @@ var _action_n := 0
 var _hurt_n := 0
 var _cough_at := 0.0          # how far into idle_hurt she was last frame
 const DODGE_BLEND := 0.05
+const BLOCK_BLEND := 0.08     # into her block (D-349)
+const BLOCK_AT := 0.0         # s into combat_idle: the frame her block holds
 const TURN_BLEND := 0.1         # into a turn on the spot
 const SWING_TIME := 0.08       # s she takes to swing back to her old facing as a dodge starts
 var _yaw := 0.0
 var _swing := 0.0
 var _dodge_seen := 0
 var _dodge_n := 0
+var _block_n := 0
+var _blocked := false         # her block was shown last frame
+var _block_t := 0.0           # s since her block began
 var _step_at := -1.0          # how far into the moving clip she was last frame, -1 when not moving
 var _land_was := -1.0   # the clip tick she was at last frame, in a move that lands (D-230)
 var armor_shown = null        # the room view holds her old body through its fade (D-124); null = the sim's
@@ -218,6 +223,20 @@ func show_sim(sim) -> void:
 		if sim.freeze == 0:
 			_follow(float(sim.dodge_t), 1.0)
 		return
+	if sim.blocking:   # her block (D-349): the fight stance, fists up, held still; a blocked blow jolts her
+		if sim.block_n != _block_n:
+			_block_n = sim.block_n
+			_flinch.jolt(0.6, 1.0 if _block_n % 2 == 0 else -1.0)
+		if _anim != "combat_idle" or not _blocked:
+			_play("combat_idle", BLOCK_BLEND)
+			_player.seek(BLOCK_AT, true)
+			_block_t = 0.0
+		_blocked = true
+		_block_t += get_process_delta_time()
+		_player.speed_scale = 1.0 if _block_t < BLOCK_BLEND + 0.03 else 0.0   # (held still once blended in: the blend runs at the player's speed)
+		_strike = false
+		return
+	_blocked = false
 	if sim.action != "":
 		if sim.action_n != _action_n:
 			_action_n = sim.action_n

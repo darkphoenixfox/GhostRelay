@@ -106,6 +106,8 @@ A dodge pressed during the dodge cooldown, another dodge or the end of a stagger
 
 In DANGER (25 life or less) it takes two more blows to die: no blow kills you before you are in DANGER, and the first blow there leaves you at 1 life at worst (D-244).
 
+**Block (D-349).** Hold L2 (keyboard F) to block: you stand your ground with your fists up, and the stick turns you on the spot. A blow from in front takes a quarter of its damage, never your last life point, and pushes you back a little. Four ordinary blows, three hard swipes or two blows heavy enough to floor you break the block, and that blow staggers you. The block recovers a moment after the last blocked blow. A dodge breaks out of it.
+
 **Perfect dodge (D-233).** A dodge started in the last 10 ticks before a swipe would land, while you are in its reach, slips it: time slows for a moment and nothing hits you for the rest of that dodge. The first strike you start within 75 ticks after it is a counter: its wind-up plays at double pace, and its blows take 2 life, stagger 1.5 times as long and add 4 ticks of hit-stop. The fight's last blow slows time for half a second (D-234).
 
 A perfect dodge also starts focus (D-243): for about 3.3 seconds time runs at 60 % and the enemies at half your pace on top of that, so at 30 %. You leave red afterimages as you move and strike (blue before D-328). The picture turns slightly blue, and nothing can hurt you while it lasts (D-245). Focus ends early when the fight does.

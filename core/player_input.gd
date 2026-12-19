@@ -14,6 +14,7 @@ const KEYS := {
 	"cancel": [KEY_BACKSPACE, KEY_B], "tab_l": [KEY_Q], "tab_r": [KEY_E],   # the menu's (D-089)
 	"aim_l": [KEY_COMMA], "aim_r": [KEY_PERIOD],   # aiming: the next enemy to the left / right (D-172)
 	"quick_l": [KEY_1], "quick_u": [KEY_2], "quick_r": [KEY_3], "quick_d": [KEY_4],   # the D-pad's shortcuts (D-346)
+	"block": [KEY_F],   # held: block (D-349)
 }
 ## Pad buttons by position (Godot's SDL layout): bottom = jump, left = attack, top = special.
 ## The D-pad is the item shortcuts (D-346): the left stick walks, and menus
@@ -25,11 +26,13 @@ const PAD_BUTTONS := {
 	"run": [JOY_BUTTON_RIGHT_SHOULDER],   # R1
 	"cancel": [JOY_BUTTON_B], "tab_l": [JOY_BUTTON_LEFT_SHOULDER], "tab_r": [JOY_BUTTON_RIGHT_SHOULDER],   # B, L1, R1 (R1 also runs: in the menu it switches tabs)
 	"aim_l": [], "aim_r": [],   # the right stick (PAD_AXES)
+	"block": [],   # L2, a trigger: PAD_AXES
 }
 ## Stick directions: [axis, sign].
 const PAD_AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
-	"aim_l": [JOY_AXIS_RIGHT_X, -1.0], "aim_r": [JOY_AXIS_RIGHT_X, 1.0]}
+	"aim_l": [JOY_AXIS_RIGHT_X, -1.0], "aim_r": [JOY_AXIS_RIGHT_X, 1.0],
+	"block": [JOY_AXIS_TRIGGER_LEFT, 1.0]}   # L2 (D-349)
 
 ## Dev runs (--press) hold logical buttons here, on top of the real devices.
 var forced := [0, 0]
