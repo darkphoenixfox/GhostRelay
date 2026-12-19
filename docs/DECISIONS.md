@@ -3147,3 +3147,11 @@ The director: the gun hold still does not look right, with a picture of a correc
 - **The same in every clip:** standing, walking, backing, the sidestep and aiming down hold it alike, since nothing depends on the clip's hand pose any more. `AimPitch` now runs before it.
 - **Still not done, the trigger finger:** the model has one finger chain a hand, so the index curls with the others, on the trigger. Indexed straight along the frame needs the fingers rigged apart in the model.
 - Set on `tools/closeup.gd` renders at hand distance and at the game's.
+
+## D-369: training cameras can stand outside a corner (2026-12-19)
+The director moved the training room's cameras (a raised and turned to the room's centre, b and d lowered, d outside the corner of the +x and -z walls) and asked for the backdrops again.
+- **`training_grid.mjs`** assumed each camera stood beyond one side. A wall the camera stands beyond is now cut away for any ray (a hit behind the eye counts as no hit), the end wall stops at the corners, and the floor past a second open side gets the same lip, hazard ticks and dark apron as the first. A ray that meets nothing is the dark void at the far depth, and depth is capped at `depth_far`.
+- Cameras a to c paint exactly as before the change. All four paintings and depths, and `env.png`, are regenerated, and the grid lines up under the fighters in each camera.
+
+## D-369: the hand changes are reverted (2026-12-19)
+The director: revert all the hand changes. D-365's and D-368's changes to the hands on the gun are undone: `game/view/gun_grip.gd` and the gun's placement in `game/view/actor_view.gd` are as they were before D-365 (the hands as the aiming clip has them, rolled and curled; the gun at `GRIP` of the way to the first knuckle plus `GUN_AT` (0, -0.036, 0.024); `AimPitch` after the grip). `tools/closeup.gd` stays as a tool.
