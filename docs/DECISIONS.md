@@ -2845,3 +2845,10 @@ The director: hit, AlterEgos took a stance with both arms out; they should take 
 - **Shadow step:** one dodge in five (`ALTER_SHADOW_CHANCE`) is your side dodge, left or right at random. It springs 1.57 m sideways, nothing reaches it meanwhile, and it leaves afterimages every 0.05 s.
 - **Afterimage colours:** `Afterimage.of` takes a tint. Yours (focus, D-243) are red now and AlterEgo's blue.
 - Tests check the knockdown timings and that the shadow step carries it over a metre to a side.
+
+## D-329: AlterEgo wears the director's own retexture (2026-12-19)
+The director supplied `temp/alterego/alterego.glb`, a retexture of the hero, to use for AlterEgo.
+- Its mesh is the hero's: the same 22,027 vertices and the same UVs. Only its colour texture is taken, so the skeleton, animations and parts stay as they were (D-325).
+- **Texture:** the 8192 px colour texture, scaled to 2048 (the enemy cap), replaces the scripted recolour in `kunoichi_blue/textures/texture.png` (18.4 MB to 5.9 MB). It has white suit panels and a blue sash and bandana.
+- **Kept:** the normal and roughness maps stay the hero's shared ones, and the glowing-eye mask still fits (D-328).
+- The 68 MB source glb stays in `temp/`, untracked.
