@@ -124,6 +124,9 @@ func _initialize() -> void:
 	test_dodge()
 	test_awareness()
 	test_guard_dodge()
+	test_exchange()
+	test_counter_aim()
+	test_parry()
 	test_enemies_apart()
 	test_magazine()
 	test_hit_rising()
@@ -483,8 +486,8 @@ func test_camera_hold() -> void:
 	var v2 := Vector2(sim.x - px2, sim.z - pz2).normalized()
 	check(v2.dot(Vector2(bx[2], bx[3])) > 0.99, "a fresh push follows the new camera (%s vs %s at %.2f, %.2f)" % [v2, Vector2(bx[2], bx[3]), sim.x, sim.z])
 
-	# Analog (D-074): after the cut, a small wobble that tips the 8-way direction
-	# over its 22.5° boundary keeps camera A's directions; a quick turn takes B's.
+	# Analog: after the cut the stick keeps camera A's directions however it is
+	# turned, until it is let go (D-356).
 	var an := func(deg: float) -> int:
 		var r := deg_to_rad(deg)
 		var x := sin(r)
@@ -505,26 +508,20 @@ func test_camera_hold() -> void:
 		s2.step([an.call(24.0 + i * 0.25)])   # 15° drift over a second
 	check(s2.hold_cam == 0, "a slow drift keeps them too")
 	s2.step([an.call(80.0)])
-	check(s2.hold_cam == 0, "a quick steer of 40° keeps them as well (D-099)")
-	# A flick (over 60° within 0.2 s) takes the new camera's directions, and her
-	# walk turns to them at no more than 12° a tick (D-099).
-	var was := Vector2(s2.walk_x, s2.walk_z)
-	var worst := 1.0
-	var turning := 0
-	for i in 30:
+	check(s2.hold_cam == 0, "a quick steer of 40° keeps them as well")
+	# A flick keeps them too (D-356): only letting go takes the new camera's.
+	var a_basis: Array = s2.camera_basis(0)
+	for i in 10:
 		s2.step([an.call(170.0)])
-		var now := Vector2(s2.walk_x, s2.walk_z)
-		worst = minf(worst, was.dot(now))
-		was = now
-		if s2.ease:
-			turning += 1
+	check(s2.hold_cam == 0 and Vector2(s2.walk_x, s2.walk_z).dot(Vector2(-a_basis[2], -a_basis[3])) > 0.99, "a flick right round still steers in the old camera's directions")
+	s2.step([0])
+	check(s2.hold_cam < 0, "letting go ends the hold")
+	s2.step([an.call(0.0)])
 	var bb: Array = s2.camera_basis(s2.cam)
-	check(s2.hold_cam == s2.cam and s2.cam != 0, "a flick of over 60° takes the new camera's directions")
-	check(worst > 0.975, "her walk turns to them without a jump (worst step's cosine %.3f, %d ticks turning)" % [worst, turning])
-	check(not s2.ease and was.dot(Vector2(-bb[2], -bb[3])) > 0.99, "and ends on the new camera's direction for the stick")
+	check(s2.hold_cam == s2.cam and Vector2(s2.walk_x, s2.walk_z).dot(Vector2(bb[2], bb[3])) > 0.99, "and the next push follows the camera on screen")
 
-	# Keyboard (D-099): after the cut, adding a diagonal steers 45° in the old
-	# camera's directions; a key 90° or more away takes the new camera's.
+	# Keyboard: after the cut, any other key steers in the old camera's
+	# directions, for as long as one is held (D-356).
 	var s3 := RoomSim.new("lz_hall", "start")
 	for i in 400:
 		s3.step([Buttons.UP])
@@ -536,9 +533,9 @@ func test_camera_hold() -> void:
 	check(s3.cam != 0 and s3.hold_cam == 0 and absf(up.dot(Vector2(s3.walk_x, s3.walk_z)) - 0.7071) < 0.01,
 		"on the keyboard a diagonal after the cut steers 45° in the old camera's directions")
 	s3.step([Buttons.DOWN])
-	check(s3.hold_cam == s3.cam, "and an opposite key takes the new camera's")
+	check(s3.hold_cam == 0, "and an opposite key keeps them too")
 
-	# The hold is followed during an attack too (D-099): letting go and pushing
+	# The hold is followed during an attack too: letting go and pushing
 	# again mid-move is a fresh push, in the camera on screen.
 	var s4 := RoomSim.new("lz_hall", "start")
 	for i in 400:
@@ -1159,6 +1156,7 @@ func test_target_switch() -> void:
 	a.z = sim.z + right.y * 1.4
 	o.x = sim.x + up.x * 2.0
 	o.z = sim.z + up.y * 2.0
+	sim.engage_t = 600   # in an exchange (D-357)
 	sim.step([0])
 	check(sim.guard_index == a.index, "she faces the nearer enemy")
 	sim.step([Buttons.UP])
@@ -1382,6 +1380,8 @@ func test_block() -> void:
 		sim.freeze = 0
 		sim.block_bar = 0.0
 		sim.danger_hits = 0
+		sim.parry_window = 0   # (the plain block: the parry has its own test, D-360)
+		sim.parry_t = 0
 		e.x = sim.x + sim.fx
 		e.z = sim.z + sim.fz
 	fresh.call()
@@ -1510,16 +1510,22 @@ func test_footwork() -> void:
 		sim.step([0])
 		n += 1
 	var slid := Vector2(sim.x, sim.z).distance_to(at)
-	check(n == RoomSim.root_motion()["run_stop"].size() - 1, "it plays out (%d ticks)" % n)
-	check(slid > 0.5 and slid < 0.9, "carrying her on %.2f m" % slid)
+	check(n >= 25 and n <= 32, "it plays out in about half a second (%d ticks, D-361)" % n)
+	check(slid > 0.35 and slid < 0.55, "carrying her on %.2f m" % slid)
 	sim = RoomSim.new("training", "practice", {"enemies": 0})
 	sim.armored = true
 	for i in 15:
 		sim.step([Buttons.RIGHT | Buttons.RUN])
 	sim.step([0])
-	for i in RoomSim.STOP_LOCK + 1:
-		sim.step([Buttons.LEFT])
-	check(sim.stop_t == 0 and sim.moving, "the stick takes her out of it after %d ticks" % RoomSim.STOP_LOCK)
+	sim.step([Buttons.LEFT])
+	check(sim.stop_t == 0 and sim.moving, "the stick takes her out of it at once (D-361)")
+	sim = RoomSim.new("training", "practice", {"enemies": 0})
+	sim.armored = true
+	for i in 15:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	sim.step([0])
+	sim.step([Buttons.BLOCK])
+	check(sim.stop_t == 0 and sim.blocking, "and so does the block")
 	# Sidestepping round an opponent.
 	var t := RoomSim.new("training", "practice", {"enemies": 1})
 	t.armored = true
@@ -1534,6 +1540,7 @@ func test_footwork() -> void:
 	e.intent = "walk"
 	e.x = t.x + up.x * 1.6
 	e.z = t.z + up.y * 1.6
+	t.engage_t = 600   # in an exchange with it (D-357)
 	for i in 30:   # (she turns to face it)
 		t.step([0])
 		e.x = t.x + up.x * 1.6
@@ -4063,6 +4070,190 @@ func test_dodge() -> void:
 	check(slow.dodge == "", "long after the direction she is walking that way, and that is no dodge")
 
 
+## D-357: she squares up to an opponent only in an exchange; else she moves freely.
+func test_exchange() -> void:
+	var make := func() -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		sim.armored = true
+		sim.step([0])
+		var b: Array = sim.camera_basis(sim.cam)
+		var up := Vector2(b[2], b[3])
+		var e = sim.enemies[0]
+		e.aggro = true
+		e.roar = 0
+		e.cool = 999
+		e.hold = 999
+		e.intent = "walk"
+		e.freeze = 9999
+		e.x = sim.x + up.x * 1.6
+		e.z = sim.z + up.y * 1.6
+		sim.fx = up.x
+		sim.fz = up.y
+		return [sim, e, up, Vector2(b[0], b[1])]
+	var r: Array = make.call()
+	var sim = r[0]
+	var e = r[1]
+	var right: Vector2 = r[3]
+	for i in 30:
+		sim.step([Buttons.RIGHT])
+	check(sim.guard_index == -1 and sim.strafe == 0 and Vector2(sim.fx, sim.fz).dot(right) > 0.95, "an enemy near, no blow yet: she walks freely, facing where she goes")
+	var walked := Vector2(sim.x, sim.z)
+	for i in 30:
+		sim.step([Buttons.RIGHT])
+	check(Vector2(sim.x, sim.z).distance_to(walked) > sim.walk_speed * 0.45, "at her walking pace")
+	# A blow taken starts the exchange: she faces it, and sidesteps.
+	r = make.call()
+	sim = r[0]
+	e = r[1]
+	sim.take_hit(e, 5)
+	sim.freeze = 0
+	sim.hurt = 0
+	for i in 20:
+		sim.step([Buttons.RIGHT])
+	var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+	check(sim.guard_index == e.index and sim.strafe != 0 and Vector2(sim.fx, sim.fz).dot(to) > 0.95, "after a blow she is squared up to it and sidesteps")
+	for i in sim.engage_ticks + 5:
+		sim.step([0])
+	check(sim.guard_index == -1 and sim.engage_t == 0, "the exchange over for %d ticks, she is free again" % sim.engage_ticks)
+	# Her own blow starts it too.
+	r = make.call()
+	sim = r[0]
+	e = r[1]
+	e.x = sim.x + r[2].x * 0.8
+	e.z = sim.z + r[2].y * 0.8
+	sim.step([Buttons.ATTACK])
+	for i in 40:
+		sim.step([0])
+	check(sim.engage_t > 0 and sim.guard_index == e.index, "landing a blow squares her up to it")
+	sim.step([Buttons.RIGHT | Buttons.RUN])
+	check(sim.engage_t == 0 and sim.guard_index == -1, "a run breaks it off")
+	# A dodge with one near is judged from it, and is an exchange.
+	r = make.call()
+	sim = r[0]
+	e = r[1]
+	for i in 30:   # (walking to the side: she faces that way by now)
+		sim.step([Buttons.RIGHT])
+	e.x = sim.x + r[2].x * 1.6
+	e.z = sim.z + r[2].y * 1.6
+	sim.step([Buttons.RIGHT | Buttons.EVADE])
+	check(sim.dodge == "dodge_right" and sim.engage_t > 0 and sim.guard_index == e.index, "a dodge with an enemy near goes round it, and squares her up (%s)" % sim.dodge)
+
+
+## D-358: the counter after a perfect dodge goes for the enemy she slipped.
+func test_counter_aim() -> void:
+	var setup := func() -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 2})
+		sim.armored = true
+		sim.step([0])
+		var b: Array = sim.camera_basis(sim.cam)
+		var right := Vector2(b[0], b[1])
+		var up := Vector2(b[2], b[3])
+		var e = sim.enemies[0]
+		var o = sim.enemies[1]
+		for z in [e, o]:
+			z.aggro = true
+			z.roar = 0
+			z.sees = true
+			z.cool = 999
+			z.hold = 999
+		sim.x = 0.0
+		sim.z = 0.0
+		e.x = up.x * 0.9   # the attacker, up the screen
+		e.z = up.y * 0.9
+		e.fx = -up.x
+		e.fz = -up.y
+		o.x = right.x * 2.6   # another, to the right: where the dodge carries her
+		o.z = right.y * 2.6
+		o.freeze = 9999
+		sim.fx = up.x
+		sim.fz = up.y
+		e.attack_t = e.ATTACK_HIT - 5
+		return [sim, e, o, right, up]
+	var r: Array = setup.call()
+	var sim = r[0]
+	var e = r[1]
+	var o = r[2]
+	sim.step([Buttons.EVADE | Buttons.RIGHT])
+	check(sim.perfect and sim.slip_index == e.index, "the dodge slips the attacker's blow, and remembers whose")
+	while sim.dodge != "":
+		sim.step([Buttons.RIGHT])
+	e.attack_t = 0
+	e.cool = 999
+	sim.step([Buttons.RIGHT | Buttons.ATTACK])   # the dodge's direction still held, toward the other one
+	var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
+	check(sim.counter and Vector2(sim.fx, sim.fz).dot(to) > 0.98 and sim.melee_target == e.index, "the counter goes for the one she dodged, not where the held stick points")
+	# The stick pushed anew since the dodge picks another.
+	r = setup.call()
+	sim = r[0]
+	e = r[1]
+	o = r[2]
+	sim.step([Buttons.EVADE | Buttons.RIGHT])
+	while sim.dodge != "":
+		sim.step([0])
+	e.attack_t = 0
+	e.cool = 999
+	sim.step([Buttons.RIGHT])
+	sim.step([Buttons.RIGHT | Buttons.ATTACK])
+	check(sim.counter and Vector2(sim.fx, sim.fz).dot(r[3]) > 0.98, "the stick pushed again after the dodge aims the counter itself")
+
+
+## D-360: BLOCK pressed just before a blow lands parries it.
+func test_parry() -> void:
+	var setup := func() -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		sim.armored = true
+		sim.step([0])
+		var e = sim.enemies[0]
+		e.aggro = true
+		e.roar = 0
+		e.cool = 999
+		e.hold = 999
+		e.x = sim.x + sim.fx
+		e.z = sim.z + sim.fz
+		return [sim, e]
+	var r: Array = setup.call()
+	var sim = r[0]
+	var e = r[1]
+	sim.step([RoomSim.BLOCK])
+	check(sim.blocking and sim.parry_t == RoomSim.PARRY_WINDOW, "BLOCK pressed opens the parry's window")
+	for i in 4:
+		sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20, RoomSim.FLOOR_SHARE)
+	check(sim.hp == RoomSim.MAX_HP and sim.hurt == 0 and sim.floored == 0 and sim.block_bar == 0.0, "a blow in the window takes nothing, not even a heavy one, and fills no bar")
+	check(e.stun > 0 and e.hp == e.max_hp and sim.events.any(func(v): return v.type == "parry"), "the attacker staggers, unhurt")
+	check(sim.counter_t > 0 and sim.slip_index == e.index, "and her next strike is a counter, at that one")
+	sim.freeze = 0
+	e.freeze = 0
+	sim.step([RoomSim.BLOCK | Buttons.ATTACK])
+	check(sim.action == "punch1" and sim.counter and not sim.blocking, "a strike pressed with the fists still up goes, as the counter")
+	# Held from before: an ordinary block.
+	r = setup.call()
+	sim = r[0]
+	e = r[1]
+	for i in RoomSim.PARRY_WINDOW + 2:
+		sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20)
+	check(sim.hp == RoomSim.MAX_HP - 5 and sim.block_bar > 0.0 and e.stun == 0, "a block held longer than the window is an ordinary block")
+	# Tapping it over and over opens no new window before PARRY_COOL.
+	r = setup.call()
+	sim = r[0]
+	e = r[1]
+	sim.step([RoomSim.BLOCK])
+	for i in RoomSim.PARRY_WINDOW + 1:
+		sim.step([0])
+	sim.step([RoomSim.BLOCK])
+	check(sim.blocking and sim.parry_t == 0, "a second press too soon after the first is only a block")
+	# From behind, it lands.
+	r = setup.call()
+	sim = r[0]
+	e = r[1]
+	e.x = sim.x - sim.fx
+	e.z = sim.z - sim.fz
+	sim.step([RoomSim.BLOCK])
+	sim.take_hit(e, 20)
+	check(sim.hp == RoomSim.MAX_HP - 20 and sim.hurt > 0, "a blow from behind is not parried")
+
+
 func test_guard_dodge() -> void:
 	for held in [Buttons.LEFT, Buttons.RIGHT, Buttons.DOWN, Buttons.UP, Buttons.UP | Buttons.RIGHT]:
 		var sim := RoomSim.new("lz_hall", "start")
@@ -4075,6 +4266,7 @@ func test_guard_dodge() -> void:
 		e.freeze = 100
 		sim.fx = up.x
 		sim.fz = up.y
+		sim.engage_t = 600   # in an exchange with it (D-357)
 		for i in 26:
 			sim.step([held])
 		var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
@@ -4092,6 +4284,7 @@ func test_guard_dodge() -> void:
 	first.z = crowd.z
 	first.aggro = true
 	first.freeze = 100
+	crowd.engage_t = 600
 	crowd.step([0])
 	var other = RoomSim.Zombie.new({"pos": [crowd.x, crowd.z - 1.0]})
 	other.index = 9
@@ -4524,15 +4717,24 @@ func test_aim_lock() -> void:
 	check(sim.aim_at == e.index, "and back the other way")
 	for i in 10:
 		sim.step([RoomSim.AIM])
+	var third = Z.new({"pos": [sim.x - 1.0, sim.z]})   # nearer to her, but further from her target than `other`
+	third.index = 78
+	third.x = sim.x
+	third.z = sim.z + 0.8
+	sim.enemies = [e, third, other]
 	e.dead = true
-	var faced := Vector2(sim.fx, sim.fz)
+	sim.step([RoomSim.AIM])
+	check(sim.aim_at == other.index, "her target dead, the lock moves to the enemy nearest to it (D-359)")
+	var to_other := Vector2(other.x - sim.x, other.z - sim.z).normalized()
 	for i in 20:
 		sim.step([RoomSim.AIM])
-	check(sim.aim_at == -1 and Vector2(sim.fx, sim.fz).is_equal_approx(faced), "her target dead, she aims on the same way: no new lock by itself")
-	sim.step([0])
-	for i in 3:
+	check(Vector2(sim.fx, sim.fz).dot(to_other) > 0.99, "and she turns to it")
+	other.dead = true
+	third.dead = true
+	var faced := Vector2(sim.fx, sim.fz)
+	for i in 10:
 		sim.step([RoomSim.AIM])
-	check(sim.aim_at == other.index, "L1 let go and pressed again locks on the nearest again")
+	check(sim.aim_at == -1 and Vector2(sim.fx, sim.fz).is_equal_approx(faced), "with none left she aims on the same way, no lock")
 
 
 ## D-265: a shot with no lock goes along the gun, at her side, a little wider

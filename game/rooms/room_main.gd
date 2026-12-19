@@ -841,6 +841,10 @@ func _on_events() -> void:
 			"block":   # a blow on her block (D-349): a dull knock, a small jolt of the picture
 				Audio.play_pool("hit_light", -4.0, randf_range(0.62, 0.7))
 				_shake = maxf(_shake, SHAKE_HURT * 0.4)
+			"parry":   # a blow turned aside (D-360): a sharp ring and a jolt
+				Audio.play_pool("hit_heavy", -3.0, randf_range(1.5, 1.6))
+				Audio.play_pool("hit_light", -5.0, randf_range(1.25, 1.35))
+				_shake = maxf(_shake, SHAKE_HURT * 0.5)
 			"block_break":   # her block gives: the blow lands as any other (its "hurt" follows), with a crack over it
 				Audio.play_pool("hit_heavy", -2.0, randf_range(1.05, 1.12))
 			"hurt":   # a blow lands on her: blood off her far side, and the thud
@@ -1108,10 +1112,10 @@ func _draw() -> void:
 				if Input.is_joy_button_pressed(d, b):
 					down.append(b)
 			pads.append("%s buttons %s" % [Input.get_joy_name(d), down])
-		# Whose directions the stick follows (D-099): the camera on screen, or the one a cut left.
+		# Whose directions the stick follows (D-356): the camera on screen, or the one a cut left.
 		var dirs := "-" if sim.hold_cam < 0 else str(sim.room.cameras[sim.hold_cam].id)
 		_input_label.text = "held %s  running %s  %s\ncamera %s  directions %s%s\n%s" % [held, sim.running, "run" if sim.running else ("walk" if sim.moving else "idle"),
-			sim.room.cameras[sim.cam].id, dirs, "  turning" if sim.ease else "", "\n".join(pads)]
+			sim.room.cameras[sim.cam].id, dirs, "  squared up" if sim.guard_index >= 0 else "", "\n".join(pads)]
 
 
 ## Puts each mirror camera in use (D-101, D-105) at the room camera's mirror

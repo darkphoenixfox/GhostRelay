@@ -305,7 +305,7 @@ func show_sim(sim) -> void:
 		_play(want, blend)
 		_strike = false
 	if _anim == "run_stop" and want == _anim and sim.freeze == 0:   # in step with its travel in the game (D-247)
-		_follow(float(sim.stop_t - 1), 1.0)
+		_follow(float(sim.stop_t - 1) * RoomSim.STOP_RATE, RoomSim.STOP_RATE)
 	elif (_anim.begins_with("sidestep") or _anim == "step_back") and want == _anim and sim.freeze == 0:
 		_follow(sim.strafe_pos, sim.strafe_rate)
 
