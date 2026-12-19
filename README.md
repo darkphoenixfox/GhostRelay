@@ -37,7 +37,7 @@ Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#comba
 
 The pad's buttons can be changed in Settings > Controls (D-351). In menus, LB / RB (L1 / R1) also switch tabs.
 
-Choose camera-relative or tank controls on the title screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.
+Movement follows the screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.
 
 ## Browser build (D-146)
 

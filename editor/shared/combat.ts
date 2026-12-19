@@ -33,13 +33,15 @@ export const pressure: Record<string, Field> = {
   attackers: ["Attackers at once", 1, 1, 3, 1],
   offscreen: ["Off-screen attacks", 0, 0, 1, 1],
 };
-// Keep in sync with RoomSim.PERFECT_WINDOW and COUNTER_WINDOW (D-233).
+// Keep in sync with RoomSim.PERFECT_WINDOW, COUNTER_WINDOW (D-233), ENGAGE_TICKS (D-357) and PARRY_WINDOW (D-360).
 export const perfect: Record<string, Field> = {
   perfect: ["Perfect dodge window (ticks)", 10, 0, 30, 1],
   counter: ["Counter window (ticks)", 75, 0, 180, 1],
   focus: ["Focus (ticks of your time)", 120, 0, 600, 10],
   focus_scale: ["Focus time pace", 0.6, 0.1, 1, 0.05],
   focus_enemy: ["Enemy pace in focus (share of yours)", 0.5, 0.1, 1, 0.05],
+  parry: ["Parry window (ticks)", 10, 0, 30, 1],
+  engage: ["Squared up after an exchange (ticks)", 90, 0, 300, 5],
 };
 export const cadence: Record<string, Field> = {
   follow: ["Follow-through", 7, 1, 15, 1],

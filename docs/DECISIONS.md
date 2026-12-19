@@ -3049,3 +3049,78 @@ The director: when you pick up an item that can go in the shortcuts and a slot i
 
 ## D-354: the testers' zip is named with its build time (2026-12-19)
 The director: add a timestamp to the zip filenames. `scripts\build_pc.ps1` now writes `builds\GhostRelay-windows-<yyyyMMdd-HHmm>.zip` (local time) instead of overwriting `builds\GhostRelay-windows.zip` (D-170). Earlier zips stay, so builds can be told apart and kept; `builds\` is not in git, and old ones are deleted by hand.
+
+## D-355: tank controls are removed (2026-12-19)
+The director: tank controls are a no go in this type of combat; remove them completely. Supersedes D-154's tank controls, D-161's and D-162's turning on the spot, D-209's question on the title and D-279.
+- **Gone:** `RoomSim.tank` and its turning and walking, `Settings.tank` and `TANK_OFFERED`, the title's "How do you want to move?" step, the settings menu's MOVEMENT row, `--gr-tank`, their strings and tests.
+- **The turn-on-the-spot clips** go too: `turn_left/right(_hurt)` leave `fighter.glb`, `bare.glb` and `bare_root.json` are deleted with their four source clips. `make_anims.py` keeps its "turn" option, unused.
+- **Kept:** `walk_back` and `walk_back_hurt`, which backing away from an opponent still plays (D-159).
+- The title is now the logo, then loading. The settings menu has eight rows.
+- Tests that used tank input to strike or dodge "the way she faces" now use the stick in the camera's directions.
+
+## D-356: across a camera cut the old directions hold until the stick is let go (2026-12-19)
+The director: the direction handling at camera cuts had been patched until it was worse. Asked which rule to use, they chose the simplest. Supersedes D-074 and D-099.
+- **The rule:** a push of the stick takes the directions of the camera on screen and keeps them for as long as the stick stays pushed, however it is turned and across any number of cuts. Only letting go ends it; the next push takes the camera then on screen.
+- **Gone:** the 60 degree flick that handed over mid-hold (`HOLD_DEG`, `HOLD_TICKS`, the recent angles) and the 12 degrees a tick turn into the new directions (`ease`, `EASE_COS`, `EASE_SIN`). Both changed what the stick meant while it was held, which was the unpredictable part.
+- **The catch, accepted (as in D-099):** under a camera facing nearly the other way, steering is mirrored on screen until the stick is let go.
+- Unchanged: the cut cooldown (D-084), the combat hold and margin (D-224), combat cameras (D-239), the editor's harsh-cut warning.
+- `--gr-input` shows the camera whose directions the stick follows, and "squared up" while you face an opponent (D-357).
+
+## D-357: you square up to an opponent only in an exchange (2026-12-19)
+The director named the automatic facing of near enemies as one of the things that felt wrong, and chose this. Supersedes D-220's automatic facing; D-236's switching and D-247's sidesteps now apply only while squared up.
+- **Free by default:** you face where you walk and walk at your pace, also next to an enemy. Strikes still aim themselves (D-051, D-217).
+- **An exchange** starts when you land a blow, take or block one, parry, kip up into enemies, or evade with a hunting enemy within 2.5 m. For `ENGAGE_TICKS` 90 after the last of those (counted while you are free to move) you are squared up as before: you face the opponent, the stick sidesteps and backs off, the fighting stance plays, and the hold reaches 3.3 m.
+- **Running ends it at once.**
+- **Evades** with a hunting enemy within 2.5 m are still judged from that enemy, so a long-held direction sidesteps it (D-220's reason), unless you are running.
+- The Combat panel has it as "Squared up after an exchange"; 0 never squares up.
+
+## D-358: the counter goes for the enemy you dodged (2026-12-19)
+The director: after a perfect dodge the kick sometimes tracks a different enemy and feels janky. Cause: a strike with the stick held dropped the remembered opponent and aimed where the stick pointed, and after a dodge the stick is usually still held in the dodge's direction.
+- The sim remembers whose blow you slipped (`slip_index`, `slip_tick`), also on a parry.
+- A counter or drop kick turns you to that enemy and aims at it, while it is on its feet. The direction held since before the dodge is ignored. A new push of the stick after the dodge began aims the strike as usual, so another enemy can still be chosen on purpose.
+
+## D-359: the gun's lock moves on when its target dies (2026-12-19)
+The director: when you shoot an enemy dead, move the lock to an enemy near the killed one. Supersedes D-172's "no new lock by itself".
+- When the locked enemy is dead, the lock goes to the enemy in your sight nearest to it, one on its feet before one on the floor, at any distance. With none, there is no lock and you aim on as you faced.
+- A target that is only knocked down keeps the lock, as before (D-265).
+
+## D-360: the parry (2026-12-19)
+The director asked for a perfect block, and chose: stagger and counter, no slow motion, so it stays distinct from the perfect evade.
+- **Input:** BLOCK pressed no more than `PARRY_WINDOW` 10 ticks before a blow from in front lands. The press is kept 6 ticks until you are free to block. A new window opens `PARRY_COOL` 30 ticks after the last at the soonest, so tapping the button does not parry everything.
+- **Effect:** no damage, nothing on the block's bar, 8 ticks of hit-stop, the attacker staggers 70 ticks and is shoved 0.5 m, unhurt. Your next strike within the counter window is a counter (D-233) at that enemy (D-358). A heavy blow that would floor you is parried the same.
+- **A strike pressed with the fists up** now lowers them and goes at once (before, nothing was pressed while blocking), so parry into counter needs no release.
+- Sound: two of the hit sounds pitched up, and a small shake. A sound of its own is the director's to supply.
+- The Combat panel has the window; 0 switches the parry off.
+
+## D-361: the run stop is short and can be left at once (2026-12-19)
+The director named the run stop as feeling heavy, and chose this. Changes D-247's run stop.
+- The clip plays at 1.8 times its pace (`STOP_RATE`): 30 ticks instead of 54, carrying you 0.46 m instead of 0.76 (`STOP_SCALE` 0.6).
+- The stick takes you out of it from the first tick (`STOP_LOCK` is gone), as do a strike, an evade, the gun, and now the block.
+
+## D-362: the kip up (2026-12-19)
+The director supplied Mixamo's "Kip Up": from the floor to your feet with a kick, as in martial arts films, by tapping kick when you fall; minor damage to all enemies in range, all round, and they stagger back. Asked how the input should work, they chose one press any time during the fall.
+- **Input:** kick pressed while you fall or lie (D-331), also during the blow's hit-stop, is kept. From tick `KIP_FROM` 54 of the fall, when your body is on the floor, you kip up. Pressed once you are already rising, it does nothing.
+- **The clip:** `kip_up`, the mocap at 1.8 times its pace, 68 ticks. At tick 32 the legs whip round: every enemy on its feet within 1.6 m, any direction, with a clear line, takes 1 life, staggers 50 ticks and is shoved 1 m, with 6 ticks of hit-stop. It counts as an exchange (D-357).
+- **Safe:** nothing lands on you during it, and you are guarded for a moment after, as after a fall (D-348). From tick 54 a button or the stick ends it.
+- With it you are up about a second sooner than the 2.9 s of lying and rising.
+
+## D-363: the roll forward (2026-12-19)
+The director asked whether evading while running is a good idea, and supplied Mixamo's "Quick Roll To Run" for it. Supersedes "there is no forward dodge" (D-159, D-220).
+- Evade with the stick the way you face, or ahead of the opponent you are dodging, is the roll, where the stick points: clip `roll` at 1.6 times its pace, 53 ticks. Half of its 5.4 m of travel goes to the game (`ROLL_SCALE`): 2.7 m, about your running pace.
+- It works from standing, a walk or a run. While you run, evades are judged from your own heading, not from a near enemy.
+- You come out of it at a run's pace: with the stick held you go straight on (running if RUN is held), and the run-up for the running kick is kept. With the stick let go, the run stop plays.
+- No invulnerability beyond the perfect dodge's rule (D-233), which applies to it too.
+
+## D-364: with the gun up and a target, the stick walks you any way (2026-12-19)
+The director named aiming movement as feeling wrong, and chose free movement while locked on.
+- Locked on a target, the stick walks you in its direction, still facing the target: forward at the gun walk's pace, back at the backward walk's, sideways at 0.75 m/s (`aim_move` 2 and -2).
+- With no target nothing changes (director): the stick turns you, and held the way you face it walks you forward.
+- **Sideways has no clip.** The view builds `gun_left` and `gun_right` when the moves load: the sidestep's hips and legs under the aiming pose's body, arms and head, in step with your travel. A real clip from the director can replace it.
+
+## D-365: the hand sits higher on the gun; a close-up tool (2026-12-19)
+The director asked to refine the hands on the gun: the right hand round the grip, the trigger finger, the left support hand.
+- **The gun** is 1.6 cm lower in the right hand (`GUN_AT` up -0.052), so the hand is high on the grip, under the slide.
+- **The left hand's fingers** curl further (82, 88, 55 degrees), wrapping the front of the grip over the right hand's fingers.
+- **Not done, the trigger finger:** the rig has one finger chain a hand (Index1 to Index3) that all four fingers follow, plus the thumb. The index cannot lie on the trigger while the others hold the grip until the model's fingers are rigged apart.
+- **Not done, the left hand's place:** it stays where the aiming clip puts it. Moving it onto the grip needs arm IK.
+- `tools/closeup.gd` renders your character from hand distance (right, left, top, under, front, back) or whole (wide), after holding given buttons for a number of ticks; `--floor` knocks you down first. It was used for these and for checking the kip up and the gun sidestep.

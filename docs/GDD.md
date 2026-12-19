@@ -52,7 +52,7 @@ The choice is always yours. The more you have died, the louder the Patron's voic
 
 ## Exploration
 
-A new game starts without armour. Fixed camera angles frame each room. In modern controls, movement follows the screen. Holding a direction across a camera cut preserves the old heading until the player redirects or releases the stick. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). Tank controls exist but are not offered for now, because fighting with them does not work yet (D-279).
+A new game starts without armour. Fixed camera angles frame each room. Movement follows the screen. Across a camera cut the stick keeps the old camera's directions for as long as it stays pushed, however you turn it; the new camera's directions apply once you let go (D-356). While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). There are no tank controls (D-355).
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
 
@@ -92,19 +92,27 @@ The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can
 
 ### Facing and dodging
 
-With modern controls, an armoured fighter automatically faces a visible aggressive enemy within 2.5 m while walking or standing. Focus holds out to 3.3 m and breaks on cover or a fall. Landing or taking a hit can switch focus. Running allows free steering and tank controls retain manual facing.
+You move freely, facing where you walk, also next to an enemy. You square up to an opponent only in an exchange (D-357): for 1.5 s after you land a blow, take or block one, or evade with a hunting enemy within 2.5 m. Squared up, you face it, the stick sidesteps and backs off, and the stick held at another enemy switches to it (D-236). The hold reaches 3.3 m and breaks on cover or a fall. Running ends it at once.
 
 Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225). The waiting enemies spread round you, at least 80° apart, and shift their places now and then (D-240).
 
 An enemy wises up to a long beating: blows less than a second apart count as one beating, and after the seventh (the longest route) each blow staggers it 15 % less, down to 40 %. A short string works as always; mashing on and on leaves gaps for its counter (D-241). Your hook, the third punch, leaves you short half the time: it staggers the enemy only briefly, and the counter it throws as soon as it is free comes through your blows, so you dodge or take it (D-332).
 
-Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
+Hold a direction, then press evade. With a hunting enemy within 2.5 m the direction is relative to it, even after a long hold, unless you are running; forward diagonals sidestep. Straight ahead is the roll forward (D-363): 2.7 m in under a second, out of a walk or a run, and you come up running if the stick is still held. Dodging relies on moving clear of the hit and grants no invulnerability.
 
 A blow as hard as the running flip kick (AlterEgo's running kick and jumping kick, the termininja's leap) floors you: you fall, lie a moment and get up, about 2.9 s, and nothing lands on you while you are down (D-331). No stun lock: at most three blows chain into one stagger, and for half a second after a stagger or getting up no blow lands, so you can dash away; a dodge pressed during the stagger goes as it ends, and your own attack ends that guard (D-348).
 
 A dodge pressed during the dodge cooldown, another dodge or the end of a stagger is kept for 10 ticks and goes as soon as it can (D-235). The second kick can branch into the hook with punch; a string changes between punches and kicks once at most.
 
 In DANGER (25 life or less) it takes two more blows to die: no blow kills you before you are in DANGER, and the first blow there leaves you at 1 life at worst (D-244).
+
+**Counter aim (D-358).** The counter or drop kick after a perfect dodge or a parry goes for the enemy whose blow you slipped, while it stands. The direction still held from the dodge does not aim it; a new push of the stick does.
+
+**Parry (D-360).** Block pressed no more than 10 ticks before a blow from in front lands turns it aside: no damage, nothing on the block's bar, the attacker staggers back, and your next strike within the counter window is a counter. A strike pressed with your fists still up goes at once. A new parry window opens 0.5 s after the last at the soonest. No slow motion: that stays the perfect evade's.
+
+**Kip up (D-362).** Knocked down, press kick any time while you fall or lie: as your body reaches the floor you spring up with a kick instead of rising slowly. It takes 1 life from every enemy on its feet within 1.6 m, all round you, and staggers them back. Nothing lands on you meanwhile.
+
+**Run stop (D-361).** Letting go of the stick at a run pulls you up in half a second over 0.46 m. The stick, a strike, the block or an evade take you out of it at once.
 
 **Block (D-349).** Hold L1 (keyboard F; D-351) to block: you stand your ground with your fists up, and the stick turns you on the spot. A blow from in front takes a quarter of its damage, never your last life point, and pushes you back a little. Four ordinary blows, three hard swipes or two blows heavy enough to floor you break the block, and that blow staggers you. The block recovers a moment after the last blocked blow. A dodge breaks out of it.
 
@@ -118,7 +126,7 @@ A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodg
 
 ### Handgun
 
-The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L2, keyboard Q; D-351) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies. The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. With the gun up the stick walks you forward or back (D-141, D-172, D-265).
+The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L2, keyboard Q; D-351) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies; then it moves at once to the enemy in sight nearest to the dead one (D-359). The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. Locked on, the stick walks you any way, forward, back or sideways, still facing your target (D-364). With no target the stick turns you, and held the way you face it walks you forward (D-141, D-172, D-265).
 
 Attack fires, once every 16 ticks. A shot goes along the gun and hits the first body on its line; locked on a body on the floor, your arms and gaze bend down to it. A shot takes 3 of a cyber zombie's 7 life. Special reloads: the magazine in the gun drops with whatever rounds are left, and the fullest spare goes in. A part-used magazine lies on the floor and can be picked up again. An empty gun clicks.
 

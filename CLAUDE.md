@@ -40,6 +40,7 @@ cd editor; npm test; npm run build; node tests/e2e.mjs   # editor checks: schema
 ```sh
 scripts/dev_run.sh --gr-play --gr-bot --screenshot=<dir> --screenshot-delay=<frames>   # automated test runs
 godot --headless --path . --script res://tools/balance.gd                              # bot plays stage 1, several seeds
+godot --path . --script res://tools/closeup.gd -- --out=<dir> [--hold=aim+left] [--ticks=N] [--views=right,left,top,under,front,back,wide] [--dist=0.5] [--floor]   # close-ups of your character: the hands on the gun, a pose at a tick (D-365)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id>   # build a room from its spec.json (D-021)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --json-only   # room.json only, no re-render (D-033)
 blender --background --python scripts/tools/build_room.py -- assets/rooms/<id> --glass-only  # glass mask + behind-depth only (D-042)
@@ -59,7 +60,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-flags=a,b`: start with those mechanics flags set (D-124).
 - `--gr-beaten=the_one`: those training programs already beaten, so the ones that wait for them are offered (D-347).
 - `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
-- `--gr-tank`: tank controls for this run (D-154). `--press=back` opens the settings menu.
+- `--press=back` opens the settings menu.
 - `--gr-focus`: holds the perfect dodge's focus on: slow time, slower enemies, afterimages (D-243).
 - `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).
 - `--gr-aa=<mode>`: the antialiasing for this run: off, fxaa, smaa, msaa2, msaa4 (the default), msaa8, msaa4_smaa (D-342).

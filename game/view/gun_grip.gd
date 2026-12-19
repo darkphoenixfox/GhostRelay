@@ -7,7 +7,7 @@ extends SkeletonModifier3D
 ## Each finger bone's curl at amount 1: [bone (short name), axis in the bone's own space, degrees].
 const CURL := [
 	["RightHandIndex1", Vector3(0, 0, 1), 55.0], ["RightHandIndex2", Vector3(0, 0, 1), 75.0], ["RightHandIndex3", Vector3(0, 0, 1), 50.0],
-	["LeftHandIndex1", Vector3(0, 0, -1), 50.0], ["LeftHandIndex2", Vector3(0, 0, -1), 70.0], ["LeftHandIndex3", Vector3(0, 0, -1), 45.0],
+	["LeftHandIndex1", Vector3(0, 0, -1), 82.0], ["LeftHandIndex2", Vector3(0, 0, -1), 88.0], ["LeftHandIndex3", Vector3(0, 0, -1), 55.0],
 	# The thumbs laid forward along the gun (D-145): rolled, they stood straight up through the slide.
 	["RightHandThumb1", Vector3(0.494, 0, 0.869), 42.0], ["LeftHandThumb1", Vector3(0.112, 0, -0.994), 40.0],
 ]
