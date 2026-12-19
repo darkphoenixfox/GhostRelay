@@ -3000,3 +3000,13 @@ The director: show the glitched VR training only to players who have beaten The 
 - **Beaten** means its first wave cleared: every enemy of the wave down, as the "wave clear" banner shows. The sim notes it in `beaten`, which is kept in the save with the progress that lasts (`SAVED`), not reset by F10. A new game starts with nothing beaten.
 - The menu shows the offered programs in the Library's order, so after The One is beaten the glitched program appears right after it. Change difficulty between waves shows the same list.
 - **Dev:** `--gr-beaten=the_one` starts with those programs already beaten, to test the glitched program at once.
+
+## D-348: AlterEgo flips often, not every time it can; no stun lock (2026-12-19)
+The director: Ego enemies still flip every time they can, which should be something they do often but not constantly. And you got stun-locked between three enemies and a wall, without a chance to dash away.
+- **Flip chance:** when an AlterEgo or UberEgo could crouch for its flip (D-336: 1.6 to 2.6 m, its turn, past its rest), it does so 4 times in 10 (`ALTER_FLIP_CHANCE`). Otherwise it comes in close for its jab and kick strings. The flip is then not considered again for 45 to 120 ticks (`ALTER_FLIP_PASS`). Over 100 seeds, 46 open with the flip and 54 come in. Once close, it flips again only when you back off into its range, and then by the same chance. A counter (`hit_back`) is unchanged.
+- **Chain cap:** at most 3 blows (`HURT_CHAIN`) chain into one stagger, each restarting it as before. Any further blow before the stagger ends lands on nothing: no damage, no stagger, and the enemy hears a miss.
+- **Guard:** for 30 ticks (`HURT_GUARD`, 0.5 s) after a stagger ends, or after getting up from the floor (D-331), no blow lands. Your own attack or a shot ends it at once, so it is for getting away, not for free hits. Dodges keep it.
+- **Dodge kept through the stagger:** a dodge pressed at any point in a stagger is kept to its end (before, only in its last 10 ticks) and goes on the first free tick.
+- A single enemy's own string still lands in full: its blows come inside the stagger, under the cap. The guard and the cap are there for several enemies taking turns.
+- **Not done:** the guard has no look of its own. A brief flicker could show it, if wanted.
+- Tests: three blows chain and a fourth lands on nothing; the guard after a stagger and after getting up; blows land again after it; a dodge pressed early in a stagger goes as it ends; your attack ends the guard; over 30 seeds the flip comes sometimes, and a close approach otherwise. The test for two blows from DANGER now clears the stagger between its blows, which are meant as separate hits.

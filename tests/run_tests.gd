@@ -49,6 +49,8 @@ func _initialize() -> void:
 	test_drop_kick()
 	test_footwork()
 	test_two_blows_from_danger()
+	test_no_stun_lock()
+	test_flip_not_always()
 	test_programs()
 	test_relay()
 	test_relay_chair()
@@ -1280,6 +1282,83 @@ func test_beating() -> void:
 	check(e.stun == 40, "a rest and it staggers in full again")
 
 
+## No stun lock (D-348): three blows at most chain into one stagger; free of
+## it, or up from the floor, for a moment no blow lands; a dodge pressed in the
+## stagger goes the moment it ends; her own attack ends the guard.
+func test_no_stun_lock() -> void:
+	var sim := RoomSim.new("training", "practice", {"enemies": 1})
+	sim.armored = true
+	var e = sim.enemies[0]
+	e.aggro = false
+	var lives := []
+	for i in 4:
+		lives.append(sim.hp)
+		sim.take_hit(e, 5)
+		sim.freeze = 0
+	lives.append(sim.hp)
+	check(lives[1] < lives[0] and lives[2] < lives[1] and lives[3] < lives[2] and lives[4] == lives[3], "three blows chain into a stagger; a fourth lands on nothing (%s)" % [lives])
+	while sim.hurt > 0:
+		sim.step([0])
+	check(sim.guard_t == RoomSim.HURT_GUARD and sim.guarded(), "free of it, she is guarded for %d ticks" % RoomSim.HURT_GUARD)
+	var was: int = sim.hp
+	sim.take_hit(e, 5)
+	check(sim.hp == was and sim.hurt == 0, "a blow then lands on nothing")
+	for i in RoomSim.HURT_GUARD:
+		sim.step([0])
+	sim.take_hit(e, 5)
+	check(sim.hp < was and sim.hurt > 0 and sim.hurt_chain == 1, "after it, blows land again, a new chain")
+	sim.freeze = 0
+	for i in 8:
+		sim.step([0])
+	sim.step([RoomSim.DODGE | Buttons.LEFT])   # pressed early in the stagger, then let go
+	var free_at := -1
+	var dodged_at := -1
+	for i in RoomSim.HURT_TICKS + 4:
+		sim.step([0])
+		if free_at < 0 and sim.hurt == 0:
+			free_at = i
+		if dodged_at < 0 and sim.dodge != "":
+			dodged_at = i
+	check(free_at >= 0 and dodged_at >= free_at and dodged_at <= free_at + 1, "a dodge pressed in the stagger goes as it ends (free %d, dodge %d)" % [free_at, dodged_at])
+	var fs := RoomSim.new("training", "practice", {"enemies": 1})
+	fs.armored = true
+	fs.take_hit(fs.enemies[0], 5, RoomSim.FLOOR_SHARE)
+	fs.freeze = 0
+	while fs.floored > 0:
+		fs.step([0])
+	check(fs.guarded(), "up from the floor, she is guarded too")
+	fs.step([Buttons.ATTACK])
+	check(fs.action != "" and not fs.guarded(), "her own attack ends the guard")
+
+
+## The flip is often, not every time it could (D-348): over many seeds at its
+## range, some AlterEgos crouch for it first, others come in close.
+func test_flip_not_always() -> void:
+	var Zb = preload("res://game/rooms/zombie.gd")
+	var flips := 0
+	var closed := 0
+	for k in 30:
+		var rs := RoomSim.new("training", "practice", {"enemies": 0})
+		rs.god = true
+		var a = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.1]})
+		a.rng.seed = k
+		rs.enemies = [a]
+		a.aggro = true
+		a.roar = 0
+		a.delay = 0
+		a.again = {}
+		for i in 240:
+			rs.step([0])
+			var swung: Array = rs.events.filter(func(ev): return ev.type == "enemy_swing")
+			if not swung.is_empty():
+				if swung[0].move == "crouch":
+					flips += 1
+				else:
+					closed += 1
+				break
+	check(flips >= 4 and closed >= 8, "at its range it flips sometimes (%d of 30), and comes in close otherwise (%d)" % [flips, closed])
+
+
 ## D-244: from DANGER it takes two blows to die, whatever they take.
 func test_two_blows_from_danger() -> void:
 	var sim := RoomSim.new("training", "practice", {"enemies": 1})
@@ -1293,6 +1372,8 @@ func test_two_blows_from_danger() -> void:
 		if entered < 0 and sim.injured():
 			entered = blows
 		sim.freeze = 0
+		sim.hurt = 0   # (each blow on its own, not a chain: D-348)
+		sim.guard_t = 0
 	check(entered > 0 and blows - entered >= 2, "20-point swipes: in DANGER after %d, dead after %d" % [entered, blows])
 	var big := RoomSim.new("training", "practice", {"enemies": 1})
 	big.take_hit(e, 500)
@@ -4732,20 +4813,24 @@ func test_alter_ego() -> void:
 	check(dodges > 0, "it dodges her blows (%d)" % dodges)
 	# Its flip kick comes only after its run-in, and not again for a while (D-334).
 	check(not Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]}).moves.has(Zb.ALTER_RUN_KICK), "the flip kick is never an opener by itself")
-	var rs := RoomSim.new("training", "practice", {"enemies": 0})
-	var ri = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.3]})
-	rs.enemies = [ri]
-	ri.aggro = true
-	ri.roar = 0
-	ri.delay = 0
-	ri.again = {}   # (past its opening rest, D-335)
 	var seq := []
-	for i in 600:
-		rs.god = true
-		rs.step([0])
-		for ev in rs.events:
-			if ev.type == "enemy_swing" and ev.move in ["crouch", "run_kick"]:
-				seq.append([ev.move, i])
+	for k in 20:   # (a seed that flips: it doesn't every time, D-348)
+		var rs := RoomSim.new("training", "practice", {"enemies": 0})
+		var ri = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.3]})
+		ri.rng.seed = k
+		rs.enemies = [ri]
+		ri.aggro = true
+		ri.roar = 0
+		ri.delay = 0
+		ri.again = {}   # (past its opening rest, D-335)
+		for i in 600:
+			rs.god = true
+			rs.step([0])
+			for ev in rs.events:
+				if ev.type == "enemy_swing" and ev.move in ["crouch", "run_kick"]:
+					seq.append([ev.move, i])
+		if not seq.is_empty():
+			break
 	check(seq.size() >= 2 and seq[0][0] == "crouch" and seq[1][0] == "run_kick" and seq[1][1] - seq[0][1] >= 10 and seq[1][1] - seq[0][1] <= 23, "it crouches first, then flips: %s" % [seq])
 	# The flip floors her only when both its blows land (D-337).
 	for both in [false, true]:

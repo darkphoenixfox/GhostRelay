@@ -218,6 +218,11 @@ const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 
 const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
 const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.083], [22, 0.6], [31, 0.75], [65, 1.45]], "hits": [[9, 1.0, 0.5, 0.4], [22, 1.35, 0.6, 1.5]], "near": 0.0, "far": 2.8, "face": 0.9, "cool": 90, "track": 9, "travel": [[0.0, 0.0], [0.067, 0.127], [0.133, 0.243], [0.2, 0.472], [0.267, 0.755], [0.333, 1.047], [0.4, 1.348], [0.467, 1.618], [0.533, 1.817], [0.6, 1.889], [0.667, 1.882], [0.733, 1.873], [0.8, 1.868], [0.867, 1.834], [0.933, 1.778], [1.0, 1.731], [1.067, 1.729], [1.133, 1.74], [1.2, 1.726], [1.267, 1.708], [1.333, 1.686], [1.4, 1.667], [1.45, 1.659]]}   # (D-336: from its crouch, 0.083 s into the clip, only after ALTER_CROUCH)
 const ALTER_CROUCH_FIRST := 90   # ticks into a fight before its first crouch (D-335)
+## The flip is something it does often, not every time it can (D-348): when it
+## could crouch for it, it does so this often; otherwise it comes in close, and
+## the flip waits ALTER_FLIP_PASS ticks (from, to) before it is thought of again.
+const ALTER_FLIP_CHANCE := 0.4
+const ALTER_FLIP_PASS := [45, 120]
 ## Its flip's startup (D-336): the flip clip into its crouch (0.083 s in), held
 ## 0.1, 0.2 or 0.3 s at random (the player's window), then the flip from there.
 ## Not again for `again` ticks; from 1.6 to 2.6 m.
@@ -761,7 +766,7 @@ func step(sim, dt: float) -> void:
 			if attack_t == h[0]:
 				var to := her - Vector2(x, z)
 				var d := to.length()
-				var landed: bool = d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2])
+				var landed: bool = d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]) and not sim.guarded()   # (her guard after a stagger, D-348)
 				if landed:
 					# A heavy blow floors her only if the move's earlier blows landed too (D-337): the flip's both.
 					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1), float(h[3]) if landed_n == hi else minf(float(h[3]), 1.0))
@@ -793,6 +798,11 @@ func step(sim, dt: float) -> void:
 		var m := _move_for(gap)
 		if not m.is_empty() and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= float(m.face):
 			if hit_back or _ready_for("attack"):
+				if m.name == "crouch" and not hit_back and rng.randf() >= ALTER_FLIP_CHANCE:   # not this time: in close instead (D-348)
+					again["crouch"] = rng.randi_range(ALTER_FLIP_PASS[0], ALTER_FLIP_PASS[1])
+					intent = ""
+					_walk(sim, sim.x, sim.z, REACH, dt)
+					return
 				braced = braced and hit_back
 				move = _pick(m, gap)
 				if move.name == "crouch":   # held 0.1 to 0.3 s, at random (D-336)
