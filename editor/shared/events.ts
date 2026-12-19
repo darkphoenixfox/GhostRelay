@@ -89,6 +89,7 @@ export const ACTIONS: Kind[] = [
   { v: "remove", label: "Switch an enemy spawn off", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }] },
   { v: "move", label: "Move the player to a room", group: "Player", fields: [{ k: "room", label: "Room", t: "id", ref: "room" }, { k: "spawn", label: "Spawn", t: "id", ref: "spawn" }] },
   { v: "heal", label: "Give the player life", group: "Player", fields: [value(25, "Life points")] },
+  { v: "turn_away", label: "Turn the player's back to it", group: "Player", fields: [], tip: "The player faces away from what the event is about: the thing used (D-339)" },
   { v: "hurt", label: "Take life from the player", group: "Player", fields: [value(10, "Life points")] },
   { v: "sync", label: "Sync with a relay node (save)", group: "Player", fields: [{ k: "spawn", label: "Wake at spawn", t: "id", ref: "spawn" }], tip: "From now on a new body wakes at this spawn of this room, and the game is saved (D-288). Not in a training program" },
   { v: "programs", label: "Open the training programs", group: "Player", fields: [], tip: "The neural training's menu (D-257): the Library's programs, then Quit simulation. A program moves the player into its room with only what it gives; dying there shows the menu again, and Quit brings the player back where they were, as they were" },

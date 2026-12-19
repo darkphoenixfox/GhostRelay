@@ -325,7 +325,7 @@ func _show_gun(sim) -> void:
 	_mag.visible = _reload.at >= MAG_FROM and _reload.at < MAG_TO
 	if _mag.visible:
 		_mag.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
-		var palm: Vector3 = body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "LeftHandMiddle1")).origin * 0.6
+		var palm: Vector3 = body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "LeftHandIndex1")).origin * 0.6   # (her rig's fingers are index and thumb only: no LeftHandMiddle1, D-338)
 		_mag.global_position = _off_hand.global_transform * palm - b.y * (MAG_LENGTH * 0.5 * GUN_SCALE)
 
 

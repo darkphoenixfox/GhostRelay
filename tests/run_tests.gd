@@ -54,6 +54,7 @@ func _initialize() -> void:
 	test_relay_chair()
 	test_open_tank_door()
 	test_alter_ego()
+	test_her_bones()
 	test_tenant()
 	test_buffer_and_branches()
 	test_target_switch()
@@ -4378,6 +4379,7 @@ func test_relay_chair() -> void:
 	sim.hp = 30
 	sim._use(t)
 	check(sim.hp == RoomSim.MAX_HP and sim.relay_room == "lz_server" and sim.relay_spawn == "relay" and sim.events.any(func(ev): return ev.type == "save"), "lying back heals her, makes the node her wake point and saves")
+	check(Vector2(sim.fx, sim.fz).dot(Vector2(sim.x - float(chair.pos[0]), sim.z - float(chair.pos[2])).normalized()) > 0.99, "she gets up facing away from the chair (D-339)")
 	check(sim.cinematic == "chair_upload" and sim.cine_line and sim.message == "RELAY_CHAIR_REST", "the room dims and the line says only that she rests, not that it saved (D-327)")
 	sim.step([0])
 	sim.step([0])
@@ -4642,6 +4644,23 @@ func test_alter_ego() -> void:
 			us._step_enemies()
 		went.append(w.attack_t - t0)
 	check(went[1] == roundi(went[0] * 1.25), "it lives at 1.25 times AlterEgo's pace: %d ticks of its kick to %d" % [went[1], went[0]])
+
+
+## Every bone her view asks her rig for by name is in it (D-338): a missing one
+## threw "Index p_bone = -1" on every reload.
+func test_her_bones() -> void:
+	var gl = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/characters/kunoichi/torso.gltf"))
+	var names := {}
+	for i in gl.skins[0].joints:
+		names[str(gl.nodes[int(i)].name).replace(":", "_")] = true
+	var re := RegEx.new()
+	re.compile("BONE_PREFIX \\+ \"(\\w+)\"")
+	var src := FileAccess.get_file_as_string("res://game/view/actor_view.gd")
+	var n := 0
+	for m in re.search_all(src):
+		n += 1
+		check(names.has("mixamorig_" + m.get_string(1)), "her rig has %s" % m.get_string(1))
+	check(n >= 4, "the view's bones were found (%d)" % n)
 
 
 ## The rooms' loose things (D-291): kicked, every one moves, and none leaves the floor.

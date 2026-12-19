@@ -2916,3 +2916,15 @@ The director: the backflip's startup should stop in its first frames, as the cha
 The director: the hero fell from only one hit of the backflip; she should fall only when both hits connect.
 - An enemy counts its move's blows that land (`landed_n`). A blow of share 1.5 or more floors you (D-331) only if every earlier blow of the same move landed too; otherwise it is an ordinary stagger. A one-blow heavy move, such as the termininja's leap or AlterEgo's jumping kick, floors as before.
 - Tests check the flip's second blow alone only staggers, and after the first it floors.
+
+## D-338: the reload's magazine uses a bone her rig has (2026-12-19)
+The director reported `ERROR: Index p_bone = -1 is out of bounds (bone_size = 51)`.
+- **Cause:** during a reload the view put the magazine in her left palm at `LeftHandMiddle1`. Her 51-bone rig's fingers are index and thumb only, so the lookup gave -1 on every reload.
+- **Fix:** the palm is taken from `LeftHandIndex1`.
+- **Test:** every bone `actor_view.gd` asks her rig for by name must be in `kunoichi/torso.gltf`.
+
+## D-339: up from the save chair you face away from it (2026-12-19)
+The director: after using the save spot, the character should face away from the chair.
+- **New action `turn_away`** (game and editor): the player turns her back to what the event is about.
+- The relay chair's event uses it before the upload cinematic, so you turn while the screen is dimmed.
+- A test checks you face directly away from the chair.

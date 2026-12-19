@@ -1426,7 +1426,7 @@
  },
  "events": [
   {
-   "name": "Relay chair: rest, heal, wake here; the tank closes (D-318, D-321)",
+   "name": "Relay chair: rest, heal, wake here; the tank closes (D-318, D-321, D-339)",
    "when": {
     "on": "interact",
     "what": "mesh",
@@ -1446,6 +1446,9 @@
      "mesh": "relay_tank",
      "state": "closed",
      "room": ""
+    },
+    {
+     "do": "turn_away"
     },
     {
      "do": "cinematic",

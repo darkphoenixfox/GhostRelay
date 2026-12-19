@@ -2220,6 +2220,7 @@ func _rest_of_event() -> Array:
 ##   camera {cam}             holds the picture on that camera ("" lets go)
 ##   backdrop {set}           this room's painting set ("" = the usual paintings)
 ##   heal / hurt {value}
+##   turn_away                she turns her back to what the event is about (D-339)
 ##   move {room, spawn}       control {on}
 ##   programs                 the neural training's programs menu (D-257)
 ##   sync {spawn}             a relay node: a new body wakes at that spawn from now on; the game is saved (D-288)
@@ -2324,6 +2325,13 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 			else:
 				backdrops[room_id] = str(a.set)
 			events.append({"type": "backdrop"})
+		"turn_away":   # she turns her back to what the event is about (D-339): up from the save chair
+			if about.has("x") and about.has("z"):
+				var away := Vector2(x - float(about.x), z - float(about.z))
+				if away.length() > 0.001:
+					away = away.normalized()
+					fx = away.x
+					fz = away.y
 		"heal":
 			hp = mini(hp + int(a.get("value", 0)), MAX_HP)
 			hp_was = hp
