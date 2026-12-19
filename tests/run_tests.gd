@@ -4559,7 +4559,27 @@ func test_alter_ego() -> void:
 		g.step([0])
 	var its: Array = g.items.map(func(it): return it.kind)
 	its.sort()
-	check(g.enemies.map(func(e): return e.kind) == ["alter_ego", "alter_ego"] and its == ["blodex", "blodex", "handgun", "magazine", "magazine"], "it brings two AlterEgos, a gun, two magazines and two injectors: %s" % [its])
+	var kinds: Array = g.enemies.map(func(e): return e.kind)
+	kinds.sort()
+	check(kinds == ["alter_ego", "alter_ego", "uber_ego"] and its == ["blodex", "blodex", "handgun", "magazine", "magazine"], "it brings two AlterEgos and an UberEgo (D-333), a gun, two magazines and two injectors: %s" % [its])
+	# UberEgo (D-333): AlterEgo in red and gold, twice the life, black shadows, at 1.25 its pace, dodging more.
+	var ub = Zb.new({"kind": "uber_ego", "pos": [0.0, 0.0]})
+	var al = Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]})
+	check(ub.base == "alter_ego" and ub.max_hp == 2 * al.max_hp and ub.tempo == 1.25 and ub.evade > al.evade and ub.shadow == Color(0, 0, 0) and ub.body == "kunoichi_uber", "UberEgo: twice the life, 1.25 the pace, more dodges, black shadows, its own body")
+	check(ResourceLoader.exists("res://assets/models/characters/kunoichi_uber/torso.gltf"), "its body is there")
+	var went := []
+	for k in ["alter_ego", "uber_ego"]:
+		var us := RoomSim.new("training", "practice", {"enemies": 0})
+		var w = Zb.new({"kind": k, "pos": [us.x, us.z - 2.0]})
+		us.enemies = [w]
+		w.aggro = true
+		w.roar = 0
+		w._begin(us, Zb.ALTER_KICK)
+		var t0: int = w.attack_t
+		for i in 40:
+			us._step_enemies()
+		went.append(w.attack_t - t0)
+	check(went[1] == roundi(went[0] * 1.25), "it lives at 1.25 times AlterEgo's pace: %d ticks of its kick to %d" % [went[1], went[0]])
 
 
 ## The rooms' loose things (D-291): kicked, every one moves, and none leaves the floor.

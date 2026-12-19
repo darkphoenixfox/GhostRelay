@@ -126,10 +126,12 @@ An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each t
 | Termininja | 12 m | 150° | 5 m / 2.5 m |
 | Tenant | 9 m | 130° | 4 m / 2 m |
 | AlterEgo | 10 m | 140° | 5 m / 2.5 m |
+| UberEgo | 10 m | 140° | 5 m / 2.5 m |
 
 - **Cyber zombie** (the story's Greys): 7 life, gets up once, a single swipe for 20 life. It bleeds.
 - **Termininja** (the story's Hollows): a head taller than you, with a blade on each forearm. 14 life, never gets up, hesitates at most 0.8 s. Its moves: **slash** (up to 1.4 m away, 25 life); **charge** (from 1.8 to 2.9 m: a crouch as the tell, then a 2.7 m dash with two slashes of 15); **leap** (from 2.2 to 2.95 m, one time in three: both blades land for 30, and nothing reaches it in the air). It laughs when it sees you and when you fall to it, bleeds black oil, and once beaten zaps, sparks and smoulders (D-272 to D-275).
 - **AlterEgo**: your own body in its own colours (white panels, blue sash and bandana, D-329), with your own moves at your own pace. It opens with your jab or first kick, wound up longer than yours so there is a tell (14 and 30 ticks), or with your running kick from 2.3 to 3.5 m. While you are in reach it goes on down your strings: jab, cross, then the hook or the kick; kick, double kick, then the jumping kick or the hook. Three times in ten it springs back from your first blow with your dodge; one dodge in five is instead a shadow step, your side dodge, leaving blue afterimages. Hit, it takes your own reaction; knocked down by a drop kick it falls with your full fall, lies a second, and rises along that fall played back (D-330). Its eyes glow blue. 16 life, 14 damage at a full blow, never gets up once beaten; it bleeds neon blue (D-325, D-328).
+- **UberEgo**: AlterEgo in red and gold, with gold glowing eyes. Twice its life (32), 1.25 times its pace in everything, it dodges six times in ten, and its shadow step leaves black afterimages (D-333).
 - **Holograms** appear only in neural training: either type in blue light with no shadow. They spark instead of bleeding and fade once beaten (D-257, D-280).
 
 ### Defeat
@@ -138,7 +140,7 @@ At zero health the character falls, SIGNAL LOST appears and the game restarts af
 
 ### Neural training
 
-The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one hologram zombie and a handgun), **Combat** (two hologram zombies and a hologram termininja, a handgun and a healing injector) and **The One** (three hologram zombies and two hologram termininjas, a handgun, two magazines and two healing injectors), a fourth whose name is a string of glitched characters, `∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦` (two AlterEgos, a handgun, two magazines and two healing injectors, to the boss music, D-326), then **Quit simulation** (D-280). A program puts you in the simulation room, a near-white grid with cyan lines, with full life and nothing carried; its items lie in the corners.
+The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one hologram zombie and a handgun), **Combat** (two hologram zombies and a hologram termininja, a handgun and a healing injector) and **The One** (three hologram zombies and two hologram termininjas, a handgun, two magazines and two healing injectors), a fourth whose name is a string of glitched characters, `∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦` (two AlterEgos and an UberEgo, a handgun, two magazines and two healing injectors, to the boss music, D-326, D-333), then **Quit simulation** (D-280). A program puts you in the simulation room, a near-white grid with cyan lines, with full life and nothing carried; its items lie in the corners.
 
 Beating every enemy opens **Wave cleared** (D-261). **Reload simulation** starts a ten-second countdown to the next wave, and the magazines and healing injectors you picked up lie in their corners again (D-260). **Change difficulty** opens the program list, and another program starts at its first wave (D-280). **Exit simulation** leaves. While a program's enemies hunt you, The One plays its own fight music, Boss 1 (D-281).
 

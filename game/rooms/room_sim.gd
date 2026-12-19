@@ -3759,13 +3759,24 @@ func _step_enemies() -> void:
 				fighting = true
 		if not fighting:
 			focus_t = 0
+	var rate := focus_enemy if focus_t > 0 else 1.0
 	for e in enemies:
-		e.pace = focus_enemy if focus_t > 0 else 1.0
-		if n == 0 and e.freeze > 0:   # its hit-stop runs on her clock, so a blow reads at once (D-250)
+		e.pace = rate * e.tempo
+		if n == 0 and e.freeze > 0 and e.tempo == 1.0:   # its hit-stop runs on her clock, so a blow reads at once (D-250)
 			e.freeze -= 1
 	for k in n:
 		for e in enemies:
-			e.step(self, DT)
+			if e.tempo == 1.0:
+				e.step(self, DT)
+	for e in enemies:   # one at its own tempo (D-333): its steps owed, as focus owes them
+		if e.tempo != 1.0:
+			e.tempo_acc += rate * e.tempo
+			var k := int(e.tempo_acc)
+			e.tempo_acc -= k
+			if k == 0 and e.freeze > 0:
+				e.freeze -= 1
+			for i in k:
+				e.step(self, DT)
 
 
 ## Whether a dodge begun now slips a blow (D-233): an enemy's swipe lands

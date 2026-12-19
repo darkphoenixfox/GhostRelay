@@ -47,13 +47,14 @@ const ALTER_BODY := "kunoichi_blue"
 const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "react_high", "stand": "fall", "kick_fall": "fall",   # her own reaction to a blow, at her pace (D-327)
 	"death": "fall", "scream": "combat_idle"}
 const Afterimage = preload("res://game/view/afterimage.gd")
-const SHADOW_TINT := Afterimage.BLUE        # AlterEgo's shadow step leaves blue afterimages, hers red (D-327)
 const SHADOW_EVERY := 0.05                  # s between them   # her getup clip, over the sim's rise (Zombie.ALTER_RISE_TICKS)
 const ALTER_STEPS := {"walk": [0.4, 1.067]}   # her own walk's (actor_view STEPS)
 const HOLO_GONE := [1.6, 1.0]  # a beaten hologram: s after the blow it starts to go, and s it takes (D-257)
 
 var look := ""                  # its type's look, set before it is added: "hologram" for the neural training (D-257)
 var base := "zombie"            # its body, set before it is added (D-272)
+var model := ""                 # her body's model folder, "" for its base's (D-333)
+var shadow := Afterimage.BLUE   # its shadow step's afterimages (D-333)
 var _hips_bone := -1            # (the ninja: its hips, to flatten its leap)
 var _hips_rest := 0.0
 var _skel: Skeleton3D
@@ -81,7 +82,7 @@ func _ready() -> void:
 	if base == "tenant" or base == "alter_ego":   # her own body (D-289), or in blue (D-325)
 		var her := Body.new()
 		add_child(her)
-		her.build({}, ALTER_BODY if base == "alter_ego" else "kunoichi")
+		her.build({}, model if model != "" else (ALTER_BODY if base == "alter_ego" else "kunoichi"))
 		_player = AnimationPlayer.new()
 		her.get_child(0).add_child(_player)
 		_player.root_node = NodePath("..")
@@ -179,7 +180,7 @@ func show_enemy(e) -> void:
 		_shadow_t -= get_process_delta_time()
 		if _shadow_t <= 0.0:
 			_shadow_t = SHADOW_EVERY
-			Afterimage.of(self, get_parent(), SHADOW_TINT)
+			Afterimage.of(self, get_parent(), shadow)
 	else:
 		_shadow_t = 0.0
 	if e.pace < 1.0 and e.freeze == 0:

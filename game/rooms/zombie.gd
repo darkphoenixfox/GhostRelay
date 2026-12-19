@@ -260,6 +260,11 @@ var max_hp := HP
 var damage := DAMAGE
 var ground_max := GROUND_HP
 var speed := 1.0             # times its walk's own pace
+var tempo := 1.0             # times her pace it lives at, everything (D-333): it steps that many times a tick, on average
+var tempo_acc := 0.0         # steps owed
+var evade := 0.3             # her body's: the chance it dodges her first blow (D-325, D-333)
+var body := ""               # her body's model folder under models/characters, "" for the type's own (D-333)
+var shadow := Color(0.05, 0.55, 1.0)   # the tint of its shadow step's afterimages (D-333)
 var delay := 60              # ticks: the most it hesitates before an action (D-157)
 var eager := 0.4             # the chance a swipe comes with no hesitation, the moment she is in reach (D-158; 0.2 before D-210)
 var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
@@ -380,6 +385,11 @@ func _init(spec: Dictionary) -> void:
 	ground_max = maxi(int(def.get("ground_hp", GROUND_HP)), 1)
 	ground_hp = ground_max
 	speed = clampf(float(def.get("speed", 1.0)), 0.1, 4.0)
+	tempo = clampf(float(def.get("tempo", 1.0)), 0.25, 3.0)
+	evade = clampf(float(def.get("evade", ALTER_DODGE_CHANCE)), 0.0, 1.0)
+	body = str(def.get("body", ""))
+	var sh: Array = def.get("shadow", [])
+	shadow = Color(float(sh[0]), float(sh[1]), float(sh[2])) if sh.size() >= 3 else Color(0.05, 0.55, 1.0)
 	look = str(def.get("look", ""))
 	organic = ORGANIC and look != "hologram"   # a training hologram sparks (D-257)
 	if her_body() and not def.has("getups"):   # her body has no clip to get up from her fall in (D-289)
@@ -816,7 +826,7 @@ func _dodges(sim, her: Vector2) -> bool:
 	var gap := to.length()
 	if gap > ALTER_DODGE_FROM or gap < 0.001 or (sim.fx * to.x + sim.fz * to.y) / gap < 0.5:
 		return false
-	if rng.randf() >= ALTER_DODGE_CHANCE:
+	if rng.randf() >= evade:
 		return false
 	_turn_to(sim.x, sim.z)
 	if rng.randf() < ALTER_SHADOW_CHANCE:
@@ -1107,4 +1117,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, braced, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
+		id, seen_said, dead_said, intent, hold, counter, braced, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

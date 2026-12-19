@@ -2877,3 +2877,15 @@ The director: you could spam punch and enemies never got a chance to respond. Af
   - Against the zombie's swipe you are free about 18 ticks before it lands.
 - **Unchanged:** the other half of the time the hook staggers as before, so a string can go on. The kicks are unchanged.
 - The tests check that the short stagger comes some of the time but not all, and that a jab hurts the braced counter but doesn't stop it.
+
+## D-333: UberEgo, a red-and-gold AlterEgo; the glitched program brings one (2026-12-19)
+The director supplied `temp/alterego/uberego.glb`, a red and gold retexture of the hero. UberEgo has twice AlterEgo's life, black shadows, 1.25 times AlterEgo's pace, and dodges more. The glitched program now brings 2 AlterEgos and 1 UberEgo.
+- **Body:** `models/characters/kunoichi_uber`. It uses kunoichi_blue's six parts (the hero's meshes; the glb's UVs match) with its own colour texture, scaled from 8192 to 2048. Its glowing-eye mask is the same as AlterEgo's, gold, to match its gold eyes.
+- **New Library fields for an enemy on her body** (the game and the editor take them):
+  - `body`: a model folder.
+  - `shadow`: the shadow step's afterimage colour.
+  - `tempo`: the pace it lives at, everything included: walk, moves, dodges, hit-stop. It steps `tempo` times a tick on average, as focus owes steps (D-243). Enemies at 1 step as before.
+  - `evade`: the chance it dodges your first blow (AlterEgo's 0.3 unless set).
+- **`uber_ego`:** base `alter_ego`, 32 life (AlterEgo 16), 14 damage, tempo 1.25, evade 0.6, shadow black, body `kunoichi_uber`. Its blood, sounds and moves are AlterEgo's.
+- **Glitch program:** AlterEgo, UberEgo and AlterEgo across the room, UberEgo in the middle a little further back. The items are as before.
+- Tests check UberEgo's numbers, its body, that a move runs 1.25 times as far in the same ticks, and the program's line-up.

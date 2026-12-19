@@ -89,6 +89,10 @@ export interface EnemyDef {
   getups?: number;      // times it gets back up
   ground_hp?: number;   // leg sweeps on the floor that finish it
   speed?: number;       // times its walk's own pace
+  tempo?: number;       // times the player's pace it lives at, everything: walk, moves, dodges (D-333)
+  evade?: number;       // 0 to 1, her body's: the chance it dodges the player's first blow (D-325, D-333)
+  body?: string;        // her body's: its model folder under models/characters, its own colours (D-333)
+  shadow?: Vec3;        // her body's: its shadow step's afterimage colour, 0 to 1 (D-333)
   eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
   sight?: number;       // m: how far it sees the player before it is aggroed (D-301)
@@ -308,6 +312,16 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "getups", (x) => int(x, `${p}.getups`, 0, 20));
     opt(o, v, "ground_hp", (x) => int(x, `${p}.ground_hp`, 1, 99));
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
+    opt(o, v, "tempo", (x) => num(x, `${p}.tempo`, 0.25, 3));
+    opt(o, v, "evade", (x) => num(x, `${p}.evade`, 0, 1));
+    opt(o, v, "body", (x) => {
+      if (typeof x !== "string" || !/^[a-z0-9_]+$/.test(x)) fail(`${p}.body`, "expected a model folder under models/characters");
+      return x as string;
+    });
+    opt(o, v, "shadow", (x) => {
+      if (!Array.isArray(x) || x.length !== 3) fail(`${p}.shadow`, "expected [r, g, b]");
+      return (x as unknown[]).map((c, i) => num(c, `${p}.shadow[${i}]`, 0, 1)) as Vec3;
+    });
     opt(o, v, "delay", (x) => num(x, `${p}.delay`, 0, 10));
     opt(o, v, "eager", (x) => num(x, `${p}.eager`, 0, 1));
     opt(o, v, "sight", (x) => num(x, `${p}.sight`, 0, 100));

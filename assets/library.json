@@ -658,6 +658,25 @@
    "speed": 1.0,
    "delay": 0.5,
    "eager": 0.5
+  },
+  "uber_ego": {
+   "base": "alter_ego",
+   "name": "ENEMY_UBER_EGO",
+   "hp": 32,
+   "damage": 14,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.0,
+   "delay": 0.5,
+   "eager": 0.5,
+   "tempo": 1.25,
+   "evade": 0.6,
+   "body": "kunoichi_uber",
+   "shadow": [
+    0.0,
+    0.0,
+    0.0
+   ]
   }
  },
  "cinematics": {
@@ -1115,18 +1134,26 @@
     {
      "kind": "alter_ego",
      "pos": [
-      -1.2,
+      -1.8,
       -2.4
      ],
-     "yaw": 15
+     "yaw": 20
+    },
+    {
+     "kind": "uber_ego",
+     "pos": [
+      0.0,
+      -2.8
+     ],
+     "yaw": 0
     },
     {
      "kind": "alter_ego",
      "pos": [
-      1.2,
+      1.8,
       -2.4
      ],
-     "yaw": -15
+     "yaw": -20
     }
    ],
    "items": [

@@ -1246,6 +1246,8 @@ func _make_enemy_views() -> void:
 		var v := ZombieView.new()
 		v.look = e.look   # a training hologram (D-257)
 		v.base = e.base   # its body (D-272)
+		v.model = e.body   # her body's own colours (D-333)
+		v.shadow = e.shadow
 		_world.add_child(v)
 		_enemy_views.append(v)
 		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153); the termininja's ring metal (D-274)
