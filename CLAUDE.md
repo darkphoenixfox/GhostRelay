@@ -97,5 +97,5 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - Sim events are cleared at the start of each `step()`. Anything that happens outside `step()` must update the view directly.
 
 ## Commit and push
-- The repo is private on GitHub. Run the tests before every commit.
+- The repo is public on GitHub. Run the tests before every commit.
 - Binary assets go through Git LFS (`.gitattributes`).
