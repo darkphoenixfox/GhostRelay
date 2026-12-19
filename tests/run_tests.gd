@@ -4465,11 +4465,11 @@ func test_alter_ego() -> void:
 		var hp_events := 0
 		for i in 900:
 			# she throws a jab now and then, from where she stands
-			sim.step([Buttons.ATTACK if seed % 2 == 1 and i % 50 < 2 else 0])
+			sim.step([Buttons.ATTACK if seed % 2 == 1 and i % (50 + seed * 7) < 2 else 0])   # (a rhythm its counters don't always meet)
 			for ev in sim.events:
 				if ev.type == "enemy_swing":
 					swings[ev.move] = true
-					if ev.move == "dodge_back":
+					if str(ev.move).begins_with("dodge"):   # (back, or a shadow step to a side, D-327)
 						dodges += 1
 				elif ev.type == "player_hurt" or ev.type == "hurt":
 					hp_events += 1
@@ -4478,7 +4478,35 @@ func test_alter_ego() -> void:
 	check(swings.has("punch1") or swings.has("kick1") or swings.has("run_kick"), "it opens with one of her moves: %s" % [swings.keys()])
 	check(swings.has("punch2") or swings.has("kick2") or swings.has("kick1_link"), "it goes on down her strings: %s" % [swings.keys()])
 	check(hurt > 0, "its blows land on her (%d)" % hurt)
-	check(dodges > 0, "it dodges back from her blows (%d)" % dodges)
+	for k in 20:   # her jab begun close, facing it, as it stands between moves
+		var ds := RoomSim.new("training", "practice", {"enemies": 0})
+		var de = Zb.new({"kind": "alter_ego", "pos": [ds.x + ds.fx * 1.0, ds.z + ds.fz * 1.0]})
+		de.rng.seed = k
+		de.aggro = true
+		de.roar = 0
+		ds.enemies = [de]
+		ds.step([Buttons.ATTACK])
+		if de.attack_t > 0 and str(de.move.name).begins_with("dodge"):
+			dodges += 1
+	check(dodges > 0, "it dodges her blows (%d)" % dodges)
+	# Its flip kick comes only after its run-in, and not again for a while (D-334).
+	check(not Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]}).moves.has(Zb.ALTER_RUN_KICK), "the flip kick is never an opener by itself")
+	var rs := RoomSim.new("training", "practice", {"enemies": 0})
+	var ri = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.8]})
+	rs.enemies = [ri]
+	ri.aggro = true
+	ri.roar = 0
+	ri.delay = 0
+	var seq := []
+	for i in 600:
+		rs.god = true
+		rs.step([0])
+		for ev in rs.events:
+			if ev.type == "enemy_swing" and ev.move in ["run_in", "run_kick"]:
+				seq.append([ev.move, i])
+	check(seq.size() >= 2 and seq[0][0] == "run_in" and seq[1][0] == "run_kick" and seq[1][1] - seq[0][1] >= 20, "it runs in first, then flips: %s" % [seq])
+	var ins: Array = seq.filter(func(q): return q[0] == "run_in")
+	check(ins.size() < 2 or ins[1][1] - ins[0][1] >= Zb.ALTER_RUN_IN.again, "and not again for %d ticks: %s" % [Zb.ALTER_RUN_IN.again, ins])
 	# Knocked down, it lies and gets up on her timing (D-327), not the zombie's seven seconds.
 	var ks := RoomSim.new("training", "practice", {"enemies": 0})
 	var kd = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.0]})

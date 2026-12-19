@@ -216,7 +216,10 @@ const ALTER_RISE_SPEED := 1.6    # the fall, played back this fast
 const ALTER_RISE_TICKS := 74     # (2.217 - ALTER_RISE_FROM) / ALTER_RISE_SPEED s
 const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 0.1], [18, 0.167], [28, 0.333]], "hits": [[14, 1.1, 0.5, 0.6]], "near": 0.0, "far": 1.1, "face": 0.7, "cool": 30, "track": 12, "then": [["punch2", 0.8]]}
 const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
-const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.0], [27, 0.6], [36, 0.75], [70, 1.45]], "hits": [[14, 1.0, 0.5, 0.4], [27, 1.35, 0.6, 1.5]], "near": 2.3, "far": 3.5, "face": 0.9, "cool": 90, "track": 14, "chance": 0.5, "travel": [[0.0, 0.0], [0.067, 0.231], [0.133, 0.442], [0.2, 0.858], [0.267, 1.373], [0.333, 1.904], [0.4, 2.451], [0.467, 2.941], [0.533, 3.303], [0.6, 3.435], [0.667, 3.421], [0.733, 3.405], [0.8, 3.397], [0.867, 3.334], [0.933, 3.232], [1.0, 3.148], [1.067, 3.143], [1.133, 3.163], [1.2, 3.139], [1.267, 3.106], [1.333, 3.066], [1.4, 3.031], [1.45, 3.016]]}
+const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.0], [27, 0.6], [36, 0.75], [70, 1.45]], "hits": [[14, 1.0, 0.5, 0.4], [27, 1.35, 0.6, 1.5]], "near": 0.0, "far": 2.4, "face": 0.9, "cool": 90, "track": 14, "travel": [[0.0, 0.0], [0.067, 0.127], [0.133, 0.243], [0.2, 0.472], [0.267, 0.755], [0.333, 1.047], [0.4, 1.348], [0.467, 1.618], [0.533, 1.817], [0.6, 1.889], [0.667, 1.882], [0.733, 1.873], [0.8, 1.868], [0.867, 1.834], [0.933, 1.778], [1.0, 1.731], [1.067, 1.729], [1.133, 1.74], [1.2, 1.726], [1.267, 1.708], [1.333, 1.686], [1.4, 1.667], [1.45, 1.659]]}   # (D-334: only after its run-in, carried 0.55 as far)
+## Its run-in (D-334): 24 ticks running at her, as she must run before her flip
+## kick, then the flip; not again for `again` ticks.
+const ALTER_RUN_IN := {"name": "run_in", "clip": "run", "keys": [[0, 0.0], [24, 0.4]], "hits": [], "near": 2.2, "far": 3.2, "face": 0.9, "cool": 0, "track": 24, "travel": [[0.0, 0.0], [0.4, 1.42]], "then": [["run_kick", 1.0]], "again": 300}
 const ALTER_CROSS := {"name": "punch2", "clip": "punch2", "keys": [[0, 0.0], [10, 0.2], [14, 0.267], [27, 0.5]], "hits": [[10, 1.15, 0.5, 0.7]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 30, "track": 8, "then": [["punch3", 0.6], ["kick1_link", 0.5]]}
 const ALTER_HOOK := {"name": "punch3", "clip": "punch3", "keys": [[0, 0.0], [14, 0.283], [18, 0.35], [34, 0.617]], "hits": [[14, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 45, "track": 10}
 const ALTER_KICK_LINK := {"name": "kick1_link", "clip": "kick1", "keys": [[0, 0.0], [13, 0.283], [18, 0.367], [39, 0.817]], "hits": [[13, 1.3, 0.5, 1.0]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 40, "track": 10, "then": [["kick2", 0.5]]}
@@ -224,7 +227,7 @@ const ALTER_KICK2 := {"name": "kick2", "clip": "kick2", "keys": [[0, 0.0], [16, 
 const ALTER_KICK3 := {"name": "kick3", "clip": "kick3", "keys": [[0, 0.0], [19, 0.383], [23, 0.45], [48, 0.9]], "hits": [[19, 1.35, 0.6, 1.5]], "near": 0.0, "far": 1.35, "face": 0.6, "cool": 60, "track": 16}
 const ALTER_DODGE := {"name": "dodge_back", "clip": "dodge_back", "keys": [[0, 0.0], [29, 0.483]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 24, "track": 0, "travel": [[0.0, 0.0], [0.05, -0.038], [0.1, -0.156], [0.15, -0.415], [0.2, -0.703], [0.25, -0.985], [0.3, -1.247], [0.35, -1.432], [0.4, -1.479], [0.45, -1.512], [0.483, -1.522]], "back": true}
 const ALTER_MOVES := {"punch1": ALTER_JAB, "punch2": ALTER_CROSS, "punch3": ALTER_HOOK, "kick1": ALTER_KICK, "kick1_link": ALTER_KICK_LINK,
-	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "dodge_back": ALTER_DODGE,
+	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "run_in": ALTER_RUN_IN, "dodge_back": ALTER_DODGE,
 	"dodge_left": ALTER_SHADOW_L, "dodge_right": ALTER_SHADOW_R}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 # Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
@@ -270,6 +273,7 @@ var eager := 0.4             # the chance a swipe comes with no hesitation, the 
 var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
 var hold := 0                # ticks of that hesitation left
 var counter := false         # its stagger just ran out: it swipes at once if she is in reach
+var again := {}              # move name -> ticks before it may come again (D-334)
 var braced := false          # its stagger from her hook was short (D-332): its counter comes through her blows
 var sight := 7.0             # m it sees her from, before it is aggroed (D-301)
 var view_cos := cos(deg_to_rad(55.0))   # cos of half its field of view
@@ -370,7 +374,7 @@ func _init(spec: Dictionary) -> void:
 		rise_shift = Vector2.ZERO
 		kick_body = TENANT_BODY_AT
 		kick_rise_shift = Vector2.ZERO
-		moves = [ALTER_RUN_KICK, ALTER_KICK, ALTER_JAB]
+		moves = [ALTER_RUN_IN, ALTER_KICK, ALTER_JAB]
 		move = ALTER_JAB
 		# Knocked down (D-330), it falls with her full fall, lies, and rises
 		# along the same fall played back; no root shift, the clip carries it.
@@ -655,6 +659,10 @@ func step(sim, dt: float) -> void:
 	moving = false
 	_fresh_blow = sim.action_n != her_blows and sim.action != ""   # (seen every tick, so a blow begun while it reeled is old news)
 	her_blows = sim.action_n
+	for k in again.keys():   # its moves' rests run out (D-334)
+		again[k] = int(again[k]) - 1
+		if int(again[k]) <= 0:
+			again.erase(k)
 	if beat_n > 0:
 		beat_t += 1
 		if beat_t > BEAT_GAP:
@@ -772,6 +780,8 @@ func step(sim, dt: float) -> void:
 			if hit_back or _ready_for("attack"):
 				braced = braced and hit_back
 				move = _pick(m, gap)
+				if move.has("again"):
+					again[move.name] = int(move.again)
 				attack_t = 1
 				attacks += 1
 				sim.events.append({"type": "enemy_swing", "move": move.name, "base": base})
@@ -808,6 +818,8 @@ func _go_on(sim, her: Vector2) -> void:
 
 func _begin(sim, m: Dictionary) -> void:
 	move = m
+	if m.has("again"):
+		again[m.name] = int(m.again)
 	attack_t = 1
 	attacks += 1
 	cool = 0
@@ -839,6 +851,8 @@ func _dodges(sim, her: Vector2) -> bool:
 ## The first of its moves whose range holds `gap`, or {}.
 func _move_for(gap: float) -> Dictionary:
 	for m in moves:
+		if int(again.get(m.name, 0)) > 0:   # (resting from it, D-334)
+			continue
 		if gap >= float(m.near) and gap <= float(m.far):
 			return m
 	return {}
@@ -1117,4 +1131,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, braced, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
+		id, seen_said, dead_said, intent, hold, counter, braced, again, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

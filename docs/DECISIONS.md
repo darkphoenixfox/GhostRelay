@@ -2889,3 +2889,10 @@ The director supplied `temp/alterego/uberego.glb`, a red and gold retexture of t
 - **`uber_ego`:** base `alter_ego`, 32 life (AlterEgo 16), 14 damage, tempo 1.25, evade 0.6, shadow black, body `kunoichi_uber`. Its blood, sounds and moves are AlterEgo's.
 - **Glitch program:** AlterEgo, UberEgo and AlterEgo across the room, UberEgo in the middle a little further back. The items are as before.
 - Tests check UberEgo's numbers, its body, that a move runs 1.25 times as far in the same ticks, and the program's line-up.
+
+## D-334: AlterEgo's flip kick comes after a run-in, closer, with a cooldown (2026-12-19)
+The director: AlterEgos and UberEgos spammed the backflip from very far whenever they were at long range, flying into you. The backflip should be closer, with a startup animation and a cooldown.
+- **Run-in (`ALTER_RUN_IN`):** from 2.2 to 3.2 m it runs straight at you with your run, for 24 ticks at your run speed (3.55 m/s, 1.42 m). This matches the run-up you need before your own flip kick (`RUN_KICK_AFTER`), and it is its tell. Then it always goes on into the flip.
+- **Flip (`ALTER_RUN_KICK`):** no longer a move of its own from range. It comes only after the run-in, and carries it 0.55 as far as the clip does (at most about 1.9 m, before 3.4), never closer than `CHARGE_STOP`.
+- **Cooldown:** a move's `again` is the ticks before it may start again. The run-in's is 300 (5 s), and an UberEgo's tempo makes it 4 s.
+- The tests check that the flip is never an opener, that the run-in comes first and the flip at least 20 ticks later, and the cooldown between run-ins. AlterEgo's dodge is now checked directly (a jab begun close as it stands, over 20 seeds), since the fight's rhythm changed.
