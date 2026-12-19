@@ -3046,3 +3046,6 @@ The director: when you pick up an item that can go in the shortcuts and a slot i
 - **Where:** the first free of left, up, right. With none free, nothing changes. Down stays kept for later.
 - **Shown:** the shortcut plate says "<item> set to (←)" at that direction, as when set by hand. There is no beep, since the pickup has its own sound.
 - Tests: the first goes left and says so; another of it changes nothing; a key goes nowhere; the next goes up; a cleared one is not put back; the first free is taken; with none free nothing changes.
+
+## D-354: the testers' zip is named with its build time (2026-12-19)
+The director: add a timestamp to the zip filenames. `scripts\build_pc.ps1` now writes `builds\GhostRelay-windows-<yyyyMMdd-HHmm>.zip` (local time) instead of overwriting `builds\GhostRelay-windows.zip` (D-170). Earlier zips stay, so builds can be told apart and kept; `builds\` is not in git, and old ones are deleted by hand.

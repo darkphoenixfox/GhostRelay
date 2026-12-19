@@ -32,7 +32,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 scripts\training.ps1                  # Combat panel settings, debug only. F10 reloads the encounter (D-215)
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
-scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows.zip for testers (D-170)
+scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows-<yyyyMMdd-HHmm>.zip for testers (D-170, D-354)
 scripts\deploy_web.ps1                # browser build to the NAS: https://ghost.phoenixfox.net/ (public, D-151) and https://web.phoenixfox.net/ghostrelay/ (LAN/Tailscale, D-146)
 cd editor; npm run dev                # the design editor (D-058) at http://localhost:5173, no sign-in on this PC
 cd editor; npm test; npm run build; node tests/e2e.mjs   # editor checks: schema/room.json parity, auth; headless browser incl. depth parity with Blender
