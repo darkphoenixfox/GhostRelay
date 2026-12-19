@@ -798,7 +798,8 @@ func _on_events() -> void:
 				Audio.play_pool("beep", BEEP_DB, 1.12)
 				_terminal.say(ButtonHints.fill(tr(ev.key)).replace("%s", tr(ItemKinds.name_key(ev.arg))))
 			"quick_say":   # a D-pad shortcut used in the room (D-346)
-				Audio.play_pool("beep", BEEP_DB - (7.0 if ev.key in ["QUICK_NONE_SET", "QUICK_NONE_LEFT", "INV_CANT_USE", "INV_NO_NEED"] else 0.0), 1.12)
+				if not ev.get("quiet", false):   # (one set on its own when found, D-353: the pickup has its sound)
+					Audio.play_pool("beep", BEEP_DB - (7.0 if ev.key in ["QUICK_NONE_SET", "QUICK_NONE_LEFT", "INV_CANT_USE", "INV_NO_NEED"] else 0.0), 1.12)
 				_quick.say(ev.dir, ButtonHints.fill(tr(ev.key)).replace("%s", tr(ItemKinds.name_key(ev.arg)) if ev.arg != "" else ""))
 			"examine_open":   # the item turns, its description beside it
 				_pickup.open_read(ev.kind, ButtonHints.fill(tr(ItemKinds.desc_key(ev.kind))))

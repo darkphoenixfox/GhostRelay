@@ -3038,3 +3038,11 @@ The director first asked for evade on R2, then for this: L1 blocks, R1 evades, L
 
 ## D-352: the BUTTONS page is called CONTROLS (2026-12-19)
 The director: rename buttons to controls. D-351's settings row and page are now CONTROLS. The dimmed modern/tank row (D-154, D-279), which was CONTROLS, is now MOVEMENT, so two rows don't share a name. Only the shown names change: the keys (`SET_BUTTONS`, `SET_CONTROLS`, `BTN_TITLE`) and `buttons_page.gd` keep theirs.
+
+## D-353: a found item goes on a free shortcut by itself (2026-12-19)
+The director: when you pick up an item that can go in the shortcuts and a slot is free, assign it automatically, in L U R order.
+- **Which items:** the types that do something from a shortcut (D-346): weapons (`ranged`, `melee`) and single-use items (the injector). A key would only fill a slot, since doors take keys on their own, so keys are left off (`RoomSim.QUICK_AUTO`).
+- **When:** in `_give`, so a pickup and an event's give both count. It applies only to an item kind she didn't carry before, which actually went into her inventory. One she already had is left as it is, so a shortcut the player cleared isn't filled again by the next one found. One already on a shortcut stays there, as an injector used up and then found again.
+- **Where:** the first free of left, up, right. With none free, nothing changes. Down stays kept for later.
+- **Shown:** the shortcut plate says "<item> set to (←)" at that direction, as when set by hand. There is no beep, since the pickup has its own sound.
+- Tests: the first goes left and says so; another of it changes nothing; a key goes nowhere; the next goes up; a cleared one is not put back; the first free is taken; with none free nothing changes.

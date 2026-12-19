@@ -52,6 +52,7 @@ func _initialize() -> void:
 	test_no_stun_lock()
 	test_block()
 	test_pad_layout()
+	test_quick_auto()
 	test_flip_not_always()
 	test_programs()
 	test_relay()
@@ -4329,6 +4330,31 @@ func test_program_after() -> void:
 ## the item under the cursor on up, left or right; in the room the shortcut
 ## takes a weapon in hand or puts it away, or uses a healing item. Menus read
 ## it as directions.
+## A new weapon or healing item goes on the first free shortcut, left, up, right (D-353).
+func test_quick_auto() -> void:
+	var sim = RoomSim.new("lz_office", "from_hall")
+	sim.armored = true
+	sim._give("blodex", 1, {})
+	check(sim.quick.left == "blodex" and sim.events.any(func(e): return e.type == "quick_say" and e.dir == "left"), "a healing item found goes on the left shortcut, and says so")
+	sim._give("blodex", 1, {})
+	check(sim.quick.values().count("blodex") == 1, "another of it changes nothing")
+	sim._give("keycard", 1, {})
+	check(not sim.quick.values().has("keycard"), "a key goes on none")
+	sim._give("handgun", 1, {})
+	check(sim.quick.up == "handgun", "the next one goes up")
+	sim.quick.left = ""
+	sim._give("blodex", 1, {})
+	check(sim.quick.left == "" and sim.quick.right == "", "one she had already, taken off its shortcut, is not put back")
+	sim.belt = []
+	sim.quick = {"up": "", "left": "", "right": "x"}
+	sim._give("blodex", 1, {})
+	check(sim.quick.left == "blodex", "a found one goes on the first free: left")
+	sim.quick = {"up": "a", "left": "b", "right": "c"}
+	sim.belt = []
+	sim._give("blodex", 1, {})
+	check(sim.quick == {"up": "a", "left": "b", "right": "c"}, "with none free, none changes")
+
+
 func test_quick_shortcuts() -> void:
 	check(Buttons.menu_dirs(Buttons.QUICK_U | Buttons.QUICK_R) == Buttons.QUICK_U | Buttons.QUICK_R | Buttons.UP | Buttons.RIGHT, "menus read the D-pad as directions")
 	var sim = RoomSim.new("lz_office", "from_hall")

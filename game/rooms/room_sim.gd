@@ -534,6 +534,7 @@ var equipped := ""            # the gear slot of the weapon in hand, "" for none
 ## The D-pad's shortcuts (D-346): an item kind on each of up, left and right,
 ## set in the inventory with the D-pad; down is kept for later. A shortcut stays
 ## set when the item runs out, and works again when she carries one.
+const QUICK_AUTO := ["ranged", "melee", "single_use"]   # item types put on a free shortcut when found (D-353)
 const QUICK_DIRS := {Buttons.QUICK_U: "up", Buttons.QUICK_L: "left", Buttons.QUICK_R: "right"}
 var quick := {"up": "", "left": "", "right": ""}
 var notes: Array = []         # what she has read: {title (an item or mesh kind), room, text}, in reading order
@@ -1761,6 +1762,20 @@ func _set_quick(dir: String, kind: String) -> void:
 	events.append({"type": "menu_say", "key": "INV_QUICK_" + dir.to_upper(), "arg": kind})
 
 
+## A new item that does something from a shortcut (a weapon, a healing or
+## other single-use item) goes on the first free one, left, up, right (D-353).
+## One she already had, or a key, is left as it is: so is one already on a
+## shortcut (used up and found again, it is still there).
+func _quick_auto(kind: String) -> void:
+	if not ItemKinds.type(kind) in QUICK_AUTO or quick.values().has(kind):
+		return
+	for d in ["left", "up", "right"]:
+		if quick[d] == "":
+			quick[d] = kind
+			events.append({"type": "quick_say", "dir": d, "key": "INV_QUICK_" + d.to_upper(), "arg": kind, "quiet": true})
+			return
+
+
 ## A D-pad shortcut pressed in the room (D-346); the room does not wait. A
 ## weapon in its slot goes in hand or away, a healing item is used, anything
 ## else does what the events "she uses the item" say.
@@ -2533,9 +2548,12 @@ func _give(kind: String, n: int, src: Dictionary) -> void:
 		"document":
 			_note(kind, ItemKinds.text(kind))
 		_:
+			var new := not carries(kind)
 			for i in n:
 				if room_for(kind):
 					_store(kind)
+			if new and carries(kind):
+				_quick_auto(kind)
 	_trigger({"on": "pickup", "item": kind, "id": str(src.get("id", ""))}, {"what": "item", "id": str(src.get("id", "")), "kind": kind})
 
 
