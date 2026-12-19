@@ -108,9 +108,6 @@ KEYPAD_HINT_OK,CONFIRM CODE
 SET_TITLE,SETTINGS
 SET_SFX,SOUND EFFECTS
 SET_MUSIC,MUSIC
-SET_CONTROLS,MOVEMENT
-SET_MODERN,MODERN
-SET_TANK,TANK
 SET_RESTART,RESTART LEVEL
 SET_EXIT,EXIT GAME
 SET_HINT_SELECT,SELECT
@@ -153,11 +150,6 @@ BTN_TABS_NOTE,"IN MENUS THE SHOULDER BUTTONS ALSO TURN THE TABS, WHATEVER ELSE T
 ITEM_MAGAZINE,Handgun Magazine
 PICKUP_MAGAZINE,Found a Handgun Magazine. Pick it up?
 DESC_MAGAZINE,"A loaded 9 mm magazine. Ten rounds."
-TITLE_CONTROLS_ASK,How do you want to move?
-TITLE_MODERN_ABOUT,"You run the way you push the stick, as the screen shows it."
-TITLE_TANK_ABOUT,"Up walks you forward, down backs you up, left and right turn you: the classic survival horror controls."
-TITLE_CONFIRM,Confirm
-TITLE_CONTROLS_LATER,You can change this at any time in the settings.
 # --- Neural training (D-257) ---
 MESH_VR_CHAIR,neural training terminal
 DESC_VR_CHAIR,A reclined chair with a neural headset: a combat training terminal.

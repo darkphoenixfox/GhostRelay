@@ -120,7 +120,6 @@ func _initialize() -> void:
 	test_cloth()
 	test_enemy_spawns()
 	test_library()
-	test_tank_controls()
 	test_enemy_timing()
 	test_dodge()
 	test_awareness()
@@ -1733,9 +1732,9 @@ func test_run_kick() -> void:
 	# Check the actual run-up input boundary with an enemy ahead.
 	for run_ticks in [RoomSim.RUN_KICK_AFTER - 1, RoomSim.RUN_KICK_AFTER, 40]:
 		var sim := RoomSim.new("lz_hall", "start")
-		sim.tank = true
-		sim.enemies[0].x = sim.x + 3.8
-		sim.enemies[0].z = sim.z
+		var up_basis := sim.camera_basis(sim.cam)   # UP runs up the screen
+		sim.enemies[0].x = sim.x + up_basis[2] * 3.8
+		sim.enemies[0].z = sim.z + up_basis[3] * 3.8
 		sim.enemies[0].freeze = 100
 		for i in run_ticks:
 			sim.step([Buttons.UP | Buttons.RUN])
@@ -2740,7 +2739,6 @@ func test_blow_hits_all_in_reach() -> void:
 	a.x = sim.x - 0.3
 	var hp_a: int = a.hp
 	var hp_b: int = b.hp
-	sim.tank = true
 	sim.step([Buttons.ATTACK])
 	for i in 20:
 		if sim.freeze > 0:
@@ -2763,7 +2761,6 @@ func test_melee_flow() -> void:
 		var expected := mini(jab.start + 1 + delay, jab.start + jab.active + jab.rec) + RoomSim.HIT_STOP.punch1
 		check(rhythm.action == "punch2" and elapsed == expected, "follow-through of %d ticks respects hit-stop and recovery" % delay)
 	var sim = _facing_zombie(1.0)[0]
-	sim.tank = true
 	sim.step([Buttons.ATTACK])
 	for i in 12:
 		if sim.freeze > 0:
@@ -2788,7 +2785,9 @@ func test_melee_flow() -> void:
 	check(sim.action == "punch1", "a late dodge input buffers the counterattack")
 
 	var empty := RoomSim.new("lz_office", "from_hall")
-	empty.tank = true
+	var empty_basis := empty.camera_basis(empty.cam)   # facing up the screen: left and right are to her sides
+	empty.fx = empty_basis[2]
+	empty.fz = empty_basis[3]
 	empty.step([Buttons.ATTACK])
 	empty.step([Buttons.EVADE | Buttons.LEFT])
 	for i in 9:
@@ -2813,7 +2812,6 @@ func test_melee_flow() -> void:
 	check(modern.dodge == "dodge_back" and Vector2(modern.dodge_x, modern.dodge_z).dot(Vector2(basis[0], basis[1])) > 0.99, "a buffered dodge remembers its camera after release and a cut")
 
 	var air := RoomSim.new("lz_office", "from_hall")
-	air.tank = true
 	air._begin("kick3", 0)
 	air.action_t = air.attacks.kick3.start + air.attacks.kick3.active
 	air.step([Buttons.EVADE | Buttons.LEFT])
@@ -3200,7 +3198,6 @@ func test_handgun() -> void:
 	var s5 = _armed(3.0)[0]
 	s5.ammo = 2
 	s5.spare = 20
-	s5.tank = true
 	for i in 12:
 		s5.step([RoomSim.AIM])
 	s5.step([RoomSim.AIM | Buttons.SPECIAL])
@@ -3889,46 +3886,6 @@ func test_library() -> void:
 						check(a.room != "" or meshes.has(a.mesh), "room %s event %d: mesh %s exists" % [rid, n, a.mesh])
 
 
-## Tank controls (D-154): left / right turn her on the spot, up walks the way
-## she faces, down backs away; the modern controls are untouched.
-func test_tank_controls() -> void:
-	var sim = RoomSim.new("lz_hall", "start")
-	sim.enemies = []
-	sim.tank = true
-	_at(sim, 0.0, 0.0, -1.0)
-	for i in 30:
-		sim.step([Buttons.RIGHT])
-	check(Vector2(sim.x, sim.z).length() < 0.25 and not sim.moving, "tank: left / right turn her on the spot, about the foot she turns on (%.2f m)" % Vector2(sim.x, sim.z).length())
-	for i in 90:
-		sim.step([Buttons.RIGHT])
-	check(Vector2(sim.x, sim.z).length() < 0.03 and absf(sim.fz + 1.0) < 0.01, "tank: a full turn brings her back to where she stood (%.3f m off)" % Vector2(sim.x, sim.z).length())
-	for i in 30:
-		sim.step([Buttons.RIGHT])
-	check(absf(sim.fx - 1.0) < 0.01 and absf(sim.fz) < 0.01, "tank: 30 ticks of right turn her a quarter turn to her right (%.3f, %.3f)" % [sim.fx, sim.fz])
-	var z_turned: float = sim.z
-	for i in 30:
-		sim.step([Buttons.UP])
-	check(sim.x > 0.5 and absf(sim.z - z_turned) < 0.01 and sim.moving and not sim.back, "tank: up walks the way she faces")
-	var x0: float = sim.x
-	for i in 30:
-		sim.step([Buttons.DOWN | Buttons.RUN])
-	check(sim.x < x0 and sim.back and not sim.running and absf(sim.fx - 1.0) < 0.01, "tank: down backs her away, still facing forward, never at a run")
-	check(absf((x0 - sim.x) - RoomSim.WALK_BACK * 0.5) < 0.02 and RoomSim.WALK_BACK < RoomSim.WALK, "tank: backing away is slower than walking")
-	for i in 30:
-		sim.step([Buttons.LEFT])
-	sim.step([0])
-	check(absf(sim.fz + 1.0) < 0.01 and not sim.moving, "tank: left turns her back")
-	var a = RoomSim.new("lz_hall", "start")
-	var b = RoomSim.new("lz_hall", "start")
-	b.tank = true
-	check(a.state_hash() != b.state_hash(), "tank: the controls are part of the state")
-	a.enemies = []
-	_at(a, 0.0, 0.0, -1.0)
-	for i in 30:
-		a.step([Buttons.RIGHT])
-	check(Vector2(a.x, a.z).length() > 0.5 and a.moving and not a.back, "modern controls still walk her where the stick points")
-
-
 ## Hesitation and the counter (D-157).
 func test_enemy_timing() -> void:
 	# How long from seeing her to the scream, and from the scream's end to walking, over many visits.
@@ -4039,10 +3996,9 @@ func test_awareness() -> void:
 
 ## The dodge (D-159): EVADE with a direction.
 func test_dodge() -> void:
-	var run := func(tank: bool, held: int, face: Vector2, z0 := 0.0) -> Array:
+	var run := func(held: int, face: Vector2, z0 := 0.0) -> Array:
 		var sim = RoomSim.new("lz_hall", "start")
 		sim.enemies = []
-		sim.tank = tank
 		sim.armored = true
 		sim.x = 0.0
 		sim.z = z0   # (the hall is 3 m wide: room for the dodge)
@@ -4055,35 +4011,30 @@ func test_dodge() -> void:
 			sim.step([held])
 			n += 1
 		return [clip, Vector2(sim.x, sim.z), n, Vector2(sim.fx, sim.fz), sim]
-	var back: Array = run.call(true, Buttons.DOWN, Vector2(1, 0))
-	check(back[0] == "dodge_back" and back[1].x < -1.2 and absf(back[1].y) < 0.01, "dodge back: she springs back about a metre and a half (%.2f m in %d ticks)" % [-back[1].x, back[2]])
-	check(back[3].distance_to(Vector2(1, 0)) < 0.01, "and still faces the way she did")
-	var left: Array = run.call(true, Buttons.LEFT, Vector2(1, 0), 0.7)
-	var right: Array = run.call(true, Buttons.RIGHT, Vector2(1, 0), -0.7)
-	check(left[0] == "dodge_left" and left[1].y < 0.7 - 1.0 and absf(left[1].x) < 0.05, "dodge left goes to her left (%s)" % left[1])
-	check(right[0] == "dodge_right" and right[1].y > -0.7 + 1.0 and absf(right[1].x) < 0.05, "dodge right goes to her right (%s)" % right[1])
-	check(run.call(true, Buttons.UP, Vector2(1, 0))[0] == "", "there is no forward dodge")
-	check(run.call(true, 0, Vector2(1, 0))[0] == "", "nor one without a direction")
-	# Modern controls: the stick's direction on the floor, against the way she faces.
+	# The stick's direction on the floor, against the way she faces.
 	var cam_sim = RoomSim.new("lz_hall", "start")
 	var basis: Array = cam_sim.camera_basis(cam_sim.cam)
 	var stick_right := Vector2(basis[0], basis[1]).normalized()
-	check(run.call(false, Buttons.RIGHT, -stick_right)[0] == "dodge_back", "modern: the stick away from where she faces is a dodge back")
-	check(run.call(false, Buttons.RIGHT, stick_right)[0] == "", "modern: the stick the way she faces is no dodge")
-	var side: Array = run.call(false, Buttons.RIGHT, Vector2(-stick_right.y, stick_right.x))
-	check(side[0] in ["dodge_left", "dodge_right"] and side[1].normalized().dot(stick_right) > 0.95, "modern: the stick to her side dodges that way (%s)" % side[0])
+	var stick_up := Vector2(basis[2], basis[3]).normalized()
+	var back: Array = run.call(Buttons.UP, -stick_up)   # (up the screen is along the hall: room for the dodge)
+	check(back[0] == "dodge_back" and back[1].dot(stick_up) > 1.2 and absf(back[1].dot(stick_right)) < 0.01, "dodge back: the stick away from where she faces springs her back about a metre and a half (%.2f m in %d ticks)" % [back[1].dot(stick_up), back[2]])
+	check(back[3].distance_to(-stick_up) < 0.01, "and still faces the way she did")
+	check(run.call(Buttons.UP, stick_up)[0] == "", "there is no forward dodge: the stick the way she faces")
+	check(run.call(0, stick_up)[0] == "", "nor one without a direction")
+	var left: Array = run.call(Buttons.UP, Vector2(-stick_up.y, stick_up.x))
+	var right: Array = run.call(Buttons.UP, Vector2(stick_up.y, -stick_up.x))
+	check(left[0] == "dodge_left" and left[1].dot(stick_up) > 1.0, "the stick to her left dodges left (%s %s)" % [left[0], left[1]])
+	check(right[0] == "dodge_right" and right[1].dot(stick_up) > 1.0, "the stick to her right dodges right (%s %s)" % [right[0], right[1]])
 	# A blow cuts it short; without her armor she has none.
 	var sim = back[4]
-	sim.step([Buttons.DOWN | Buttons.EVADE])
+	sim.step([Buttons.UP | Buttons.EVADE])
 	check(sim.dodge == "", "a short rest before the next dodge")
 	var bare = RoomSim.new("lz_hall", "start")
 	bare.armored = false
-	bare.tank = true
 	bare.step([Buttons.DOWN | Buttons.EVADE])
 	check(bare.dodge == "", "without her armor she does not dodge")
 	var circle = RoomSim.new("lz_hall", "start")
 	circle.armored = true
-	circle.tank = true
 	circle.step([Buttons.DOWN | Buttons.CANCEL])
 	check(circle.dodge == "", "circle (cancel) no longer dodges: R2 does (D-351)")
 	# The window (D-161): the direction first, EVADE a moment later.
@@ -4096,9 +4047,9 @@ func test_dodge() -> void:
 	late.fz = -stick_right.y
 	for i in 8:
 		late.step([Buttons.RIGHT])
-	check(Vector2(late.fx, late.fz).dot(-stick_right) < 0.9, "modern: the direction alone starts to turn her")
+	check(Vector2(late.fx, late.fz).dot(-stick_right) < 0.9, "the direction alone starts to turn her")
 	late.step([Buttons.RIGHT | Buttons.EVADE])
-	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "modern: EVADE a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
+	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "EVADE a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
 	var slow = RoomSim.new("lz_hall", "start")
 	slow.enemies = []
 	slow.armored = true
@@ -4109,14 +4060,7 @@ func test_dodge() -> void:
 	for i in 40:
 		slow.step([Buttons.RIGHT])
 	slow.step([Buttons.RIGHT | Buttons.EVADE])
-	check(slow.dodge == "", "modern: long after the direction she is walking that way, and that is no dodge")
-	var spin = RoomSim.new("lz_hall", "start")
-	spin.enemies = []
-	spin.tank = true
-	spin.step([Buttons.LEFT])
-	check(spin.turning == -1 and not spin.moving, "tank: turning on the spot is told to the view, so her feet step")
-	spin.step([Buttons.LEFT | Buttons.UP])
-	check(spin.turning == 0 and spin.moving, "tank: walking while turning is a walk")
+	check(slow.dodge == "", "long after the direction she is walking that way, and that is no dodge")
 
 
 func test_guard_dodge() -> void:

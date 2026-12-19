@@ -261,10 +261,8 @@ func show_sim(sim) -> void:
 		want = "run" if sim.running else "walk"
 	else:
 		want = "idle" if sim.relaxed else "idle0"
-	if sim.moving and sim.back and sim.strafe != 2:   # backing away (tank controls): its own clips (D-159)
+	if sim.moving and sim.back and sim.strafe != 2:   # backing away from an opponent: its own clips (D-159)
 		want = "walk_back"
-	elif not sim.moving and sim.turning != 0:   # turning on the spot: her feet step round under her (D-162)
-		want = "turn_left" if sim.turning < 0 else "turn_right"
 	if sim.injured():   # the injured set, when her status is DANGER (D-112)
 		want += "_hurt"
 	elif sim.stop_t > 0:   # pulling up from a run (D-247)
@@ -304,16 +302,12 @@ func show_sim(sim) -> void:
 			blend = GUN_BLEND
 		elif want.begins_with("idle") and not want.begins_with("idle0") and _anim.begins_with("idle0"):
 			blend = RELAX_BLEND
-		if want.begins_with("turn_"):
-			blend = TURN_BLEND
 		_play(want, blend)
 		_strike = false
 	if _anim == "run_stop" and want == _anim and sim.freeze == 0:   # in step with its travel in the game (D-247)
 		_follow(float(sim.stop_t - 1), 1.0)
 	elif (_anim.begins_with("sidestep") or _anim == "step_back") and want == _anim and sim.freeze == 0:
 		_follow(sim.strafe_pos, sim.strafe_rate)
-	if _anim.begins_with("turn_") and want == _anim and sim.freeze == 0:   # in step with the game's turning, so a planted foot stays put (D-162)
-		_follow(float((sim.turn_t + 1) % int(sim.turn_data(_anim)[2])), 1.0)
 
 
 ## The gun in her hands while she aims (D-141), level and pointing the way she faces.
@@ -407,23 +401,13 @@ func _show_bare(sim) -> void:
 	var want := "idle"
 	if sim.moving:
 		want = "run" if sim.running else "walk"
-	var turn: String = sim.turn_clip()
-	if turn != "":
-		want = turn
-	elif sim.think_t > 0 and _bare_player.has_animation("think"):   # (D-269)
+	if sim.think_t > 0 and _bare_player.has_animation("think"):   # (D-269)
 		want = "think"
 	if want != _bare_anim:
-		_bare_player.play(want, TURN_BLEND if turn != "" else LOOP_BLEND)
+		_bare_player.play(want, LOOP_BLEND)
 		_bare_anim = want
 		_bare_step = -1.0
-	if turn != "":   # in step with the game's turning (D-164)
-		_bare_player.speed_scale = 1.0
-		var at := float((sim.turn_t + 1) % int(sim.turn_data(turn)[2])) / 60.0
-		if absf(_bare_player.current_animation_position - at) > DRIFT:
-			_bare_player.seek(at, true)
-		return
-	# (this body has no backward walk: its walk plays in reverse, D-154)
-	_bare_player.speed_scale = -RoomSim.TANK_BACK if sim.moving and sim.back else (maxf(sim.pace, MIN_PACE) if sim.moving else 1.0)
+	_bare_player.speed_scale = maxf(sim.pace, MIN_PACE) if sim.moving else 1.0
 	if BARE_STEPS.has(want):   # her steps sound here too (D-117)
 		var now := _bare_player.current_animation_position
 		if _bare_step >= 0.0:

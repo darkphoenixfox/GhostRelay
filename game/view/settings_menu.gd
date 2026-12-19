@@ -1,6 +1,6 @@
 ## The settings menu (D-154), opened with BACK (Esc / the pad's Back button):
 ## sound effects and music volume, how much your clothes reflect, the
-## antialiasing (D-342), modern or tank controls, the pad's buttons (D-351:
+## antialiasing (D-342), the pad's buttons (D-351:
 ## its own page, ButtonsPage),
 ## the pickup window's wait on or off (D-278), restart the level,
 ## exit. The game is paused under it (the tree's pause); this node and the
@@ -17,18 +17,17 @@ const ButtonsPage = preload("res://game/view/buttons_page.gd")
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_CONTROLS", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
 const AA := 3
-const CONTROLS := 4
-const BUTTONS := 5
-const PICK_WAIT := 6
-const RESTART := 7
-const EXIT := 8
+const BUTTONS := 4
+const PICK_WAIT := 5
+const RESTART := 6
+const EXIT := 7
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.064      # (nine rows between the title and the hints)
+const ROW_STEP := 0.064      # (eight rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -38,7 +37,6 @@ const OFF := Color(0.55, 0.95, 1.0, 0.16)
 var at := 0
 var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
-var _controls: Label
 var _aa: Label
 var _pick_wait: Label
 var _buttons: Label
@@ -78,15 +76,13 @@ func _init() -> void:
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == AA or i == CONTROLS or i == PICK_WAIT or i == BUTTONS:
+		elif i == AA or i == PICK_WAIT or i == BUTTONS:
 			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_anchor(v, 0.45 if i == AA else 0.5, 0.88, top, top + ROW_STEP)
 			box.add_child(v)
 			if i == AA:
 				_aa = v
-			elif i == CONTROLS:
-				_controls = v
 			elif i == BUTTONS:
 				_buttons = v
 			else:
@@ -161,8 +157,6 @@ func _process(delta: float) -> void:
 		return
 	if pressed & (Buttons.UP | Buttons.DOWN):
 		at = posmod(at + (1 if pressed & Buttons.DOWN else -1), ROWS.size())
-		if at == CONTROLS and not Settings.TANK_OFFERED:   # (dimmed, skipped: D-279)
-			at = posmod(at + (1 if pressed & Buttons.DOWN else -1), ROWS.size())
 		Audio.play_pool("beep", BEEP_DB - 7.0, 0.9)
 	var step := (1 if pressed & Buttons.RIGHT else 0) - (1 if pressed & Buttons.LEFT else 0)
 	if step != 0:
@@ -175,9 +169,6 @@ func _process(delta: float) -> void:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
 			AA:
 				Settings.aa = posmod(Settings.aa + step, Settings.AA_MODES.size())
-			CONTROLS:
-				if Settings.TANK_OFFERED:
-					Settings.tank = not Settings.tank
 			PICK_WAIT:
 				Settings.pick_wait = not Settings.pick_wait
 		if at <= PICK_WAIT:
@@ -189,10 +180,6 @@ func _process(delta: float) -> void:
 				Settings.aa = posmod(Settings.aa + 1, Settings.AA_MODES.size())
 				Settings.apply()
 				Audio.play_pool("beep", BEEP_DB)
-			CONTROLS:
-				if Settings.TANK_OFFERED:
-					Settings.tank = not Settings.tank
-					Audio.play_pool("beep", BEEP_DB)
 			PICK_WAIT:
 				Settings.pick_wait = not Settings.pick_wait
 				Settings.apply()
@@ -223,12 +210,6 @@ func _show() -> void:
 			_bars[b][s].color = ON if s < levels[b] else OFF
 	_aa.text = "<  %s  >" % tr(AA_NAMES[Settings.aa])
 	_aa.modulate.a = 1.0 if at == AA else 0.6
-	_controls.text = "<  %s  >" % tr("SET_TANK" if Settings.tank else "SET_MODERN")
-	_controls.modulate.a = 1.0 if at == CONTROLS else 0.6
-	if not Settings.TANK_OFFERED:   # not offered for now (D-279): dimmed, no arrows
-		_controls.text = tr("SET_TANK" if Settings.tank else "SET_MODERN")
-		_controls.modulate.a = 0.25
-		_names[CONTROLS].modulate.a = 0.25
 	_pick_wait.text = "<  %s  >" % tr("SET_ON" if Settings.pick_wait else "SET_OFF")
 	_pick_wait.modulate.a = 1.0 if at == PICK_WAIT else 0.6
 	_buttons.text = ">"

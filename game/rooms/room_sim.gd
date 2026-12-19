@@ -85,11 +85,6 @@ const STRAFE_COS := 0.6
 const STOP_LOCK := 10
 const DOOR_TICKS := 226       # the door sequence (game/view/door_scene.gd)
 const DOOR_ENTER := 200       # ticks into it the room changes (black between door and room)
-## Tank controls (D-154): left / right turn her where she stands, up walks the
-## way she faces, down backs away. The turn is TANK_DEG a tick, as its cos and sin.
-const TANK_COS := 0.9986295   # 3 degrees a tick: half a turn in a second
-const TANK_SIN := 0.0523360
-const TANK_BACK := 0.6        # without her armor, backing away is this much of her walking pace (that body has no clip for it)
 const WALK_BACK := 1.11       # m/s backing away: the backward walk clip's stride (D-159)
 const WALK_BACK_HURT := 0.45  # m/s when injured: about that clip's stride (it drags a leg, so there is no clean figure)
 ## The dodge (D-159): CANCEL (circle / B) with a direction. She keeps facing
@@ -261,9 +256,7 @@ const KNOCK := 0.3           # m a blow shoves her back at once, eased out, on t
 const DEAD_TICKS := 300      # ticks from her fall to her mind waking in a new body (the relay, D-288)
 const ROOT_FILE := "res://assets/models/anims/fighter_root.json"
 static var _root: Dictionary = {}
-const BARE_ROOT_FILE := "res://assets/models/anims/bare_root.json"   # her other body's turns (D-164)
-const BARE_SCALE := 0.889     # that body is drawn at this size (D-122), so its pivots are too
-static var _bare_turns: Dictionary = {}
+const BARE_SCALE := 0.889     # her other body is drawn at this size (D-122)
 const CHAINS := {Buttons.ATTACK: ["punch1", "punch2", "punch3"], Buttons.SPECIAL: ["kick1", "kick2", "kick3"]}
 ## Punch to kick routes (D-036): the end of the punches into the kicks.
 ## Kick to punch (D-235): the second kick into the hook. A string switches
@@ -345,14 +338,9 @@ var dodge_buf_dirs := 0
 var dir_tick := -1000         # the tick the held direction last changed
 var dir_fx := 0.0             # the way she faced then
 var dir_fz := 1.0
-var turn_px := 0.0            # the point on the floor she turns about, set as a turn begins (D-164)
-var turn_pz := 0.0
-var turn_t := 0               # ticks she has been turning that way, so the view keeps her feet in step
-var turning := 0              # tank controls: turning on the spot, -1 left, 1 right (her feet step, D-161)
 var dodge_x := 0.0            # the way it carries her
 var dodge_z := 0.0
-var tank := false            # the tank controls are on (the settings menu; D-154)
-var back := false            # walking backward (tank controls)
+var back := false            # backing away from the opponent she faces
 var run_t := 0               # ticks running without a break
 var hit_win := -1            # the last of this move's blows that landed (index into its `hits`), so each lands once
 var hit_t := 0               # action_t when it landed
@@ -1307,7 +1295,7 @@ func step(inputs: Array) -> void:
 	if think_gap > 0:
 		think_gap -= 1
 	var guard := Vector2.ZERO
-	if not armored or tank or aiming or reload_t > 0 or not control:
+	if not armored or aiming or reload_t > 0 or not control:
 		guard_index = -1
 	elif action == "" and dodge == "" and hurt == 0:
 		guard = _guard_heading(m)
@@ -1982,19 +1970,10 @@ func _aim_tick(m: int, pressed: int) -> void:
 		if to.length() > 0.001:
 			to = to.normalized()
 			_turn_toward(to.x, to.y, AIM_TURN)
-	elif tank:
-		_turn_tank(m)
 	elif not w.is_empty():
 		_turn_toward(w[0], w[1], turn_rate)
 	aim_move = 0
-	if tank:   # up walks her forward, down backs her off, target or not
-		if m & Buttons.UP:
-			aim_move = 1
-			_try_move(fx * GUN_WALK * DT, fz * GUN_WALK * DT)
-		elif m & Buttons.DOWN:
-			aim_move = -1
-			_try_move(-fx * GUN_BACK * DT, -fz * GUN_BACK * DT)
-	elif not w.is_empty():
+	if not w.is_empty():
 		var along: float = fx * w[0] + fz * w[1]
 		if along > (0.5 if t != null else 0.9):
 			aim_move = 1
@@ -2937,8 +2916,8 @@ func _begin(name: String, m: int, kick_target = null) -> void:
 	switched = action != "" and chain_of(action) != 0 and chain_of(name) != 0 and chain_of(name) != chain_of(action) or (action != "" and switched)
 	opening_kick = name == "kick1" and action == ""
 	if action == "":
-		melee_target = guard_index if not tank else -1
-	if not tank and m & DIRS:
+		melee_target = guard_index
+	if m & DIRS:
 		melee_target = -1
 	evade_t = 0
 	action = name
@@ -3343,26 +3322,6 @@ func _strike_ground(blow: int) -> void:
 		# (no return: every body within reach takes the sweep, D-262)
 
 
-## The turn-on-the-spot clip she plays now: "" when she is not turning.
-func turn_clip() -> String:
-	if turning == 0 or moving:
-		return ""
-	var n := "turn_left" if turning < 0 else "turn_right"
-	return n + "_hurt" if armored and injured() else n
-
-
-## A turn clip's [pivot x, pivot z, ticks a loop] for the body she is in: the
-## pivot is the point she turns about, in metres from her origin, in her own
-## frame (x to her left as the model stands, z ahead). Written by the bake.
-func turn_data(clip: String) -> Array:
-	if armored:
-		return root_motion().get("turns", {}).get(clip, [0.0, 0.0, 30])
-	if _bare_turns.is_empty():
-		_bare_turns = JSON.parse_string(FileAccess.get_file_as_string(BARE_ROOT_FILE)).turns
-	var d: Array = _bare_turns.get(clip, [0.0, 0.0, 30])
-	return [d[0] * BARE_SCALE, d[1] * BARE_SCALE, d[2]]
-
-
 ## Each travelling move's forward metres from its start, one value a tick.
 static func root_motion() -> Dictionary:
 	if _root.is_empty():
@@ -3405,7 +3364,7 @@ func _track_hold(m: int) -> void:
 ## The held stick as a unit direction on the floor, in the directions of the
 ## camera it follows (_track_hold), or [] when no direction is held.
 func _stick(m: int) -> Array:
-	if tank or m & DIRS == 0 or hold_cam < 0:   # (with tank controls she strikes the way she faces)
+	if m & DIRS == 0 or hold_cam < 0:
 		return []
 	var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
 	var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
@@ -3416,62 +3375,6 @@ func _stick(m: int) -> Array:
 	if ln < 0.001:
 		return []
 	return [wx / ln, wz / ln]
-
-
-## Tank controls: left / right turn her on the spot.
-func _turn_tank(m: int) -> void:
-	var s := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
-	if s == 0.0:
-		return
-	var nx := fx * TANK_COS - fz * TANK_SIN * s
-	var nz := fx * TANK_SIN * s + fz * TANK_COS
-	var l := sqrt(nx * nx + nz * nz)
-	fx = nx / l
-	fz = nz / l
-
-
-## A tick of walking with the tank controls (D-154).
-func _move_tank(m: int) -> void:
-	ease = false
-	var ofx := fx
-	var ofz := fz
-	_turn_tank(m)
-	var dir := 1.0 if m & Buttons.UP else (-1.0 if m & Buttons.DOWN else 0.0)
-	if dir != 0.0:
-		turning = 0
-	if dir == 0.0:
-		moving = false
-		run_t = 0
-		var was := turning
-		turning = (1 if m & Buttons.RIGHT else 0) - (1 if m & Buttons.LEFT else 0)
-		turn_t = turn_t + 1 if turning != 0 and turning == was else 0
-		if turning != 0:
-			# She turns about the clip's pivot (near the foot she turns on), not
-			# about her own middle: so that foot stays where it is (D-164).
-			if turn_t == 0:
-				var c: Array = turn_data(turn_clip())
-				turn_px = x + c[0] * ofz + c[1] * ofx
-				turn_pz = z - c[0] * ofx + c[1] * ofz
-			var dx := x - turn_px
-			var dz := z - turn_pz
-			var s := float(turning)
-			_try_move(turn_px + dx * TANK_COS - dz * TANK_SIN * s - x, turn_pz + dx * TANK_SIN * s + dz * TANK_COS - z)
-		return
-	moving = true
-	back = dir < 0.0
-	running = not back and (m & Buttons.RUN) != 0
-	run_t = run_t + 1 if running else 0
-	var speed := run_speed if running else walk_speed
-	if not armored:
-		speed = RUN_BARE if running else WALK_BARE
-	elif injured():
-		speed = RUN_HURT if running else WALK_HURT
-	if back:
-		speed = WALK_BARE * TANK_BACK if not armored else (WALK_BACK_HURT if injured() else WALK_BACK)
-	walk_x = fx * dir
-	walk_z = fz * dir
-	walk_tick = tick
-	_try_move(walk_x * speed * DT, walk_z * speed * DT)
 
 
 ## Keep the last opponent in a crowd until it falls, breaks line of sight
@@ -3503,10 +3406,6 @@ func _guard_heading(m := 0) -> Vector2:
 func _move(m: int, guard := Vector2.ZERO) -> void:
 	running = false
 	back = false
-	if tank:
-		_move_tank(m)
-		return
-	turning = 0
 	var w := _stick(m)
 	if stop_t > 0:
 		if w.is_empty() or stop_t <= STOP_LOCK:
@@ -3869,7 +3768,7 @@ func guarded() -> bool:
 
 
 ## CANCEL with a direction: which dodge, if any. The direction is the stick's
-## on the floor (or, with tank controls, her own left / right / back).
+## on the floor.
 func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 	var along := 0.0   # how much of the direction is ahead of her, and to her left
 	var left := 0.0
@@ -3878,23 +3777,19 @@ func _begin_dodge(m: int, attack_cam := -1, guard := Vector2.ZERO) -> void:
 	if guard != Vector2.ZERO:
 		fx = guard.x
 		fz = guard.y
-	elif attack_cam < 0 and not tank and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
+	elif attack_cam < 0 and tick - dir_tick <= DODGE_WINDOW:   # the direction is new: judged from how she faced before it
 		fx = dir_fx
 		fz = dir_fz
-	if tank:
-		along = -1.0 if m & Buttons.DOWN else (1.0 if m & Buttons.UP else 0.0)
-		left = (1.0 if m & Buttons.LEFT else 0.0) - (1.0 if m & Buttons.RIGHT else 0.0)
-	else:
-		var basis := camera_basis(attack_cam if attack_cam >= 0 else (hold_cam if hold_cam >= 0 else cam))
-		var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
-		var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
-		var wx: float = basis[0] * sx + basis[2] * sy
-		var wz: float = basis[1] * sx + basis[3] * sy
-		along = fx * wx + fz * wz
-		left = fz * wx - fx * wz
+	var basis := camera_basis(attack_cam if attack_cam >= 0 else (hold_cam if hold_cam >= 0 else cam))
+	var sx := (1.0 if m & Buttons.RIGHT else 0.0) - (1.0 if m & Buttons.LEFT else 0.0)
+	var sy := (1.0 if m & Buttons.UP else 0.0) - (1.0 if m & Buttons.DOWN else 0.0)
+	var wx: float = basis[0] * sx + basis[2] * sy
+	var wz: float = basis[1] * sx + basis[3] * sy
+	along = fx * wx + fz * wz
+	left = fz * wx - fx * wz
 	var ln := sqrt(along * along + left * left)
 	# In combat accept diagonal sidesteps, but never invent a forward dodge.
-	var locked := guard != Vector2.ZERO or (attack_cam >= 0 and not tank and melee_target >= 0)
+	var locked := guard != Vector2.ZERO or (attack_cam >= 0 and melee_target >= 0)
 	var ahead := GUARD_FORWARD if locked else DODGE_AHEAD
 	if ln < 0.001 or along / ln > ahead:
 		fx = was_fx
@@ -4075,7 +3970,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_chain, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, back, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_chain, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.body.state() if m.has("body") else null), shove.snappedf(0.0001), pickup, pick_yes, belt, gear, quick, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, beaten, relay_room, relay_spawn, relays, corpses])

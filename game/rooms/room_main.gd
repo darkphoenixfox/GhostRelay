@@ -621,7 +621,6 @@ func _process(delta: float) -> void:
 	if PlayerInput.back_pressed():
 		_settings.open()
 		return
-	sim.tank = Settings.tank
 	# Dev (D-137): F10 puts the room back as it was when she last came in.
 	var f10 := OS.is_debug_build() and Input.is_key_pressed(KEY_F10)
 	if f10 and not _f10:
@@ -972,7 +971,6 @@ func _reload_room() -> void:
 		if _greybox != null:
 			_greybox.queue_free()
 			_greybox = null
-		sim.tank = Settings.tank
 	else:
 		sim.reload_room()
 	_pickup.close()

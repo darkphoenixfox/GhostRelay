@@ -291,7 +291,7 @@ static func _log() -> PackedByteArray:
 func _context() -> Dictionary:
 	var out := {
 		"build": _build_info(),
-		"settings": _pick(get_node_or_null("/root/Settings"), ["sfx", "music", "shine", "pick_wait", "tank"]),
+		"settings": _pick(get_node_or_null("/root/Settings"), ["sfx", "music", "shine", "pick_wait"]),
 		"render": _render_info(),
 		"paused_before": _was_paused,
 	}
@@ -354,7 +354,7 @@ func _room_info(out: Dictionary, game: Node, sim) -> void:
 		"visits": sim.get("visits"),
 		"music": sim.get("music"),
 	}
-	out["player"] = _pick(sim, ["x", "z", "fx", "fz", "hp", "armored", "god", "tank", "control", "moving", "running",
+	out["player"] = _pick(sim, ["x", "z", "fx", "fz", "hp", "armored", "god", "control", "moving", "running",
 		"move_speed", "action", "action_t", "queued", "dodge", "dodge_t", "perfect", "focus_t", "hurt", "freeze",
 		"dead_t", "danger_hits", "strafe", "aiming", "aim_at", "equipped", "gear", "belt", "ammo", "spare", "mags",
 		"areas_in", "melee_target", "guard_index"])
