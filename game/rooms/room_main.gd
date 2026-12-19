@@ -308,11 +308,18 @@ func _start_sim() -> void:
 		_cinematic.snap()   # the game opens on it: no glimpse of the room first
 
 
+## The settings menu changed the antialiasing (D-342): the room's views take it now.
+func _take_aa() -> void:
+	Settings.apply_aa(_vp)
+	for m in _mirrors:
+		Settings.apply_aa(m[0], Viewport.MSAA_2X, false)
+
+
 func _build_view() -> void:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(1920, 1080)
 	_vp.own_world_3d = true
-	_vp.msaa_3d = Viewport.MSAA_4X
+	Settings.apply_aa(_vp)   # the player's antialiasing (D-342), MSAA 4x by default
 	_vp.positional_shadow_atlas_size = 4096   # the room lights' shadows (D-314)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
@@ -326,7 +333,7 @@ func _build_view() -> void:
 		mv.size = _vp.size
 		mv.world_3d = _vp.find_world_3d()
 		mv.transparent_bg = true
-		mv.msaa_3d = Viewport.MSAA_2X
+		Settings.apply_aa(mv, Viewport.MSAA_2X, false)
 		mv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(mv)
 		move_child(mv, _vp.get_index())   # drawn before the room, so it is never a frame behind
@@ -345,6 +352,7 @@ func _build_view() -> void:
 		clip.material_override = cm
 		mc.add_child(clip)
 		_mirrors.append([mv, mc, cm])
+	Settings.graphics_changed.connect(_take_aa)
 	_world = Node3D.new()
 	_vp.add_child(_world)
 	var we := WorldEnvironment.new()

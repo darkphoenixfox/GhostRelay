@@ -150,10 +150,11 @@ func _environment() -> Environment:
 func _fit() -> void:
 	var win := get_window().size
 	var scale := 1
-	_vp.msaa_3d = Viewport.MSAA_4X
+	Settings.apply_aa(_vp)   # the player's antialiasing (D-342)
 	if Config.flag("gr-pixel") or Config.flag("gr-sprite"):
 		scale = maxi(1, roundi(win.y / float(PIXEL_H)))
 		_vp.msaa_3d = Viewport.MSAA_DISABLED
+		_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	_vp.size = Vector2i(maxi(64, win.x / scale), maxi(36, win.y / scale))
 
 

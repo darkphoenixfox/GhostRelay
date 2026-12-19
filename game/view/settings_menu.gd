@@ -1,5 +1,6 @@
 ## The settings menu (D-154), opened with BACK (Esc / the pad's Back button):
-## sound effects and music volume, how much her clothes reflect, modern or tank controls,
+## sound effects and music volume, how much your clothes reflect, the
+## antialiasing (D-342), modern or tank controls,
 ## the pickup window's wait on or off (D-278), restart the level,
 ## exit. The game is paused under it (the tree's pause); this node and the
 ## Audio autoload keep running. Up / down pick a row, left / right change it,
@@ -14,15 +15,17 @@ const NeonPanel = preload("res://game/view/neon_panel.gd")
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_CONTROLS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_CONTROLS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
-const CONTROLS := 3
-const PICK_WAIT := 4
-const RESTART := 5
-const EXIT := 6
-const ROW_STEP := 0.08       # (seven rows between the title and the hints)
+const AA := 3
+const CONTROLS := 4
+const PICK_WAIT := 5
+const RESTART := 6
+const EXIT := 7
+const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
+const ROW_STEP := 0.07       # (eight rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -33,6 +36,7 @@ var at := 0
 var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
 var _controls: Label
+var _aa: Label
 var _pick_wait: Label
 var _prev := 0
 var _held := 0.0
@@ -65,16 +69,18 @@ func _init() -> void:
 			for s in Settings.STEPS:
 				var r := ColorRect.new()
 				var x := 0.56 + s * 0.032
-				_anchor(r, x, x + 0.024, top + 0.017, top + 0.063)
+				_anchor(r, x, x + 0.024, top + 0.013, top + 0.057)
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == CONTROLS or i == PICK_WAIT:
+		elif i == AA or i == CONTROLS or i == PICK_WAIT:
 			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_anchor(v, 0.5, 0.88, top, top + ROW_STEP)
+			_anchor(v, 0.45 if i == AA else 0.5, 0.88, top, top + ROW_STEP)
 			box.add_child(v)
-			if i == CONTROLS:
+			if i == AA:
+				_aa = v
+			elif i == CONTROLS:
 				_controls = v
 			else:
 				_pick_wait = v
@@ -152,6 +158,8 @@ func _process(delta: float) -> void:
 				Settings.music = clampi(Settings.music + step, 0, Settings.STEPS)
 			SHINE:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
+			AA:
+				Settings.aa = posmod(Settings.aa + step, Settings.AA_MODES.size())
 			CONTROLS:
 				if Settings.TANK_OFFERED:
 					Settings.tank = not Settings.tank
@@ -162,6 +170,10 @@ func _process(delta: float) -> void:
 			Audio.play_pool("beep", BEEP_DB)   # (at the new level, when it is the sound effects')
 	if pressed & Buttons.JUMP:
 		match at:
+			AA:
+				Settings.aa = posmod(Settings.aa + 1, Settings.AA_MODES.size())
+				Settings.apply()
+				Audio.play_pool("beep", BEEP_DB)
 			CONTROLS:
 				if Settings.TANK_OFFERED:
 					Settings.tank = not Settings.tank
@@ -189,6 +201,8 @@ func _show() -> void:
 	for b in _bars.size():
 		for s in _bars[b].size():
 			_bars[b][s].color = ON if s < levels[b] else OFF
+	_aa.text = "<  %s  >" % tr(AA_NAMES[Settings.aa])
+	_aa.modulate.a = 1.0 if at == AA else 0.6
 	_controls.text = "<  %s  >" % tr("SET_TANK" if Settings.tank else "SET_MODERN")
 	_controls.modulate.a = 1.0 if at == CONTROLS else 0.6
 	if not Settings.TANK_OFFERED:   # not offered for now (D-279): dimmed, no arrows

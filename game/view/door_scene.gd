@@ -101,7 +101,7 @@ func prepare(paths: Array, back := "") -> bool:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(1920, 1080)
 	_vp.own_world_3d = true
-	_vp.msaa_3d = Viewport.MSAA_4X
+	Settings.apply_aa(_vp)   # the player's antialiasing (D-342)
 	add_child(_vp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR

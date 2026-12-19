@@ -56,7 +56,7 @@ A new game starts without armour. Fixed camera angles frame each room. In modern
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
 
-You carry items on a belt and in three gear slots (handgun, melee, utility). START opens the terminal screen with the map, your notes and the inventory (D-086, D-089). The pickup window waits a second before it takes an answer; the settings menu (BACK) can switch that wait off, and sets the sound and music volume and how much your clothes reflect the room (D-154, D-278). Press interact three times with nothing to use and you stop to think (D-269).
+You carry items on a belt and in three gear slots (handgun, melee, utility). START opens the terminal screen with the map, your notes and the inventory (D-086, D-089). The pickup window waits a second before it takes an answer; the settings menu (BACK) can switch that wait off, and sets the sound and music volume, how much your clothes reflect the room, and the antialiasing (D-154, D-278, D-342). Press interact three times with nothing to use and you stop to think (D-269).
 
 Placed props can be dynamic (D-268 to D-271). Walk into one and it moves ahead of you, slowing you more the heavier it is. A blow sends it sliding and turning. A tall, light prop topples over, and a round one rolls once it is on its side. Where a prop ends up is kept for the room.
 

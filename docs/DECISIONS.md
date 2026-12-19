@@ -2941,3 +2941,12 @@ The director chose the Qwen look and will paint each camera's backdrop from it w
 - The result is `assets/source/rooms/<room>/reference.png`, with its camera, seed and prompt in `reference.json`. It is source material, not a backdrop: the game never loads it, and no `cam_<id>_paint.png` was written.
 - The four rooms the director painted (`lz_tank_room`, `lz_hall`, `lz_office`, `lz_decontamination`) have none.
 - **Licence:** Qwen Image 2.1 is non-commercial. The references are working material for the director, never shipped.
+
+## D-342: antialiasing is a setting (2026-12-19)
+The director asked for antialiasing settings. Until now the room view had a fixed 4× MSAA (D-014). The settings menu now has an ANTIALIASING row, under the clothes reflection, with seven modes: Off, FXAA, SMAA, MSAA 2×, MSAA 4×, MSAA 8×, and MSAA 4× + SMAA.
+- **Default:** MSAA 4×, the look as made. The choice is kept in `user://settings.cfg` by name (`aa = "msaa4"`), so the menu can be reordered later.
+- **What each does:** MSAA smooths the edges of the 3D models: characters, enemies, items and the live room parts. FXAA and SMAA pass over the whole picture after it is drawn. They also catch the shimmer on shiny armour, but soften the painted backdrop a little; the change is small (a mean difference of 0.6 levels out of 255 in the hall).
+- **Where:** the room view, the street slice, and the full-screen door scene take the setting. The reflection views (D-105) take its MSAA up to 2× and no screen-space pass, because it would smear their clear edges over the room. The small inset views (the pickup window, the terminal's portrait, the blueprint) keep 4× MSAA: they are cheap. `--gr-pixel` still turns antialiasing off.
+- **Live:** a change in the menu reaches the room's views at once (`Settings.graphics_changed`), behind the dimmed menu.
+- **TAA is not offered.** With fixed cameras over a painted, still backdrop, it would blur moving characters against the backdrop and gives little over MSAA + SMAA.
+- `--gr-aa=<mode>` (off, fxaa, smaa, msaa2, msaa4, msaa8, msaa4_smaa) picks one for a dev or screenshot run, which never reads the file (D-009).

@@ -88,6 +88,7 @@ func _initialize() -> void:
 	test_hit_stop()
 	test_pickup()
 	test_pickup_wait()
+	test_antialiasing()
 	test_wave_difficulty()
 	test_editor_rooms()
 	test_zombie_hits()
@@ -3980,6 +3981,42 @@ func test_pickup_wait() -> void:
 	check(RoomSim.pick_wait == RoomSim.PICK_WAIT, "and back on")
 	settings.pick_wait = was
 	RoomSim.pick_wait = 0
+
+
+## The settings menu's antialiasing (D-342): each mode's MSAA and screen-space
+## pass, the reflection views' cap, and the views built earlier told of a change.
+func test_antialiasing() -> void:
+	var settings = root.get_node("Settings")
+	var menu = load("res://game/view/settings_menu.gd")
+	check(settings.AA_MODES[settings.AA_DEFAULT][0] == "msaa4" and menu.AA_NAMES.size() == settings.AA_MODES.size(), "MSAA 4x is the default, and the menu names every mode")
+	check(settings.aa_index("smaa") == 2 and settings.aa_index("nonsense") == settings.AA_DEFAULT, "a saved mode is found by name; an unknown one is the default")
+	var was: int = settings.aa
+	var vp := SubViewport.new()
+	settings.aa = settings.aa_index("msaa8")
+	settings.apply_aa(vp)
+	check(vp.msaa_3d == Viewport.MSAA_8X and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED, "MSAA 8x")
+	settings.apply_aa(vp, Viewport.MSAA_2X, false)
+	check(vp.msaa_3d == Viewport.MSAA_2X, "a reflection view stays at 2x at most")
+	settings.aa = settings.aa_index("msaa4_smaa")
+	settings.apply_aa(vp)
+	check(vp.msaa_3d == Viewport.MSAA_4X and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, "MSAA 4x with SMAA")
+	settings.apply_aa(vp, Viewport.MSAA_2X, false)
+	check(vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED, "and no screen-space pass on a reflection view")
+	settings.aa = settings.aa_index("off")
+	settings.apply_aa(vp)
+	check(vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED, "off is off")
+	var heard := [0]
+	var on_change := func(): heard[0] += 1
+	settings.graphics_changed.connect(on_change)
+	settings.aa = settings.aa_index("fxaa")
+	settings.apply()
+	settings.apply()
+	check(heard[0] == 1, "a change is told once, so the room's views take it")
+	settings.graphics_changed.disconnect(on_change)
+	settings.aa = was
+	settings.apply()
+	RoomSim.pick_wait = 0   # (apply() puts the pickup wait back; the tests answer at once)
+	vp.free()
 
 
 ## A reload drops the magazine with the rounds in it (D-172): they are gone
