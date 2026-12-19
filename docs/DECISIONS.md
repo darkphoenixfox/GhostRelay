@@ -2896,3 +2896,23 @@ The director: AlterEgos and UberEgos spammed the backflip from very far whenever
 - **Flip (`ALTER_RUN_KICK`):** no longer a move of its own from range. It comes only after the run-in, and carries it 0.55 as far as the clip does (at most about 1.9 m, before 3.4), never closer than `CHARGE_STOP`.
 - **Cooldown:** a move's `again` is the ticks before it may start again. The run-in's is 300 (5 s), and an UberEgo's tempo makes it 4 s.
 - The tests check that the flip is never an opener, that the run-in comes first and the flip at least 20 ticks later, and the cooldown between run-ins. AlterEgo's dodge is now checked directly (a jab begun close as it stands, over 20 seeds), since the fight's rhythm changed.
+
+## D-335: one flip at a time, none as the round starts; AlterEgo's sounds vary (2026-12-19)
+The director: all three enemies flipped at once as the round started. Also give the AlterEgo and UberEgo sounds the same speed and pitch variety as the other enemies (D-294).
+- **Cause:** the lead-in before the flip had no blow, so `winding()` didn't count it, and it never held the turn (D-225).
+- **Turn:** a lead-in move (no blows, a `then`) now holds the turn, so only `max_attackers` flips wind up at once.
+- **Opening rest:** an AlterEgo's first flip can't start until 90 ticks into a fight (`ALTER_CROUCH_FIRST`).
+- **Sounds:** AlterEgo's swing now goes through `_voice` too, its speed and pitch each varied up to 8 %, as its grunts already were.
+  - A new Library field `voice` scales an enemy's sounds' speed and pitch. UberEgo's is 0.86, so it sounds lower than AlterEgo.
+  - The lead-in is silent, as dodges are.
+
+## D-336: the flip's startup is a held crouch, 0.1 to 0.3 s (2026-12-19)
+The director: the backflip's startup should stop in its first frames, as the character starts to crouch, for 0.1 to 0.3 s, giving the player a window to react.
+- **Crouch:** the run-in (D-334) is gone. `ALTER_CROUCH_1..3` play the flip clip into its crouch (the hips lowest 0.083 s in, 5 ticks), then hold it 6, 12 or 18 ticks, picked at random. The flip `ALTER_RUN_KICK` then goes on from that frame, its keys and blows 5 ticks earlier.
+- **Range:** the crouch starts from 1.6 to 2.6 m, facing you. The 5 s cooldown (`again` 300) and the opening rest stay.
+- Tests check the flip comes 10 to 23 ticks after the crouch starts, and never two winding up together.
+
+## D-337: the flip floors you only when both its blows land (2026-12-19)
+The director: the hero fell from only one hit of the backflip; she should fall only when both hits connect.
+- An enemy counts its move's blows that land (`landed_n`). A blow of share 1.5 or more floors you (D-331) only if every earlier blow of the same move landed too; otherwise it is an ordinary stagger. A one-blow heavy move, such as the termininja's leap or AlterEgo's jumping kick, floors as before.
+- Tests check the flip's second blow alone only staggers, and after the first it floors.

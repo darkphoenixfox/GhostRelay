@@ -809,9 +809,9 @@ func _on_events() -> void:
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
 					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
 				elif ev.get("base", "") == "alter_ego":   # her own swing and effort, a shade lower (D-325)
-					if not str(ev.get("move", "")).begins_with("dodge"):   # (a dodge or a shadow step is silent)
-						Audio.play("gr_swing_heavy", -8.0, 1.0)
-						_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.92)
+					if not str(ev.get("move", "")).begins_with("dodge") and ev.get("move", "") != "crouch":   # (a dodge, a shadow step or its crouch is silent)
+						_voice("gr_swing_heavy", -8.0, float(ev.get("voice", 1.0)), false)   # each swing and grunt its own speed and pitch, round its type's (D-335)
+						_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.92 * float(ev.get("voice", 1.0)))
 				elif ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
 					_voice("grunt", GRUNT_SWING_DB, 0.85)
@@ -922,7 +922,7 @@ func _on_events() -> void:
 				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
 					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
 				elif ev.organic and ev.get("base", "") in ["tenant", "alter_ego"]:
-					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75)
+					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75 * float(ev.get("voice", 1.0)))
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					_voice("grunt", GRUNT_HIT_DB, 0.93)
 				if ev.ko:   # and its body on the floor

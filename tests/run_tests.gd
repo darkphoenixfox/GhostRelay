@@ -4492,21 +4492,55 @@ func test_alter_ego() -> void:
 	# Its flip kick comes only after its run-in, and not again for a while (D-334).
 	check(not Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]}).moves.has(Zb.ALTER_RUN_KICK), "the flip kick is never an opener by itself")
 	var rs := RoomSim.new("training", "practice", {"enemies": 0})
-	var ri = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.8]})
+	var ri = Zb.new({"kind": "alter_ego", "pos": [rs.x, rs.z - 2.3]})
 	rs.enemies = [ri]
 	ri.aggro = true
 	ri.roar = 0
 	ri.delay = 0
+	ri.again = {}   # (past its opening rest, D-335)
 	var seq := []
 	for i in 600:
 		rs.god = true
 		rs.step([0])
 		for ev in rs.events:
-			if ev.type == "enemy_swing" and ev.move in ["run_in", "run_kick"]:
+			if ev.type == "enemy_swing" and ev.move in ["crouch", "run_kick"]:
 				seq.append([ev.move, i])
-	check(seq.size() >= 2 and seq[0][0] == "run_in" and seq[1][0] == "run_kick" and seq[1][1] - seq[0][1] >= 20, "it runs in first, then flips: %s" % [seq])
-	var ins: Array = seq.filter(func(q): return q[0] == "run_in")
-	check(ins.size() < 2 or ins[1][1] - ins[0][1] >= Zb.ALTER_RUN_IN.again, "and not again for %d ticks: %s" % [Zb.ALTER_RUN_IN.again, ins])
+	check(seq.size() >= 2 and seq[0][0] == "crouch" and seq[1][0] == "run_kick" and seq[1][1] - seq[0][1] >= 10 and seq[1][1] - seq[0][1] <= 23, "it crouches first, then flips: %s" % [seq])
+	# The flip floors her only when both its blows land (D-337).
+	for both in [false, true]:
+		var bs := RoomSim.new("training", "practice", {"enemies": 0})
+		bs.god = true
+		var fe = Zb.new({"kind": "alter_ego", "pos": [bs.x + bs.fx * 1.1, bs.z + bs.fz * 1.1]})
+		bs.enemies = [fe]
+		fe.aggro = true
+		fe._turn_to(bs.x, bs.z)
+		fe._begin(bs, Zb.ALTER_RUN_KICK)
+		fe.landed_n = 1 if both else 0
+		fe.attack_t = int(Zb.ALTER_RUN_KICK.hits[1][0]) - 1
+		fe.step(bs, 1.0 / 60.0)
+		check((bs.floored > 0) == both, "the flip's second blow %s her" % ("floors" if both else "only staggers"))
+	# Three of them at the start of a round: none runs in at once, and never two together (D-335).
+	var ts := RoomSim.new("training", "practice", {"enemies": 0})
+	ts.god = true
+	ts.max_attackers = 1
+	ts.offscreen_attacks = true
+	for k in 3:
+		var t3 = Zb.new({"kind": "alter_ego", "pos": [ts.x - 1.8 + k * 1.8, ts.z - 2.6]})
+		t3.aggro = true
+		t3.roar = 0
+		ts.enemies.append(t3)
+	var first_in := -1
+	var together := false
+	for i in 400:
+		ts.step([0])
+		var running := ts.enemies.filter(func(q): return q.winding() and q.move.name in ["crouch", "run_kick"]).size()   # (before its blow: a flip landing as the next crouches is fair)
+		together = together or running > 1
+		if first_in < 0 and running > 0:
+			first_in = i
+	check(first_in < 0 or first_in >= Zb.ALTER_CROUCH_FIRST - 1, "no flip as the round starts (first at %d)" % first_in)
+	check(not together, "never two flips winding up together")
+	var ins: Array = seq.filter(func(q): return q[0] == "crouch")
+	check(ins.size() < 2 or ins[1][1] - ins[0][1] >= Zb.ALTER_CROUCH_2.again, "and not again for %d ticks: %s" % [Zb.ALTER_CROUCH_2.again, ins])
 	# Knocked down, it lies and gets up on her timing (D-327), not the zombie's seven seconds.
 	var ks := RoomSim.new("training", "practice", {"enemies": 0})
 	var kd = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.0]})

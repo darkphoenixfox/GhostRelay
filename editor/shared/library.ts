@@ -89,6 +89,7 @@ export interface EnemyDef {
   getups?: number;      // times it gets back up
   ground_hp?: number;   // leg sweeps on the floor that finish it
   speed?: number;       // times its walk's own pace
+  voice?: number;       // its sounds' speed and pitch, times its base's (D-335)
   tempo?: number;       // times the player's pace it lives at, everything: walk, moves, dodges (D-333)
   evade?: number;       // 0 to 1, her body's: the chance it dodges the player's first blow (D-325, D-333)
   body?: string;        // her body's: its model folder under models/characters, its own colours (D-333)
@@ -313,6 +314,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "ground_hp", (x) => int(x, `${p}.ground_hp`, 1, 99));
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
     opt(o, v, "tempo", (x) => num(x, `${p}.tempo`, 0.25, 3));
+    opt(o, v, "voice", (x) => num(x, `${p}.voice`, 0.5, 2));
     opt(o, v, "evade", (x) => num(x, `${p}.evade`, 0, 1));
     opt(o, v, "body", (x) => {
       if (typeof x !== "string" || !/^[a-z0-9_]+$/.test(x)) fail(`${p}.body`, "expected a model folder under models/characters");

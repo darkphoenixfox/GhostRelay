@@ -1967,7 +1967,7 @@ func _shoot(t) -> void:
 	var body: Vector2 = struck.body_at()
 	events.append({"type": "hit", "x": hx, "z": hz, "heavy": false, "ko": struck.lying() and not low, "dead": struck.dead, "shot": true, "low": low, "last": _last_down(struck), "impact": impact,
 		"body_x": body.x, "body_z": body.y,
-		"organic": struck.organic, "look": struck.look, "base": struck.base, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
+		"organic": struck.organic, "look": struck.look, "base": struck.base, "voice": struck.voice, "dx": fx, "dz": fz, "fx": struck.fx, "fz": struck.fz, "freeze": 0, "move": "shot"})
 
 
 ## Whether a door is locked: as placed in the editor, unless an event locked or unlocked it since.
@@ -3131,7 +3131,7 @@ func _strike_one(e, s: Dictionary, rising: bool) -> int:
 	var body: Vector2 = e.body_at()
 	events.append({"type": "hit", "x": e.x, "z": e.z, "height": 0.8 if rising else 1.15, "heavy": s.heavy or counter, "ko": e.lying(), "fell": e.fell, "dead": e.dead, "counter": counter, "last": _last_down(e),
 		"body_x": body.x, "body_z": body.y,
-		"organic": e.organic, "look": e.look, "base": e.base, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": stop, "move": action})
+		"organic": e.organic, "look": e.look, "base": e.base, "voice": e.voice, "dx": dx / d, "dz": dz / d, "fx": e.fx, "fz": e.fz, "freeze": stop, "move": action})
 	return stop
 
 
@@ -3156,7 +3156,7 @@ func _strike_ground(blow: int) -> void:
 		var body: Vector2 = e.body_at()
 		events.append({"type": "hit", "x": p.x, "z": p.y, "heavy": false, "ko": false, "dead": e.dead, "low": true, "last": _last_down(e),
 			"body_x": body.x, "body_z": body.y,
-			"organic": e.organic, "look": e.look, "base": e.base, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
+			"organic": e.organic, "look": e.look, "base": e.base, "voice": e.voice, "dx": dir.x, "dz": dir.y, "fx": e.fx, "fz": e.fz, "freeze": freeze, "move": action})
 		# (no return: every body within reach takes the sweep, D-262)
 
 
