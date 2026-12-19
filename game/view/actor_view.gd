@@ -37,23 +37,17 @@ const BARE_SCALE := RoomSim.BARE_SCALE
 const BARE_STEPS := {"walk": [0.083, 0.633], "run": [0.2, 0.5]}
 const FIGHTER_LAYER := 2
 const MIN_PACE := 0.35   # the slowest a walk or run clip plays while she gets up to pace (D-238)
-## The handgun in her hands (D-141): shown while she aims. It sits in her right
-## hand (GRIP of the way from the wrist to the first knuckle, then GUN_AT) and
-## always points level, the way she faces; a shot kicks it up RECOIL_DEG and it
-## settles. Her hands close on it (GunGrip, D-144).
+## The handgun follows the right wrist. The spare slides through the left palm (D-372).
 const GUN := "res://assets/models/items/handgun.glb"
 const GUN_BLEND := 0.12       # into and out of the gun clips
 const MAGAZINE := "res://assets/models/items/magazine.glb"
-const MAG_LENGTH := 0.12
 const MAG_FROM := 0.40        # she has the fresh magazine in hand from this part of the reload (at her waist)...
-const MAG_TO := 0.93          # ...until it is in the gun
+const MAG_TO := ReloadReach.BACK          # ...until it is in the gun
 const GUN_SHOWN := 5          # ticks into aiming before the gun is in her hands
 const AimPitch = preload("res://game/view/aim_pitch.gd")
 const MUZZLE_Y := 1.28        # m: the gun's height as she aims level (D-265)
 const LOW_MAX := deg_to_rad(65.0)   # the furthest down she bends her aim
 const LOW_EASE := 14.0        # per second: how quickly her aim follows a body on the floor
-const GRIP := 0.55
-const GUN_AT := Vector3(0.0, -0.036, 0.024)   # m from that point: to her left, up, forward (set on close-ups, D-145; 2 cm lower, director)
 const GUN_SCALE := 1.25       # her gauntlets are big: at its real 19 cm the gun is lost in them
 const RECOIL_DEG := 16.0
 const RECOIL_FALL := 9.0
@@ -138,8 +132,8 @@ func setup(who: String) -> void:
 	_hand.bone_name = Body.BONE_PREFIX + "RightHand"
 	_gun = load(GUN).instantiate()
 	_hand.add_child(_gun)
-	var knuckle: int = body.skeleton.find_bone(Body.BONE_PREFIX + "RightHandIndex1")
-	_gun.position = body.skeleton.get_bone_rest(knuckle).origin * GRIP
+	_gun.transform = Transform3D(GunGrip.right_wrist().inverse(), Vector3.ZERO) * Transform3D(
+		Basis.IDENTITY.scaled(Vector3.ONE * GUN_SCALE), -ReloadReach.PRIMARY)
 	for m in _gun.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_gun.visible = false
@@ -148,19 +142,22 @@ func setup(who: String) -> void:
 	_off_hand.bone_name = Body.BONE_PREFIX + "LeftHand"
 	_mag = load(MAGAZINE).instantiate()
 	_off_hand.add_child(_mag)
+	# Its long cross-section runs along the slide. The mesh origin is the base plate.
+	_mag.transform = Transform3D(GunGrip.left_wrist().inverse(), Vector3.ZERO) * Transform3D(
+		Basis(Vector3.UP, PI / 2.0).scaled(Vector3.ONE * ReloadReach.MAG_SCALE), ReloadReach.MAG_BASE)
 	for m in _mag.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_mag.visible = false
+	_low = AimPitch.new()
+	body.skeleton.add_child(_low)
+	_low.character = self
+	_low.setup(Body.BONE_PREFIX)
 	_grip = GunGrip.new()
 	body.skeleton.add_child(_grip)
 	_grip.setup(Body.BONE_PREFIX)
 	_reload = ReloadReach.new()
 	body.skeleton.add_child(_reload)
 	_reload.setup(Body.BONE_PREFIX)
-	_low = AimPitch.new()
-	body.skeleton.add_child(_low)
-	_low.character = self
-	_low.setup(Body.BONE_PREFIX)
 	_play("idle", 0.0)
 
 
@@ -337,20 +334,16 @@ func _show_gun(sim) -> void:
 		var d := Vector2(low.x - sim.x, low.z - sim.z).length()
 		want = clampf(atan2(MUZZLE_Y - low.y, maxf(d, 0.3)), 0.0, LOW_MAX)
 	_low.pitch = lerpf(_low.pitch, want, 1.0 - exp(-LOW_EASE * get_process_delta_time()))
-	if not _gun.visible:
-		_mag.visible = false
-		return
-	var b := Basis(Vector3.UP, atan2(sim.fx, sim.fz)) * Basis(Vector3.RIGHT, _low.pitch - deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
-	_gun.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
 	var face := Basis(Vector3.UP, atan2(sim.fx, sim.fz))
-	_gun.global_position = _hand.global_transform * (body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "RightHandIndex1")).origin * GRIP) + face * GUN_AT
-	# The fresh magazine in her left hand from her waist up to the gun (D-169):
-	# upright like the gun's grip, its middle in her palm.
-	_mag.visible = _reload.at >= MAG_FROM and _reload.at < MAG_TO
-	if _mag.visible:
-		_mag.global_basis = b.scaled(Vector3.ONE * GUN_SCALE)
-		var palm: Vector3 = body.skeleton.get_bone_rest(body.skeleton.find_bone(Body.BONE_PREFIX + "LeftHandIndex1")).origin * 0.6   # (her rig's fingers are index and thumb only: no LeftHandMiddle1, D-338)
-		_mag.global_position = _off_hand.global_transform * palm - b.y * (MAG_LENGTH * 0.5 * GUN_SCALE)
+	_grip.frame = face * Basis(Vector3.RIGHT, _low.pitch - deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
+	_grip.trigger = smoothstep(0.0, 0.5, _recoil)
+	_grip.reload_at = _reload.at
+	_reload.frame = _grip.frame
+	_reload.amount = _grip.amount
+	_reload.kick = _recoil
+	_mag.visible = _gun.visible and _reload.at >= MAG_FROM and _reload.at < MAG_TO
+	if _reload.at > 0.0:
+		_mag.position = GunGrip.left_wrist().inverse() * ReloadReach.magazine_offset(_reload.at)
 
 
 ## Where the gun's muzzle is, in world space.
@@ -365,7 +358,7 @@ func port() -> Vector3:
 
 ## The foot of the gun's grip, where its magazine drops out (D-168).
 func mag_well() -> Vector3:
-	return _gun.global_position - Vector3.UP * 0.07
+	return _gun.global_position + _gun.global_basis.orthonormalized() * ReloadReach.WELL
 
 
 ## Which of her two bodies shows (D-121).

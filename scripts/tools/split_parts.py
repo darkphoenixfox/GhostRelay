@@ -118,6 +118,11 @@ def main():
         hips = next(b.name for b in arm.data.bones if b.name.endswith("Hips"))
         CLOTH_PARTS.update(cloth_rig.rig(arm, body, spec, hips[:-4]))
 
+    if os.path.basename(src) == "kunoichi_rigged.glb":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import finger_rig
+        finger_rig.rig(arm, body)
+
     # The full body first.
     _export(arm, [body], os.path.join(out, "full.glb"))
 

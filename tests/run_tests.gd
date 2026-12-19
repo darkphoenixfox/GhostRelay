@@ -113,6 +113,7 @@ func _initialize() -> void:
 	test_termininja()
 	test_reload_room()
 	test_handgun()
+	test_handgun_pose()
 	test_run_kick_needs_target()
 	test_leg_sweep()
 	test_glass()
@@ -3112,6 +3113,29 @@ func _armed(gap: float) -> Array:
 	sim.fx = 1.0   # looking away: aiming turns her
 	sim.fz = 0.0
 	return [sim, e]
+
+
+func test_handgun_pose() -> void:
+	const Reach = preload("res://game/view/reload_reach.gd")
+	const Grip = preload("res://game/view/gun_grip.gd")
+	var reach := Reach.new()
+	var gun := Vector3(0.1, 1.25, 0.6)
+	var waist := Vector3(0.15, 0.85, 0.1)
+	var axes := Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, 0.55)
+	check(Grip.right_wrist().is_conformal() and Grip.left_wrist().is_conformal(), "wrist rotations preserve the glove proportions")
+	for t in [0.0, 1.0]:
+		reach.at = t
+		check(reach._support_target(gun, axes, waist).is_equal_approx(gun + axes * Reach.SUPPORT), "support hand returns to the grip")
+	reach.at = 0.4
+	check(reach._support_target(gun, axes, waist).is_equal_approx(waist), "spare appears at the waist")
+	reach.at = Reach.ALIGN
+	var aligned := reach._support_target(gun, axes, waist) + axes * Reach.magazine_offset(reach.at)
+	var feed := axes * Vector3(0, 0.118, 0.024) * Reach.MAG_SCALE
+	check((aligned + feed).is_equal_approx(gun + axes * Reach.WELL), "the top of the spare reaches the well before insertion")
+	reach.at = float(RoomSim.RELOAD_SEAT) / RoomSim.RELOAD_TICKS
+	var base := reach._support_target(gun, axes, waist) + axes * Reach.magazine_offset(reach.at)
+	check(base.is_equal_approx(gun + axes * Reach.WELL), "magazine seats on the sound tick even when aiming down")
+	reach.free()
 
 
 func test_handgun() -> void:

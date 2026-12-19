@@ -1,41 +1,98 @@
-## Her hands close on the handgun while she aims (D-144): the gun clips leave
-## her palms down and her fingers straight, so this turns her hands and curls
-## her fingers, after the animation, by `amount` (0 = as the clip has them,
-## 1 = closed on the grip).
+## Armored glove rig (D-370). Local X runs across the knuckles, +Z into the palm.
 extends SkeletonModifier3D
 
-## Each finger bone's curl at amount 1: [bone (short name), axis in the bone's own space, degrees].
-const CURL := [
-	["RightHandIndex1", Vector3(0, 0, 1), 55.0], ["RightHandIndex2", Vector3(0, 0, 1), 75.0], ["RightHandIndex3", Vector3(0, 0, 1), 50.0],
-	["LeftHandIndex1", Vector3(0, 0, -1), 50.0], ["LeftHandIndex2", Vector3(0, 0, -1), 70.0], ["LeftHandIndex3", Vector3(0, 0, -1), 45.0],
-	# The thumbs laid forward along the gun (D-145): rolled, they stood straight up through the slide.
-	["RightHandThumb1", Vector3(0.494, 0, 0.869), 42.0], ["LeftHandThumb1", Vector3(0.112, 0, -0.994), 40.0],
-]
+# Rotation from the glove rest axes into the pistol frame. The gun and
+# spare magazine use the inverse rotations for their bone attachments.
+const RIGHT := Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+const LEFT := Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT)
 
-## Each hand's roll about its own length at amount 1: [bone, degrees]. The
-## clips hold her palms down; rolled, they face each other across the grip.
-const ROLL := [["RightHand", 78.0], ["LeftHand", -78.0]]
+
+# Degrees added to the slight flex already in the glove mesh.
+const CURL := {
+	"RightHandPointer": [-6, -16, -9],
+	"RightHandMiddle": [24, 43, 21],
+	"RightHandRing": [26, 42, 18],
+	"RightHandPinky": [21, 38, 17],
+	"LeftHandPointer": [16, 36, 24],
+	"LeftHandMiddle": [19, 34, 24],
+	"LeftHandRing": [21, 33, 22],
+	"LeftHandPinky": [25, 34, 28],
+}
+
+# The narrower spare needs more flex than the two-handed grip.
+const MAG_CURL := {
+	"LeftHandPointer": [29, 48, 28],
+	"LeftHandMiddle": [31, 51, 30],
+	"LeftHandRing": [32, 49, 31],
+	"LeftHandPinky": [33, 48, 31],
+}
 
 var amount := 0.0
-var _rolls: Array = []   # [bone index, radians]
-var _bones: Array = []   # [bone index, axis, radians]
+var frame := Basis.IDENTITY
+var trigger := 0.0
+var reload_at := 0.0
+var _bones: Array = []
+var _thumbs: Array = []
+var _pointer := -1
+var _right := -1
+var _left := -1
+
+
+static func right_wrist() -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(-4)) * RIGHT
+
+
+static func left_wrist() -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(-5)) * Basis(Vector3.RIGHT, deg_to_rad(6)) * LEFT
 
 
 func setup(prefix: String) -> void:
 	var sk := get_skeleton()
-	for c in CURL:
-		var i := sk.find_bone(prefix + c[0])
-		if i >= 0:
-			_bones.append([i, c[1], deg_to_rad(c[2])])
-	for r in ROLL:
-		_rolls.append([sk.find_bone(prefix + r[0]), deg_to_rad(r[1])])
+	_right = sk.find_bone(prefix + "RightHand")
+	_left = sk.find_bone(prefix + "LeftHand")
+	_pointer = sk.find_bone(prefix + "RightHandPointer1")
+	for side in ["Right", "Left"]:
+		var thumb: String = prefix + side + "HandThumb"
+		var base := sk.find_bone(thumb + "1")
+		var tip := sk.find_bone(thumb + "4")
+		if base >= 0 and tip >= 0:
+			_thumbs.append([base, tip, Vector3(0.59, 0.32, 1) if side == "Right" else Vector3(0.06, 0.31, 1)])
+	for digit in CURL:
+		for j in 3:
+			var i := sk.find_bone(prefix + digit + str(j + 1))
+			if i >= 0:
+				var pull := float([24, 34, 11][j]) if digit == "RightHandPointer" else 0.0
+				var spare := float(MAG_CURL[digit][j]) if digit in MAG_CURL else 0.0
+				_bones.append([i, deg_to_rad(CURL[digit][j]), deg_to_rad(pull), deg_to_rad(spare)])
+
+
+func _wrist(sk: Skeleton3D, i: int, target: Basis) -> void:
+	var pose := sk.get_bone_global_pose(i)
+	var turn := pose.basis.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), amount)
+	pose.basis = Basis(turn).scaled(pose.basis.get_scale())
+	sk.set_bone_global_pose(i, pose)
 
 
 func _process_modification() -> void:
-	if amount <= 0.001:
+	if amount <= 0.001 or _pointer < 0:
 		return
 	var sk := get_skeleton()
-	for r in _rolls:
-		sk.set_bone_pose_rotation(r[0], sk.get_bone_pose_rotation(r[0]) * Quaternion(Vector3.UP, r[1] * amount))
+	var local := sk.global_basis.orthonormalized().inverse() * frame
+	_wrist(sk, _right, local * right_wrist())
+	_wrist(sk, _left, local * left_wrist())
+	# Open to release the grip, close on the spare, release it after seating.
+	var support := 1.0 - 0.78 * smoothstep(0.0, 0.14, reload_at) + 0.78 * smoothstep(0.90, 1.0, reload_at)
+	var spare := smoothstep(0.35, 0.43, reload_at) * (1.0 - smoothstep(0.74, 0.82, reload_at))
+	for thumb in _thumbs:
+		var pose := sk.get_bone_global_pose(thumb[0])
+		var dir := (sk.get_bone_global_pose(thumb[1]).origin - pose.origin).normalized()
+		var target: Vector3 = local * thumb[2]
+		var turn := Quaternion.IDENTITY.slerp(Quaternion(dir, target.normalized()), amount)
+		pose.basis = Basis(turn) * pose.basis
+		sk.set_bone_global_pose(thumb[0], pose)
+	sk.set_bone_pose_rotation(_pointer, sk.get_bone_pose_rotation(_pointer) * Quaternion(Vector3.BACK, deg_to_rad(-16.0 + 9.0 * trigger) * amount))
 	for b in _bones:
-		sk.set_bone_pose_rotation(b[0], sk.get_bone_pose_rotation(b[0]) * Quaternion(b[1], b[2] * amount))
+		var curl: float = b[1] + b[2] * trigger
+		if b[3] > 0.0:
+			curl = lerpf(curl * support, b[3], spare)
+		sk.set_bone_pose_rotation(b[0], sk.get_bone_pose_rotation(b[0]) * Quaternion(Vector3.RIGHT, curl * amount))

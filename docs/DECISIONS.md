@@ -3155,3 +3155,17 @@ The director moved the training room's cameras (a raised and turned to the room'
 
 ## D-369: the hand changes are reverted (2026-12-19)
 The director: revert all the hand changes. D-365's and D-368's changes to the hands on the gun are undone: `game/view/gun_grip.gd` and the gun's placement in `game/view/actor_view.gd` are as they were before D-365 (the hands as the aiming clip has them, rolled and curled; the gun at `GRIP` of the way to the first knuckle plus `GUN_AT` (0, -0.036, 0.024); `AimPitch` after the grip). `tools/closeup.gd` stays as a tool.
+
+## D-370: Independent glove fingers (2026-12-19)
+
+The director requested a Blender rig fix after D-369. When splitting kunoichi_rigged.glb, finger_rig.py adds three deform bones each for Pointer, Middle, Ring and Pinky on both hands. The old Index chain stays as the palm reference for the pistol and magazine. The original thumb chains remain. The blue and uber variants share the regenerated buffers and must match the new joint order.
+
+GunGrip orients both wrists in the aim frame before ReloadReach and AimPitch. The pointer curls separately on recoil and the support fingers relax during reload. Wrist positions still come from the clips. This affects the armored model only and leaves combat timing unchanged.
+
+## D-371: The pistol pose follows both arms (2026-12-19)
+
+The director marked the almost straight arm and sharply bent wrist in the side view. Supersedes D-370's wrist placement. AimPitch runs first, then GunGrip sets the wrists and fingers in the pitched pistol frame. ReloadReach solves both arms with elbow bend, limiting the right shoulder-to-wrist reach to 397 mm and pulling back on recoil. The gun and spare magazine use fixed wrist attachments. The support hand follows the pistol, releases to the waist, guides the spare into the well on RELOAD_SEAT, then returns to the grip. The spare is scaled and turned to fit the well. Simulation and combat timing are unchanged.
+
+## D-372: Finger contact and magazine insertion (2026-12-19)
+
+Keep the D-371 arm reach and right wrist. The support fingers wrap over the gripping fingers with a shallower curl, then take a separate pose around the narrower magazine. During insertion, ReloadReach.magazine_offset moves the spare relative to the opening hand so the fingers stay below the well. Both the prop and the arm solver use that offset. RELOAD_SEAT still controls the end of insertion.

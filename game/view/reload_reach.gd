@@ -1,88 +1,97 @@
-## The reload (D-166): with the gun still up in her right hand, her left hand
-## leaves it, goes down to her waist for a fresh magazine and comes back up to
-## the gun. Worked out after the animation each frame: the hand's place is
-## moved along that path and her arm is bent to reach it (shoulder, elbow).
-## `at` is how far through the reload she is, 0 to 1 (0 = not reloading).
+## Two-bone arm placement after the aim and finger poses (D-371).
 extends SkeletonModifier3D
 
 const RoomSim = preload("res://game/rooms/room_sim.gd")
-
-const DOWN := 0.34        # by this part of the reload her hand is at her waist
-const HOLD := 0.48        # it stays there until here (the magazine comes out of its pouch)
-const BACK := float(RoomSim.RELOAD_SEAT) / RoomSim.RELOAD_TICKS   # and by here it is back under the gun (the sim sounds the reload then); the rest seats the magazine
-const SEAT := 0.06        # that push up into the grip, in upper-arm lengths
-## Where at her waist, from her left hip joint, in upper-arm lengths: [to her left, up, forward].
+const DOWN := 0.34
+const HOLD := 0.48
+const BACK := float(RoomSim.RELOAD_SEAT) / RoomSim.RELOAD_TICKS
+const ALIGN := BACK - 0.11
+# Wrist and prop centres in metres in the pistol frame (+X is her left).
+const PRIMARY := Vector3(-0.025, 0.026, -0.087)
+const SUPPORT := Vector3(0.048, 0.008, -0.069)
+const WELL := Vector3(0, -0.050, -0.009)
+const MAG_SCALE := 0.88
+const MAG_BASE := Vector3(-0.032, -0.034, 0.095)
 const WAIST := Vector3(0.38, 0.30, 0.42)
-const SWING := 0.08       # the hand's path bows this far out to her left on the way, in upper-arm lengths
-const ELBOW := Vector3(0.12, -0.45, -0.9)   # the way her elbow points as the arm bends: back and down, hardly out (director, D-168)
 
 var at := 0.0
-var _arm := -1
-var _fore := -1
-var _hand := -1
-var _hips := -1
-var _spine := -1
-var _l_leg := -1
-var _r_leg := -1
+var frame := Basis.IDENTITY
+var amount := 0.0
+var kick := 0.0
+var _right: Array[int] = []
+var _left: Array[int] = []
+var _hip := -1
 
 
 func setup(prefix: String) -> void:
 	var sk := get_skeleton()
-	_arm = sk.find_bone(prefix + "LeftArm")
-	_fore = sk.find_bone(prefix + "LeftForeArm")
-	_hand = sk.find_bone(prefix + "LeftHand")
-	_hips = sk.find_bone(prefix + "Hips")
-	_spine = sk.find_bone(prefix + "Spine")
-	_l_leg = sk.find_bone(prefix + "LeftUpLeg")
-	_r_leg = sk.find_bone(prefix + "RightUpLeg")
+	for part in ["Arm", "ForeArm", "Hand"]:
+		_right.append(sk.find_bone(prefix + "Right" + part))
+		_left.append(sk.find_bone(prefix + "Left" + part))
+	_hip = sk.find_bone(prefix + "LeftUpLeg")
 
 
-## How far to the waist the hand is (0 on the gun, 1 at the waist) `t` of the way through a reload.
-static func reach(t: float) -> float:
-	if t <= 0.0 or t >= 1.0:
-		return 0.0
-	if t < DOWN:
-		return smoothstep(0.0, 1.0, t / DOWN)
-	if t < HOLD:
-		return 1.0
-	if t < BACK:
-		return 1.0 - smoothstep(0.0, 1.0, (t - HOLD) / (BACK - HOLD))
-	return 0.0
+# Slide the last part through the loosening fingers so they stay below the well.
+static func magazine_offset(t: float) -> Vector3:
+	return MAG_BASE + Vector3(0, 0.058, 0.012) * smoothstep(ALIGN, BACK, t)
+
+
+func _support_target(gun: Vector3, axes: Basis, waist: Vector3) -> Vector3:
+	var grip := gun + axes * SUPPORT
+	if at <= 0.0:
+		return grip
+	if at < DOWN:
+		var t := smoothstep(0.0, DOWN, at)
+		return grip.lerp(waist, t) + axes.x * (0.055 * sin(PI * t))
+	var seated := gun + axes * (WELL - magazine_offset(BACK))
+	var below := gun + axes * (WELL - MAG_BASE - Vector3(0, 0.118, 0.024) * MAG_SCALE)
+	if at < ALIGN:
+		var t := smoothstep(HOLD, ALIGN, at)
+		return waist.lerp(below, t) + axes.x * (0.04 * sin(PI * t))
+	if at < BACK:
+		return below.lerp(seated, smoothstep(ALIGN, BACK, at))
+	var t := smoothstep(BACK, 1.0, at)
+	return seated.lerp(grip, t) + axes.x * (0.045 * sin(PI * t))
 
 
 func _process_modification() -> void:
-	if at <= 0.0 or at >= 1.0 or _arm < 0 or _fore < 0 or _hand < 0:
+	if amount <= 0.001 or _hip < 0 or -1 in _left or -1 in _right:
 		return
 	var sk := get_skeleton()
-	var arm := sk.get_bone_global_pose(_arm)
-	var fore := sk.get_bone_global_pose(_fore)
-	var hand := sk.get_bone_global_pose(_hand)
-	var l1 := (fore.origin - arm.origin).length()
-	var l2 := (hand.origin - fore.origin).length()
-	# Her own left, up and forward, from her hips as they are posed.
-	var left := (sk.get_bone_global_pose(_l_leg).origin - sk.get_bone_global_pose(_r_leg).origin).normalized()
-	var up := (sk.get_bone_global_pose(_spine).origin - sk.get_bone_global_pose(_hips).origin).normalized()
-	var fwd := left.cross(up).normalized()
-	var waist := sk.get_bone_global_pose(_l_leg).origin + (left * WAIST.x + up * WAIST.y + fwd * WAIST.z) * l1
-	var k := reach(at)
-	var to := hand.origin.lerp(waist, k) + left * (SWING * l1 * sin(PI * k))
-	if at >= BACK:   # the magazine is pushed home: a short dip and up
-		to -= up * (SEAT * l1 * sin(PI * (at - BACK) / (1.0 - BACK)))
-	# The arm bent to put the hand there (two bones: the elbow goes where the triangle puts it).
-	var reach_v := to - arm.origin
-	var d := clampf(reach_v.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
-	var dir := reach_v.normalized()
+	var axes := sk.global_basis.orthonormalized().inverse() * frame
+	var wrist := sk.get_bone_global_pose(_right[2]).origin
+	var chest := sk.get_bone_global_pose(_right[0]).origin
+	var reload_pull := smoothstep(0.0, DOWN, at) * (1.0 - smoothstep(BACK, 1.0, at))
+	# Keep some elbow travel for recoil, even in the fully extended clips.
+	var reach := 0.397 - 0.032 * kick - 0.065 * reload_pull
+	var primary := chest + (wrist - chest).limit_length(reach)
+	primary += axes.y * (0.011 * kick - 0.018 * reload_pull)
+	var gun := primary - axes * PRIMARY
+	var waist := sk.get_bone_global_pose(_hip).origin + axes * WAIST * 0.20
+	var support := _support_target(gun, axes, waist)
+	_solve(sk, _right, primary, axes * Vector3(-1, -0.42, 0))
+	_solve(sk, _left, support, axes * Vector3(0.18, -1, -0.55))
+
+
+func _solve(sk: Skeleton3D, chain: Array[int], target: Vector3, pole: Vector3) -> void:
+	var arm := sk.get_bone_global_pose(chain[0])
+	var fore := sk.get_bone_global_pose(chain[1])
+	var hand := sk.get_bone_global_pose(chain[2])
+	var upper := fore.origin - arm.origin
+	var lower := hand.origin - fore.origin
+	var l1 := upper.length()
+	var l2 := lower.length()
+	var delta := hand.origin.lerp(target, amount) - arm.origin
+	var d := clampf(delta.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+	var dir := delta.normalized()
 	var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 	var off := sqrt(maxf(l1 * l1 - along * along, 0.0))
-	var want := (left * ELBOW.x + up * ELBOW.y + fwd * ELBOW.z).normalized()
-	var was := (fore.origin - arm.origin).normalized()
-	var pole := was.lerp(want, k)   # (on the gun the elbow is where the clip has it)
-	pole = pole - dir * pole.dot(dir)
-	if pole.length() < 0.001:
-		pole = up
-	var elbow := arm.origin + dir * along + pole.normalized() * off
-	var q1 := Quaternion(was, (elbow - arm.origin).normalized())
-	sk.set_bone_global_pose(_arm, Transform3D(Basis(q1) * arm.basis, arm.origin))
-	var fore_dir := (q1 * (hand.origin - fore.origin)).normalized()
-	var q2 := Quaternion(fore_dir, (arm.origin + dir * d - elbow).normalized())
-	sk.set_bone_global_pose(_fore, Transform3D(Basis(q2) * Basis(q1) * fore.basis, elbow))
+	var bend := upper.normalized().lerp(pole, amount).slide(dir).normalized()
+	var elbow := arm.origin + dir * along + bend * off
+	var shoulder_turn := Basis(Quaternion(upper.normalized(), (elbow - arm.origin).normalized()))
+	var tip := arm.origin + dir * d
+	var elbow_turn := Basis(Quaternion(shoulder_turn * lower.normalized(), (tip - elbow).normalized()))
+	sk.set_bone_global_pose(chain[0], Transform3D(shoulder_turn * arm.basis, arm.origin))
+	sk.set_bone_global_pose(chain[1], Transform3D(elbow_turn * shoulder_turn * fore.basis, elbow))
+	# Keep the wrist rotation from GunGrip as the elbow changes direction.
+	sk.set_bone_global_pose(chain[2], Transform3D(hand.basis, tip))
