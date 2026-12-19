@@ -57,6 +57,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-fx=fire@x,y,z[@nx,ny,nz];smoke@...`: places particle emitters for a test run, facing up unless a normal is given (D-202).
 - `--gr-emptied`: the room's containers start open and empty (D-149).
 - `--gr-flags=a,b`: start with those mechanics flags set (D-124).
+- `--gr-beaten=the_one`: those training programs already beaten, so the ones that wait for them are offered (D-347).
 - `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
 - `--gr-tank`: tank controls for this run (D-154). `--press=back` opens the settings menu.
 - `--gr-focus`: holds the perfect dodge's focus on: slow time, slower enemies, afterimages (D-243).

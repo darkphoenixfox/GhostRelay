@@ -94,6 +94,64 @@ static func push_pill(floor: Array, obstacles: Array, x: float, z: float, ax: fl
 	return [x, z]
 
 
+## The point of `poly`'s outline nearest (x, z), as [x, z] (D-341).
+static func nearest_edge(poly: Array, x: float, z: float) -> Array:
+	var best := INF
+	var cx := x
+	var cz := z
+	var n := poly.size()
+	for i in n:
+		var ax: float = poly[i][0]
+		var az: float = poly[i][1]
+		var ex: float = poly[(i + 1) % n][0] - ax
+		var ez: float = poly[(i + 1) % n][1] - az
+		var len2 := ex * ex + ez * ez
+		var t := 0.0
+		if len2 > 0.0:
+			t = clampf(((x - ax) * ex + (z - az) * ez) / len2, 0.0, 1.0)
+		var px := ax + ex * t
+		var pz := az + ez * t
+		var d2 := (x - px) * (x - px) + (z - pz) * (z - pz)
+		if d2 < best:
+			best = d2
+			cx = px
+			cz = pz
+	return [cx, cz]
+
+
+## The nearest points of two segments on the floor, a0-a1 and b0-b1: [on a, on b] (D-341).
+static func segments_nearest(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> Array:
+	var d1 := a1 - a0
+	var d2 := b1 - b0
+	var r := a0 - b0
+	var a := d1.dot(d1)
+	var e := d2.dot(d2)
+	var f := d2.dot(r)
+	var s := 0.0
+	var t := 0.0
+	if a <= 0.0000001 and e <= 0.0000001:
+		return [a0, b0]
+	if a <= 0.0000001:
+		t = clampf(f / e, 0.0, 1.0)
+	else:
+		var c := d1.dot(r)
+		if e <= 0.0000001:
+			s = clampf(-c / a, 0.0, 1.0)
+		else:
+			var b := d1.dot(d2)
+			var den := a * e - b * b
+			if den > 0.0000001:
+				s = clampf((b * f - c * e) / den, 0.0, 1.0)
+			t = (b * s + f) / e
+			if t < 0.0:
+				t = 0.0
+				s = clampf(-c / a, 0.0, 1.0)
+			elif t > 1.0:
+				t = 1.0
+				s = clampf((b - c) / a, 0.0, 1.0)
+	return [a0 + d1 * s, b0 + d2 * t]
+
+
 ## (x, z) on the wrong side of the nearest edge of `poly`: back across it, `r` past.
 static func _back_across(poly: Array, x: float, z: float, r: float) -> Array:
 	var best := INF

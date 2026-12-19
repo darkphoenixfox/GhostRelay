@@ -13,10 +13,14 @@ const KEYS := {
 	"run": [KEY_SHIFT],
 	"cancel": [KEY_BACKSPACE, KEY_B], "tab_l": [KEY_Q], "tab_r": [KEY_E],   # the menu's (D-089)
 	"aim_l": [KEY_COMMA], "aim_r": [KEY_PERIOD],   # aiming: the next enemy to the left / right (D-172)
+	"quick_l": [KEY_1], "quick_u": [KEY_2], "quick_r": [KEY_3], "quick_d": [KEY_4],   # the D-pad's shortcuts (D-346)
 }
 ## Pad buttons by position (Godot's SDL layout): bottom = jump, left = attack, top = special.
+## The D-pad is the item shortcuts (D-346): the left stick walks, and menus
+## read the D-pad as directions (menu_mask).
 const PAD_BUTTONS := {
-	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
+	"up": [], "down": [], "left": [], "right": [],
+	"quick_u": [JOY_BUTTON_DPAD_UP], "quick_d": [JOY_BUTTON_DPAD_DOWN], "quick_l": [JOY_BUTTON_DPAD_LEFT], "quick_r": [JOY_BUTTON_DPAD_RIGHT],
 	"attack": [JOY_BUTTON_X], "jump": [JOY_BUTTON_A], "special": [JOY_BUTTON_Y], "start": [JOY_BUTTON_START],
 	"run": [JOY_BUTTON_RIGHT_SHOULDER],   # R1
 	"cancel": [JOY_BUTTON_B], "tab_l": [JOY_BUTTON_LEFT_SHOULDER], "tab_r": [JOY_BUTTON_RIGHT_SHOULDER],   # B, L1, R1 (R1 also runs: in the menu it switches tabs)
@@ -95,6 +99,11 @@ func mask(player: int) -> int:
 				m |= Buttons.ANALOG | (a << Buttons.ANGLE_SHIFT)
 				break
 	return m
+
+
+## The mask for a menu: the D-pad moves its cursor (D-346).
+func menu_mask(player: int) -> int:
+	return Buttons.menu_dirs(mask(player))
 
 
 func any_start() -> bool:

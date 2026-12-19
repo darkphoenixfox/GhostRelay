@@ -44,21 +44,20 @@ NEON_PINK = [1.0, 0.35, 0.8]
 NEON_CYAN = [0.3, 0.9, 1.0]
 SICK = [0.6, 1.0, 0.55]
 
-# Loose things with physics (D-290): kind -> (across, along, height in m, weight in kg, round).
-# Models in assets/models/props/<kind>.glb (Forma placeholders, source/forma/).
+# Loose things with physics (D-290, D-341): kind -> (across, along, height in m, weight in kg, shape, material).
 PHYSICS = {
-    "office_chair": (0.6, 0.6, 1.05, 12, False),
-    "plastic_chair": (0.46, 0.5, 0.82, 3, False),
-    "stool": (0.38, 0.38, 0.66, 4, False),
-    "crate": (0.6, 0.6, 0.6, 25, False),
-    "cardboard_box": (0.5, 0.4, 0.4, 3, False),
-    "trash_can": (0.46, 0.46, 0.75, 6, True),
-    "barrel": (0.6, 0.6, 0.9, 40, True),
-    "traffic_cone": (0.36, 0.36, 0.7, 2, True),
-    "bucket": (0.32, 0.32, 0.35, 1.5, True),
-    "gas_canister": (0.3, 0.3, 0.95, 15, True),
-    "iv_stand": (0.5, 0.5, 1.9, 4, False),
-    "med_cart": (0.7, 0.45, 0.95, 20, False),
+    "office_chair": (0.6, 0.6, 1.05, 12, "box", "plastic"),
+    "plastic_chair": (0.46, 0.5, 0.82, 3, "box", "plastic"),
+    "stool": (0.38, 0.38, 0.66, 4, "cylinder", "metal"),
+    "crate": (0.6, 0.6, 0.6, 25, "box", "wood"),
+    "cardboard_box": (0.5, 0.4, 0.4, 3, "box", "cardboard"),
+    "trash_can": (0.46, 0.46, 0.75, 6, "cylinder", "metal"),
+    "barrel": (0.6, 0.6, 0.9, 40, "cylinder", "metal"),
+    "traffic_cone": (0.36, 0.36, 0.7, 2, "cylinder", "rubber"),
+    "bucket": (0.32, 0.32, 0.35, 1.5, "cylinder", "plastic"),
+    "gas_canister": (0.3, 0.3, 0.95, 15, "cylinder", "metal"),
+    "iv_stand": (0.5, 0.5, 1.9, 4, "box", "metal"),
+    "med_cart": (0.7, 0.45, 0.95, 20, "box", "metal"),
 }
 
 WALLS = ("n", "s", "e", "w")
@@ -138,12 +137,12 @@ class Room:
 
     def physics(self, id, kind, x, z, yaw=0):
         """A loose 3D thing with physics (D-268, D-270, D-271): pushed by walking into it, sent
-        sliding by blows, toppled, rolled if round. `kind` is one of PHYSICS."""
-        w, d, h, kg, rnd = PHYSICS[kind]
+        knocked about by blows, toppled, rolled if a cylinder (D-341). `kind` is one of PHYSICS."""
+        w, d, h, kg, shape, material = PHYSICS[kind]
         m = {"id": id, "type": kind, "pos": [r(x), 0.0, r(z)], "yaw": yaw, "dynamic": True, "weight": kg,
-             "foot": [w, d], "rise": [0.0, h]}
-        if rnd:
-            m["round"] = True
+             "foot": [w, d], "rise": [0.0, h], "material": material}
+        if shape != "box":
+            m["shape"] = shape
         self.meshes.append(m)
 
     def enemy(self, kind, x, z, yaw=0, id=None, **kw):

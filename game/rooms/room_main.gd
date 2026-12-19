@@ -118,6 +118,7 @@ const Body = preload("res://game/view/body.gd")
 const CorpseView = preload("res://game/view/corpse_view.gd")
 const SaveGame = preload("res://core/save_game.gd")
 const WeaponPanel = preload("res://game/view/weapon_panel.gd")
+const QuickPanel = preload("res://game/view/quick_panel.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Fx = preload("res://game/view/fx.gd")
 const Blood = preload("res://game/view/blood.gd")
@@ -218,6 +219,7 @@ var _muzzle: Node3D           # gunshots' muzzle flashes (D-315)
 var _room_res: Array = []     # this room's pictures, all held loaded while she is in it (D-148)
 var _settings: CanvasLayer    # the settings menu (D-154)
 var _ammo: Control              # rounds in the gun / spare, while it is equipped
+var _quick: Control             # the D-pad's shortcuts, bottom left (D-346)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
 var _item_views: Array = []   # the room's items lying about (D-057)
 var _mesh_views: Array = []   # the room's 3D meshes (D-152)
@@ -272,6 +274,8 @@ func _start_sim() -> void:
 	sim.armored = (bool(RoomData.start().armored) or Config.value("gr-room", "") != "" or Config.flag("gr-armor")) and not Config.flag("gr-bare")
 	for f in str(Config.value("gr-flags", "")).split(",", false):   # dev: --gr-flags=a,b starts with those variables set to 1
 		sim.vars[f] = 1
+	for p in str(Config.value("gr-beaten", "")).split(",", false):   # dev: --gr-beaten=the_one, those programs already beaten (D-347)
+		sim.beaten.append(p)
 	sim.hp = clampi(int(Config.value("gr-hp", str(RoomSim.MAX_HP))), 1, RoomSim.MAX_HP)   # dev: --gr-hp=20 starts her hurt (D-112)
 	for k in str(Config.value("gr-give", "")).split(",", false):   # dev: --gr-give=blodex,keycard puts items in her inventory (D-089)
 		sim._store(k)
@@ -496,6 +500,8 @@ func _build_view() -> void:
 	layer.add_child(_wave)
 	_ammo = WeaponPanel.new()   # the weapon in hand and its rounds (D-155)
 	layer.add_child(_ammo)
+	_quick = QuickPanel.new()   # the D-pad's shortcuts (D-346)
+	layer.add_child(_quick)
 	_door_scene = DoorScene.new()
 	add_child(_door_scene)
 	_pickup = PickupWindow.new()
@@ -790,7 +796,10 @@ func _on_events() -> void:
 				_terminal.close()
 			"menu_say":
 				Audio.play_pool("beep", BEEP_DB, 1.12)
-				_terminal.say(tr(ev.key).replace("%s", tr(ItemKinds.name_key(ev.arg))))
+				_terminal.say(ButtonHints.fill(tr(ev.key)).replace("%s", tr(ItemKinds.name_key(ev.arg))))
+			"quick_say":   # a D-pad shortcut used in the room (D-346)
+				Audio.play_pool("beep", BEEP_DB - (7.0 if ev.key in ["QUICK_NONE_SET", "QUICK_NONE_LEFT", "INV_CANT_USE", "INV_NO_NEED"] else 0.0), 1.12)
+				_quick.say(ev.dir, ButtonHints.fill(tr(ev.key)).replace("%s", tr(ItemKinds.name_key(ev.arg)) if ev.arg != "" else ""))
 			"examine_open":   # the item turns, its description beside it
 				_pickup.open_read(ev.kind, ButtonHints.fill(tr(ItemKinds.desc_key(ev.kind))))
 			"examine_close":
@@ -894,12 +903,17 @@ func _on_events() -> void:
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
 				if not _off("particles"):
 					_muzzle.fire(_actor.muzzle(), Vector3(ev.fx, 0.0, ev.fz).normalized())   # its flash, along the shot (D-315): the gun has already kicked up
-			"mesh_topple":   # it goes over (D-271): a heavy knock as it lands
-				Audio.play_pool("hit_ender", -4.0, randf_range(0.7, 0.8))
-			"mesh_hit":   # a blow sends a dynamic mesh sliding (D-268)
+			"mesh_knock":   # a loose thing meets the floor, a wall or another (D-341): louder the faster and heavier, lower the heavier
+				var loud := clampf(ev.speed / 4.0, 0.0, 1.0)
+				var big := clampf(ev.weight / 60.0, 0.0, 1.0)
+				Audio.play_pool("hit_ender" if big > 0.5 else "hit_light", lerpf(-16.0, -5.0, loud) + big * 3.0, lerpf(1.15, 0.7, big) * _material_pitch(ev.material) * randf_range(0.94, 1.06))
+			"mesh_bump":   # a loose thing meets a body hard (D-341)
+				Audio.play_pool("hit_light", -6.0, 0.8 * randf_range(0.94, 1.06))
+			"mesh_hit":   # a blow or a bullet knocks a dynamic mesh (D-268, D-341)
 				var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
-				Audio.play_pool("hit_light", snd[0] - 2.0, snd[1] * randf_range(0.8, 0.9))
-				_shake = maxf(_shake, SHAKE_HEAVY if ev.heavy else SHAKE_LIGHT)
+				Audio.play_pool("hit_light", snd[0] - 2.0, snd[1] * _material_pitch(ev.get("material", "")) * randf_range(0.8, 0.9))
+				if ev.move != "shot" and ev.move != "enemy":
+					_shake = maxf(_shake, SHAKE_HEAVY if ev.heavy else SHAKE_LIGHT)
 			"hit":
 				var at := Vector3(ev.x - ev.dx * 0.15, ev.get("height", 1.15), ev.z - ev.dz * 0.15)   # on the body's near side
 				if ev.get("low", false):   # a sweep on a body on the floor (D-138)
@@ -1002,6 +1016,11 @@ func _draw() -> void:
 	_ammo.modulate.a = 1.0 if gun_out and not sim.menu else 0.0
 	if gun_out:
 		_ammo.show_weapon(sim.gear.handgun, sim.ammo, sim.spare)
+	var counts := {}
+	for d in sim.quick:
+		counts[d] = sim.count_of(sim.quick[d]) if sim.quick[d] != "" else 0
+	_quick.show_quick(sim.quick, counts, sim.gear.get(sim.equipped, "") if sim.equipped != "" else "",
+		sim.menu or sim.cinematic != "" or sim.dead_t > 0, get_process_delta_time())
 	if _enemies_shown != sim.enemies.size() or _enemy_views.size() != sim.enemies.size():   # an event added or removed one
 		_make_enemy_views()
 	for i in _enemy_views.size():
@@ -1015,11 +1034,11 @@ func _draw() -> void:
 	# picture goes quickly to black, the change is made unseen, and it comes back. A state
 	# that only plays an animation is entered at once, in full view.
 	var differs: bool = _actor.armor_shown != null and _actor.armor_shown != sim.armored
-	for v in _mesh_views:   # dynamic ones as the sim has them: pushed, kicked, turned, over on their side, rolled (D-268, D-271)
+	for v in _mesh_views:   # dynamic ones as the sim has their bodies: pushed, kicked, turned, tumbled, rolled (D-268, D-341)
 		var dm: Dictionary = sim.meshes[v.index]
 		if dm.get("dynamic", false):
-			v.transform = _dyn_transform(v, dm)
-			var up := (dm.get("tip", []) as Array).is_empty()
+			v.transform = sim.mesh_transform(dm)
+			var up: bool = sim.mesh_upright(dm)
 			v.show_shade(up)   # on its side: its own shadow instead of the soft patch
 			v.cast_shadows(not up)
 	for v in _mesh_views:
@@ -1340,86 +1359,9 @@ func _make_room_lights(room: Dictionary) -> void:
 	ContactShadow.lights = lean_lights
 
 
-## Where a dynamic mesh's model stands, and how it is turned (D-271). On its
-## side it turns about the edge of its base the way it fell, easing over as it
-## falls (TIP_TICKS), until the next point of the model meets the floor (a
-## chair rests on its back and its wheels); a round one then turns about its
-## length as it rolls.
-func _dyn_transform(v: Node3D, dm: Dictionary) -> Transform3D:
-	var sc: Array = dm.get("scale", [1, 1, 1])
-	var basis := Basis(Vector3.UP, deg_to_rad(float(dm.get("yaw", 0)))).scaled(Vector3(sc[0], sc[1], sc[2]))
-	var at := Vector3(dm.pos[0], dm.pos[1], dm.pos[2])
-	var tip: Array = dm.get("tip", [])
-	if tip.is_empty():
-		return Transform3D(basis, at)
-	var dir := Vector3(tip[0], 0.0, tip[1])
-	var tall: float = tip[4]
-	var fall := _fall_rest(v, basis, dir)   # [the edge it goes over, from its origin; how far it turns]
-	var edge: Vector3 = fall[0]
-	var pivot := Vector3(at.x, at.y + edge.y, at.z) - dir * tall / 2.0   # where the sim has that edge
-	var k := minf(float(tip[2]) / RoomSim.TIP_TICKS, 1.0)
-	var over := Basis(Vector3.UP.cross(dir).normalized(), float(fall[1]) * k * k)   # falling faster as it goes
-	var t := Transform3D(over * basis, pivot + over * -edge)
-	if dm.get("round", false) and float(dm.get("roll", 0.0)) != 0.0:   # about its length, through its middle
-		var mid := t * (basis.inverse() * (-edge + dir * tall / 2.0))
-		var roll := Basis(dir, float(dm.roll))
-		t = Transform3D(roll * t.basis, mid + roll * (t.origin - mid))
-	return t
-
-
-## The model's points (a few thousand at most), from its node's origin: kept on the view.
-func _fall_points(v: Node3D) -> PackedVector3Array:
-	if v.has_meta("fall_pts"):
-		return v.get_meta("fall_pts")
-	var pts := PackedVector3Array()
-	var inv := v.global_transform.affine_inverse()
-	for mi in v.find_children("*", "MeshInstance3D", true, false):
-		var mesh: Mesh = (mi as MeshInstance3D).mesh
-		if mesh == null or not mi.visible:
-			continue
-		var to := inv * (mi as MeshInstance3D).global_transform
-		for si in mesh.get_surface_count():
-			var verts: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
-			var every := maxi(verts.size() / 3000, 1)
-			for k in range(0, verts.size(), every):
-				pts.append(to * verts[k])
-	v.set_meta("fall_pts", pts)
-	return pts
-
-
-## How it goes over the way `dir` (D-271), as it is turned and sized (`basis`):
-## the edge of its base that way (from its origin) and the turn about it until
-## another of its points meets the floor (90° for a box). Kept per way.
-func _fall_rest(v: Node3D, basis: Basis, dir: Vector3) -> Array:
-	var kept: Dictionary = v.get_meta("fall_rest", {})
-	var key := "%.2f %.2f %.1f" % [dir.x, dir.z, basis.get_euler().y]
-	if kept.has(key):
-		return kept[key]
-	var pts := _fall_points(v)
-	var lo := INF
-	for p in pts:
-		lo = minf(lo, (basis * p).y)
-	var front := -INF   # the edge: its furthest point that way, on the floor
-	for p in pts:
-		var q := basis * p
-		if q.y < lo + 0.03:
-			front = maxf(front, q.dot(dir))
-	var turn := PI / 2.0
-	if pts.size() > 0:
-		turn = PI
-		for p in pts:
-			var q := basis * p
-			var b := q.y - lo
-			if b > 0.02:
-				turn = minf(turn, atan2(b, q.dot(dir) - front))
-		turn = clampf(turn, 0.3, PI * 0.75)
-	else:
-		front = 0.0
-		lo = 0.0
-	var r := [dir * front + Vector3.UP * lo, turn]
-	kept[key] = r
-	v.set_meta("fall_rest", kept)
-	return r
+## How a loose thing's material sounds when knocked (D-341): the pitch of the knock.
+func _material_pitch(material: String) -> float:
+	return float({"metal": 1.25, "plastic": 1.1, "wood": 0.95, "cardboard": 0.75, "rubber": 0.85}.get(material, 1.0))
 
 
 ## The room as boxes for the shadows (D-033): floor, a face up each wall,

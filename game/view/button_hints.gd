@@ -15,11 +15,16 @@ const SIZE := 30.0            # a face button's badge, in canvas pixels
 ## What each action's button is called on each device. PlayStation face
 ## buttons are shapes, drawn, not text.
 const NAMES := {
-	"ps": {"interact": "cross", "attack": "square", "special": "triangle", "cancel": "circle", "tab_l": "L1", "tab_r": "R1", "start": "OPTIONS"},
-	"xbox": {"interact": "A", "attack": "X", "special": "Y", "cancel": "B", "tab_l": "LB", "tab_r": "RB", "start": "MENU"},
-	"keys": {"interact": "K", "attack": "J", "special": "L", "cancel": "BKSP", "tab_l": "Q", "tab_r": "E", "start": "ENTER"},
+	"ps": {"interact": "cross", "attack": "square", "special": "triangle", "cancel": "circle", "tab_l": "L1", "tab_r": "R1", "start": "OPTIONS",
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad"},
+	"xbox": {"interact": "A", "attack": "X", "special": "Y", "cancel": "B", "tab_l": "LB", "tab_r": "RB", "start": "MENU",
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad"},
+	"keys": {"interact": "K", "attack": "J", "special": "L", "cancel": "BKSP", "tab_l": "Q", "tab_r": "E", "start": "ENTER",
+		"quick_u": "2", "quick_l": "1", "quick_r": "3", "quick_d": "4", "quick": "1-3"},
 }
 const SHAPES := ["cross", "square", "triangle", "circle"]
+## The D-pad (D-346), drawn: the whole cross, or one arm of it lit. In a text they are words.
+const DPAD := {"dpad": "BTN_DPAD", "dpad_u": "BTN_DPAD_U", "dpad_l": "BTN_DPAD_L", "dpad_r": "BTN_DPAD_R", "dpad_d": "BTN_DPAD_D"}
 const PS_WORDS := ["dualsense", "dualshock", "ps5", "ps4", "ps3", "playstation", "sony", "wireless controller"]
 
 static var style := ""        # "ps", "xbox" or "keys": the device touched last
@@ -57,7 +62,8 @@ static func fill(text: String) -> String:
 		return text
 	var names: Dictionary = NAMES[current()]
 	for a in names:
-		text = text.replace("{%s}" % a, "(%s)" % str(names[a]).capitalize() if str(names[a]) in SHAPES else "(%s)" % names[a])
+		var n := str(names[a])
+		text = text.replace("{%s}" % a, "(%s)" % (n.capitalize() if n in SHAPES else TranslationServer.translate(DPAD[n]) if n in DPAD else n))
 	return text
 
 
@@ -109,7 +115,7 @@ class Glyph extends Control:
 
 	func set_name_shown(n: String) -> void:
 		_name = n
-		var wide: float = SIZE if n in SHAPES or n.length() == 1 else SIZE + 11.0 * (n.length() - 1) + 8.0
+		var wide: float = SIZE if n in SHAPES or n in DPAD or n.length() == 1 else SIZE + 11.0 * (n.length() - 1) + 8.0
 		custom_minimum_size = Vector2(wide, SIZE)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		queue_redraw()
@@ -136,6 +142,19 @@ class Glyph extends Control:
 			"triangle":
 				var pts := PackedVector2Array([c + Vector2(0, -k * 1.15), c + Vector2(k * 1.15, k * 0.85), c + Vector2(-k * 1.15, k * 0.85), c + Vector2(0, -k * 1.15)])
 				draw_polyline(pts, INK, 2.0, true)
+			"dpad", "dpad_u", "dpad_l", "dpad_r", "dpad_d":   # a cross; the arm meant filled
+				var a := r * 0.62
+				var w := r * 0.22
+				var arms := {"dpad_u": Vector2(0, -1), "dpad_d": Vector2(0, 1), "dpad_l": Vector2(-1, 0), "dpad_r": Vector2(1, 0)}
+				var cross := PackedVector2Array([c + Vector2(-w, -a), c + Vector2(w, -a), c + Vector2(w, -w), c + Vector2(a, -w), c + Vector2(a, w),
+					c + Vector2(w, w), c + Vector2(w, a), c + Vector2(-w, a), c + Vector2(-w, w), c + Vector2(-a, w), c + Vector2(-a, -w), c + Vector2(-w, -w), c + Vector2(-w, -a)])
+				draw_polyline(cross, INK, 1.6, true)
+				if arms.has(_name):
+					var d: Vector2 = arms[_name]
+					var side := Vector2(-d.y, d.x)
+					var tip := c + d * a
+					var root := c + d * w
+					draw_colored_polygon(PackedVector2Array([root + side * w, tip + side * w, tip - side * w, root - side * w]), INK)
 			_:
 				var fs := 18 if _name.length() == 1 else 15
 				var w := UI.FONT.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

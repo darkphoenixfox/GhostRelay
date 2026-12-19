@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { api, type Files } from "../api";
 import DoorFitter from "./DoorFitter";
-import { harshCuts, unreachableUsables, ID_RE, isRound, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
+import { harshCuts, unreachableUsables, ID_RE, isRound, MESH_MATERIALS, MESH_SHAPES, type MeshMaterial, type MeshShape, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, fitParts, floorSize, joinProps, joinRefusal, polyOf, r3, resizeProp, splitProp, stretchFloor, toParts, type Sel } from "./model";
 import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import { previewState } from "./scene";
@@ -35,7 +35,7 @@ interface Props {
   /** The height that sets mesh i's model on the surface under it (D-266), or null while its model loads. */
   dropMesh?: (i: number) => number | null;
   /** Mesh i's model's own footprint and its bottom and top (D-270, D-271), or null while it loads. */
-  footOf?: (i: number) => { foot: [number, number]; rise: [number, number] } | null;
+  footOf?: (i: number) => { foot: [number, number]; rise: [number, number]; shape: MeshShape } | null;
 }
 
 const YAW = { min: -180, max: 180, step: 15, unit: "°" } as const;
@@ -59,6 +59,12 @@ const normYaw = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 
 /** The selection's fields (D-061): grouped in sections, bounded values as
  *  sliders, positions as drag fields with axis colours. */
+/** A dynamic mesh's shape (D-341): a box is the default and isn't written; `round` is how a cylinder was written before. */
+function setShape(q: { shape?: MeshShape; round?: boolean }, v: MeshShape) {
+  delete q.round;
+  if (v === "box") delete q.shape; else q.shape = v;
+}
+
 export default function Inspector({ stale = [], spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh, footOf }: Props) {
   const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
@@ -649,7 +655,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               onChange={(v) => reId("mesh", spec.meshes!.map((q) => q.id), ms.id, v, (s) => (s.meshes![sel.i].id = v))} />
             <Select icon={Package} label="Type" tip="Mesh types, their models and their states are in the Library" value={ms.type}
               options={[...(!types.includes(ms.type) ? [{ v: ms.type, label: `${ms.type} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.meshes[k].name) }))]}
-              onChange={M((q, v) => { q.type = v; delete q.state; delete q.foot; delete q.rise; }).onChange} />
+              onChange={M((q, v) => { q.type = v; delete q.state; delete q.foot; delete q.rise; delete q.shape; delete q.round; }).onChange} />
             <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
             <button className="btn h-7 justify-center" title="Sets its height so the bottom of the model stands on the floor, a prop or another mesh under it"
               onClick={() => {
@@ -676,26 +682,34 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
                 </>
               );
             })()}
-            <Toggle label="Dynamic (pushed and kicked)" tip="The player pushes it by walking into it, and blows send it sliding until it stops or bounces off a wall, a prop or a body" value={ms.dynamic}
+            <Toggle label="Dynamic (loose, with physics)" tip="A loose thing with a body of its own: the player pushes it by walking into it, and blows, bullets, enemies and other loose things knock it about. It slides, turns, tips over, tumbles and rolls by its weight, shape and material" value={ms.dynamic}
               onChange={(v) => {
-                const fit = v ? footOf?.(sel.i) : null;   // its body: the model's own footprint and height (D-270, D-271)
-                M((q) => (v ? (q.dynamic = true, fit ? (q.foot = fit.foot, q.rise = fit.rise) : (delete q.foot, delete q.rise)) : (delete q.dynamic, delete q.weight, delete q.foot, delete q.rise, delete q.round))).onChange(v);
+                const fit = v ? footOf?.(sel.i) : null;   // its body: the model's own footprint, height and shape (D-270, D-271, D-341)
+                M((q) => {
+                  if (!v) return void (delete q.dynamic, delete q.weight, delete q.foot, delete q.rise, delete q.round, delete q.shape, delete q.material);
+                  q.dynamic = true;
+                  if (fit) { q.foot = fit.foot; q.rise = fit.rise; setShape(q, fit.shape); } else { delete q.foot; delete q.rise; }
+                }).onChange(v);
               }} />
-            {ms.dynamic && <Slider icon={Weight} label="Weight" tip="Heavier: the player pushes it more slowly, and blows send it a shorter way" min={1} max={300} step={1} unit=" kg"
+            {ms.dynamic && <Slider icon={Weight} label="Weight" tip="Heavier: the player pushes it more slowly, a blow moves it less, and it is harder to tip over. 1 to 5 kg flies off a kick; 20 kg slides a little; past 60 kg a kick only rocks it" min={1} max={300} step={1} unit=" kg"
               value={ms.weight ?? 20} {...M((q, v: number) => (q.weight = v))} />}
             {ms.dynamic && (
               <>
-                <button className="btn h-7 justify-center" title="Measures its model's footprint again: its body against walls, props and the player"
+                <Select icon={Box} label="Shape" tip="Its body, of the model's size. A box slides and tumbles, and lies on the model's own outline once it falls; a cylinder (a barrel, a can, a pipe) rolls once it lies on its side, along whichever way the model is longest or roundest; a ball rolls every way. Guessed from the model when Dynamic is turned on"
+                  value={ms.shape ?? (ms.round ? "cylinder" : "box")} options={MESH_SHAPES.map((k) => ({ v: k, label: k[0].toUpperCase() + k.slice(1) }))}
+                  onChange={M((q, v: string) => setShape(q, v as MeshShape)).onChange} />
+                <Select icon={Gem} label="Material" tip="What it is made of: how it grips the floor, how much it bounces and how it sounds. Metal slides far and rings; plastic is light and lively; wood is middling; cardboard grips and lands dead; rubber grips and bounces"
+                  value={ms.material ?? ""} options={[{ v: "", label: "Plain" }, ...MESH_MATERIALS.map((k) => ({ v: k, label: k[0].toUpperCase() + k.slice(1) }))]}
+                  onChange={M((q, v: string) => (v ? (q.material = v as MeshMaterial) : delete q.material)).onChange} />
+                <button className="btn h-7 justify-center" title="Measures its model again: its body's size, and a guess at its shape"
                   onClick={() => {
                     const fit = footOf?.(sel.i);
                     if (!fit) return onStatus("Its model hasn't loaded in the view yet: try again in a moment.");
-                    M((q) => { q.foot = fit.foot; q.rise = fit.rise; }).onChange(null);
-                    onStatus(`Its body fits the model: ${fit.foot[0]} × ${fit.foot[1]} m, ${r3(fit.rise[1] - fit.rise[0])} m tall, before its size.`);
+                    M((q) => { q.foot = fit.foot; q.rise = fit.rise; setShape(q, fit.shape); }).onChange(null);
+                    onStatus(`Its body fits the model: a ${fit.shape}, ${fit.foot[0]} × ${fit.foot[1]} m, ${r3(fit.rise[1] - fit.rise[0])} m tall, before its size.`);
                   }}><Ruler size={13} /> Fit its body to the model</button>
                 <Hint>{ms.foot ? `Its body: ${r3(ms.foot[0] * (ms.scale?.[0] ?? 1))} × ${r3(ms.foot[1] * (ms.scale?.[2] ?? 1))} m${ms.rise ? `, ${r3((ms.rise[1] - ms.rise[0]) * (ms.scale?.[1] ?? 1))} m tall` : ""}, as the model.` : def?.block ? "Its body is its type's block. Fit it to the model for its real size." : "Its body is a 0.4 m square: fit it to the model for its real size."}
-                  {ms.rise ? " A hard enough blow tips it over: the taller and lighter, the more easily. Off its middle, a blow turns it." : " Fit it to the model so it can tip over."}</Hint>
-                <Toggle label="Round (rolls on its side)" tip="A bottle, a can, a barrel: once it has tipped over it rolls across its length, much further than it would slide" value={ms.round}
-                  onChange={(v) => M((q) => (v ? (q.round = true) : delete q.round)).onChange(v)} />
+                  {" Where a blow lands matters: off its middle it turns it, high on a tall thing it tips it over."}</Hint>
               </>
             )}
             {def?.block && <Hint>It blocks {r3(def.block[0] * (ms.scale?.[0] ?? 1))} × {r3(def.block[1] * (ms.scale?.[2] ?? 1))} m of floor (the orange outline), turned by quarter turns only.</Hint>}

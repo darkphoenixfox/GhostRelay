@@ -38,6 +38,8 @@ var _gear_ammo: Array[Label] = []   # a gun's rounds: in it | spare (D-175)
 var _belt_box: Control
 var _belt_label: Label
 var _belt_cells: Array = []    # [{box, icon, name, count}]
+var _gear_quick: Array = []    # per gear slot: its D-pad badge (D-346)
+var _quick_hint: Control
 var _equip_icon: Dictionary
 var _equip_name: Label
 var _equip_desc: Label
@@ -255,8 +257,17 @@ func _build_inventory(page: Control) -> void:
 		var rounds := _label("", 24, UI.WHITE, Vector2(14, 146), Vector2(160, 36), HORIZONTAL_ALIGNMENT_LEFT)
 		cell.add_child(rounds)
 		_gear_ammo.append(rounds)
+		var qb := ButtonHints.new()
+		qb.position = Vector2(300 - 44, 8)
+		cell.add_child(qb)
+		_gear_quick.append(qb)
 	_belt_label = _label("", 24, TEXT, Vector2(26, 262), Vector2(600, 36), HORIZONTAL_ALIGNMENT_LEFT)
 	slots.add_child(_belt_label)
+	# The D-pad's shortcuts (D-346): how to set one, at the right of the belt's heading.
+	_quick_hint = ButtonHints.new()
+	_quick_hint.setup([[["quick"], tr("INV_HINT_QUICK")]], 1, 24)
+	_quick_hint.position = Vector2(740, 262)
+	slots.add_child(_quick_hint)
 	_belt_box = Control.new()
 	_belt_box.position = Vector2(26, 304)
 	_belt_box.size = Vector2(945, 184)
@@ -350,7 +361,7 @@ func _process(dt: float) -> void:
 
 
 func _show_inventory(dt: float) -> void:
-	var key := str([_sim.belt, _sim.gear, _sim.equipped, _sim.ammo, _sim.spare])
+	var key := str([_sim.belt, _sim.gear, _sim.equipped, _sim.ammo, _sim.spare, _sim.quick])
 	if key != _shown:
 		_shown = key
 		_lay_out()
@@ -384,6 +395,7 @@ func _lay_out() -> void:
 		_gear_tags[i].text = tr("INV_IN_HAND") if _sim.equipped == slot and kind != "" else ""
 		_gear_ammo[i].text = "%d | %d" % [_sim.ammo, _sim.spare] if kind != "" and ItemKinds.type(kind) == "ranged" else ""   # as the weapon panel shows it
 		_set_model(_gear_icons[i], kind)
+		_quick_badge(_gear_quick[i], kind)
 	var held: String = _sim.gear.get(_sim.equipped, "") if _sim.equipped != "" else ""
 	_set_model(_equip_icon, held)
 	_equip_name.text = tr("INV_EQUIPPED_NAME") % tr(ItemKinds.name_key(held)).to_upper() if held != "" else tr("INV_EQUIPPED_NONE")
@@ -406,6 +418,10 @@ func _lay_out() -> void:
 		box.add_child(name)
 		var count := _label("x%d" % _sim.belt[c.stack].count if c.stack >= 0 and _sim.belt[c.stack].count > 1 else "", 24, UI.WHITE, Vector2(w - 90, 104), Vector2(80, 36), HORIZONTAL_ALIGNMENT_RIGHT)
 		box.add_child(count)
+		var qb := ButtonHints.new()
+		qb.position = Vector2(w - 44, 8)
+		box.add_child(qb)
+		_quick_badge(qb, kind)
 		_belt_cells.append({"box": box, "icon": icon})
 		x += w + 14.0
 
@@ -455,6 +471,15 @@ func _draw_ecg() -> void:
 # --- pieces ------------------------------------------------------------------
 
 ## An item model in its own little world, turned when selected.
+## A cell's D-pad badge (D-346): the shortcut its item is on, or nothing.
+func _quick_badge(badge: Control, kind: String) -> void:
+	var on := ""
+	for d in _sim.quick:
+		if kind != "" and _sim.quick[d] == kind:
+			on = {"up": "quick_u", "left": "quick_l", "right": "quick_r"}[d]
+	badge.setup([[[on], ""]] if on != "" else [], 1)
+
+
 func _icon(at: Vector2, size: Vector2, parent: Control) -> Dictionary:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(size.x), int(size.y))

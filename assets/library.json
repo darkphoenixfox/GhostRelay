@@ -1204,7 +1204,8 @@
      "yaw": -10
     }
    ],
-   "music": "boss_1.ogg"
+   "music": "boss_1.ogg",
+   "after": "the_one"
   }
  },
  "particles": {

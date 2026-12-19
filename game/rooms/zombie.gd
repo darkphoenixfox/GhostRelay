@@ -767,6 +767,7 @@ func step(sim, dt: float) -> void:
 					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1), float(h[3]) if landed_n == hi else minf(float(h[3]), 1.0))
 					landed_n += 1
 				sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
+				sim.enemy_blow(self, h)   # loose things in its reach are knocked too (D-341)
 		if attack_t < int(move.track):
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
 		if attack_t >= move_ticks():

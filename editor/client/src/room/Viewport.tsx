@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import { clampDoorPoint, constrainDoorZone, isRound, type RoomSpec, type Vec2, type Vec3 } from "../../../shared/schema.ts";
+import { clampDoorPoint, constrainDoorZone, isRound, type RoomSpec, type Vec2, type Vec3, type MeshShape } from "../../../shared/schema.ts";
 import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, zoneOverlay, type Shading, type Show } from "./scene";
 import { asItem, clone, moveBy, polyOf, r3, resizeProp, sameItem, type Sel } from "./model";
 import ViewCube, { type CubeRig } from "./ViewCube";
@@ -134,7 +134,7 @@ interface Props {
   /** Set by the view (D-266): the height that puts mesh i's model, as loaded, on the surface under it; null before it has loaded. */
   dropRef?: { current: ((i: number) => number | null) | null };
   /** Set by the view (D-270, D-271): mesh i's model's own footprint [across, along] and its bottom and top over its origin, in m (unturned, unscaled); null before it has loaded. */
-  footRef?: { current: ((i: number) => { foot: [number, number]; rise: [number, number] } | null) | null };
+  footRef?: { current: ((i: number) => { foot: [number, number]; rise: [number, number]; shape: MeshShape } | null) | null };
   commit: (s: RoomSpec) => void;
   view: ViewMode;
   camIndex: number;
@@ -786,12 +786,13 @@ export default function Viewport(p: Props) {
       body.scale.set(1, 1, 1);
       g.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(body, true);
+      const shape = box.isEmpty() ? "box" : guessShape(body, box);
       g.rotation.y = turn;
       body.scale.copy(sc);
       g.updateMatrixWorld(true);
       if (box.isEmpty()) return null;
       const r = (v: number) => Math.round(v * 1000) / 1000;
-      return { foot: [r(box.max.x - box.min.x), r(box.max.z - box.min.z)], rise: [r(box.min.y - g.position.y), r(box.max.y - g.position.y)] };
+      return { foot: [r(box.max.x - box.min.x), r(box.max.z - box.min.z)], rise: [r(box.min.y - g.position.y), r(box.max.y - g.position.y)], shape };
     };
   }, [p.footRef]);
 
@@ -911,4 +912,44 @@ export default function Viewport(p: Props) {
       )}
     </div>
   );
+}
+
+/** A guess at a model's body (D-341) from its points, as they stand in the
+ *  world just now: seen from above and from two sides, an outline that is a
+ *  circle makes it a cylinder (upright, or lying along x or z); a circle all
+ *  three ways, a ball; anything else a box. */
+function guessShape(body: THREE.Object3D, box: THREE.Box3): MeshShape {
+  const pts: THREE.Vector3[] = [];
+  body.traverse((o) => {
+    const pos = (o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).geometry?.attributes.position as THREE.BufferAttribute | undefined) : undefined;
+    if (!pos) return;
+    const every = Math.max(1, Math.floor(pos.count / 2000));
+    for (let k = 0; k < pos.count; k += every) pts.push(new THREE.Vector3().fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld));
+  });
+  if (pts.length < 12) return "box";
+  const size = box.getSize(new THREE.Vector3());
+  // Whether the outline over axes a and b is a circle: as wide as it is long, filling its box as a circle does, with no long straight side.
+  const circle = (a: "x" | "y" | "z", b: "x" | "y" | "z") => {
+    if (Math.abs(size[a] - size[b]) > 0.15 * Math.max(size[a], size[b])) return false;
+    const p = pts.map((v) => [v[a], v[b]] as [number, number]).sort((m, n) => m[0] - n[0] || m[1] - n[1]);
+    const cross = (o: number[], m: number[], n: number[]) => (m[0] - o[0]) * (n[1] - o[1]) - (m[1] - o[1]) * (n[0] - o[0]);
+    const hull: [number, number][] = [];
+    for (const q of p) { while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], q) <= 0) hull.pop(); hull.push(q); }
+    const low = hull.length + 1;
+    for (const q of [...p].reverse()) { while (hull.length >= low && cross(hull[hull.length - 2], hull[hull.length - 1], q) <= 0) hull.pop(); hull.push(q); }
+    hull.pop();
+    let area = 0, around = 0, longest = 0;
+    for (let k = 0; k < hull.length; k++) {
+      const m = hull[k], n = hull[(k + 1) % hull.length];
+      area += m[0] * n[1] - n[0] * m[1];
+      const d = Math.hypot(n[0] - m[0], n[1] - m[1]);
+      around += d;
+      longest = Math.max(longest, d);
+    }
+    const fill = Math.abs(area) / 2 / (size[a] * size[b]);
+    return fill > 0.7 && fill < 0.84 && longest < 0.12 * around;
+  };
+  const top = circle("x", "z"), alongX = circle("y", "z"), alongZ = circle("x", "y");
+  if (top && alongX && alongZ) return "ball";
+  return top || alongX || alongZ ? "cylinder" : "box";
 }

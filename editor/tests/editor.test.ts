@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { unreachableUsables, harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
+import { unreachableUsables, harshCuts, zoneGap, reflectFile, reflectSurfaces, REFLECT_FIELDS, constrainDoorZone, deriveRoom, doorZoneOk, footprint, inside, MESH_MATERIALS, MESH_SHAPES, sanitizeSpec, sanitizeWorld, SpecError, toJson, type Poly } from "../shared/schema.ts";
 import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { tuning } from "../shared/combat.ts";
 import { snapPoints, snapRoom, snapWall } from "../shared/map_snapping.ts";
@@ -55,6 +55,20 @@ test("camera combat cut settings match the game and reach room.json (D-224)", ()
   assert.equal("combat_hold" in cams[0], false);
   spec.cameras[1].combat_margin = 4;
   assert.throws(() => sanitizeSpec(spec), SpecError);
+});
+
+test("a dynamic mesh's shape and material are the game's (D-341)", () => {
+  const body = fs.readFileSync(path.join(ROOT, "game/rooms/dyn_body.gd"), "utf8");
+  const table = body.slice(body.indexOf("const MATERIALS := {"), body.indexOf("\n}", body.indexOf("const MATERIALS := {")));
+  assert.deepEqual([...table.matchAll(/^\t"(\w+)":/gm)].map((m) => m[1]), [...MESH_MATERIALS], "the same materials, in the same order");
+  for (const k of MESH_SHAPES) assert.ok(body.includes(`"${k}"`), `the game has the shape ${k}`);
+  const spec = read("assets/rooms/lz_office/spec.json");
+  const mesh = (more: object) => sanitizeSpec({ ...spec, meshes: [{ id: "can", type: "x", pos: [0, 0, 0], dynamic: true, ...more }] }).meshes![0];
+  assert.deepEqual(mesh({ shape: "cylinder", material: "metal", round: true }), { id: "can", type: "x", pos: [0, 0, 0], dynamic: true, shape: "cylinder", material: "metal" }, "a shape replaces round");
+  assert.equal(mesh({ shape: "box" }).shape, undefined, "a box is the default and isn't written");
+  assert.equal(mesh({ round: true }).round, true, "an older spec's round is kept");
+  assert.throws(() => mesh({ shape: "cone" }), SpecError);
+  assert.throws(() => mesh({ material: "glass" }), SpecError);
 });
 
 test("the real specs pass the checks unchanged", () => {

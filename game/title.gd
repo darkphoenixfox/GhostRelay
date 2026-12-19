@@ -108,7 +108,7 @@ func _build_ask() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	var m := PlayerInput.mask(0)
+	var m := PlayerInput.menu_mask(0)
 	var pressed := m & ~_prev
 	_prev = m
 	var go := pressed & (Buttons.JUMP | Buttons.START) != 0

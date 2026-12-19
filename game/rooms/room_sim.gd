@@ -26,6 +26,8 @@ const Geom = preload("res://game/rooms/geom.gd")
 const Zombie = preload("res://game/rooms/zombie.gd")
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const Library = preload("res://game/rooms/library.gd")
+const DynBody = preload("res://game/rooms/dyn_body.gd")
+const ModelShape = preload("res://game/rooms/model_shape.gd")
 
 const DT := 1.0 / 60.0
 ## Holding a direction across a cut keeps the old camera's directions until the
@@ -252,6 +254,7 @@ const LINKS := {"punch2": {Buttons.SPECIAL: "kick1"}, "punch3": {Buttons.SPECIAL
 var room: Dictionary
 var room_id := ""
 var killed := {}             # room id -> indices of its enemies killed for good: they don't come back (D-043)
+var beaten: Array = []        # the training programs whose first wave she has cleared (D-347): some are offered only after another
 var tick := 0
 var x := 0.0
 var z := 0.0
@@ -431,7 +434,12 @@ var cine_t := 0               # ticks it has been up
 var cine_line := false        # its opening line is up over the dimmed room: X starts it (D-327)
 var items: Array = []         # this room's items still lying about: room.json entries plus "index"
 var taken := {}               # room id -> indices of its items picked up (they don't come back)
-var mesh_at := {}             # "room/index" -> [x, z]: where a dynamic mesh was pushed or kicked to (D-268)
+var mesh_at := {}             # "room/index" -> {p, q}: where a dynamic mesh was left and how it lies (D-268, D-341)
+var shove := Vector2.ZERO     # m still to be shoved by a loose thing that met her (D-341)
+var _fixed_solids: Array = [] # the props' and fixed meshes' outlines: what a loose thing can't enter
+var _fixed_boxes: Array = []  # ...and the box round each
+var _enemy_was := {}          # enemy index -> where it stood last tick: how fast it runs into loose things
+var _enemy_lay := {}          # enemy index -> whether it lay last tick
 # What she carries (D-086): the belt holds BELT_UNITS units of stacks
 # {kind, count}, each stack 1 or 2 units by its kind; the gear slots hold one
 # item kind each, "" when empty.
@@ -449,24 +457,31 @@ const SHOT_STUN := 30         # ticks it staggers
 const THINK_PRESSES := 3      # X this many times with nothing to use: she stops to think (D-269)
 const THINK_GAP := 40         # ticks allowed between those presses
 const THINK_TICKS := 254      # the thinking clip's length (make_anims.py "think", 128 frames at 30 fps)
-# Dynamic meshes (D-268): flagged in the editor, with a weight in kg. She pushes
-# them by walking into them, and her blows send them sliding.
+# Dynamic meshes (D-268, D-341): flagged in the editor, with a weight in kg, a
+# shape and a material. Each has a rigid body (dyn_body.gd): she pushes them by
+# walking into them, and blows, bullets and bodies knock them about.
 const MESH_WEIGHT := 20.0     # kg, when none is set
 const MESH_FOOT := 0.4        # m square: the footprint of a dynamic mesh whose type blocks no floor
 const PUSH_REF := 40.0        # kg: pushing this much halves her pace
-const HIT_REF := 20.0         # kg: a blow sends this much off at half the speed it would something weightless
-const MESH_HIT := {"light": 1.6, "kick": 3.2, "heavy": 4.5}   # m/s a blow gives something weightless
-const MESH_FRICTION := 5.0    # m/s² it slows by as it slides
-const MESH_BOUNCE := 0.35     # of its speed kept, turned back, when it meets a wall, a prop or a body
+const HIT_REF := 15.0         # kg: a blow sends this much off at half the speed it would something weightless
+const MESH_HIT := {"light": 2.5, "kick": 5.0, "heavy": 7.0}   # m/s a blow gives something weightless
+const BLOW_Y := {"light": 1.15, "kick": 0.7, "heavy": 1.0}    # m over the floor a blow lands, kept within the thing's height
+const BLOW_LIFT := {"light": 0.05, "kick": 0.12, "heavy": 0.2}  # how much of a blow goes upward
+const RISING_LIFT := 0.4      # ...and of a rising blow
 const MESH_STOP := 3          # ticks of hit-stop when a blow lands on a mesh only
-const GRAVITY := 9.8
-const TIP_TICKS := 24         # ticks it takes to fall over onto its side (D-271)
-const TIP_K := 1.0            # how readily a blow tips it: the speed that just lifts its middle over its base's edge, times this
-const SPIN_K := 0.5           # how much a blow off its middle turns it
-const SPIN_MAX := 10.0        # rad/s, the fastest it turns
-const SPIN_FRICTION := 14.0   # rad/s² its turn slows by
-const PUSH_TWIST := 0.5       # how much pushing it off its middle turns it
-const ROLL_FRICTION := 0.8    # m/s² a round thing on its side slows by, rolling (sliding is MESH_FRICTION)
+const RAM_PACE := 2.0         # m/s: into a thing faster than this (a run, a dodge) she rams it...
+const RAM_BOOST := 1.3        # ...and it leaves this much faster than she came
+const RAM_Y := 0.9            # m: where her body or an enemy's meets a thing
+const BODY_KG := 70.0         # an enemy's weight against a loose thing
+const PUSH_J := 5.0           # kg·m/s each tick: the most a walking enemy pushes with (about 300 N)
+const FALL_SHOVE := 2.0       # m/s a body falling onto a thing knocks it away at
+const SHOT_KICK := 6.0        # kg·m/s a bullet gives a thing
+const BUMP_P := 20.0          # kg·m/s: a thing that meets a standing body this hard staggers an enemy, shoves her
+const BUMP_V := 0.8           # m/s: ...when it comes at least this fast
+const BUMP_STUN := 24         # ticks an enemy reels from it
+const BUMP_PUSH := 0.25       # m it is pushed back
+const KNOCK_V := 1.2          # m/s: a thing that meets the floor, a wall or another this fast is heard
+const KNOCK_GAP := 8          # ticks between one thing's knocks
 const GUN_SIDE := 0.16        # m: the muzzle is this far to her side of her middle (measured from the aiming pose, D-265)...
 const BULLET_IN := 0.18       # m: a bullet goes in this far from a standing body's middle (D-303)...
 const BULLET_IN_LOW := 0.1    # ...and this far short of the middle of one on the floor
@@ -490,6 +505,11 @@ var menu_at := 0              # the inventory cursor: 0-2 the gear slots, 3+ the
 var note_at := 0              # the notes tab's cursor
 var examine := false          # examining the item under the cursor
 var equipped := ""            # the gear slot of the weapon in hand, "" for none
+## The D-pad's shortcuts (D-346): an item kind on each of up, left and right,
+## set in the inventory with the D-pad; down is kept for later. A shortcut stays
+## set when the item runs out, and works again when she carries one.
+const QUICK_DIRS := {Buttons.QUICK_U: "up", Buttons.QUICK_L: "left", Buttons.QUICK_R: "right"}
+var quick := {"up": "", "left": "", "right": ""}
 var notes: Array = []         # what she has read: {title (an item or mesh kind), room, text}, in reading order
 var pickup := -1              # index into `items` while the pickup window is open, else -1
 var pick_yes := true          # the window's choice: YES (true) or NO
@@ -691,20 +711,16 @@ func enter(id: String, spawn: String, at: Array = []) -> void:
 	for d in dropped.get(id, []):
 		items.append(d.duplicate())
 	meshes.clear()
+	_enemy_was.clear()
+	_enemy_lay.clear()
+	shove = Vector2.ZERO
 	var ms: Array = room.get("meshes", [])
 	for i in ms.size():
 		var m: Dictionary = ms[i].duplicate()
 		m["index"] = i
 		m["kind"] = str(m.get("type", ""))
-		if m.get("dynamic", false):   # pushed or kicked about earlier: where it was left (D-268)
-			var left = mesh_at.get("%s/%d" % [id, i], null)
-			if left is Dictionary:   # as it was left: where, turned how, on its side, rolled (D-271)
-				m.pos = [left.p[0], m.pos[1], left.p[1]]
-				m.yaw = left.yaw
-				m["tip"] = (left.tip as Array).duplicate()
-				m["roll"] = left.roll
-			m["v"] = [0.0, 0.0]
-			m["spin"] = 0.0
+		if m.get("dynamic", false):   # its body: as placed, or as it was left, pushed or kicked about earlier (D-268, D-341)
+			m["body"] = _make_body(m, mesh_at.get("%s/%d" % [id, i], null))
 		meshes.append(m)
 	_base_obstacles = room.obstacles
 	_refresh_blocks()
@@ -791,13 +807,15 @@ func _add_enemy(i: int, spec: Dictionary) -> void:
 ## footprint (D-121), unless their state hides them.
 func _refresh_blocks() -> void:
 	var blocks: Array = []
+	var loose: Array = []   # the dynamic ones' (D-268): in her way and the enemies', not in each other's (their bodies meet, D-341)
 	for m in meshes:
 		if not _mesh_there(m):
 			continue
-		var half := _dyn_half(m) if m.get("dynamic", false) else _half_block(m)   # (a dynamic one always has a footprint, D-268)
+		var dyn: bool = m.get("dynamic", false)
+		var half := _dyn_half(m) if dyn else _half_block(m)   # (a dynamic one always has a footprint, D-268)
 		if half.x > 0.0:
 			var p: Array = m.pos
-			blocks.append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
+			(loose if dyn else blocks).append([[p[0] - half.x, p[2] - half.y], [p[0] + half.x, p[2] - half.y], [p[0] + half.x, p[2] + half.y], [p[0] - half.x, p[2] + half.y]])
 		# More floor the type it shows just now blocks (D-322): the open relay tank's door.
 		var look := mesh_look(m)
 		var shown: String = look if look not in ["same", "dark_glass", "hidden"] and not ItemKinds.blocks(look).is_empty() else str(m.kind)
@@ -814,7 +832,13 @@ func _refresh_blocks() -> void:
 					var lz: float = float(q[1]) * float(sc[2])
 					out.append([float(m.pos[0]) + lx * c + lz * s, float(m.pos[2]) - lx * s + lz * c])
 				blocks.append(out)
-	room.obstacles = _base_obstacles + blocks
+	_fixed_solids = _base_obstacles + blocks
+	_fixed_boxes = _fixed_solids.map(func(o):
+		var box := Rect2(o[0][0], o[0][1], 0.0, 0.0)
+		for q in o:
+			box = box.expand(Vector2(q[0], q[1]))
+		return box)
+	room.obstacles = _fixed_solids + loose
 
 
 ## The state a mesh of this room is in: where an event put it, else the one it
@@ -861,7 +885,7 @@ func _index_events() -> void:
 
 ## What a new entry into a room is measured against (D-137).
 const KEPT := ["taken", "vars", "fired", "door_locks", "mesh_states", "enemy_on", "emitter_on", "dead_exits", "belt", "gear", "equipped",
-	"notes", "hp", "armored", "ammo", "mags", "dropped", "drop_n", "backdrops", "music", "timers", "control", "mesh_at"]
+	"quick", "notes", "hp", "armored", "ammo", "mags", "dropped", "drop_n", "backdrops", "music", "timers", "control", "mesh_at"]
 
 
 ## Notes how things stand as she comes into a room (D-137): where she came in,
@@ -1018,7 +1042,7 @@ func _relay() -> void:
 
 
 ## What a save holds (D-288): everything that lasts, and where she wakes.
-const SAVED := ["relay_room", "relay_spawn", "relays", "corpses", "killed", "visits"]
+const SAVED := ["relay_room", "relay_spawn", "relays", "corpses", "killed", "visits", "beaten"]
 
 
 ## The game as a relay node keeps it (D-288): she goes on from that node.
@@ -1096,20 +1120,21 @@ func step(inputs: Array) -> void:
 		moving = false
 		running = false
 		return
+	var menu_pressed := Buttons.menu_dirs(pressed)   # in the windows the D-pad moves the cursor (D-346)
 	if cinematic != "":   # a cinematic (D-125): the room waits
-		_cinematic_tick(pressed)
+		_cinematic_tick(menu_pressed)
 		return
 	if pickup >= 0 or offer != "" or ask != "":   # the pickup window: the room waits
-		_pickup_tick(pressed)
+		_pickup_tick(menu_pressed)
 		return
 	if programs:   # the neural training's programs (D-257)
-		_programs_tick(pressed)
+		_programs_tick(menu_pressed)
 		return
 	if menu:   # the terminal screen (D-089)
 		_menu_tick(pressed)
 		return
 	if panel != "":   # a puzzle panel: the keypad (D-085)
-		_keypad_tick(pressed)
+		_keypad_tick(menu_pressed)
 		return
 	if reading or message != "":   # reading something, or a message: INTERACT (or a strike button) closes it
 		if pressed & (INTERACT | Buttons.ATTACK | Buttons.SPECIAL):
@@ -1196,6 +1221,11 @@ func step(inputs: Array) -> void:
 			_buffer(pressed)
 		m = 0
 		pressed = 0
+	if action == "" and pressed & (Buttons.QUICK_U | Buttons.QUICK_L | Buttons.QUICK_R):   # a D-pad shortcut (D-346)
+		for b in QUICK_DIRS:
+			if pressed & b:
+				_quick_use(QUICK_DIRS[b])
+				break
 	if action == "" and pressed & Buttons.START:
 		menu = true
 		menu_tab = 2
@@ -1370,6 +1400,8 @@ func _wave_tick() -> void:
 	wave_pause += 1
 	if wave_pause == 1:
 		events.append({"type": "wave_clear", "n": wave_n})
+		if not beaten.has(program):   # beaten: a program that waits for this one is offered now (D-347)
+			beaten.append(program)
 	elif wave_pause >= WAVE_ASK_TICKS:   # Reload simulation, or Exit simulation (D-261)
 		_open_programs(true)
 
@@ -1607,6 +1639,9 @@ func _menu_tick(pressed: int) -> void:
 	if pressed & Buttons.TAB_R:
 		menu_tab = (menu_tab + 1) % TABS.size()
 		events.append({"type": "menu_tab"})
+	var q := pressed & Buttons.QUICK
+	if TABS[menu_tab] != "inventory":   # elsewhere the D-pad moves the cursor (D-346)
+		pressed = Buttons.menu_dirs(pressed)
 	if TABS[menu_tab] == "notes":
 		if pressed & Buttons.UP:
 			note_at = maxi(note_at - 1, 0)
@@ -1628,6 +1663,10 @@ func _menu_tick(pressed: int) -> void:
 		col = mini(col, (n_belt if on_belt else n_gear) - 1)
 	menu_at = n_gear + col if on_belt else col
 	var kind := menu_kind()
+	for b in QUICK_DIRS:   # a D-pad direction: the item under the cursor goes on it, or off it again (D-346)
+		if q & b and kind != "":
+			_set_quick(QUICK_DIRS[b], kind)
+			return
 	if pressed & Buttons.SPECIAL and kind != "":
 		examine = true
 		events.append({"type": "examine_open", "kind": kind})
@@ -1658,6 +1697,55 @@ func _menu_tick(pressed: int) -> void:
 			events.append({"type": "menu_close"})
 	elif pressed & Buttons.ATTACK and kind != "":
 		events.append({"type": "menu_say", "key": "INV_NO_COMBINE", "arg": kind})
+
+
+## Puts an item kind on a D-pad shortcut (D-346), off any other it was on; on
+## the one it is already on, takes it off.
+func _set_quick(dir: String, kind: String) -> void:
+	if quick[dir] == kind:
+		quick[dir] = ""
+		events.append({"type": "menu_say", "key": "INV_QUICK_OFF", "arg": kind})
+		return
+	for d in quick:
+		if quick[d] == kind:
+			quick[d] = ""
+	quick[dir] = kind
+	events.append({"type": "menu_say", "key": "INV_QUICK_" + dir.to_upper(), "arg": kind})
+
+
+## A D-pad shortcut pressed in the room (D-346); the room does not wait. A
+## weapon in its slot goes in hand or away, a healing item is used, anything
+## else does what the events "she uses the item" say.
+func _quick_use(dir: String) -> void:
+	var kind: String = quick[dir]
+	var say := func(key: String): events.append({"type": "quick_say", "dir": dir, "key": key, "arg": kind})
+	if kind == "":
+		say.call("QUICK_NONE_SET")
+		return
+	if not carries(kind):
+		say.call("QUICK_NONE_LEFT")
+		return
+	for slot in ["handgun", "melee"]:
+		if gear[slot] == kind:
+			equipped = "" if equipped == slot else slot
+			if aiming and equipped != "handgun":
+				_lower_gun()
+			say.call("INV_EQUIPPED" if equipped != "" else "INV_UNEQUIPPED")
+			return
+	if ItemKinds.heal(kind) > 0:   # as from the inventory (D-109): used up, unless she is at full life
+		if hp >= MAX_HP:
+			say.call("INV_NO_NEED")
+			return
+		hp = mini(hp + ItemKinds.heal(kind), MAX_HP)
+		hp_was = hp
+		_take(kind, 1)
+		say.call("INV_USED")
+		events.append({"type": "heal_used", "kind": kind})
+		_trigger({"on": "use", "item": kind}, {"what": "item", "id": "", "kind": kind})
+		return
+	_trigger({"on": "use", "item": kind}, {"what": "item", "id": "", "kind": kind})
+	if _matched == 0:
+		say.call("INV_CANT_USE")
 
 
 ## Use the same heading and target for launch and travel. The old wall
@@ -1939,9 +2027,15 @@ func _shoot(t) -> void:
 	var thing := _thing_on_line(near)   # something an event answers to, nearer than any enemy, takes the bullet
 	if not thing.is_empty():
 		struck = null
+	# A loose thing on the bullet's line takes it (D-341): one tall enough stops it short of an enemy.
+	var loose := {} if not thing.is_empty() else _loose_on_line(gx, gz, near, struck == null)
+	if not loose.is_empty():
+		struck = null
 	events.append({"type": "shot", "x": x, "z": z, "fx": fx, "fz": fz, "hit": struck != null})
 	if not thing.is_empty():
 		_trigger({"on": "hit", "what": thing.what, "id": thing.id, "with": "shot"}, thing)
+	if not loose.is_empty():
+		_shoot_mesh(loose)
 	if struck == null:
 		return
 	var hx: float = struck.x
@@ -2540,9 +2634,17 @@ static func program_options() -> Array:
 	return Library.ids("programs") + [""]
 
 
+## The programs offered (D-347): one with `after` in the Library only once
+## that program has been beaten; then "" for Quit simulation.
+func offered_programs() -> Array:
+	return program_options().filter(func(id: String) -> bool:
+		var after := str(Library.program(id).get("after", "")) if id != "" else ""
+		return after == "" or beaten.has(after))
+
+
 ## The window's lines as it stands: between waves "reload", "difficulty" (D-280) and "" (D-261).
 func prog_options() -> Array:
-	return ["reload", "difficulty", ""] if wave_menu else program_options()
+	return ["reload", "difficulty", ""] if wave_menu else offered_programs()
 
 
 func _open_programs(between_waves := false) -> void:
@@ -2574,7 +2676,7 @@ func _programs_tick(pressed: int) -> void:
 	wave_menu = false
 	if id == "difficulty":   # the programs again, on the one under way (D-280)
 		_open_programs()
-		prog_at = maxi(program_options().find(program), 0)
+		prog_at = maxi(offered_programs().find(program), 0)
 		return
 	if id == "reload":   # the next wave after the countdown (D-261)
 		wave_t = WAVE_TICKS
@@ -3842,11 +3944,11 @@ func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
-		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
-		enemies.map(func(e): return e.state()), killed, relay_room, relay_spawn, relays, corpses])
+		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.body.state() if m.has("body") else null), shove.snappedf(0.0001), pickup, pick_yes, belt, gear, quick, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
+		enemies.map(func(e): return e.state()), killed, beaten, relay_room, relay_spawn, relays, corpses])
 
 
-# --- Dynamic meshes (D-268) ---------------------------------------------------
+# --- Dynamic meshes (D-268, D-341) --------------------------------------------
 
 ## The dynamic meshes here that are there to touch (not hidden by their state).
 func _dynamic() -> Array:
@@ -3871,142 +3973,138 @@ func _dyn_foot(m: Dictionary) -> Vector2:
 
 
 ## Its model's bottom and top over its origin, at its size (`rise`, measured by
-## the editor, D-271); empty when not measured: it can't topple.
+## the editor, D-271); not measured, it is as tall as its footprint is wide.
 func _dyn_rise(m: Dictionary) -> Array:
 	var r: Array = m.get("rise", [])
 	if r.size() != 2:
-		return []
+		var f := _dyn_foot(m)
+		return [0.0, maxf(f.x, f.y)]
 	var sy := float(m.get("scale", [1, 1, 1])[1])
 	return [float(r[0]) * sy, float(r[1]) * sy]
 
 
-## What it covers of the floor (D-271), as a box: [u, length along u, length
-## across]: u is a unit direction on the floor. Standing: its footprint, turned
-## as it is. On its side: as long as it is tall the way it fell, and across,
-## as wide as its footprint was that way.
-func _dyn_rect(m: Dictionary) -> Array:
+## Its body (D-341): a box, a cylinder or a ball of its model's size, with its
+## weight and material, standing where it was placed or lying as it was left.
+func _body(m: Dictionary):
+	if not m.has("body"):
+		m["body"] = _make_body(m, mesh_at.get("%s/%d" % [room_id, int(m.get("index", -1))], null))
+	return m.body
+
+
+func _make_body(m: Dictionary, left):
 	var f := _dyn_foot(m)
-	var a := deg_to_rad(float(m.get("yaw", 0)))
-	var across := Vector2(cos(a), -sin(a))   # its own x on the floor (Godot's turn about y)
-	var along := Vector2(sin(a), cos(a))     # its own z
-	var tip: Array = m.get("tip", [])
-	if tip.is_empty():
-		return [across, f.x, f.y]
-	var dir := Vector2(tip[0], tip[1])
-	var side := Vector2(-dir.y, dir.x)
-	return [dir, float(tip[4]), absf(side.dot(across)) * f.x + absf(side.dot(along)) * f.y]
-
-
-## Half the box that holds what it covers, x and z.
-func _dyn_half(m: Dictionary) -> Vector2:
-	var r := _dyn_rect(m)
-	var u: Vector2 = r[0]
-	var v := Vector2(-u.y, u.x)
-	return Vector2(absf(u.x) * r[1] + absf(v.x) * r[2], absf(u.y) * r[1] + absf(v.y) * r[2]) / 2.0
-
-
-## Its body against walls and props (D-270): a pill along the longer side of
-## what it covers, as round as the shorter side. [ax, az, r]: the segment runs
-## from -(ax, az) to (ax, az) about its middle.
-func _dyn_pill(m: Dictionary) -> Array:
-	var r := _dyn_rect(m)
-	var u: Vector2 = r[0]
-	var v := Vector2(-u.y, u.x)
-	if r[1] >= r[2]:
-		return [u.x * (r[1] - r[2]) / 2.0, u.y * (r[1] - r[2]) / 2.0, r[2] / 2.0]
-	return [v.x * (r[2] - r[1]) / 2.0, v.y * (r[2] - r[1]) / 2.0, r[1] / 2.0]
-
-
-## Its turn's resistance, over its weight: (length² + width²) / 12, as a box's.
-func _dyn_inertia(m: Dictionary) -> float:
-	var r := _dyn_rect(m)
-	return maxf((r[1] * r[1] + r[2] * r[2]) / 12.0, 0.01)
-
-
-## A shove of `amount` (m/s, or m for a push) along `dir` at the point `at`:
-## off its middle, it turns it too (D-271). Returns the turn in radians per
-## unit of amount.
-func _dyn_twist(m: Dictionary, dir: Vector2, at: Vector2) -> float:
-	var r := at - Vector2(m.pos[0], m.pos[2])
-	return (r.y * dir.x - r.x * dir.y) / _dyn_inertia(m)
-
-
-## Turns it by `rad` about its middle, if its body still fits there; false if not.
-func _turn_mesh(m: Dictionary, rad: float) -> bool:
-	var was: float = float(m.get("yaw", 0))
-	var tip: Array = m.get("tip", [])
-	m.yaw = was + rad_to_deg(rad)
-	if not tip.is_empty():   # on its side, the way it lies turns with it
-		var d := Vector2(tip[0], tip[1]).rotated(-rad)   # (a turn about y takes +z toward +x)
-		tip[0] = d.x
-		tip[1] = d.y
-	var p := _dyn_pill(m)
-	var c := Vector2(m.pos[0], m.pos[2])
-	var q: Array = Geom.push_pill(room.floor, _solid_for(m), c.x, c.y, -p[0], -p[1], p[0], p[1], p[2])
-	if Vector2(q[0], q[1]).distance_to(c) > 0.02:   # no room to turn
-		m.yaw = was
-		if not tip.is_empty():
-			var d := Vector2(tip[0], tip[1]).rotated(rad)
-			tip[0] = d.x
-			tip[1] = d.y
-		return false
-	m.pos = [q[0], m.pos[1], q[1]]
-	_keep_mesh(m)
-	return true
-
-
-## Where a dynamic mesh is left, for when she comes back (D-268, D-271).
-func _keep_mesh(m: Dictionary) -> void:
-	mesh_at["%s/%d" % [room_id, m.index]] = {"p": [m.pos[0], m.pos[2]], "yaw": m.get("yaw", 0), "tip": (m.get("tip", []) as Array).duplicate(), "roll": m.get("roll", 0.0)}
-	_refresh_blocks()
-
-
-## The walls' insides, the props and every other mesh's block: what a dynamic mesh's pill is kept out of.
-func _solid_for(m: Dictionary) -> Array:
-	var solid: Array = _base_obstacles.duplicate()
-	for q in meshes:
-		if q == m or not _mesh_there(q):
-			continue
-		var h := _dyn_half(q) if q.get("dynamic", false) else _half_block(q)
-		if h.x > 0.0:
-			var qc := Vector2(q.pos[0], q.pos[2])
-			solid.append([[qc.x - h.x, qc.y - h.y], [qc.x + h.x, qc.y - h.y], [qc.x + h.x, qc.y + h.y], [qc.x - h.x, qc.y + h.y]])
-	return solid
-
-
-## It goes over onto its side, away from `dir` (D-271): it turns about the
-## edge of its base on that side and ends lying the way it fell.
-func _topple(m: Dictionary, dir: Vector2) -> void:
 	var rise := _dyn_rise(m)
-	var r := _dyn_rect(m)
-	var u: Vector2 = r[0]
-	var v := Vector2(-u.y, u.x)
-	var base: float = absf(dir.dot(u)) * r[1] + absf(dir.dot(v)) * r[2]   # its base, the way it falls
-	var tall: float = rise[1] - rise[0]
-	m.tip = [dir.x, dir.y, 0, base, tall]   # [way x, way z, ticks since it began to fall, base, height]
-	var c: Vector2 = Vector2(m.pos[0], m.pos[2]) + dir * (base + tall) / 2.0   # its middle as it lies
-	var p := _dyn_pill(m)
-	var q: Array = Geom.push_pill(room.floor, _solid_for(m), c.x, c.y, -p[0], -p[1], p[0], p[1], p[2])
-	m.pos = [q[0], m.pos[1], q[1]]
-	_keep_mesh(m)
-	events.append({"type": "mesh_topple", "id": str(m.get("id", "")), "x": q[0], "z": q[1]})
+	var shape := str(m.get("shape", "cylinder" if m.get("round", false) else "box"))   # (`round` is how D-271 marked a cylinder)
+	var size := Vector3(f.x, float(rise[1]) - float(rise[0]), f.y)
+	var mid := Vector3(0.0, (float(rise[0]) + float(rise[1])) / 2.0, 0.0)   # its middle over its model's origin
+	# A box has its model's own outline (D-343): fallen over, it lies on what it is made of.
+	var outline: Array = []
+	var drop := -1.0   # how far its middle is over its base
+	if shape == "box":
+		var sc: Array = m.get("scale", [1, 1, 1])
+		var lo := Vector3.ONE * INF
+		var hi := Vector3.ONE * -INF
+		for pt in ModelShape.points(ItemKinds.model(m.kind)):
+			var at: Vector3 = (pt as Vector3) * Vector3(sc[0], sc[1], sc[2])
+			outline.append(at)
+			lo = lo.min(at)
+			hi = hi.max(at)
+		if not outline.is_empty():
+			# Its middle is where its weight is (D-345), and its size what reaches furthest from there.
+			mid = ((ModelShape.middle(ItemKinds.model(m.kind)) as Vector3) * Vector3(sc[0], sc[1], sc[2])).clamp(lo, hi)
+			size = (hi - mid).max(mid - lo) * 2.0
+			drop = mid.y - lo.y
+	var yaw := float(m.get("yaw", 0))
+	if drop < 0.0:
+		drop = size.y / 2.0
+	var base := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(mid.x, mid.y - drop, mid.z)
+	var b = DynBody.new(shape, size, _mesh_weight(m), str(m.get("material", "")),
+		Vector3(m.pos[0], m.pos[1], m.pos[2]) + base, yaw)
+	b.drop = drop
+	b.p.y = float(m.pos[1]) + base.y + drop
+	b.origin = -mid
+	for at in outline:
+		b.pts.append((at as Vector3) - mid)
+	if left is Dictionary:
+		if left.has("q"):
+			b.put(left.p, left.q)
+		elif (left.p as Array).size() == 2:   # kept before D-341: where it was and how it was turned, standing
+			b.p.x = left.p[0]
+			b.p.z = left.p[1]
+			b.q = Basis(Vector3.UP, deg_to_rad(float(left.get("yaw", 0))))
+	m.pos = [b.p.x, m.pos[1], b.p.z]
+	return b
+
+
+## Where a dynamic mesh's model is and how it is turned, for the view (D-341):
+## its body's middle is the middle of the model as the editor measured it.
+func mesh_transform(m: Dictionary) -> Transform3D:
+	var b = _body(m)
+	var sc: Array = m.get("scale", [1, 1, 1])
+	return Transform3D(b.q * Basis.from_scale(Vector3(sc[0], sc[1], sc[2])), b.p + b.q * b.origin)
+
+
+## True while a dynamic mesh stands as it was modelled (the view gives it its soft floor patch).
+func mesh_upright(m: Dictionary) -> bool:
+	return _body(m).upright()
+
+
+## Half the box on the floor that holds all of it as it lies, x and z.
+func _dyn_half(m: Dictionary) -> Vector2:
+	return _body(m).half()
+
+
+## Where a dynamic mesh is left, for when she comes back (D-268, D-341).
+func _keep_mesh(m: Dictionary) -> void:
+	var b = _body(m)
+	m.pos = [b.p.x, m.pos[1], b.p.z]
+	mesh_at["%s/%d" % [room_id, m.index]] = {"p": [b.p.x, b.p.y, b.p.z], "q": b.turn()}
+
+
+## The fixed outlines near a body: what it can't enter besides the room's walls.
+func _solids_near(b) -> Array:
+	var h: Vector2 = b.half() + Vector2.ONE * 0.3
+	var out: Array = []
+	for i in _fixed_solids.size():
+		var box: Rect2 = _fixed_boxes[i]
+		if box.position.x <= b.p.x + h.x and box.end.x >= b.p.x - h.x and box.position.y <= b.p.z + h.y and box.end.y >= b.p.z - h.y:
+			out.append(_fixed_solids[i])
+	return out
+
+
+## The height a standing body (hers, an enemy's) meets a thing at: RAM_Y, kept
+## within the middle of the thing as it stands or lies.
+func _meet_y(b) -> float:
+	var r: float = b.reach_y()
+	return clampf(b.ground + RAM_Y, b.p.y - r * 0.4, b.p.y + r * 0.4)
 
 
 ## She moves by `mv` (one tick): every dynamic mesh she walks into goes ahead
-## of her, and the heavier it is the slower she goes. Returns her own move.
+## of her, and the heavier it is the slower she goes. Off its middle it turns;
+## run or dodged into, it is rammed: knocked on faster, and higher up, so a
+## tall light thing goes over. Returns her own move.
 func _push_meshes(mv: Vector2) -> Vector2:
+	var moved := false
 	for m in _dynamic():
-		var half := _dyn_half(m)
-		var c := Vector2(m.pos[0], m.pos[2])
+		var b = _body(m)
+		var half: Vector2 = b.half()
+		var c := Vector2(b.p.x, b.p.z)
 		var pen := _pen_body(c, half, Vector2(x, z) + mv)
 		if pen == Vector2.ZERO or pen.dot(mv) <= 0.0:   # not touching it, or moving off it
 			continue
-		mv *= 1.0 / (1.0 + _mesh_weight(m) / PUSH_REF)
+		var ram := mv.length() / DT > RAM_PACE
+		mv *= 1.0 / (1.0 + b.mass / PUSH_REF)
 		pen = _pen_body(c, half, Vector2(x, z) + mv)
-		if pen != Vector2.ZERO and pen.dot(mv) > 0.0:
-			var went := _move_mesh(m, pen, false)
-			if went.length() > 0.0001:   # pushed off its middle, it turns (D-271)
-				_turn_mesh(m, clampf(_dyn_twist(m, went.normalized(), Vector2(x, z)) * went.length() * PUSH_TWIST, -0.05, 0.05))
+		if pen == Vector2.ZERO or pen.dot(mv) <= 0.0 or not _mesh_fits(c + pen, half):
+			continue
+		b.nudge(pen, room.floor, _solids_near(b))
+		var n := pen.normalized()
+		var at := Vector2(clampf(x, c.x - half.x, c.x + half.x), clampf(z, c.y - half.y, c.y + half.y))
+		b.knocked(Vector3(at.x, _meet_y(b) if ram else b.p.y, at.y), Vector3(n.x, 0.0, n.y), mv.dot(n) / DT * (RAM_BOOST if ram else 1.0))
+		_keep_mesh(m)
+		moved = true
+	if moved:
+		_refresh_blocks()
 	return mv
 
 
@@ -4030,114 +4128,199 @@ func _pen(c: Vector2, half: Vector2, at: Vector2) -> Vector2:
 	return Vector2(0.0, (1.0 if c.y >= at.y else -1.0) * pz)
 
 
-## Moves a mesh by `d` if it fits: on the floor, clear of props, of other
-## meshes' blocks, of standing enemies and (with `her`) of her. Slides along
-## whatever stops it. Returns how far it went.
-func _move_mesh(m: Dictionary, d: Vector2, her := true) -> Vector2:
-	var c := Vector2(m.pos[0], m.pos[2])
-	var half := _dyn_half(m)
-	var solid := _solid_for(m)   # walls, props and other meshes: its pill is pushed clear of them, as bodies are (D-270)
-	var pill := _dyn_pill(m)
-	var went := Vector2.ZERO
-	for step in [d, Vector2(d.x, 0.0), Vector2(0.0, d.y)]:
-		if step == Vector2.ZERO:
-			continue
-		var want: Vector2 = c + step
-		var p: Array = Geom.push_pill(room.floor, solid, want.x, want.y, -pill[0], -pill[1], pill[0], pill[1], pill[2])
-		var got := Vector2(p[0], p[1])
-		if got.distance_to(want) > step.length() * 0.5 + 0.0001:   # mostly held back: try sliding along one axis
-			continue
-		if _mesh_fits(m, got, half, her):
-			went = got - c
-			break
-	if went.length() > 0.000001:
-		m.pos = [c.x + went.x, m.pos[1], c.y + went.y]
-		var tip: Array = m.get("tip", [])
-		if m.get("round", false) and not tip.is_empty():   # a round thing on its side rolls as it goes (D-271)
-			m.roll = float(m.get("roll", 0.0)) + went.dot(Vector2(-tip[1], tip[0])) / maxf(float(tip[3]) / 2.0, 0.02)
-		_keep_mesh(m)
-	return went
-
-
-## Whether a mesh at `c` keeps clear of standing enemies and (with `her`) of her.
-func _mesh_fits(m: Dictionary, c: Vector2, half: Vector2, her: bool) -> bool:
+## Whether a mesh pushed to `c` keeps clear of standing enemies.
+func _mesh_fits(c: Vector2, half: Vector2) -> bool:
 	for e in enemies:
 		if not e.lying() and absf(e.x - c.x) < half.x + e.RADIUS and absf(e.z - c.y) < half.y + e.RADIUS:
-			return false
-	if her:   # into her body (it may move away from her when it touches her already)
-		var now := _pen_body(Vector2(m.pos[0], m.pos[2]), half, Vector2(x, z)).length()
-		if _pen_body(c, half, Vector2(x, z)).length() > now + 0.00001:
 			return false
 	return true
 
 
-## Her blow on dynamic meshes in its reach: each slides off the way she faces,
-## slower the heavier it is. True when one was hit.
+## Her blow on dynamic meshes in its reach (D-268, D-341). True when one was hit.
 func _strike_meshes(s: Dictionary, rising: bool) -> bool:
+	var heavy: bool = s.get("heavy", false) or counter
+	var kind := "heavy" if heavy else ("kick" if action.contains("kick") else "light")
+	return _blow_meshes(Vector2(x, z), Vector2(fx, fz), s.reach, s.width, MESH_HIT[kind], BLOW_Y[kind],
+		RISING_LIFT if rising else BLOW_LIFT[kind], {"heavy": heavy, "move": action})
+
+
+## An enemy's blow `h` (a hit of its move: [tick, reach, cone, share]) knocks loose things too.
+func enemy_blow(e, h: Array) -> void:
+	_blow_meshes(Vector2(e.x, e.z), Vector2(e.fx, e.fz), float(h[1]), 0.45, MESH_HIT.kick * clampf(float(h[3]), 0.6, 1.4),
+		BLOW_Y.heavy, BLOW_LIFT.light, {"heavy": false, "move": "enemy"})
+
+
+## A blow from `from` the way `face`, `reach` long and `width` to each side: every
+## dynamic mesh in it is knocked off that way, slower the heavier it is
+## (`power` is the speed it gives something weightless). It lands where the
+## blow's line meets the thing, `height` over the floor: off its middle it
+## turns it, above its middle it tips it, and `lift` of it goes upward.
+func _blow_meshes(from: Vector2, face: Vector2, reach: float, width: float, power: float, height: float, lift: float, ev: Dictionary) -> bool:
 	var hit := false
-	var power: float = MESH_HIT.heavy if s.get("heavy", false) or counter else (MESH_HIT.kick if action.contains("kick") else MESH_HIT.light)
+	var side := Vector2(-face.y, face.x)
 	for m in _dynamic():
-		var half := _dyn_half(m)
-		var delta := Vector2(m.pos[0] - x, m.pos[2] - z)
-		var ahead := Vector2(fx, fz).dot(delta)
-		var side := absf(Vector2(fx, fz).cross(delta))
+		var b = _body(m)
+		var half: Vector2 = b.half()
+		var delta := Vector2(b.p.x, b.p.z) - from
+		var ahead := face.dot(delta)
+		var off := side.dot(delta)
 		var r := maxf(half.x, half.y)
-		if ahead < -HIT_BACK or ahead > s.reach + r or side > s.width + r:
+		if ahead < -HIT_BACK or ahead > reach + r or absf(off) > width + r:
 			continue
-		var speed := power / (1.0 + _mesh_weight(m) / HIT_REF)
-		var face := Vector2(fx, fz)
-		m.v = [fx * speed, fz * speed]
-		# Off its middle, it turns (D-271).
-		m.spin = clampf(float(m.get("spin", 0.0)) + speed * _dyn_twist(m, face, Vector2(x, z)) * SPIN_K, -SPIN_MAX, SPIN_MAX)
-		# Hard enough to lift its middle over the edge of its base: it goes over.
-		var rise := _dyn_rise(m)
-		if not rise.is_empty() and (m.get("tip", []) as Array).is_empty():
-			var box := _dyn_rect(m)
-			var u: Vector2 = box[0]
-			var base: float = absf(face.dot(u)) * box[1] + absf(face.dot(Vector2(-u.y, u.x))) * box[2]
-			var tall: float = rise[1] - rise[0]
-			if tall > 0.05 and speed >= TIP_K * sqrt(GRAVITY * (sqrt(tall * tall + base * base) - tall)):
-				_topple(m, face)
-				m.v = [fx * speed * 0.4, fz * speed * 0.4]
+		var across: float = absf(side.x) * half.x + absf(side.y) * half.y   # half of it across the blow, and along it
+		var along: float = absf(face.x) * half.x + absf(face.y) * half.y
+		var at2: Vector2 = Vector2(b.p.x, b.p.z) - side * clampf(off, -across * 0.9, across * 0.9) - face * along * 0.9
+		var ry: float = b.reach_y()
+		var at := Vector3(at2.x, clampf(b.ground + height, b.p.y - ry * 0.35, b.p.y + ry * 0.35), at2.y)
+		b.blow(at, Vector3(face.x, lift, face.y), power / (1.0 + b.mass / HIT_REF))
 		hit = true
-		events.append({"type": "mesh_hit", "id": str(m.get("id", "")), "x": m.pos[0], "z": m.pos[2], "heavy": s.get("heavy", false) or counter, "move": action})
+		var e := {"type": "mesh_hit", "id": str(m.get("id", "")), "x": b.p.x, "z": b.p.z, "weight": b.mass, "material": b.material}
+		e.merge(ev)
+		events.append(e)
 	return hit
 
 
-## Each tick: sliding meshes move on, bounce off what stops them, and slow down.
-func _step_meshes() -> void:
+## Her bullet along (dx, dz) from (gx, gz) meets a loose thing before `near` m:
+## the thing, where and how far, or {}. One lower than the bullet flies is hit
+## only when nothing else is (`free`): she is shooting at it.
+func _loose_on_line(gx: float, gz: float, near: float, free: bool) -> Dictionary:
+	var best := {}
 	for m in _dynamic():
-		var tip: Array = m.get("tip", [])
-		if not tip.is_empty() and int(tip[2]) < TIP_TICKS:   # still falling over
-			tip[2] = int(tip[2]) + 1
-		var w := float(m.get("spin", 0.0))
-		if w != 0.0:   # turning (D-271): stopped by what it would turn into
-			if not _turn_mesh(m, w * DT):
-				w = -w * MESH_BOUNCE
-			w = move_toward(w, 0.0, SPIN_FRICTION * DT)
-			m.spin = w if absf(w) > 0.05 else 0.0
-		var v := Vector2(m.v[0], m.v[1])
-		if v == Vector2.ZERO:
+		var b = _body(m)
+		var half: Vector2 = b.half()
+		if b.p.y + b.reach_y() - b.ground < BULLET_Y * 0.8 and not free:
 			continue
-		var d := v * DT
-		var went := _move_mesh(m, d)
-		if absf(went.x - d.x) > 0.00001:
-			v.x = -v.x * MESH_BOUNCE
-		if absf(went.y - d.y) > 0.00001:
-			v.y = -v.y * MESH_BOUNCE
-		if m.get("round", false) and not tip.is_empty():   # on its side, it rolls across and slides along (D-271)
-			var side := Vector2(-tip[1], tip[0])
-			var along := Vector2(tip[0], tip[1])
-			var rv := v.dot(side)
-			var sv := v.dot(along)
-			rv = move_toward(rv, 0.0, ROLL_FRICTION * DT)
-			sv = move_toward(sv, 0.0, MESH_FRICTION * DT)
-			v = side * rv + along * sv
-			if v.length() < 0.02:
-				v = Vector2.ZERO
-		else:
-			var sp := v.length()
-			sp = maxf(sp - MESH_FRICTION * DT, 0.0)
-			v = v.normalized() * sp if sp > 0.02 else Vector2.ZERO
-		m.v = [v.x, v.y]
+		# The line through its box on the floor: where it goes in.
+		var t0 := 0.0
+		var t1: float = near
+		for k in 2:
+			var o: float = (gx if k == 0 else gz) - (b.p.x if k == 0 else b.p.z)
+			var d: float = fx if k == 0 else fz
+			var hk: float = half.x if k == 0 else half.y
+			if absf(d) < 0.000001:
+				if absf(o) > hk:
+					t1 = -1.0
+				continue
+			var ta := (-hk - o) / d
+			var tb := (hk - o) / d
+			t0 = maxf(t0, minf(ta, tb))
+			t1 = minf(t1, maxf(ta, tb))
+		if t1 < t0 or not Geom.clear_line(sight_walls, x, z, gx + fx * t0, gz + fz * t0):
+			continue
+		near = t0
+		best = {"m": m, "at": Vector3(gx + fx * t0, clampf(b.ground + BULLET_Y, b.p.y - b.reach_y() + 0.03, b.p.y + b.reach_y() - 0.03), gz + fz * t0)}
+	return best
+
+
+## Her bullet lands on a loose thing: it is knocked the way the bullet went.
+func _shoot_mesh(got: Dictionary) -> void:
+	var m: Dictionary = got.m
+	var b = _body(m)
+	b.punch(Vector3(fx, 0.0, fz) * SHOT_KICK, got.at - b.p)
+	events.append({"type": "mesh_hit", "id": str(m.get("id", "")), "x": got.at.x, "y": got.at.y, "z": got.at.z, "weight": b.mass, "material": b.material, "heavy": false, "move": "shot"})
+
+
+## Enemies knock loose things as they move (D-341): one walking into a thing
+## pushes it with what a body can (PUSH_J), one thrown back or charging hits it
+## with its weight, and one that falls knocks away what it falls on.
+func _enemies_shove(dyn: Array) -> void:
+	for e in enemies:
+		var now := Vector2(e.x, e.z)
+		var was: Vector2 = _enemy_was.get(e.index, now)
+		_enemy_was[e.index] = now
+		var lay: bool = _enemy_lay.get(e.index, e.lying())
+		_enemy_lay[e.index] = e.lying()
+		if e.lying():
+			if not lay:   # it falls: along where its body comes to lie
+				var to: Vector2 = e.body_at()
+				var way := (to - now).normalized() if to.distance_to(now) > 0.01 else Vector2(-e.fx, -e.fz)
+				for m in dyn:
+					var b = _body(m)
+					var c := Vector2(b.p.x, b.p.z)
+					var near: Array = Geom.segments_nearest(now, to, c, c)
+					var half: Vector2 = b.half()
+					if (near[0] as Vector2).distance_to(c) < 0.35 + maxf(half.x, half.y):
+						var away := (c - now).normalized() if c.distance_to(now) > 0.01 else way
+						away = (away + way).normalized() if (away + way).length() > 0.01 else way
+						b.knocked(Vector3(c.x, minf(b.ground + 0.5, b.p.y + b.reach_y() * 0.5), c.y) - Vector3(away.x, 0.0, away.y) * minf(half.x, half.y),
+							Vector3(away.x, 0.0, away.y), FALL_SHOVE * BODY_KG / (BODY_KG + b.mass), 0.0, BODY_KG * FALL_SHOVE)
+			continue
+		var u := (now - was) / DT
+		if u.length() < 0.3 or u.length() > 15.0 or e.shadowing():   # still, or gone somewhere at once
+			continue
+		for m in dyn:
+			var b = _body(m)
+			var half: Vector2 = b.half()
+			var c := Vector2(b.p.x, b.p.z)
+			var at := Vector2(clampf(now.x, c.x - half.x, c.x + half.x), clampf(now.y, c.y - half.y, c.y + half.y))
+			var gap := at - now
+			var d := gap.length()
+			if d > e.RADIUS + 0.08:
+				continue
+			var n := gap / d if d > 0.001 else (c - now).normalized()
+			var un := u.dot(n)
+			if un <= 0.2:
+				continue
+			var thrown: bool = e.push > 0.0 or e.attack_t > 0
+			b.knocked(Vector3(at.x, _meet_y(b), at.y), Vector3(n.x, 0.0, n.y), un * BODY_KG / (BODY_KG + b.mass), 0.0, BODY_KG * un if thrown else PUSH_J)
+
+
+## Each tick: loose things that are moving go on, meet the floor, walls, props,
+## each other, her and the enemies, and come to rest (D-341).
+func _step_meshes() -> void:
+	if shove.length() > 0.0005:   # a thing that met her shoves her a little
+		var part := shove / 3.0 if shove.length() > 0.02 else shove
+		shove -= part
+		if dead_t == 0 and door_t == 0:
+			_try_move(part.x, part.y)
+	var dyn := _dynamic()
+	if dyn.is_empty():
+		return
+	_enemies_shove(dyn)
+	var bodies: Array = dyn.map(func(m): return _body(m))
+	if bodies.all(func(b): return b.asleep):
+		return
+	var awake: Array = bodies.map(func(b): return not b.asleep)
+	for b in bodies:
+		if not b.asleep:
+			b.step(room.floor, _solids_near(b))
+	for i in bodies.size():
+		for j in range(i + 1, bodies.size()):
+			var a = bodies[i]
+			var b = bodies[j]
+			if a.asleep and b.asleep:
+				continue
+			var ha: Vector2 = a.half()
+			var hb: Vector2 = b.half()
+			if absf(a.p.x - b.p.x) < ha.x + hb.x and absf(a.p.z - b.p.z) < ha.y + hb.y:
+				DynBody.collide(a, b)
+	var her := Vector2(x, z)
+	var face := Vector2(fx, fz)
+	for i in bodies.size():
+		var b = bodies[i]
+		var m: Dictionary = dyn[i]
+		m["rang"] = maxi(int(m.get("rang", 0)) - 1, 0)
+		if not awake[i] and b.asleep:
+			continue
+		# Her body: it bounces off, and a heavy fast one shoves her.
+		for end in [her + face * PILL_FRONT, her - face * PILL_BACK]:
+			var met: float = b.meet_round(end.x, end.y, RADIUS)
+			if met >= BUMP_V and met * b.mass >= BUMP_P:
+				var away := (her - Vector2(b.p.x, b.p.z)).normalized()
+				shove = away * clampf(met * b.mass / 300.0, 0.04, 0.2)
+				events.append({"type": "mesh_bump", "x": x, "z": z, "weight": b.mass, "material": b.material, "her": true})
+		# Standing enemies: it bounces off, and a heavy fast one staggers them (no harm done).
+		for e in enemies:
+			if e.lying() or e.shadowing() or e.airborne():
+				continue
+			var met: float = b.meet_round(e.x, e.z, e.RADIUS)
+			if met >= BUMP_V and met * b.mass >= BUMP_P and e.floor_t == 0:
+				e.take_hit(b.p.x, b.p.z, BUMP_PUSH, BUMP_STUN, 0)
+				events.append({"type": "mesh_bump", "x": e.x, "z": e.z, "weight": b.mass, "material": b.material, "her": false})
+		if b.knock >= KNOCK_V and int(m.rang) == 0:   # heard: on the floor, a wall, a prop, another thing
+			m.rang = KNOCK_GAP
+			events.append({"type": "mesh_knock", "id": str(m.get("id", "")), "x": b.p.x, "z": b.p.z, "speed": b.knock, "weight": b.mass, "material": b.material})
+		_keep_mesh(m)
+	_refresh_blocks()
+
 

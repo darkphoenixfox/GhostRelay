@@ -108,7 +108,7 @@ static func _anchor(c: Control, l: float, r: float, t: float, b: float) -> void:
 
 func open() -> void:
 	at = 0
-	_prev = PlayerInput.mask(0)   # what is held now is not a press
+	_prev = PlayerInput.menu_mask(0)   # what is held now is not a press
 	_held = 0.0
 	_opened = Engine.get_process_frames()
 	visible = true
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 	if PlayerInput.back_pressed():
 		close()
 		return
-	var m := PlayerInput.mask(0)
+	var m := PlayerInput.menu_mask(0)
 	var pressed := m & ~_prev
 	_prev = m
 	var dirs := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT

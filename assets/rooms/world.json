@@ -12,8 +12,8 @@
     12
    ],
    "act": "I",
-   "name": "Hall",
-   "level": "B4"
+   "level": "B4",
+   "name": "Hall"
   },
   "lz_office": {
    "pos": [
@@ -21,8 +21,8 @@
     1
    ],
    "act": "I",
-   "name": "Office",
-   "level": "B4"
+   "level": "B4",
+   "name": "Office"
   },
   "lz_tank_room": {
    "pos": [
@@ -30,8 +30,8 @@
     11.5
    ],
    "act": "I",
-   "name": "Tank room",
-   "level": "B4"
+   "level": "B4",
+   "name": "Tank room"
   },
   "lz_decontamination": {
    "pos": [
@@ -39,8 +39,8 @@
     3.84
    ],
    "act": "I",
-   "name": "Decontamination corridor",
-   "level": "B4"
+   "level": "B4",
+   "name": "Decontamination corridor"
   },
   "lz_corridor": {
    "pos": [
@@ -48,8 +48,8 @@
     -12.31
    ],
    "act": "I",
-   "name": "West corridor",
    "level": "B4",
+   "name": "West corridor",
    "kind": "corridor"
   },
   "lz_medbay": {
@@ -58,8 +58,8 @@
     -7.41
    ],
    "act": "I",
-   "name": "Medbay",
-   "level": "B4"
+   "level": "B4",
+   "name": "Medbay"
   },
   "lz_cafeteria": {
    "pos": [
@@ -67,17 +67,17 @@
     -7.91
    ],
    "act": "I",
-   "name": "Cafeteria",
-   "level": "B4"
+   "level": "B4",
+   "name": "Cafeteria"
   },
   "lz_kitchen": {
    "pos": [
-    -21.0,
+    -21,
     -7.91
    ],
    "act": "I",
-   "name": "Kitchen",
-   "level": "B4"
+   "level": "B4",
+   "name": "Kitchen"
   },
   "lz_morgue": {
    "pos": [
@@ -85,8 +85,8 @@
     -16.31
    ],
    "act": "I",
-   "name": "Morgue",
-   "level": "B4"
+   "level": "B4",
+   "name": "Morgue"
   },
   "lz_stairwell": {
    "pos": [
@@ -94,8 +94,8 @@
     -27.955
    ],
    "act": "I",
-   "name": "Stairwell (to B3)",
    "level": "B4",
+   "name": "Stairwell (to B3)",
    "kind": "vertical"
   },
   "lz_generator": {
@@ -104,8 +104,8 @@
     -8.41
    ],
    "act": "I",
-   "name": "Generator room",
-   "level": "B4"
+   "level": "B4",
+   "name": "Generator room"
   },
   "lz_research": {
    "pos": [
@@ -113,8 +113,8 @@
     -14.81
    ],
    "act": "I",
-   "name": "Research lab",
-   "level": "B3"
+   "level": "B3",
+   "name": "Research lab"
   },
   "lz_observation": {
    "pos": [
@@ -122,17 +122,17 @@
     -23.355
    ],
    "act": "I",
-   "name": "Observation room",
-   "level": "B3"
+   "level": "B3",
+   "name": "Observation room"
   },
   "lz_tank_hall": {
    "pos": [
-    -19.0,
+    -19,
     -26.355
    ],
    "act": "I",
-   "name": "Tank hall, gantry (open to below)",
    "level": "B3",
+   "name": "Tank hall, gantry (open to below)",
    "kind": "vertical"
   },
   "lz_server": {
@@ -141,8 +141,8 @@
     -7.41
    ],
    "act": "I",
-   "name": "Server room",
-   "level": "B3"
+   "level": "B3",
+   "name": "Server room"
   },
   "lz_dorms": {
    "pos": [
@@ -150,8 +150,8 @@
     -3.955
    ],
    "act": "I",
-   "name": "Staff dorms",
-   "level": "B3"
+   "level": "B3",
+   "name": "Staff dorms"
   },
   "lz_security": {
    "pos": [
@@ -159,8 +159,8 @@
     -9.41
    ],
    "act": "I",
-   "name": "Security wing",
-   "level": "B3"
+   "level": "B3",
+   "name": "Security wing"
   },
   "lz_armory": {
    "pos": [
@@ -168,17 +168,17 @@
     -15.81
    ],
    "act": "I",
-   "name": "Armory",
-   "level": "B3"
+   "level": "B3",
+   "name": "Armory"
   },
   "lz_maintenance": {
    "pos": [
-    4.885,
+    4.88,
     -17.81
    ],
    "act": "I",
-   "name": "Maintenance (hatch to B4)",
-   "level": "B3"
+   "level": "B3",
+   "name": "Maintenance (hatch to B4)"
   },
   "lz_checkpoint": {
    "pos": [
@@ -186,8 +186,8 @@
     -26.355
    ],
    "act": "I",
-   "name": "Orison checkpoint",
-   "level": "B3"
+   "level": "B3",
+   "name": "Orison checkpoint"
   },
   "lz_lift_lobby": {
    "pos": [
@@ -195,8 +195,8 @@
     -29.955
    ],
    "act": "I",
-   "name": "Lift lobby",
-   "level": "B3"
+   "level": "B3",
+   "name": "Lift lobby"
   },
   "lz_exit_shaft": {
    "pos": [
@@ -204,41 +204,41 @@
     -25.91
    ],
    "act": "I",
-   "name": "Lift shaft (up to Lowtide)",
    "level": "B3",
+   "name": "Lift shaft (up to Lowtide)",
    "kind": "vertical"
   },
   "mt_lobby": {
    "pos": [
-    320.0,
-    5.0
+    320,
+    5
    ],
    "act": "III"
   },
   "mt_security": {
    "pos": [
     329.5,
-    5.0
+    5
    ],
    "act": "III"
   },
   "mt_atrium": {
    "pos": [
-    320.0,
-    -7.0
+    320,
+    -7
    ],
    "act": "III"
   },
   "mt_elevator_hall": {
    "pos": [
-    321.0,
-    -19.0
+    321,
+    -19
    ],
    "act": "III"
   },
   "mt_offices": {
    "pos": [
-    320.0,
+    320,
     -28.5
    ],
    "act": "III"
@@ -252,29 +252,29 @@
   },
   "mt_archive": {
    "pos": [
-    329.0,
-    -26.0
+    329,
+    -26
    ],
    "act": "III"
   },
   "mt_rnd_lab": {
    "pos": [
-    311.0,
-    -18.0
+    311,
+    -18
    ],
    "act": "III"
   },
   "mt_hollow_vats": {
    "pos": [
-    309.0,
-    -28.0
+    309,
+    -28
    ],
    "act": "III"
   },
   "mt_server_floor": {
    "pos": [
-    308.0,
-    -40.0
+    308,
+    -40
    ],
    "act": "III"
   },
@@ -287,8 +287,8 @@
   },
   "mt_choir_antechamber": {
    "pos": [
-    308.0,
-    -52.0
+    308,
+    -52
    ],
    "act": "III"
   },
@@ -301,86 +301,86 @@
   },
   "mt_roof_garden": {
    "pos": [
-    296.0,
-    -61.0
+    296,
+    -61
    ],
    "act": "III"
   },
   "mt_arena": {
    "pos": [
-    321.0,
-    -51.0
+    321,
+    -51
    ],
    "act": "III"
   },
   "mt_choir": {
    "pos": [
-    309.0,
-    -66.0
+    309,
+    -66
    ],
    "act": "III"
   },
   "mt_uplink": {
    "pos": [
-    309.0,
+    309,
     -77.5
    ],
    "act": "III"
   },
   "lt_subway": {
    "pos": [
-    167.0,
-    9.0
+    167,
+    9
    ],
    "act": "II"
   },
   "lt_market": {
    "pos": [
-    167.0,
-    0.0
+    167,
+    0
    ],
    "act": "II"
   },
   "lt_noodle_bar": {
    "pos": [
     170.5,
-    -9.0
+    -9
    ],
    "act": "II"
   },
   "lt_pawnshop": {
    "pos": [
-    177.0,
-    3.0
+    177,
+    3
    ],
    "act": "II"
   },
   "lt_clinic": {
    "pos": [
     156.5,
-    -5.0
+    -5
    ],
-   "act": "II",
-   "rot": 90
+   "rot": 90,
+   "act": "II"
   },
   "lt_alley": {
    "pos": [
-    163.0,
-    -13.0
+    163,
+    -13
    ],
    "act": "II"
   },
   "lt_rooftops": {
    "pos": [
-    163.0,
-    -25.0
+    163,
+    -25
    ],
    "act": "II"
   },
   "lt_canal": {
    "pos": [
-    153.0,
-    2.0
+    153,
+    2
    ],
    "act": "II"
   },
@@ -393,43 +393,43 @@
   },
   "lt_tram_depot": {
    "pos": [
-    181.0,
-    -5.0
+    181,
+    -5
    ],
    "act": "II"
   },
   "lt_depot_office": {
    "pos": [
-    185.0,
+    185,
     -12.5
    ],
    "act": "II"
   },
   "lt_church": {
    "pos": [
-    141.0,
-    1.0
+    141,
+    1
    ],
    "act": "II"
   },
   "lt_crypt": {
    "pos": [
-    141.0,
-    -11.0
+    141,
+    -11
    ],
    "act": "II"
   },
   "lt_orison_post": {
    "pos": [
-    141.0,
-    -21.0
+    141,
+    -21
    ],
    "act": "II"
   },
   "lt_apartments": {
    "pos": [
-    131.0,
-    -21.0
+    131,
+    -21
    ],
    "act": "II"
   },
@@ -442,22 +442,22 @@
   },
   "lt_cable_yard": {
    "pos": [
-    141.0,
-    -39.0
+    141,
+    -39
    ],
    "act": "II"
   },
   "lt_bridge_gate": {
    "pos": [
-    141.0,
-    -50.0
+    141,
+    -50
    ],
    "act": "II"
   },
   "lt_bridge": {
    "pos": [
-    141.0,
-    -63.0
+    141,
+    -63
    ],
    "act": "II"
   },
@@ -467,8 +467,8 @@
     -22.31
    ],
    "act": "I",
-   "name": "North corridor",
    "level": "B4",
+   "name": "North corridor",
    "kind": "corridor"
   },
   "lz_east_b4": {
@@ -477,8 +477,8 @@
     -8.355
    ],
    "act": "I",
-   "name": "East service corridor",
    "level": "B4",
+   "name": "East service corridor",
    "kind": "corridor"
   },
   "lz_service": {
@@ -487,17 +487,17 @@
     8.75
    ],
    "act": "I",
-   "name": "Service bay",
-   "level": "B4"
+   "level": "B4",
+   "name": "Service bay"
   },
   "lz_pharmacy": {
    "pos": [
-    4.885,
+    4.88,
     -16.81
    ],
    "act": "I",
-   "name": "Pharmacy store",
-   "level": "B4"
+   "level": "B4",
+   "name": "Pharmacy store"
   },
   "lz_north_b3": {
    "pos": [
@@ -505,8 +505,8 @@
     -22.31
    ],
    "act": "I",
-   "name": "North corridor",
    "level": "B3",
+   "name": "North corridor",
    "kind": "corridor"
   },
   "lz_west_b3": {
@@ -515,8 +515,8 @@
     -12.31
    ],
    "act": "I",
-   "name": "West corridor",
    "level": "B3",
+   "name": "West corridor",
    "kind": "corridor"
   },
   "lz_east_b3": {
@@ -525,23 +525,18 @@
     -3.605
    ],
    "act": "I",
-   "name": "East corridor",
    "level": "B3",
+   "name": "East corridor",
    "kind": "corridor"
   }
- },
- "start": {
-  "armored": false
  },
  "zones": {
   "lz_intake": {
    "name": "Patient intake",
    "kind": "sealed",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
-     -24.0,
+     -24,
      5.8
     ],
     [
@@ -553,19 +548,19 @@
      13.5
     ],
     [
-     -24.0,
+     -24,
      13.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_isolation": {
    "name": "Isolation ward",
    "kind": "collapsed",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
-     -24.0,
+     -24,
      -3.91
     ],
     [
@@ -577,19 +572,19 @@
      5.8
     ],
     [
-     -24.0,
+     -24,
      5.8
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_cold_store": {
    "name": "Cold store",
    "kind": "sealed",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
-     -24.0,
+     -24,
      -20.71
     ],
     [
@@ -601,16 +596,16 @@
      -11.91
     ],
     [
-     -24.0,
+     -24,
      -11.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_lab4b": {
    "name": "Sterile lab 4B",
    "kind": "sealed",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      -5.73,
@@ -628,13 +623,13 @@
      -5.73,
      -10.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_air": {
    "name": "Air handling",
    "kind": "plant",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      -5.88,
@@ -646,83 +641,83 @@
     ],
     [
      8.5,
-     -2.0
+     -2
     ],
     [
      0.5,
-     -2.0
+     -2
     ],
     [
      0.5,
-     4.0
+     4
     ],
     [
-     3.0,
-     4.0
+     3,
+     4
     ],
     [
-     3.0,
+     3,
      10.5
     ],
     [
      -5.88,
      10.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_pumps": {
    "name": "Coolant pumps",
    "kind": "plant",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      11.7,
-     4.0
+     4
     ],
     [
-     16.0,
-     4.0
+     16,
+     4
     ],
     [
-     16.0,
+     16,
      13.5
     ],
     [
      11.7,
      13.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_water": {
    "name": "Water treatment",
    "kind": "plant",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      11.7,
      -23.91
     ],
     [
-     16.0,
+     16,
      -23.91
     ],
     [
-     16.0,
-     4.0
+     16,
+     4
     ],
     [
      11.7,
-     4.0
+     4
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_exit_shaft_b4": {
    "name": "Lift shaft (B4 doors welded)",
    "kind": "vertical",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      -0.93,
@@ -740,72 +735,72 @@
      -0.93,
      -23.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_tank_hall_b4": {
    "name": "Tank hall, floor (entered from B3)",
    "kind": "vertical",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
-     -24.0,
-     -32.0
+     -24,
+     -32
     ],
     [
-     -14.0,
-     -32.0
+     -14,
+     -32
     ],
     [
-     -14.0,
+     -14,
      -20.71
     ],
     [
-     -24.0,
+     -24,
      -20.71
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_coolant": {
    "name": "Coolant plant",
    "kind": "plant",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
-     -14.0,
-     -32.0
+     -14,
+     -32
     ],
     [
      -8.93,
-     -32.0
+     -32
     ],
     [
      -8.93,
      -20.71
     ],
     [
-     -14.0,
+     -14,
      -20.71
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_freight": {
    "name": "Freight bay",
    "kind": "collapsed",
-   "act": "I",
-   "level": "B4",
    "poly": [
     [
      -0.93,
-     -32.0
+     -32
     ],
     [
-     16.0,
-     -32.0
+     16,
+     -32
     ],
     [
-     16.0,
+     16,
      -23.91
     ],
     [
@@ -820,45 +815,45 @@
      -0.93,
      -27.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B4"
   },
   "lz_coolant_ctrl": {
    "name": "Coolant control",
    "kind": "sealed",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
-     -14.0,
-     -32.0
+     -14,
+     -32
     ],
     [
      -8.93,
-     -32.0
+     -32
     ],
     [
      -8.93,
-     -26.0
+     -26
     ],
     [
-     -14.0,
-     -26.0
+     -14,
+     -26
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   },
   "lz_stairwell_b3": {
    "name": "Stairwell (to B4)",
    "kind": "vertical",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
      -8.93,
-     -32.0
+     -32
     ],
     [
      -0.93,
-     -32.0
+     -32
     ],
     [
      -0.93,
@@ -868,13 +863,13 @@
      -8.93,
      -23.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   },
   "lz_sec_lock": {
    "name": "Security lock",
    "kind": "sealed",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
      3.07,
@@ -892,61 +887,61 @@
      3.07,
      -23.91
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   },
   "lz_showers": {
    "name": "Showers and lockers",
    "kind": "sealed",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
-     -24.0,
-     1.0
+     -24,
+     1
     ],
     [
      -8.93,
-     1.0
+     1
     ],
     [
      -8.93,
      13.5
     ],
     [
-     -24.0,
+     -24,
      13.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   },
   "lz_offices": {
    "name": "Admin offices",
    "kind": "collapsed",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
      11.7,
      -20.71
     ],
     [
-     16.0,
+     16,
      -20.71
     ],
     [
-     16.0,
+     16,
      13.5
     ],
     [
      11.7,
      13.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   },
   "lz_records": {
    "name": "Records and conference",
    "kind": "sealed",
-   "act": "I",
-   "level": "B3",
    "poly": [
     [
      -8.93,
@@ -964,7 +959,12 @@
      -8.93,
      13.5
     ]
-   ]
+   ],
+   "act": "I",
+   "level": "B3"
   }
+ },
+ "start": {
+  "armored": false
  }
 }

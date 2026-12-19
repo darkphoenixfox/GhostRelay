@@ -108,8 +108,9 @@ export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label
  *  room holds these enemies and items instead of its own. */
 export interface ProgramEnemy { kind: string; pos: [number, number]; yaw?: number }
 export interface ProgramItem { kind: string; pos: [number, number, number]; yaw?: number }
-/** `music`: a file in assets/music played in the program's fights instead of the combat themes (D-281). */
-export interface ProgramDef { name: string; room: string; spawn: string; enemies: ProgramEnemy[]; items: ProgramItem[]; music?: string }
+/** `music`: a file in assets/music played in the program's fights instead of the combat themes (D-281).
+ *  `after`: another program's id; this one is offered only once that one has been beaten (its first wave cleared, D-347). */
+export interface ProgramDef { name: string; room: string; spawn: string; enemies: ProgramEnemy[]; items: ProgramItem[]; music?: string; after?: string }
 
 export const CINEMATIC_KINDS = [
   { v: "scroll", label: "Scrolling picture" },
@@ -426,7 +427,13 @@ export function sanitizeLibrary(raw: unknown): Library {
     });
     if (enemies.length > 16 || items.length > 16) fail(p, "at most 16 enemies and 16 items");
     const music = v.music !== undefined && v.music !== "" ? { music: text(v.music, `${p}.music`, 120) } : {};
-    return { name: text(v.name ?? "", `${p}.name`, 80), room, spawn, enemies, items, ...music };
+    let after: { after?: string } = {};
+    if (v.after !== undefined && v.after !== "") {
+      const a = text(v.after, `${p}.after`, 64);
+      if (!ID_RE.test(a)) fail(`${p}.after`, "expected a program's id");
+      after = { after: a };
+    }
+    return { name: text(v.name ?? "", `${p}.name`, 80), room, spawn, enemies, items, ...music, ...after };
   });
   // Particle presets (D-202): a Library without any starts with smoke, gas and fire.
   out.particles = section(l.particles ?? structuredClone(PARTICLE_PRESETS), "particles", (v, p) => {

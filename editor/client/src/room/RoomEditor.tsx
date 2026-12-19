@@ -7,7 +7,7 @@ import {
   Flame,
 } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
-import { aimCameras, staleCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound } from "../../../shared/schema.ts";
+import { aimCameras, staleCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound, type MeshShape } from "../../../shared/schema.ts";
 import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
 import Inspector from "./Inspector";
@@ -81,7 +81,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [ctx, setCtx] = useState<{ x: number; y: number; floor: [number, number] | null; surface?: { pos: Vec3; normal: Vec3 } | null } | null>(null);   // the right-click menu (D-193)
   const focusRef = useRef<((p: Vec3) => void) | null>(null);
   const dropRef = useRef<((i: number) => number | null) | null>(null);   // a mesh onto the surface under it (D-266)
-  const footRef = useRef<((i: number) => { foot: [number, number]; rise: [number, number] } | null) | null>(null);   // a mesh model's footprint and height (D-270, D-271)
+  const footRef = useRef<((i: number) => { foot: [number, number]; rise: [number, number]; shape: MeshShape } | null) | null>(null);   // a mesh model's footprint, height and guessed shape (D-270, D-271, D-341)
   const [shading, setShading] = useState<Shading>("clay");
   const [gizmo, setGizmo] = useState<Gizmo>("translate");
   const [snap, setSnap] = useState(true);

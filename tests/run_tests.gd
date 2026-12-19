@@ -89,6 +89,8 @@ func _initialize() -> void:
 	test_pickup()
 	test_pickup_wait()
 	test_antialiasing()
+	test_quick_shortcuts()
+	test_program_after()
 	test_wave_difficulty()
 	test_editor_rooms()
 	test_zombie_hits()
@@ -97,6 +99,7 @@ func _initialize() -> void:
 	test_blow_hits_all_in_reach()
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
+	test_model_outline()
 	test_room_loose_things()
 	test_new_game_room()
 	test_reach_on_table()
@@ -2144,12 +2147,16 @@ func _facing_zombie(gap: float) -> Array:
 	return [sim, e]
 
 
-## D-268: a dynamic mesh is pushed by walking into it (slower the heavier it
-## is) and slides off from a blow, slowing to a stop.
-func _box_sim(weight: float) -> Array:
+## D-268, D-341: a dynamic mesh `weight` kg heavy and `size` m (across, tall,
+## along) alone in the training room, 1.5 m in front of her, and she facing it
+## from just out of touch.
+func _box_sim(weight: float, size := Vector3(0.5, 0.5, 0.5), shape := "box", material := "") -> Array:
 	var sim := RoomSim.new("training", "practice")
 	sim.enemies.clear()
-	var m := {"id": "box", "type": "vr_chair", "kind": "vr_chair", "pos": [0.0, 0.0, -1.5], "dynamic": true, "weight": weight, "index": sim.meshes.size(), "v": [0.0, 0.0]}
+	var m := {"id": "box", "type": "plain_box", "kind": "plain_box", "pos": [0.0, 0.0, -1.5], "dynamic": true, "weight": weight,
+		"foot": [size.x, size.z], "rise": [0.0, size.y], "shape": shape, "index": sim.meshes.size()}
+	if material != "":
+		m["material"] = material
 	sim.meshes.append(m)
 	sim._refresh_blocks()
 	var half: Vector2 = sim._dyn_half(m)
@@ -2158,6 +2165,14 @@ func _box_sim(weight: float) -> Array:
 	sim.fx = 0.0
 	sim.fz = -1.0
 	return [sim, m]
+
+
+## She kicks what is in front of her, and the loose things move for `ticks`.
+func _kick_mesh(sim, ticks: int) -> void:
+	sim._begin("kick1", 0)
+	sim._strike_enemies(0)
+	for i in ticks:
+		sim._step_meshes()
 
 
 ## A termininja (D-272) facing her `gap` metres off in the training room, aggroed,
@@ -2255,64 +2270,131 @@ func test_termininja() -> void:
 	check(absf(Vector2(e.x, e.z).distance_to(body) - 0.9 * Z.NINJA_SCALE) < 0.3, "its body lies about 0.8 m back (%.2f)" % Vector2(e.x, e.z).distance_to(body))
 
 
-## D-271: a blow off a mesh's middle turns it; a hard enough one on a tall,
-## light mesh tips it over the way it was hit; a round one on its side rolls.
+## D-341: loose things have bodies. A blow tips a tall light one over and
+## leaves a squat or heavy one standing; off its middle it turns it; a
+## cylinder on its side rolls; things knock each other, are shot, and stagger
+## an enemy they meet hard.
 func test_topple_roll() -> void:
-	var k = _box_sim(2.0)
+	var Body = RoomSim.DynBody
+	var k = _box_sim(2.0, Vector3(0.4, 1.2, 0.4))
 	var sim = k[0]
 	var m: Dictionary = k[1]
-	m["foot"] = [0.4, 0.4]
-	m["rise"] = [0.0, 1.2]   # a tall, light thing
-	sim._refresh_blocks()
-	sim.z = -1.5 + 0.2 + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.05
 	var z0: float = m.pos[2]
-	sim._begin("kick1", 0)
-	sim._strike_enemies(0)
-	check(not (m.get("tip", []) as Array).is_empty() and m.tip[1] < -0.9, "a kick tips a tall, light mesh over, away from her (%s)" % str(m.get("tip")))
-	check(m.pos[2] < z0 - 0.5, "it lies where it fell, its middle out the way it went (%.2f -> %.2f)" % [z0, m.pos[2]])
-	for i in RoomSim.TIP_TICKS + 5:
-		sim._step_meshes()
-	check(int(m.tip[2]) == RoomSim.TIP_TICKS, "it has fallen all the way over")
-	var heavy = _box_sim(200.0)
-	heavy[1]["foot"] = [0.4, 0.4]
-	heavy[1]["rise"] = [0.0, 1.2]
-	heavy[0]._refresh_blocks()
-	heavy[0].z = -1.5 + 0.2 + RoomSim.RADIUS + RoomSim.PILL_FRONT + 0.05
-	heavy[0]._begin("kick1", 0)
-	heavy[0]._strike_enemies(0)
-	check((heavy[1].get("tip", []) as Array).is_empty(), "a heavy one stays on its feet")
+	_kick_mesh(sim, 240)
+	var b = m.body
+	check(b.q.y.y < 0.3 and b.q.y.z < -0.5 and b.asleep, "a kick tips a tall, light thing over, away from her, and it comes to rest (up %s)" % str(b.q.y.snappedf(0.01)))
+	check(b.p.y < 0.25 and b.p.y > 0.15 and m.pos[2] < z0 - 0.3, "it lies on its side on the floor, out the way it went (%.2f m up, %.2f -> %.2f)" % [b.p.y, z0, m.pos[2]])
+	check(not sim.mesh_upright(m), "the view knows it is down")
+	var kept: Dictionary = sim.mesh_at["training/%d" % m.index]
+	var again = sim._make_body(m.duplicate(), kept)
+	check(again.p.is_equal_approx(b.p) and again.q.x.dot(b.q.x) > 0.9999 and again.q.y.dot(b.q.y) > 0.9999 and again.asleep, "how it lies is kept for the room")
+	var heavy = _box_sim(200.0, Vector3(0.4, 1.2, 0.4))
+	_kick_mesh(heavy[0], 240)
+	check(heavy[1].body.q.y.y > 0.99 and heavy[1].body.asleep, "a heavy one stays on its feet")
+	var squat = _box_sim(40.0, Vector3(0.9, 0.5, 0.9))
+	_kick_mesh(squat[0], 240)
+	check(squat[1].body.q.y.y > 0.99 and squat[1].pos[2] < -1.55, "a squat crate slides and stays up (%.2f)" % squat[1].pos[2])
+	# Left balanced on its rim, a barrel doesn't stay so.
+	var rim = _box_sim(40.0, Vector3(0.6, 0.9, 0.6), "cylinder")
+	rim[1].body.q = Basis(Vector3.RIGHT, atan2(0.3, 0.45))
+	rim[1].body.p.y = sqrt(0.3 * 0.3 + 0.45 * 0.45)
+	rim[1].body.wake()
+	for i in 300:
+		rim[0]._step_meshes()
+	check(rim[1].body.asleep and (rim[1].body.q.y.y > 0.99 or absf(rim[1].body.q.y.y) < 0.05), "balanced on its rim, a barrel goes one way or the other (up %.2f)" % rim[1].body.q.y.y)
 	# Off its middle: it turns.
 	var t = _box_sim(5.0)
-	t[0].x = 0.3
+	t[0].x = 0.2
 	t[0]._begin("kick1", 0)
 	t[0]._strike_enemies(0)
-	check(absf(float(t[1].get("spin", 0.0))) > 0.5, "a kick off its middle turns it (%.2f rad/s)" % float(t[1].get("spin", 0.0)))
-	var y0: float = float(t[1].get("yaw", 0))
-	for i in 30:
-		t[0]._step_meshes()
-	check(absf(float(t[1].yaw) - y0) > 5.0, "and it turns as it slides (%.1f°)" % (float(t[1].yaw) - y0))
+	check(absf(t[1].body.w.y) > 0.5, "a kick off its middle turns it (%.2f rad/s)" % t[1].body.w.y)
 	var straight = _box_sim(5.0)
 	straight[0]._begin("kick1", 0)
 	straight[0]._strike_enemies(0)
-	check(absf(float(straight[1].get("spin", 0.0))) < 0.01, "a kick through its middle doesn't")
-	# A round one on its side rolls across, further than it would slide.
-	var rolls := []
-	for round in [true, false]:
-		var b = _box_sim(5.0)
-		var bm: Dictionary = b[1]
-		bm["foot"] = [0.3, 0.3]
-		bm["rise"] = [0.0, 0.9]
-		bm["tip"] = [0.0, -1.0, RoomSim.TIP_TICKS, 0.3, 0.9]   # lying along z
-		if round:
-			bm["round"] = true
-		bm.pos = [-2.0, 0.0, -1.5]
-		b[0]._refresh_blocks()
-		bm.v = [2.0, 0.0]   # across its length
-		for i in 120:
-			b[0]._step_meshes()
-		rolls.append([bm.pos[0] + 2.0, float(bm.get("roll", 0.0))])
-	check(rolls[0][0] > rolls[1][0] * 2.0 and absf(rolls[0][1]) > 1.0 and rolls[1][1] == 0.0, "a round one rolls further than a square one slides, and turns as it rolls (%s)" % str(rolls))
-	check(sim.mesh_at["training/%d" % m.index].tip.size() == 5, "how it lies is kept for the room")
+	check(absf(straight[1].body.w.y) < 0.01, "a kick through its middle doesn't")
+	# On its side, a cylinder rolls across its length, further than a box slides; a ball rolls too.
+	var went := {}
+	for shape in ["cylinder", "box", "ball"]:
+		var r = _box_sim(5.0, Vector3(0.3, 0.9, 0.3) if shape != "ball" else Vector3(0.3, 0.3, 0.3), shape)
+		var rb = r[1].body
+		if shape != "ball":
+			rb.q = Basis(Vector3.RIGHT, PI / 2.0)   # lying along z
+			rb.p.y = 0.15
+		rb.p.x = -2.0
+		rb.v = Vector3(2.0, 0.0, 0.0)
+		rb.wake()
+		var turned := 0.0
+		for i in 240:
+			r[0]._step_meshes()
+			turned += rb.w.length() * RoomSim.DT
+		went[shape] = [rb.p.x + 2.0, turned]
+	check(went.cylinder[0] > went.box[0] * 2.0 and went.cylinder[1] > 3.0, "a cylinder on its side rolls further than a box slides, turning as it goes (%s)" % str(went))
+	check(went.ball[0] > went.box[0] * 2.0, "a ball rolls")
+	# One thing knocks another.
+	var two = _box_sim(10.0)
+	var other := {"id": "far", "type": "plain_box", "kind": "plain_box", "pos": [0.0, 0.0, -2.2], "dynamic": true, "weight": 10.0,
+		"foot": [0.5, 0.5], "rise": [0.0, 0.5], "index": two[0].meshes.size()}
+	two[0].meshes.append(other)
+	two[0]._refresh_blocks()
+	_kick_mesh(two[0], 240)
+	check(other.pos[2] < -2.25 and two[1].pos[2] > float(other.pos[2]) + 0.3 and other.body.asleep, "a kicked thing knocks on the one it meets (%.2f, %.2f)" % [two[1].pos[2], other.pos[2]])
+	# Grip: cardboard stops sooner than metal.
+	var slid := {}
+	for mat in ["cardboard", "metal"]:
+		var g = _box_sim(10.0, Vector3(0.5, 0.3, 0.5), "box", mat)
+		g[1].body.v = Vector3(0.0, 0.0, -3.0)
+		g[1].body.wake()
+		for i in 240:
+			g[0]._step_meshes()
+		slid[mat] = -1.5 - float(g[1].pos[2])
+	check(slid.metal > slid.cardboard * 1.2 and slid.cardboard > 0.05, "cardboard grips the floor more than metal (%s)" % str(slid))
+	check(Body.MATERIALS.rubber.bounce > Body.MATERIALS.cardboard.bounce, "and rubber bounces more")
+	# A bullet knocks a light thing, and one tall enough stops it short of an enemy.
+	var shot = _box_sim(3.0, Vector3(0.4, 1.3, 0.4))
+	shot[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -3.0], "yaw": 0})
+	var foe = shot[0].enemies[0]
+	var hp0: int = foe.hp
+	shot[0].ammo = 3
+	shot[0]._shoot(null)
+	check(shot[1].body.v.z < -0.5 and foe.hp == hp0, "a bullet knocks a light thing, which stops it short of the enemy behind (%.2f m/s)" % shot[1].body.v.z)
+	var low = _box_sim(3.0, Vector3(0.4, 0.4, 0.4))
+	low[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -3.0], "yaw": 0})
+	low[0].ammo = 3
+	low[0]._shoot(null)
+	check(low[1].body.asleep and low[0].enemies[0].hp < hp0, "over a low thing the bullet reaches the enemy")
+	low[0].enemies.clear()
+	low[0]._shoot(null)
+	check(not low[1].body.asleep, "with nothing else to hit, the low thing takes it")
+	# A heavy thing kicked into an enemy staggers it, with no harm done; a light one doesn't.
+	for w in [15.0, 2.0]:
+		var st = _box_sim(w)
+		st[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -2.25], "yaw": 0})
+		var z = st[0].enemies[0]
+		z.aggro = true
+		var life: int = z.hp
+		var reeled := false
+		st[0]._begin("kick1", 0)
+		st[0]._strike_meshes({"reach": 1.0, "width": 0.5}, false)   # (the kick on the thing alone)
+		for i in 60:
+			st[0]._step_meshes()
+			reeled = reeled or z.stun > 0
+		check(reeled == (w > 10.0) and z.hp == life, "a %d kg thing kicked into an enemy %s (life %d of %d)" % [w, "staggers it" if w > 10.0 else "bounces off", z.hp, life])
+	# An enemy's blow knocks loose things too.
+	var eb = _box_sim(5.0)
+	eb[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -0.7], "yaw": 180})
+	var hitter = eb[0].enemies[0]
+	hitter.fx = 0.0
+	hitter.fz = -1.0
+	eb[0].enemy_blow(hitter, [0, 1.2, 0.0, 1.0])
+	check(eb[1].body.v.z < -0.5, "an enemy's blow knocks it (%.2f m/s)" % eb[1].body.v.z)
+	# The same blows give the same end, to the last digit (D-005).
+	var twice := []
+	for n in 2:
+		var d = _box_sim(3.0, Vector3(0.46, 0.82, 0.5), "box", "plastic")
+		d[0].x = 0.12
+		_kick_mesh(d[0], 300)
+		twice.append(d[1].body.state())
+	check(twice[0] == twice[1], "kicked the same way twice, it ends the same")
 
 
 ## D-269: X three times with nothing to use, and she stops to think; moving ends it.
@@ -2341,54 +2423,103 @@ func test_think() -> void:
 	check(sim.think_t == 0, "presses too far apart don't count")
 
 
+## A loose box has its model's own outline (D-343): fallen over, it lies on what it is made of.
+func test_model_outline() -> void:
+	var sim := RoomSim.new("training", "practice")
+	sim.enemies.clear()
+	var m := {"id": "seat", "type": "vr_chair", "kind": "vr_chair", "pos": [0.5, 0.0, -1.5], "yaw": 40, "scale": [0.7, 0.7, 0.7],
+		"dynamic": true, "weight": 8.0, "foot": [0.5, 0.5], "rise": [0.0, 0.5], "index": sim.meshes.size()}
+	sim.meshes.append(m)
+	sim._refresh_blocks()
+	var b = sim._body(m)
+	check(b.pts.size() >= 8, "a loose model's body has the model's outline (%d points)" % b.pts.size())
+	var t: Transform3D = sim.mesh_transform(m)
+	check(t.origin.distance_to(Vector3(0.5, 0.0, -1.5)) < 0.001 and t.basis.y.is_equal_approx(Vector3(0, 0.7, 0)), "and its model stands where it was placed, at its size")
+	var low := INF
+	for r in b._corners():
+		low = minf(low, b.p.y + r.y)
+	check(absf(low) < 0.002, "on the floor (%.3f m)" % low)
+	b.q = Basis(Vector3.RIGHT, PI) * b.q
+	b.p.y = 1.0
+	b.wake()
+	var n := 0
+	while not b.asleep and n < 900:
+		sim._step_meshes()
+		n += 1
+	low = INF
+	var touching := 0
+	for r in b._corners():
+		low = minf(low, b.p.y + r.y)
+		if b.p.y + r.y < 0.01:
+			touching += 1
+	var mid: Vector3 = sim.ModelShape.middle(sim.ItemKinds.model("vr_chair")) * 0.7
+	check((b.origin + mid).length() < 0.0001 and b.drop > 0.0, "its middle is where its model's weight is (D-345)")
+	check(b.asleep and absf(low) < 0.006 and touching >= 3, "dropped upside down it comes to rest lying on its own outline (%d ticks, %d points down, lowest %.3f m)" % [n, touching, low])
+	var again := RoomSim.new("training", "practice")
+	var m2 := m.duplicate(true)
+	m2.erase("body")
+	m2.pos = [0.5, 0.0, -1.5]
+	again.meshes.append(m2)
+	check(again._body(m2).pts == sim.ModelShape.points(sim.ItemKinds.model("vr_chair")).map(func(pt): return pt * 0.7 + again._body(m2).origin), "the same model gives the same outline every time")
+
+
 func test_dynamic_mesh() -> void:
 	var light := _box_sim(5.0)
 	var heavy := _box_sim(300.0)
 	var from_z: float = light[0].z
 	for i in 30:
 		light[0]._try_move(0.0, -0.02)
+		light[0]._step_meshes()
 		heavy[0]._try_move(0.0, -0.02)
+		heavy[0]._step_meshes()
 	var moved_l: float = -1.5 - light[1].pos[2]
 	var moved_h: float = -1.5 - heavy[1].pos[2]
 	check(moved_l > 0.4 and moved_h > 0.0 and moved_h < moved_l * 0.3, "walking into a dynamic mesh pushes it, a heavy one much less (%.2f m, %.2f m)" % [moved_l, moved_h])
 	check(from_z - light[0].z > 0.4, "and she goes along behind a light one (%.2f m)" % (from_z - light[0].z))
-	var k = _box_sim(10.0)
-	var sim = k[0]
-	var m: Dictionary = k[1]
-	sim._begin("kick1", 0)
-	sim._strike_enemies(0)
-	check(Vector2(m.v[0], m.v[1]).length() > 0.5 and m.v[1] < 0.0, "a kick sends it off the way she faces (%s)" % str(m.v))
-	var z0: float = m.pos[2]
+	check(light[1].body.q.y.y > 0.99, "pushed at a walk it stays on its feet")
+	# Run into, a tall light thing is rammed over.
+	var ram := _box_sim(3.0, Vector3(0.4, 1.4, 0.4))
+	for i in 20:
+		ram[0]._try_move(0.0, -RoomSim.RUN * RoomSim.DT)
+		ram[0]._step_meshes()
 	for i in 120:
-		sim._step_meshes()
-	check(m.pos[2] < z0 - 0.1 and m.v == [0.0, 0.0], "it slides, then friction stops it (%.2f m)" % (z0 - m.pos[2]))
-	check(sim.mesh_at.has("training/%d" % m.index), "where it stopped is kept for the room")
-	for i in 600:   # kicked over and over toward the wall: it never leaves the floor
-		m.v = [0.0, -6.0]
-		sim._step_meshes()
-	var half: Vector2 = sim._dyn_half(m)
-	var low := INF
-	for p in sim.room.floor:
-		low = minf(low, float(p[1]))
-	check(m.pos[2] - half.y >= low - 0.001, "a wall stops it (%.2f)" % m.pos[2])
-	# Turned 45°, its body measured from the model (D-270): kicked at the wall and
-	# into the corner, its whole pill stays in the room.
-	var t = _box_sim(10.0)
-	var ts = t[0]
-	var tm: Dictionary = t[1]
-	tm["yaw"] = 45
-	tm["foot"] = [1.2, 0.5]
-	ts._refresh_blocks()
-	var pill: Array = ts._dyn_pill(tm)
-	var hi_x := -INF
-	for p in ts.room.floor:
-		hi_x = maxf(hi_x, float(p[0]))
-	for i in 600:
-		tm.v = [4.0, -4.0]
-		ts._step_meshes()
-	var reach_z: float = absf(pill[1]) + pill[2]
-	var reach_x: float = absf(pill[0]) + pill[2]
-	check(tm.pos[2] - reach_z >= low - 0.02 and tm.pos[0] + reach_x <= hi_x + 0.02, "a turned mesh kicked into a corner keeps its whole body in the room (%.2f, %.2f)" % [tm.pos[0], tm.pos[2]])
+		ram[0]._step_meshes()
+	check(ram[1].body.q.y.y < 0.5, "run into, a tall light thing goes over (up %.2f)" % ram[1].body.q.y.y)
+	var dist := {}
+	for w in [10.0, 60.0]:
+		var k = _box_sim(w)
+		var sim = k[0]
+		var m: Dictionary = k[1]
+		sim._begin("kick1", 0)
+		sim._strike_enemies(0)
+		if w == 10.0:
+			check(m.body.v.length() > 0.5 and m.body.v.z < 0.0, "a kick sends it off the way she faces (%s)" % str(m.body.v))
+		for i in 180:
+			sim._step_meshes()
+		dist[w] = -1.5 - float(m.pos[2])
+		check(m.body.asleep and m.body.v == Vector3.ZERO, "it slides, then friction stops it (%.2f m)" % dist[w])
+		check(sim.mesh_at.has("training/%d" % m.index) and sim.mesh_at["training/%d" % m.index].has("q"), "where it stopped is kept for the room")
+	check(dist[10.0] > 0.3 and dist[60.0] > 0.01 and dist[60.0] < dist[10.0] * 0.4, "the heavier, the shorter it goes (%s)" % str(dist))
+	# Kicked over and over toward the wall and into the corner, turned 45°: every corner of it stays in the room.
+	for turned in [0, 45]:
+		var t = _box_sim(10.0, Vector3(1.2, 0.5, 0.5))
+		var ts = t[0]
+		var tm: Dictionary = t[1]
+		tm.erase("body")
+		tm["yaw"] = turned
+		ts._body(tm)
+		var out := 0.0
+		for i in 600:
+			if i % 20 == 0:
+				tm.body.blow(tm.body.p, Vector3(1.0 if turned else 0.0, 0.0, -1.0).normalized(), 6.0)
+			ts._step_meshes()
+			for c in tm.body._corners():
+				out = maxf(out, RoomSim.Geom.outside_by(ts.room.floor, tm.body.p.x + c.x, tm.body.p.z + c.z))
+		check(out < 0.08 and RoomSim.Geom.inside(ts.room.floor, tm.pos[0], tm.pos[2]), "kicked at the wall%s over and over, it stays in the room (%.3f m out at most)" % [" and the corner, turned" if turned else "", out])
+	# Kept before D-341 (where and how it was turned): it stands there.
+	var old = _box_sim(10.0)
+	var ob = old[0]._make_body(old[1].duplicate(), {"p": [1.0, 0.5], "yaw": 30, "tip": [], "roll": 0.0})
+	check(is_equal_approx(ob.p.x, 1.0) and is_equal_approx(ob.p.z, 0.5) and ob.q.y.y > 0.99 and absf(ob.q.x.z + 0.5) < 0.01, "a thing kept by an older save stands where it was left, turned as it was")
 
 
 ## A zombie that starts lying down with its feet by a wall: the whole body is
@@ -3940,7 +4071,7 @@ func test_wave_difficulty() -> void:
 	check(sim.programs and sim.wave_menu, "the wave cleared asks")
 	sim.prog_at = 1
 	sim.step([RoomSim.INTERACT])
-	check(sim.programs and not sim.wave_menu and sim.prog_options() == RoomSim.program_options() and sim.prog_options()[sim.prog_at] == "warmup", "Change difficulty: the programs, on the one under way")
+	check(sim.programs and not sim.wave_menu and sim.prog_options() == sim.offered_programs() and sim.prog_options()[sim.prog_at] == "warmup", "Change difficulty: the programs, on the one under way")
 	sim.step([0])
 	sim.prog_at = 2
 	sim.step([RoomSim.INTERACT])
@@ -3981,6 +4112,77 @@ func test_pickup_wait() -> void:
 	check(RoomSim.pick_wait == RoomSim.PICK_WAIT, "and back on")
 	settings.pick_wait = was
 	RoomSim.pick_wait = 0
+
+
+## The glitched program is offered only once The One has been beaten, its
+## first wave cleared (D-347); the record lasts in the save.
+func test_program_after() -> void:
+	var sim = RoomSim.new("training", "practice", {"enemies": 0})
+	check(str(Library.program("glitch").get("after", "")) == "the_one", "the Library has the glitched program wait for The One")
+	check(not sim.offered_programs().has("glitch") and sim.offered_programs().has("the_one") and sim.offered_programs()[-1] == "", "at first the menu has no glitched program")
+	sim._start_program("the_one")
+	for i in RoomSim.WARP_TICKS + 1:
+		sim.step([0])
+	check(sim.program == "the_one" and not sim.beaten.has("the_one"), "The One under way: not beaten yet")
+	for e in sim.enemies:
+		e.dead = true
+	for i in RoomSim.WAVE_ASK_TICKS:
+		sim.step([0])
+	check(sim.beaten == ["the_one"] and sim.offered_programs().find("glitch") == sim.offered_programs().find("the_one") + 1, "its first wave cleared, the glitched program is offered, after it")
+	check(sim.save_state().get("beaten", []) == ["the_one"], "and the save keeps it")
+
+
+## The D-pad's shortcuts (D-346): it no longer walks; in the inventory it puts
+## the item under the cursor on up, left or right; in the room the shortcut
+## takes a weapon in hand or puts it away, or uses a healing item. Menus read
+## it as directions.
+func test_quick_shortcuts() -> void:
+	check(Buttons.menu_dirs(Buttons.QUICK_U | Buttons.QUICK_R) == Buttons.QUICK_U | Buttons.QUICK_R | Buttons.UP | Buttons.RIGHT, "menus read the D-pad as directions")
+	var sim = RoomSim.new("lz_office", "from_hall")
+	sim.gear["handgun"] = "handgun"
+	sim.belt = [{"kind": "blodex", "count": 2}]
+	sim.hp = 40
+	var press := func(b: int) -> void:
+		sim.step([b])
+		sim.step([0])
+	var at := Vector2(sim.x, sim.z)
+	for i in 30:
+		sim.step([Buttons.QUICK_U | Buttons.QUICK_L])
+	sim.step([0])
+	check(Vector2(sim.x, sim.z).distance_to(at) < 0.001 and sim.equipped == "", "the D-pad does not walk her, and an empty shortcut does nothing")
+	press.call(Buttons.QUICK_R)
+	press.call(Buttons.START)
+	check(sim.menu and sim.menu_at == 0, "the inventory, on the handgun's slot")
+	press.call(Buttons.QUICK_U)
+	check(sim.quick.up == "handgun" and sim.menu, "D-pad up puts the handgun on up")
+	sim.menu_at = RoomSim.GEAR_SLOTS.size()   # the belt's first cell
+	press.call(Buttons.QUICK_L)
+	check(sim.quick.left == "blodex" and sim.menu_at == RoomSim.GEAR_SLOTS.size(), "D-pad left puts the injector on left, and the cursor stays")
+	press.call(Buttons.QUICK_R)
+	check(sim.quick.right == "blodex" and sim.quick.left == "", "on another direction it moves there")
+	press.call(Buttons.QUICK_R)
+	check(sim.quick.right == "", "on the same one again it comes off")
+	press.call(Buttons.QUICK_D)
+	check(sim.quick.values().count("") == 2 and sim.menu_at == RoomSim.GEAR_SLOTS.size(), "down is kept for later: it sets nothing and moves nothing")
+	press.call(Buttons.QUICK_L)
+	press.call(Buttons.CANCEL)
+	check(not sim.menu, "the inventory closes")
+	press.call(Buttons.QUICK_U)
+	check(sim.equipped == "handgun", "in the room, up takes the handgun in hand")
+	press.call(Buttons.QUICK_U)
+	check(sim.equipped == "", "and puts it away again")
+	press.call(Buttons.QUICK_L)
+	check(sim.hp == 90 and sim.count_of("blodex") == 1, "left uses an injector")
+	press.call(Buttons.QUICK_L)
+	check(sim.hp == RoomSim.MAX_HP and sim.count_of("blodex") == 0 and sim.quick.left == "blodex", "the last one too; the shortcut stays set")
+	sim.hp = 40
+	sim.step([Buttons.QUICK_L])
+	check(sim.hp == 40 and sim.events.any(func(ev): return ev.type == "quick_say" and ev.key == "QUICK_NONE_LEFT"), "with none left it says so")
+	sim.step([0])
+	check("quick" in RoomSim.KEPT, "the shortcuts are kept with what she carries (saves, F10)")
+	var mark: int = sim.state_hash()
+	sim.quick.up = ""
+	check(sim.state_hash() != mark, "and are part of the sim's state")
 
 
 ## The settings menu's antialiasing (D-342): each mode's MSAA and screen-space
@@ -4332,7 +4534,7 @@ func test_programs() -> void:
 	sim.items.remove_at(0)
 	sim.taken["training"] = [0]
 	sim._open_programs()
-	sim.prog_at = RoomSim.program_options().size() - 1
+	sim.prog_at = sim.prog_options().size() - 1
 	press.call(RoomSim.INTERACT)   # Quit simulation
 	for i in RoomSim.WARP_TICKS:
 		sim.step([0])
@@ -4341,7 +4543,7 @@ func test_programs() -> void:
 	check(not sim.killed.has("training") and not sim.taken.has("training"), "and the simulation leaves nothing behind")
 	# Outside a program, Quit only closes the menu.
 	sim._open_programs()
-	sim.prog_at = RoomSim.program_options().size() - 1
+	sim.prog_at = sim.prog_options().size() - 1
 	press.call(RoomSim.INTERACT)
 	check(not sim.programs and sim.warp_t == 0 and sim.room_id == "lz_tank_room", "Quit at the terminal just closes the menu")
 

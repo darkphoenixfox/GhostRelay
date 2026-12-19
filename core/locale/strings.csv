@@ -78,6 +78,18 @@ INV_UNEQUIPPED,%s put away.
 INV_USED,Used the %s.
 INV_NO_NEED,I don't need the %s right now.
 INV_CANT_USE,The %s can't be used here.
+INV_HINT_QUICK,SET SHORTCUT
+INV_QUICK_UP,%s set to {quick_u}.
+INV_QUICK_LEFT,%s set to {quick_l}.
+INV_QUICK_RIGHT,%s set to {quick_r}.
+INV_QUICK_OFF,%s taken off its shortcut.
+QUICK_NONE_SET,Nothing on this shortcut. Set one in the inventory.
+QUICK_NONE_LEFT,No %s left.
+BTN_DPAD,D-pad
+BTN_DPAD_U,D-pad up
+BTN_DPAD_L,D-pad left
+BTN_DPAD_R,D-pad right
+BTN_DPAD_D,D-pad down
 INV_NO_COMBINE,There is nothing to combine the %s with.
 INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP

@@ -514,6 +514,9 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <Select label="Room" value={g.room} options={(rooms.includes(g.room) ? rooms : [g.room, ...rooms]).map((r) => ({ v: r }))} onChange={(v) => put<ProgramDef>((d) => (d.room = v))} />
           <Select label="Spawn" value={g.spawn} options={[...new Set([g.spawn, ...Object.keys(specs.find((s) => s.id === g.room)?.spawns ?? {})])].map((v) => ({ v }))} onChange={(v) => put<ProgramDef>((d) => (d.spawn = v))} />
           <Select label="Fight music" value={g.music ?? ""} options={[{ v: "", label: "The combat themes" }, ...(g.music && !media.music.includes(g.music) ? [{ v: g.music, label: `${g.music} (missing)` }] : []), ...media.music.map((f) => ({ v: f }))]} onChange={(v) => put<ProgramDef>((d) => { if (v) d.music = v; else delete d.music; })} />
+          <Select label="Offered" tip="Shown in the menu from the start, or only once another program has been beaten: its first wave cleared (D-347)" value={g.after ?? ""}
+            options={[{ v: "", label: "From the start" }, ...Object.keys(lib.programs).filter((k) => k !== cur).map((k) => ({ v: k, label: `After ${k} is beaten` })), ...(g.after && !lib.programs[g.after] ? [{ v: g.after, label: `After ${g.after} (missing)` }] : [])]}
+            onChange={(v) => put<ProgramDef>((d) => { if (v) d.after = v; else delete d.after; })} />
           {(["enemies", "items"] as const).map((sec) => (
             <div key={sec} className="px-3 py-1.5 flex flex-col gap-1">
               <div className="text-zinc-400">{sec === "enemies" ? "Enemies (x, z m; facing °)" : "Items (x, y, z m; facing °)"}</div>

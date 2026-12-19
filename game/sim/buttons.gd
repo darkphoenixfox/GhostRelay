@@ -25,6 +25,26 @@ const TAB_R := 1 << 20
 ## The right stick pushed left / right (D-172): aiming, it moves her lock to the next enemy.
 const AIM_L := 1 << 21
 const AIM_R := 1 << 22
+## The D-pad's own buttons (D-346): shortcuts to items, not walking. The menus
+## and windows read them as directions (menu_dirs).
+const QUICK_U := 1 << 23
+const QUICK_D := 1 << 24
+const QUICK_L := 1 << 25
+const QUICK_R := 1 << 26
+const QUICK := QUICK_U | QUICK_D | QUICK_L | QUICK_R
+
+
+## The mask with the D-pad's buttons as directions too: for menus and windows.
+static func menu_dirs(m: int) -> int:
+	if m & QUICK_U:
+		m |= UP
+	if m & QUICK_D:
+		m |= DOWN
+	if m & QUICK_L:
+		m |= LEFT
+	if m & QUICK_R:
+		m |= RIGHT
+	return m
 
 
 ## The mask's stick angle in degrees (0 = up, 90 = right), from the analog
@@ -40,4 +60,5 @@ static func stick_deg(m: int) -> float:
 
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
 	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN,
-	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R, "aim_l": AIM_L, "aim_r": AIM_R}
+	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R, "aim_l": AIM_L, "aim_r": AIM_R,
+	"quick_u": QUICK_U, "quick_d": QUICK_D, "quick_l": QUICK_L, "quick_r": QUICK_R}
