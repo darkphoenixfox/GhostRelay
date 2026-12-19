@@ -3035,3 +3035,6 @@ The director first asked for evade on R2, then for this: L1 blocks, R1 evades, L
 - **Hints:** button hints and `{action}` texts name the button an action is on now (`ButtonHints.name_of`). The handgun's description says `{aim}`.
 - **Keyboard:** unchanged and fixed for now (Q aims, F blocks, Backspace/B evades, Shift runs); only the pad is remapped.
 - Tests: the defaults; a swap; a move to a free button; no button twice; a saved layout back; broken layouts refused; the aim bit aims and the tab bit doesn't; circle doesn't dodge.
+
+## D-352: the BUTTONS page is called CONTROLS (2026-12-19)
+The director: rename buttons to controls. D-351's settings row and page are now CONTROLS. The dimmed modern/tank row (D-154, D-279), which was CONTROLS, is now MOVEMENT, so two rows don't share a name. Only the shown names change: the keys (`SET_BUTTONS`, `SET_CONTROLS`, `BTN_TITLE`) and `buttons_page.gd` keep theirs.

@@ -1,4 +1,4 @@
-## The settings menu's BUTTONS page (D-351): a drawing of the pad with what
+## The settings menu's CONTROLS page (D-351, D-352): a drawing of the pad with what
 ## each of its buttons does now, and the list of the actions the player can
 ## move, each with its button. INTERACT on an action, then the new button: the
 ## action takes it, and the action that had it takes the old one (swapped), so
