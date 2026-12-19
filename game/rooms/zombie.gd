@@ -87,6 +87,11 @@ const ATTACK_SWING := 22     # tick the wind-up ends and the hand starts forward
 const ATTACK_HIT := 30       # the tick the hand is furthest out (40 before D-210)
 const ATTACK_TICKS := 88     # the whole swipe: wind-up, blow and recovery
 const ATTACK_CLIP := [0.72, 1.05, 2.3]   # s into the clip at ATTACK_SWING, ATTACK_HIT and ATTACK_TICKS
+## Negative frames after her hook (D-332): GAP_CHANCE of the time the hook that
+## ends her punches staggers it only GAP_STUN ticks, so it is free before she
+## is, and its counter comes through her blows (they still hurt it).
+const GAP_CHANCE := 0.5
+const GAP_STUN := 16
 const ATTACK_FROM := 1.05    # m: it starts a swipe with her this close (0.95 before D-210)...
 const ATTACK_FACE := 0.7     # ...and this squarely ahead (cos: 45 degrees; 0.85 before D-210): it turns to her in the wind-up
 const ATTACK_REACH := 1.15   # m: the blow lands on her within this (its hand gets 0.78 m out; 1.05 before D-210)...
@@ -260,6 +265,7 @@ var eager := 0.4             # the chance a swipe comes with no hesitation, the 
 var intent := ""             # the action it is hesitating before, or doing: "see", "walk", "attack"
 var hold := 0                # ticks of that hesitation left
 var counter := false         # its stagger just ran out: it swipes at once if she is in reach
+var braced := false          # its stagger from her hook was short (D-332): its counter comes through her blows
 var sight := 7.0             # m it sees her from, before it is aggroed (D-301)
 var view_cos := cos(deg_to_rad(55.0))   # cos of half its field of view
 var hear := 3.0              # m it hears her running from (walking: half)
@@ -466,12 +472,17 @@ static func attack_pos(t: float) -> float:
 
 ## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
 ## and `stun_t` ticks of stagger.
-func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1) -> void:
+func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1, ender := false) -> void:
 	if asleep:   # a blow or shot at it as it lies wakes it (D-197)
 		wake()
 		return
 	if not open():
 		return
+	if braced and attack_t > 0:   # its braced counter (D-332): the blow hurts, but the swing comes on
+		if hp > damage:
+			hp -= damage
+			return
+		braced = false   # (the blow that ends it drops it as any other)
 	if floor_t > 0:   # caught getting up (D-165, D-304): it is on its feet at once, to take the blow
 		_finish_rise()
 		floor_t = 0
@@ -505,6 +516,10 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 	beat_n = beat_n + 1 if beat_t <= BEAT_GAP else 1
 	beat_t = 0
 	stun = roundi(stun_t * beat_share())
+	braced = false
+	if ender and rng.randf() < GAP_CHANCE:   # her hook ends the punches with her still recovering (D-332)
+		stun = mini(stun, GAP_STUN)
+		braced = true
 	push = push_m
 	push_x = -fx
 	push_z = -fz
@@ -670,6 +685,8 @@ func step(sim, dt: float) -> void:
 		return
 	var hit_back := counter
 	counter = false
+	if braced and not hit_back and attack_t == 0:   # (its braced counter is over, or never came)
+		braced = false
 	sees = Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z) if aggro else notices(sim)
 	var her := Vector2(sim.x, sim.z)
 	if sees:
@@ -743,6 +760,7 @@ func step(sim, dt: float) -> void:
 		var m := _move_for(gap)
 		if not m.is_empty() and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= float(m.face):
 			if hit_back or _ready_for("attack"):
+				braced = braced and hit_back
 				move = _pick(m, gap)
 				attack_t = 1
 				attacks += 1
@@ -1089,4 +1107,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
+		id, seen_said, dead_said, intent, hold, counter, braced, patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

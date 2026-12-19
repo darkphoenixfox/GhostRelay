@@ -4514,6 +4514,29 @@ func test_alter_ego() -> void:
 			up_after = i
 			break
 	check(up_after >= RoomSim.FLOOR_TICKS - 20 and up_after <= RoomSim.FLOOR_TICKS + 20 and fs.action == "", "she is up again after %d ticks, her buttons ignored while down" % up_after)
+	# Her hook sometimes leaves her short (D-332): a short stagger, and a counter her blows don't stop.
+	var gs := RoomSim.new("training", "practice", {"enemies": 0})
+	var shorts := 0
+	for k in 40:
+		var gz = Zb.new({"kind": "zombie", "pos": [gs.x, gs.z - 0.9]})
+		gz.rng.seed = k
+		gz.aggro = true
+		gz.take_hit(gs.x, gs.z, 0.0, 44, 1, true)
+		if gz.braced:
+			shorts += 1
+			check(gz.stun == Zb.GAP_STUN, "a short stagger after her hook")
+	check(shorts > 8 and shorts < 32, "her hook leaves her short some of the time, not all (%d in 40)" % shorts)
+	var bz = Zb.new({"kind": "zombie", "pos": [gs.x, gs.z - 0.9]})
+	gs.enemies = [bz]
+	bz.aggro = true
+	bz.braced = true
+	bz.stun = 1
+	bz.step(gs, 1.0 / 60.0)
+	bz.step(gs, 1.0 / 60.0)
+	var hp0: int = bz.hp
+	check(bz.attack_t > 0, "its stagger out, it counters at once")
+	bz.take_hit(gs.x, gs.z, 0.1, 28, 1)
+	check(bz.attack_t > 0 and bz.stun == 0 and bz.hp == hp0 - 1, "her jab hurts the braced counter but does not stop it")
 	# Its shadow step springs it to a side (D-327).
 	var sh = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.2]})
 	ks.enemies = [sh]

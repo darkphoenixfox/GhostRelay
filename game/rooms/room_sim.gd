@@ -3121,7 +3121,7 @@ func _strike_one(e, s: Dictionary, rising: bool) -> int:
 	elif counter:
 		e.take_hit(x, z, s.push, roundi(s.stun * COUNTER_STUN), maxi(dmg, COUNTER_DAMAGE))
 	else:
-		e.take_hit(x, z, s.push, s.stun, dmg)
+		e.take_hit(x, z, s.push, s.stun, dmg, action == "punch3")   # (her hook ends the punches: it may leave her short, D-332)
 	if e.lying():
 		e.make_room(self)   # room behind for the fall (D-050)
 	var pause: int = mini(RISE_STOP, hit_stops[action]) if rising else hit_stops[action]

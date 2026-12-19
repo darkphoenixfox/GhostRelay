@@ -2868,3 +2868,12 @@ The director: you should also fall to the floor when hit by a backflip-level att
 - **While down:** the buttons and the stick do nothing, and no blow lands, so a heavy blow cannot be followed up on the floor.
 - **Life:** the blow takes its damage as any other. A blow that empties your life is still the death fall.
 - The tests check that an ordinary blow only staggers you, that a 1.5 blow floors you, and that nothing lands while you are down. They also check you are up again after about `FLOOR_TICKS`, your presses ignored meanwhile.
+
+## D-332: your hook can leave you short; the enemy's counter comes through your blows (2026-12-19)
+The director: you could spam punch and enemies never got a chance to respond. After the third punch you should be at negative frames, giving enemies a gap to attack, but not every time.
+- **Cause:** the hook (`punch3`) staggered for 44 ticks, and your next jab landed about 25 ticks later. The counter (D-157) never fired, and when it did, your jab cut off its wind-up.
+- **Short stagger:** half the time (`GAP_CHANCE` 0.5, the enemy's seeded rng), the hook staggers only 16 ticks (`GAP_STUN`), which ends before your recovery does. The enemy is then `braced`, and its counter goes off the moment it is free.
+- **Braced counter:** your blows during that swing still take life, but don't stagger it or cut it off, so the swing comes through unless you dodge. A blow that empties its life still drops it.
+  - Against the zombie's swipe you are free about 18 ticks before it lands.
+- **Unchanged:** the other half of the time the hook staggers as before, so a string can go on. The kicks are unchanged.
+- The tests check that the short stagger comes some of the time but not all, and that a jab hurts the braced counter but doesn't stop it.
