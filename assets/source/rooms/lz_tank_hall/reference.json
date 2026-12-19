@@ -1,0 +1,17 @@
+{
+ "camera": "c",
+ "model": "qwen_image_2.1_int8_convrot.safetensors",
+ "text_encoder": "qwen3vl_8b_int8_convrot.safetensors",
+ "steps": 25,
+ "seed": 3,
+ "style": null,
+ "date": "2026-12-19",
+ "prompt": "Repaint picture 1, a grey 3D blockout, as a finished photorealistic pre-rendered background for a fixed-camera cyberpunk action game set in a high-tech underground research facility. Keep picture 1's camera, perspective and framing, and every wall, floor edge, corner, doorway and object where it is, with the same outline and size: each grey shape becomes the real thing it stands for. Glowing shapes stay lights and screens.\n\nThe look: a modern, well-built scientific facility of the near future. Clean engineered surfaces: matte white and grey composite wall panels with precise seams, brushed steel, polished resin floors, recessed LED strips, cable trays, small status displays and holographic signage. Cool clinical light with accents of cyan and magenta from screens and LEDs, deep but clean shadows, cinematic contrast. Something went wrong only hours ago: the place is abandoned in a hurry, emergency lighting on, a few things knocked over or left behind, a light flickering, some scuff marks. It is NOT old, rotten or derelict: no rust, no peeling paint, no cracked plaster, no mould, no thick grime, no water damage, no debris piles.\n\nAdd nothing with volume on the open floor; only flat marks or a dropped sheet of paper. Doors are closed. No people, no creatures, no bodies anywhere (none lying on the floor, slumped against a wall or under a sheet on a table), no readable text, no watermark.\n\nThe place: A tall hall of Tenant vats: two rows of floor-to-ceiling glass cylinders on steel plinths, cables and feed pipes running up into the dark; most vats are drained, some shattered with glass across the floor; green fluid pooled under them. Sickly green light from inside the vats, nothing else. The observation window high on the south wall.\n\nThis view: From high in the south-west corner, looking north-east: the pressure door from the lab in the south wall, the nearest vats, the IV stand and cart, the observation window high on the south wall behind.\n\nIn view, nearest first: a shattered vat, glass teeth around its rim; a door; a vat's steel plinth; a tall glass vat with green fluid and a shape floating in it; a tall glass vat with green fluid and a shape floating in it; a vat's steel plinth; a shattered vat, glass teeth around its rim; a vat's steel plinth; a vat's steel plinth; broken glass and green fluid across the floor; a vat's steel plinth; a vat's steel plinth; a dead Orison guard slumped against the north wall.",
+ "fixes": [
+  {
+   "prompt": "Remove the person lying on the floor by the right wall: there is only bare floor there. Change nothing else: the camera, framing, every object, material, colour and light stay exactly as they are.",
+   "seed": 1,
+   "date": "2026-12-19"
+  }
+ ]
+}

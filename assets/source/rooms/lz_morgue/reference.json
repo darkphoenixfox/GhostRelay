@@ -1,0 +1,17 @@
+{
+ "camera": "b",
+ "model": "qwen_image_2.1_int8_convrot.safetensors",
+ "text_encoder": "qwen3vl_8b_int8_convrot.safetensors",
+ "steps": 25,
+ "seed": 3,
+ "style": null,
+ "date": "2026-12-19",
+ "prompt": "Repaint picture 1, a grey 3D blockout, as a finished photorealistic pre-rendered background for a fixed-camera cyberpunk action game set in a high-tech underground research facility. Keep picture 1's camera, perspective and framing, and every wall, floor edge, corner, doorway and object where it is, with the same outline and size: each grey shape becomes the real thing it stands for. Glowing shapes stay lights and screens.\n\nThe look: a modern, well-built scientific facility of the near future. Clean engineered surfaces: matte white and grey composite wall panels with precise seams, brushed steel, polished resin floors, recessed LED strips, cable trays, small status displays and holographic signage. Cool clinical light with accents of cyan and magenta from screens and LEDs, deep but clean shadows, cinematic contrast. Something went wrong only hours ago: the place is abandoned in a hurry, emergency lighting on, a few things knocked over or left behind, a light flickering, some scuff marks. It is NOT old, rotten or derelict: no rust, no peeling paint, no cracked plaster, no mould, no thick grime, no water damage, no debris piles.\n\nAdd nothing with volume on the open floor; only flat marks or a dropped sheet of paper. Doors are closed. No people, no creatures, no bodies anywhere (none lying on the floor, slumped against a wall or under a sheet on a table), no readable text, no watermark.\n\nThe place: The Lazaret morgue: a wall of eight square steel body drawers on the west wall, two steel autopsy tables with drains, a hanging scale, a clipboard on a hook, tiled walls in pale green. Very cold, breath-fog light: one surgical lamp over the tables, the rest dark.\n\nThis view: From high in the south-east corner, looking north-west: the steel door to the corridor on the right, the sheet-covered table, the wall of eight drawers on the far left, the clipboard on the east wall.\n\nIn view, nearest first: a door; a clipboard hanging on a hook; a second autopsy table, a sheet over a shape; body drawer 8, a square steel door with a handle and a name slot; a steel autopsy table with a drain; body drawer 4, a square steel door with a handle and a name slot; body drawer 7, a square steel door with a handle and a name slot; a shut door to the cold store: hazard tape, a quarantine notice; body drawer 3, a square steel door with a handle and a name slot; body drawer 6, a square steel door with a handle and a name slot; body drawer 2, a square steel door with a handle and a name slot; body drawer 5, a square steel door with a handle and a name slot; body drawer 1, a square steel door with a handle and a name slot.",
+ "fixes": [
+  {
+   "prompt": "Remove the white sheet and the covered body from the autopsy table on the right: the table is bare, empty, clean stainless steel. Change nothing else: the camera, framing, every object, material, colour and light stay exactly as they are.",
+   "seed": 1,
+   "date": "2026-12-19"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "camera": "a",
+ "model": "qwen_image_2.1_int8_convrot.safetensors",
+ "text_encoder": "qwen3vl_8b_int8_convrot.safetensors",
+ "steps": 25,
+ "seed": 1254508071,
+ "style": null,
+ "date": "2026-12-19",
+ "prompt": "Repaint picture 1, a grey 3D blockout, as a finished photorealistic pre-rendered background for a fixed-camera cyberpunk action game set in a high-tech underground research facility. Keep picture 1's camera, perspective and framing, and every wall, floor edge, corner, doorway and object where it is, with the same outline and size: each grey shape becomes the real thing it stands for. Glowing shapes stay lights and screens.\n\nThe look: a modern, well-built scientific facility of the near future. Clean engineered surfaces: matte white and grey composite wall panels with precise seams, brushed steel, polished resin floors, recessed LED strips, cable trays, small status displays and holographic signage. Cool clinical light with accents of cyan and magenta from screens and LEDs, deep but clean shadows, cinematic contrast. Something went wrong only hours ago: the place is abandoned in a hurry, emergency lighting on, a few things knocked over or left behind, a light flickering, some scuff marks. It is NOT old, rotten or derelict: no rust, no peeling paint, no cracked plaster, no mould, no thick grime, no water damage, no debris piles.\n\nAdd nothing with volume on the open floor; only flat marks or a dropped sheet of paper. Doors are closed. No people, no creatures, no bodies, no readable text, no watermark.\n\nThe place: A narrow maintenance passage: pipes and ducts along both walls, steam from a cracked joint, grated floor over a sump, tool lockers, a floor hatch with a ladder down at the south end. A relay node in an alcove glowing cyan. Amber work lights.\n\nThis view: From high in the north-west corner, looking south: the relay node glowing in its alcove beside the camera, the orange tool lockers, the service door to security at the north end.\n\nIn view, nearest first: an alcove of cables where the relay node stands, glowing cyan; thick pipes along the west wall; a floor grate over a dark sump."
+}

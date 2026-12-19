@@ -2928,3 +2928,16 @@ The director: after using the save spot, the character should face away from the
 - **New action `turn_away`** (game and editor): the player turns her back to what the event is about.
 - The relay chair's event uses it before the upload cinematic, so you turn while the screen is dimmed.
 - A test checks you face directly away from the chair.
+
+## D-340: one style reference painting per Act I room, for the director to paint the cameras from (2026-12-19)
+The director asked for high-quality backdrops for every Act I room, consistent between cameras. Three ways were tried on `lz_medbay` in the local ComfyUI:
+- **SDXL (RealVisXL) with depth and edge ControlNets** from the camera's depth image, then a FLUX.2 klein pass: the outlines matched the greybox closely (0.75 of its edges), but the look was weaker.
+- **FLUX.2 klein image edit** from the greybox: it copied objects from the style reference into the room.
+- **Qwen Image 2.1 image edit** from the greybox, with the director's `lz_office` painting as the style reference: the best look, but the camera and furniture drift.
+The director chose the Qwen look and will paint each camera's backdrop from it with another tool. So each room gets one reference, not backdrops:
+- `scripts/tools/room_reference.py` picks the camera that sees the most floor (from its depth image, 0.25 m cells) and repaints its lit greybox (D-307) with Qwen, prompted from the room's BACKDROP.md: the room, the camera's text and what it shows.
+- **Tone (director):** "more cyberpunk and less Silent Hill. This is a scientific facility; whatever caused the current situation happened hours ago, not weeks ago." The first take, styled on the `lz_office` painting, was too dirty. Now there is no style picture: the prompt asks for a clean, high-tech facility (composite panels, brushed steel, resin floors, LED strips, status screens, cyan and magenta accents) abandoned in a hurry hours ago, and forbids rust, peeling paint, mould, heavy grime and debris. Each room keeps its own described light. The room texts' few long-decay phrases ("trays of rotten food", "abandoned for weeks") are softened in the prompt (`FRESH`); BACKDROP.md is unchanged. The director approved the tone on the kitchen and the cafeteria.
+- **Bodies:** at cfg 1, Qwen's distilled setting, the negative prompt has no effect, and words like "body drawers" and "Tenant vats" invite bodies. So the prompt asks for empty floors, tables and beds, and `--fix="..." ROOM` edits a reference with an instruction ("remove X, change nothing else"), which is recorded in `reference.json`. It took the sheet-covered body off the morgue's table and the slumped figure off the tank hall's floor. The forms inside the tank hall's vats are the Tenant bodies the room is about, and they stay.
+- The result is `assets/source/rooms/<room>/reference.png`, with its camera, seed and prompt in `reference.json`. It is source material, not a backdrop: the game never loads it, and no `cam_<id>_paint.png` was written.
+- The four rooms the director painted (`lz_tank_room`, `lz_hall`, `lz_office`, `lz_decontamination`) have none.
+- **Licence:** Qwen Image 2.1 is non-commercial. The references are working material for the director, never shipped.
