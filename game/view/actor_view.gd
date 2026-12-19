@@ -190,10 +190,18 @@ func show_sim(sim) -> void:
 	_flinch.hold = sim.freeze > 0
 	if sim.hurt_n != _hurt_n:   # a blow landed (D-109): she reels, or falls when her life is out
 		_hurt_n = sim.hurt_n
-		_play("fall" if sim.dead_t > 0 else "react_high", REACT_BLEND)
+		_play("fall" if sim.dead_t > 0 or sim.floored > 0 else "react_high", REACT_BLEND)   # (floored by a heavy blow too, D-331)
 		_player.seek(0.0, true)
 		_flinch.jolt(1.3, 1.0 if _hurt_n % 2 == 0 else -1.0)
 		_strike = true   # blends out like a strike
+	if sim.floored > 0:   # floored (D-331): her fall, a beat down, then the fall played back, at the sim's place in it
+		if _anim != "fall":
+			_play("fall", REACT_BLEND)
+		var c: float = RoomSim.floor_clip(sim.floored)
+		_player.speed_scale = 0.0 if sim.freeze > 0 else (RoomSim.floor_clip(sim.floored + 1) - c) * 60.0
+		if absf(_player.current_animation_position - c) > DRIFT:
+			_player.seek(c, true)
+		return
 	if sim.hurt > 0 or sim.dead_t > 0:
 		if sim.freeze > 0:
 			position += Vector3(sim.fx, 0.0, sim.fz) * SHAKE * (float(sim.freeze) / RoomSim.HURT_STOP) * (1.0 if sim.freeze % 2 == 0 else -1.0)

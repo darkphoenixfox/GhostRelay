@@ -2859,3 +2859,12 @@ The director: knocked down, AlterEgos flew all the way to the floor in one rigid
 - **Fall:** a drop kick now plays your `fall`, the 2.2 s clip of your death fall, from its start. The body is down 70 ticks in. It lies 130 ticks in all, the fall included.
 - **Rise:** your `fall` played backwards at 1.6 times its pace, from where it lies to 0.25 s into the clip (74 ticks). The clip carries the body, so there is no root shift.
 - **Missing:** a real getup animation for your body. The played-back fall stands in until one is made.
+
+## D-331: a blow as hard as the running flip kick floors you (2026-12-19)
+The director: you should also fall to the floor when hit by a backflip-level attack.
+- **Which blows:** any enemy blow with a share of 1.5 or more (`FLOOR_SHARE`): AlterEgo's running-kick finish and jumping kick, and the termininja's leap.
+- **Fall:** your `fall` clip at 1.3 times its pace (102 ticks), then 12 ticks lying, then the fall played back at twice its pace up to 0.25 s into it (59 ticks). That is 173 ticks, about 2.9 s, in all.
+  - The sim moves you along the clip's root travel, forward and back. The view follows the sim's place in the clip (`RoomSim.floor_clip`).
+- **While down:** the buttons and the stick do nothing, and no blow lands, so a heavy blow cannot be followed up on the floor.
+- **Life:** the blow takes its damage as any other. A blow that empties your life is still the death fall.
+- The tests check that an ordinary blow only staggers you, that a 1.5 blow floors you, and that nothing lands while you are down. They also check you are up again after about `FLOOR_TICKS`, your presses ignored meanwhile.

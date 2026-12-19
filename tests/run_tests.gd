@@ -4493,6 +4493,27 @@ func test_alter_ego() -> void:
 		elif kd.lying():
 			down_for += 1
 	check(not kd.lying() and rise_for == Zb.ALTER_RISE_TICKS and down_for < Zb.ALTER_DOWN_TICKS + 2, "knocked down it lies %d ticks and gets up over %d, as she does" % [down_for, rise_for])
+	# A blow as hard as the flip kick floors her (D-331): she falls, lies, gets up, untouchable meanwhile.
+	var fs := RoomSim.new("training", "practice", {"enemies": 0})
+	var hitter = Zb.new({"kind": "alter_ego", "pos": [fs.x, fs.z - 1.0]})
+	fs.enemies = [hitter]
+	fs.hp = RoomSim.MAX_HP
+	fs.take_hit(hitter, 5, 0.6)
+	check(fs.floored == 0 and fs.hurt > 0, "an ordinary blow only staggers her")
+	fs.hurt = 0
+	fs.freeze = 0
+	var hp_was := fs.hp
+	fs.take_hit(hitter, 5, 1.5)
+	check(fs.floored == 1 and fs.hurt == 0, "the running kick's finish floors her")
+	fs.take_hit(hitter, 5, 1.5)
+	check(fs.hp == hp_was - 5, "nothing lands on her while she is down")
+	var up_after := 0
+	for i in 400:
+		fs.step([Buttons.ATTACK if i % 4 == 0 else 0])
+		if fs.floored == 0:
+			up_after = i
+			break
+	check(up_after >= RoomSim.FLOOR_TICKS - 20 and up_after <= RoomSim.FLOOR_TICKS + 20 and fs.action == "", "she is up again after %d ticks, her buttons ignored while down" % up_after)
 	# Its shadow step springs it to a side (D-327).
 	var sh = Zb.new({"kind": "alter_ego", "pos": [ks.x, ks.z - 1.2]})
 	ks.enemies = [sh]

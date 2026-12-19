@@ -218,6 +218,18 @@ const RUN_KICK_WALL := 2.5    # keep the shorter wall trigger (D-142)
 const RUN_KICK_CONE := 0.7    # how squarely ahead that enemy must be (cos: about 45 degrees either side)
 const MAX_HP := 100          # her life points (D-109)
 const HURT_TICKS := 40       # ticks a blow staggers her: no moves, no steering
+# A blow as hard as the running flip kick (share FLOOR_SHARE or more) floors her
+# (D-331): her fall clip at FLOOR_FALL_SPEED, a beat lying, then the fall played
+# back at FLOOR_RISE_SPEED to FLOOR_RISE_TO s into it. Nothing lands meanwhile.
+const FLOOR_SHARE := 1.5
+const FALL_CLIP := 2.217       # s: her fall clip
+const FLOOR_FALL_SPEED := 1.3
+const FLOOR_FALL := 102        # ticks: the clip at that pace
+const FLOOR_LIE := 12
+const FLOOR_RISE_SPEED := 2.0
+const FLOOR_RISE_TO := 0.25
+const FLOOR_RISE := 59         # ticks: (FALL_CLIP - FLOOR_RISE_TO) / FLOOR_RISE_SPEED s
+const FLOOR_TICKS := FLOOR_FALL + FLOOR_LIE + FLOOR_RISE
 ## Her stagger clip (react_high, 60 ticks) starts slowly; a blow should snap
 ## her back (D-127): its first HURT_CLIP[1] ticks play in HURT_CLIP[0] of hers,
 ## the rest to HURT_CLIP[2] in what is left.
@@ -336,6 +348,7 @@ var relaxed := false          # standing long enough, with room, for the swaying
 var freeze := 0               # hit-stop ticks left: her move holds (presses still queue)
 var hp := MAX_HP              # life points (D-109)
 var hurt := 0                 # ticks of stagger left after a blow
+var floored := 0              # ticks into being floored by a heavy blow (D-331), 0 when not
 var hurt_n := 0               # blows taken, so the view restarts the reaction
 var dead_t := 0               # ticks since her life ran out, 0 while she lives
 var dead_said := false        # the events "she dies" have happened
@@ -903,6 +916,7 @@ func reload_room() -> void:
 	dead_said = false
 	hp_was = hp
 	hurt = 0
+	floored = 0
 	freeze = 0
 	knock = 0.0
 	lunge = 0.0
@@ -974,6 +988,7 @@ func _relay() -> void:
 	dead_t = 0
 	dead_said = false
 	hurt = 0
+	floored = 0
 	freeze = 0
 	knock = 0.0
 	lunge = 0.0
@@ -1159,6 +1174,15 @@ func step(inputs: Array) -> void:
 		return
 	if buf_t > 0:
 		buf_t -= 1
+	if floored > 0:   # floored (D-331): she falls, lies, gets up; the buttons and the stick do nothing
+		var fall: Array = root_motion().get("fall", [])
+		if not fall.is_empty():
+			var d: float = _root_at(fall, floor_clip(floored) * 60.0) - _root_at(fall, floor_clip(floored - 1) * 60.0)   # (its root travel is by frame)
+			_try_move(fx * d, fz * d)
+		floored = 0 if floored >= FLOOR_TICKS else floored + 1
+		queued = ""
+		m = 0
+		pressed = 0
 	if hurt > 0:   # staggered by a blow: the buttons and the stick do nothing
 		var ht := HURT_TICKS - hurt + 1
 		_reel("react_high", hurt_pos(ht - 1), hurt_pos(ht))
@@ -2599,6 +2623,7 @@ func _revive() -> void:
 	dead_t = 0
 	dead_said = false
 	hurt = 0
+	floored = 0
 	freeze = 0
 	knock = 0.0
 	action = ""
@@ -2865,6 +2890,15 @@ static func clip_pos(name: String, t: float, moves: Dictionary = ATTACKS) -> flo
 	if t <= a.start + a.active:
 		return c[0] + (t - a.start) * c[1] / float(a.active)
 	return c[0] + c[1] + (t - a.start - a.active) * c[2] / float(a.rec)
+
+
+## Where her fall clip is (s), tick `t` of being floored (D-331).
+static func floor_clip(t: int) -> float:
+	if t <= FLOOR_FALL:
+		return minf(t / 60.0 * FLOOR_FALL_SPEED, FALL_CLIP)
+	if t <= FLOOR_FALL + FLOOR_LIE:
+		return FALL_CLIP
+	return maxf(FALL_CLIP - (t - FLOOR_FALL - FLOOR_LIE) / 60.0 * FLOOR_RISE_SPEED, FLOOR_RISE_TO)
 
 
 ## The same for her stagger, tick `t` of HURT_TICKS (HURT_CLIP).
@@ -3540,8 +3574,8 @@ func _camera_at(current: int) -> int:
 ## A blow from enemy `e` lands on her (D-109): it takes `damage` life points,
 ## turns her to face it, breaks off her move and staggers her; at no life she
 ## falls. The enemy holds for the hit-stop too.
-func take_hit(e, damage: int) -> void:
-	if dead_t > 0 or door_t > 0:
+func take_hit(e, damage: int, share := 1.0) -> void:
+	if dead_t > 0 or door_t > 0 or floored > 0:   # (floored, nothing lands, D-331)
 		return
 	if dodge != "" and perfect:   # she slipped this blow (D-233)
 		return
@@ -3582,9 +3616,13 @@ func take_hit(e, damage: int) -> void:
 	if hp <= 0:
 		hurt = 0
 		dead_t = 1
+	elif share >= FLOOR_SHARE:   # a blow like the flip kick floors her (D-331)
+		hurt = 0
+		floored = 1
+		knock = 0.0
 	else:
 		hurt = HURT_TICKS
-	events.append({"type": "hurt", "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0, "by": e.base if e != null else ""})
+	events.append({"type": "hurt", "floored": floored > 0, "x": x, "z": z, "dx": -fx, "dz": -fz, "dead": hp <= 0, "by": e.base if e != null else ""})
 
 
 ## CANCEL with a direction: which dodge, if any. The direction is the stick's
@@ -3783,7 +3821,7 @@ func in_combat() -> bool:
 
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
-		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
+		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, ease, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, tank, back, turning, turn_t, turn_px, turn_pz, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, melee_target, guard_index, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, floored, hurt_n, dead_t, armored, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, dropped, drop_n, pick_t,
 		vars, fired, door_locks, mesh_states, enemy_on, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, ask, ask_no, programs, prog_at, prog_t, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, warp_t, warp, cinematic, cine_t, cine_line,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return [m.get("v", null), m.get("spin", null), m.get("yaw", 0), m.get("tip", null), m.get("roll", null)]), pickup, pick_yes, belt, gear, menu, menu_tab, menu_at, note_at, examine, equipped, notes, taken, visits, pin, pad_at, reading, message, message_arg, items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, relay_room, relay_spawn, relays, corpses])

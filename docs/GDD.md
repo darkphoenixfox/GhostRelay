@@ -94,6 +94,8 @@ An enemy wises up to a long beating: blows less than a second apart count as one
 
 Hold a side or backward direction, then press dodge. The direction is relative to the opponent, even after a long hold. Forward diagonals can sidestep. Straight ahead stays a forward step. Dodging relies on moving clear of the hit and grants no invulnerability.
 
+A blow as hard as the running flip kick (AlterEgo's running kick and jumping kick, the termininja's leap) floors you: you fall, lie a moment and get up, about 2.9 s, and nothing lands on you while you are down (D-331).
+
 A dodge pressed during the dodge cooldown, another dodge or the end of a stagger is kept for 10 ticks and goes as soon as it can (D-235). The second kick can branch into the hook with punch; a string changes between punches and kicks once at most.
 
 In DANGER (25 life or less) it takes two more blows to die: no blow kills you before you are in DANGER, and the first blow there leaves you at 1 life at worst (D-244).
