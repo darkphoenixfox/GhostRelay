@@ -2852,3 +2852,10 @@ The director supplied `temp/alterego/alterego.glb`, a retexture of the hero, to 
 - **Texture:** the 8192 px colour texture, scaled to 2048 (the enemy cap), replaces the scripted recolour in `kunoichi_blue/textures/texture.png` (18.4 MB to 5.9 MB). It has white suit panels and a blue sash and bandana.
 - **Kept:** the normal and roughness maps stay the hero's shared ones, and the glowing-eye mask still fits (D-328).
 - The 68 MB source glb stays in `temp/`, untracked.
+
+## D-330: AlterEgo falls with your full fall, and rises along it played back (2026-12-19)
+The director: knocked down, AlterEgos flew all the way to the floor in one rigid pose.
+- **Cause:** D-328 gave it your `knock`, `down` and `getup` clips. These are the street slice's quick clips (D-001 to D-020): `down` has two keyframes, and `knock` and `getup` last under half a second each.
+- **Fall:** a drop kick now plays your `fall`, the 2.2 s clip of your death fall, from its start. The body is down 70 ticks in. It lies 130 ticks in all, the fall included.
+- **Rise:** your `fall` played backwards at 1.6 times its pace, from where it lies to 0.25 s into the clip (74 ticks). The clip carries the body, so there is no root shift.
+- **Missing:** a real getup animation for your body. The played-back fall stands in until one is made.

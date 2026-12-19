@@ -44,9 +44,8 @@ const TENANT_STEPS := {"walk": [0.45, 1.4]}
 const TENANT_WALK_PLAY := 0.85
 ## AlterEgo (D-325): her body in blue, walking her own walk, in her stance.
 const ALTER_BODY := "kunoichi_blue"
-const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "react_high", "stand": "getup", "kick_fall": "knock",   # her own reaction to a blow, at her pace (D-327)
+const ALTER_CLIPS := {"idle": "combat_idle", "walk": "walk", "hit": "react_high", "stand": "fall", "kick_fall": "fall",   # her own reaction to a blow, at her pace (D-327)
 	"death": "fall", "scream": "combat_idle"}
-const ALTER_GETUP_SPEED := 0.6
 const Afterimage = preload("res://game/view/afterimage.gd")
 const SHADOW_TINT := Afterimage.BLUE        # AlterEgo's shadow step leaves blue afterimages, hers red (D-327)
 const SHADOW_EVERY := 0.05                  # s between them   # her getup clip, over the sim's rise (Zombie.ALTER_RISE_TICKS)
@@ -198,10 +197,10 @@ func _show_enemy(e) -> void:
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
-	if e.rising() and base == "alter_ego":   # her own getup, from its start (D-327)
+	if e.rising() and base == "alter_ego":   # her fall played back, from where it lies (D-330)
 		if _anim != "stand":
-			_play("stand", 0.08, ALTER_GETUP_SPEED)
-			_player.seek(0.0, true)
+			_player.play("fall", 0.1, -Zombie.ALTER_RISE_SPEED, true)
+			_anim = "stand"
 		return
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
@@ -212,8 +211,8 @@ func _show_enemy(e) -> void:
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != e.fell:
 			_play(e.fell, 0.0 if e.asleep else 0.06)
-			if e.fell == "kick_fall" and base == "alter_ego":   # her knock, then she lies as she does (D-327)
-				_player.queue("down")
+			if e.fell == "kick_fall" and base == "alter_ego":   # her full fall, from its start (D-330)
+				pass
 			elif e.fell == "kick_fall":   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends

@@ -205,9 +205,10 @@ const ALTER_DODGE_FROM := 1.6    # m: her blow must be this close to make it dod
 const ALTER_SHADOW_CHANCE := 0.2  # of its dodges
 const ALTER_SHADOW_L := {"name": "dodge_left", "clip": "dodge_left", "keys": [[0, 0.0], [30, 0.367]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 30, "track": 0, "travel": [[0.0, 0.0], [0.033, 0.055], [0.067, 0.164], [0.1, 0.327], [0.133, 0.525], [0.167, 0.737], [0.2, 0.947], [0.233, 1.149], [0.267, 1.329], [0.3, 1.462], [0.333, 1.539], [0.367, 1.566]], "side": -1, "shadow": true}
 const ALTER_SHADOW_R := {"name": "dodge_right", "clip": "dodge_right", "keys": [[0, 0.0], [30, 0.367]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 30, "track": 0, "travel": [[0.0, 0.0], [0.033, 0.055], [0.067, 0.164], [0.1, 0.327], [0.133, 0.525], [0.167, 0.737], [0.2, 0.947], [0.233, 1.149], [0.267, 1.329], [0.3, 1.462], [0.333, 1.539], [0.367, 1.566]], "side": 1, "shadow": true}
-const ALTER_KNOCK_TICKS := 26    # her knock clip (0.42 s): the body is down
-const ALTER_DOWN_TICKS := 80     # ticks lying, the fall included (her down clip held)
-const ALTER_RISE_TICKS := 38     # her getup clip (0.38 s) at 0.6 of its pace
+const ALTER_DOWN_TICKS := 130    # ticks down, its fall (TENANT_FALL_TICKS) included: about a second on the floor (D-330)
+const ALTER_RISE_FROM := 0.25    # s into her fall clip the rise ends (its first beat is the blow's stagger)
+const ALTER_RISE_SPEED := 1.6    # the fall, played back this fast
+const ALTER_RISE_TICKS := 74     # (2.217 - ALTER_RISE_FROM) / ALTER_RISE_SPEED s
 const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 0.1], [18, 0.167], [28, 0.333]], "hits": [[14, 1.1, 0.5, 0.6]], "near": 0.0, "far": 1.1, "face": 0.7, "cool": 30, "track": 12, "then": [["punch2", 0.8]]}
 const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
 const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.0], [27, 0.6], [36, 0.75], [70, 1.45]], "hits": [[14, 1.0, 0.5, 0.4], [27, 1.35, 0.6, 1.5]], "near": 2.3, "far": 3.5, "face": 0.9, "cool": 90, "track": 14, "chance": 0.5, "travel": [[0.0, 0.0], [0.067, 0.231], [0.133, 0.442], [0.2, 0.858], [0.267, 1.373], [0.333, 1.904], [0.4, 2.451], [0.467, 2.941], [0.533, 3.303], [0.6, 3.435], [0.667, 3.421], [0.733, 3.405], [0.8, 3.397], [0.867, 3.334], [0.933, 3.232], [1.0, 3.148], [1.067, 3.143], [1.133, 3.163], [1.2, 3.139], [1.267, 3.106], [1.333, 3.066], [1.4, 3.031], [1.45, 3.016]]}
@@ -360,13 +361,12 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = Vector2.ZERO
 		moves = [ALTER_RUN_KICK, ALTER_KICK, ALTER_JAB]
 		move = ALTER_JAB
-		# Knocked down, it falls, lies and gets up as she does (D-327): her knock,
-		# down and getup clips, in place, at her pace.
-		kick_fall_t = ALTER_KNOCK_TICKS
+		# Knocked down (D-330), it falls with her full fall, lies, and rises
+		# along the same fall played back; no root shift, the clip carries it.
+		kick_fall_t = TENANT_FALL_TICKS
 		down_t = ALTER_DOWN_TICKS
 		rise_t = ALTER_RISE_TICKS
 		rise_blend = 1
-		kick_body = Vector2(0.0, -0.6)
 	max_hp = maxi(int(def.get("hp", HP)), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
