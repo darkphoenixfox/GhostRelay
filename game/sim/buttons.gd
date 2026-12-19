@@ -34,6 +34,11 @@ const QUICK_R := 1 << 26
 const QUICK := QUICK_U | QUICK_D | QUICK_L | QUICK_R
 ## Held: she blocks (D-349). L2 on a pad, F on the keyboard.
 const BLOCK := 1 << 27
+## Pressed with a direction: she dodges (D-159). R1 on a pad (D-351); on the
+## keyboard the cancel keys, as before.
+const EVADE := 1 << 28
+## Held: she aims the gun in her hand (D-166). L2 on a pad (D-351), Q on the keyboard.
+const AIM := 1 << 29
 
 
 ## The mask with the D-pad's buttons as directions too: for menus and windows.
@@ -63,4 +68,4 @@ static func stick_deg(m: int) -> float:
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
 	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN,
 	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R, "aim_l": AIM_L, "aim_r": AIM_R,
-	"quick_u": QUICK_U, "quick_d": QUICK_D, "quick_l": QUICK_L, "quick_r": QUICK_R, "block": BLOCK}
+	"quick_u": QUICK_U, "quick_d": QUICK_D, "quick_l": QUICK_L, "quick_r": QUICK_R, "block": BLOCK, "evade": EVADE, "aim": AIM}

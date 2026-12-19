@@ -3,6 +3,8 @@
 ## PlayStation shapes (cross, square, triangle, circle, L1 / R1), Xbox letters
 ## (A, X, Y, B, LB / RB) or the keyboard's keys. The device is whichever was
 ## touched last, so picking up the pad or the keyboard swaps the glyphs.
+## A pad's glyph for an action the player can move (D-351) is the button it is
+## on now (PlayerInput.pad).
 extends GridContainer
 
 const UI = preload("res://core/ui/ui.gd")
@@ -16,13 +18,24 @@ const SIZE := 30.0            # a face button's badge, in canvas pixels
 ## buttons are shapes, drawn, not text.
 const NAMES := {
 	"ps": {"interact": "cross", "attack": "square", "special": "triangle", "cancel": "circle", "tab_l": "L1", "tab_r": "R1", "start": "OPTIONS",
-		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "L2"},
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "L1", "evade": "R1", "run": "R2", "aim": "L2"},
 	"xbox": {"interact": "A", "attack": "X", "special": "Y", "cancel": "B", "tab_l": "LB", "tab_r": "RB", "start": "MENU",
-		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "LT"},
+		"quick_u": "dpad_u", "quick_l": "dpad_l", "quick_r": "dpad_r", "quick_d": "dpad_d", "quick": "dpad", "block": "LB", "evade": "RB", "run": "RT", "aim": "LT"},
 	"keys": {"interact": "K", "attack": "J", "special": "L", "cancel": "BKSP", "tab_l": "Q", "tab_r": "E", "start": "ENTER",
-		"quick_u": "2", "quick_l": "1", "quick_r": "3", "quick_d": "4", "quick": "1-3", "block": "F"},
+		"quick_u": "2", "quick_l": "1", "quick_r": "3", "quick_d": "4", "quick": "1-3", "block": "F", "evade": "BKSP", "run": "SHIFT", "aim": "Q"},
 }
 const SHAPES := ["cross", "square", "triangle", "circle"]
+## A pad control's name on each pad (PlayerInput's codes: buttons, then the triggers).
+const CONTROLS := {
+	"ps": {JOY_BUTTON_A: "cross", JOY_BUTTON_B: "circle", JOY_BUTTON_X: "square", JOY_BUTTON_Y: "triangle",
+		JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", 104: "L2", 105: "R2",
+		JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_MISC1: "MIC",
+		JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2", JOY_BUTTON_PADDLE3: "P3", JOY_BUTTON_PADDLE4: "P4"},
+	"xbox": {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+		JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", 104: "LT", 105: "RT",
+		JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS", JOY_BUTTON_MISC1: "SHARE",
+		JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2", JOY_BUTTON_PADDLE3: "P3", JOY_BUTTON_PADDLE4: "P4"},
+}
 ## The D-pad (D-346), drawn: the whole cross, or one arm of it lit. In a text they are words.
 const DPAD := {"dpad": "BTN_DPAD", "dpad_u": "BTN_DPAD_U", "dpad_l": "BTN_DPAD_L", "dpad_r": "BTN_DPAD_R", "dpad_d": "BTN_DPAD_D"}
 const PS_WORDS := ["dualsense", "dualshock", "ps5", "ps4", "ps3", "playstation", "sony", "wireless controller"]
@@ -62,9 +75,25 @@ static func fill(text: String) -> String:
 		return text
 	var names: Dictionary = NAMES[current()]
 	for a in names:
-		var n := str(names[a])
+		var n := name_of(a)
 		text = text.replace("{%s}" % a, "(%s)" % (n.capitalize() if n in SHAPES else TranslationServer.translate(DPAD[n]) if n in DPAD else n))
 	return text
+
+
+## What `action`'s button is called on the device in use (or `on`): on a pad,
+## the button the player put it on.
+static func name_of(action: String, on := "") -> String:
+	var st := on if on != "" else current()
+	if st != "keys":
+		var bound := "jump" if action == "interact" else action
+		if PlayerInput.pad.has(bound):
+			return control_name(PlayerInput.pad[bound], st)
+	return str(NAMES[st].get(action, "?"))
+
+
+## A pad control's name on that pad ("ps" or "xbox").
+static func control_name(control: int, st: String) -> String:
+	return str(CONTROLS["xbox" if st == "keys" else st].get(control, "?"))
 
 
 ## Which glyphs a pad of this name takes.
@@ -84,12 +113,17 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_dt: float) -> void:
-	if style != _built:
+	if _key() != _built:
 		_build()
 
 
+## What the glyphs depend on: the device, and the pad's layout (D-351).
+func _key() -> String:
+	return "%s %d" % [style, PlayerInput.pad.hash()]
+
+
 func _build() -> void:
-	_built = style
+	_built = _key()
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -99,7 +133,7 @@ func _build() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for a in it[0]:
 			var g := Glyph.new()
-			g.set_name_shown(NAMES[style][a])
+			g.set_name_shown(name_of(a))
 			row.add_child(g)
 		if it[1] != "":
 			var l := UI.label(it[1], _text_size, INK, HORIZONTAL_ALIGNMENT_LEFT)

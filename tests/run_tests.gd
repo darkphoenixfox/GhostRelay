@@ -51,6 +51,7 @@ func _initialize() -> void:
 	test_two_blows_from_danger()
 	test_no_stun_lock()
 	test_block()
+	test_pad_layout()
 	test_flip_not_always()
 	test_programs()
 	test_relay()
@@ -912,7 +913,7 @@ func test_focus() -> void:
 	sim.z = 0.9
 	sim.fx = 0.0
 	sim.fz = -1.0
-	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	sim.step([Buttons.EVADE | Buttons.LEFT])
 	check(sim.focus_t > 0 and sim.focus_t >= sim.focus_ticks - 1, "a perfect dodge starts focus")
 	check(e.pace == sim.focus_enemy, "and the enemy is slowed in it")
 	var at0: int = e.attack_t
@@ -958,7 +959,7 @@ func test_drop_kick() -> void:
 		sim.z = 0.9
 		sim.fx = 0.0
 		sim.fz = -1.0
-		sim.step([Buttons.CANCEL | Buttons.LEFT])
+		sim.step([Buttons.EVADE | Buttons.LEFT])
 		return [sim, e]
 	var r: Array = setup.call()
 	var sim = r[0]
@@ -1020,13 +1021,13 @@ func test_perfect_dodge() -> void:
 	# Too early: an ordinary dodge, and no counter.
 	var early: Array = setup.call(25)
 	var se = early[0]
-	se.step([Buttons.CANCEL | Buttons.LEFT])
+	se.step([Buttons.EVADE | Buttons.LEFT])
 	check(se.dodge != "" and not se.perfect and se.counter_t == 0, "a dodge long before the blow is an ordinary one")
 	var r: Array = setup.call(5)
 	var sim = r[0]
 	var e = r[1]
 	var hp0: int = sim.hp
-	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	sim.step([Buttons.EVADE | Buttons.LEFT])
 	check(sim.perfect and sim.events.any(func(v): return v.type == "perfect_dodge"), "a dodge in the last ticks of a swipe is perfect")
 	sim.x = 0.0   # (still in reach as the blow lands: it must not hit her)
 	sim.z = 0.9
@@ -1089,14 +1090,14 @@ func test_perfect_dodge() -> void:
 func test_buffer_and_branches() -> void:
 	var sim := RoomSim.new("training", "practice", {"enemies": 0})
 	sim.armored = true
-	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	sim.step([Buttons.EVADE | Buttons.LEFT])
 	check(sim.dodge != "", "a dodge to the side")
 	while sim.dodge != "":
 		sim.step([0])
 	check(sim.dodge_cool > 0, "then a cooldown")
 	while sim.dodge_cool > 5:
 		sim.step([0])
-	sim.step([Buttons.CANCEL | Buttons.LEFT])
+	sim.step([Buttons.EVADE | Buttons.LEFT])
 	check(sim.dodge == "" and sim.dodge_buf_t > 0, "a dodge pressed in the cooldown is kept")
 	var n := 0
 	while sim.dodge == "" and n < 30:
@@ -1335,6 +1336,40 @@ func test_no_stun_lock() -> void:
 ## Blocking (D-349): L2 held, she stands her ground; a blow from in front takes
 ## a quarter of its damage and shoves her back; the bar breaks after four
 ## ordinary blows or two heavy ones, that blow staggering her; it drains again.
+## The pad's layout (D-351): L1 blocks, R1 evades, L2 aims, R2 runs; the player
+## moves the actions, and a button already used swaps.
+func test_pad_layout() -> void:
+	var PI = load("res://core/player_input.gd")
+	var pi = PI.new()
+	check(pi.pad.block == JOY_BUTTON_LEFT_SHOULDER and pi.pad.evade == JOY_BUTTON_RIGHT_SHOULDER and pi.pad.aim == PI.L2 and pi.pad.run == PI.R2, "the defaults: L1 block, R1 evade, L2 aim, R2 run")
+	pi.bind("attack", PI.R2)
+	check(pi.pad.attack == PI.R2 and pi.pad.run == JOY_BUTTON_X, "a button already used swaps: punch on R2, run on square")
+	pi.bind("block", JOY_BUTTON_LEFT_STICK)
+	check(pi.pad.block == JOY_BUTTON_LEFT_STICK and pi.pad.values().count(JOY_BUTTON_LEFT_SHOULDER) == 0, "a free button just moves it; L1 then does nothing")
+	var seen := {}
+	for a in pi.pad:
+		seen[pi.pad[a]] = true
+	check(seen.size() == PI.BINDABLE.size(), "no button does two things")
+	var saved: Dictionary = pi.pad.duplicate()
+	var back = PI.new()
+	back.set_pad(saved)
+	check(back.pad == saved, "a saved layout comes back")
+	saved.aim = saved.run
+	back.set_pad(saved)
+	check(back.pad == PI.PAD_DEFAULT, "a layout with a button twice is refused: the defaults")
+	back.set_pad({"jump": JOY_BUTTON_DPAD_UP})
+	check(back.pad == PI.PAD_DEFAULT, "a part layout, or the D-pad, is refused")
+	pi.free()
+	back.free()
+	# The sim: L2's bit aims, L1's old tab bit no longer does; R1's evades, circle's no longer does.
+	var got := _armed(3.0)
+	var sim = got[0]
+	sim.step([Buttons.TAB_L])
+	check(not sim.aiming, "the tab bit (L1 in menus) no longer aims")
+	sim.step([Buttons.AIM])
+	check(sim.aiming, "the aim bit aims")
+
+
 func test_block() -> void:
 	var sim := RoomSim.new("training", "practice", {"enemies": 1})
 	sim.armored = true
@@ -2735,7 +2770,7 @@ func test_melee_flow() -> void:
 		sim.step([0])
 	check(sim.freeze > 0, "the opening jab connected")
 	sim.step([Buttons.ATTACK])
-	sim.step([Buttons.CANCEL | Buttons.DOWN])
+	sim.step([Buttons.EVADE | Buttons.DOWN])
 	check(sim.dodge == "" and sim.action == "punch1", "hit-stop keeps the impact pose")
 	for i in 10:
 		if sim.dodge != "":
@@ -2754,11 +2789,11 @@ func test_melee_flow() -> void:
 	var empty := RoomSim.new("lz_office", "from_hall")
 	empty.tank = true
 	empty.step([Buttons.ATTACK])
-	empty.step([Buttons.CANCEL | Buttons.LEFT])
+	empty.step([Buttons.EVADE | Buttons.LEFT])
 	for i in 9:
 		empty.step([0])
 	check(empty.dodge == "" and empty.action == "punch1" and empty.evade_t == 0, "early dodge on a miss expires")
-	empty.step([Buttons.CANCEL | Buttons.RIGHT])
+	empty.step([Buttons.EVADE | Buttons.RIGHT])
 	empty.step([0])
 	check(empty.dodge == "", "a missed jab commits through early recovery")
 	empty.step([0])
@@ -2770,7 +2805,7 @@ func test_melee_flow() -> void:
 	modern.fz = -basis[1]
 	modern._begin("punch1", 0)
 	modern.action_t = 10
-	modern.step([Buttons.RIGHT | Buttons.CANCEL])
+	modern.step([Buttons.RIGHT | Buttons.EVADE])
 	modern.cam = (modern.cam + 1) % modern.room.cameras.size()
 	modern.step([0])
 	modern.step([0])
@@ -2780,7 +2815,7 @@ func test_melee_flow() -> void:
 	air.tank = true
 	air._begin("kick3", 0)
 	air.action_t = air.attacks.kick3.start + air.attacks.kick3.active
-	air.step([Buttons.CANCEL | Buttons.LEFT])
+	air.step([Buttons.EVADE | Buttons.LEFT])
 	check(air.dodge == "", "a jumping finisher cannot be dodged out of in midair")
 
 	var opener = _facing_zombie(1.0)[0]
@@ -3171,7 +3206,7 @@ func test_handgun() -> void:
 	var stood := Vector2(s5.x, s5.z)
 	var faced := Vector2(s5.fx, s5.fz)
 	for i in 20:
-		s5.step([Buttons.UP | Buttons.LEFT | (Buttons.CANCEL if i == 5 else 0)])
+		s5.step([Buttons.UP | Buttons.LEFT | (Buttons.EVADE if i == 5 else 0)])
 	check(s5.reload_t > 0 and s5.aiming and s5.dodge == "" and Vector2(s5.x, s5.z).is_equal_approx(stood) and Vector2(s5.fx, s5.fz).is_equal_approx(faced), "reloading she neither walks, turns nor dodges, and the gun stays up with L1 let go")
 	# A blow cuts it short: no rounds go in.
 	s5.take_hit(s5.enemies[0], 5)
@@ -4001,7 +4036,7 @@ func test_awareness() -> void:
 	check(z.sees, "once aggroed it keeps her in sight by line of sight alone")
 
 
-## The dodge (D-159): CANCEL with a direction.
+## The dodge (D-159): EVADE with a direction.
 func test_dodge() -> void:
 	var run := func(tank: bool, held: int, face: Vector2, z0 := 0.0) -> Array:
 		var sim = RoomSim.new("lz_hall", "start")
@@ -4012,7 +4047,7 @@ func test_dodge() -> void:
 		sim.z = z0   # (the hall is 3 m wide: room for the dodge)
 		sim.fx = face.x
 		sim.fz = face.y
-		sim.step([held | Buttons.CANCEL])
+		sim.step([held | Buttons.EVADE])
 		var clip: String = sim.dodge
 		var n := 0
 		while sim.dodge != "" and n < 200:
@@ -4038,14 +4073,19 @@ func test_dodge() -> void:
 	check(side[0] in ["dodge_left", "dodge_right"] and side[1].normalized().dot(stick_right) > 0.95, "modern: the stick to her side dodges that way (%s)" % side[0])
 	# A blow cuts it short; without her armor she has none.
 	var sim = back[4]
-	sim.step([Buttons.DOWN | Buttons.CANCEL])
+	sim.step([Buttons.DOWN | Buttons.EVADE])
 	check(sim.dodge == "", "a short rest before the next dodge")
 	var bare = RoomSim.new("lz_hall", "start")
 	bare.armored = false
 	bare.tank = true
-	bare.step([Buttons.DOWN | Buttons.CANCEL])
+	bare.step([Buttons.DOWN | Buttons.EVADE])
 	check(bare.dodge == "", "without her armor she does not dodge")
-	# The window (D-161): the direction first, CANCEL a moment later.
+	var circle = RoomSim.new("lz_hall", "start")
+	circle.armored = true
+	circle.tank = true
+	circle.step([Buttons.DOWN | Buttons.CANCEL])
+	check(circle.dodge == "", "circle (cancel) no longer dodges: R2 does (D-351)")
+	# The window (D-161): the direction first, EVADE a moment later.
 	var late = RoomSim.new("lz_hall", "start")
 	late.enemies = []
 	late.armored = true
@@ -4056,8 +4096,8 @@ func test_dodge() -> void:
 	for i in 8:
 		late.step([Buttons.RIGHT])
 	check(Vector2(late.fx, late.fz).dot(-stick_right) < 0.9, "modern: the direction alone starts to turn her")
-	late.step([Buttons.RIGHT | Buttons.CANCEL])
-	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "modern: CANCEL a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
+	late.step([Buttons.RIGHT | Buttons.EVADE])
+	check(late.dodge == "dodge_back" and Vector2(late.fx, late.fz).distance_to(-stick_right) < 0.01, "modern: EVADE a moment after the direction still dodges, from the way she faced before (%s)" % late.dodge)
 	var slow = RoomSim.new("lz_hall", "start")
 	slow.enemies = []
 	slow.armored = true
@@ -4067,7 +4107,7 @@ func test_dodge() -> void:
 	slow.fz = -stick_right.y
 	for i in 40:
 		slow.step([Buttons.RIGHT])
-	slow.step([Buttons.RIGHT | Buttons.CANCEL])
+	slow.step([Buttons.RIGHT | Buttons.EVADE])
 	check(slow.dodge == "", "modern: long after the direction she is walking that way, and that is no dodge")
 	var spin = RoomSim.new("lz_hall", "start")
 	spin.enemies = []
@@ -4094,7 +4134,7 @@ func test_guard_dodge() -> void:
 			sim.step([held])
 		var to := Vector2(e.x - sim.x, e.z - sim.z).normalized()
 		check(sim.guard_index == e.index and Vector2(sim.fx, sim.fz).dot(to) > 0.96, "walk stays oriented to the threat after 26 ticks (%d)" % held)
-		sim.step([held | Buttons.CANCEL])
+		sim.step([held | Buttons.EVADE])
 		var expected := "dodge_left" if held == Buttons.LEFT else "dodge_right"
 		if held == Buttons.UP:
 			expected = ""

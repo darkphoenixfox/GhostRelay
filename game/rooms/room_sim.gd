@@ -96,7 +96,7 @@ const WALK_BACK_HURT := 0.45  # m/s when injured: about that clip's stride (it d
 ## the way she faces and springs back, left or right, whichever the direction
 ## is nearest to; there is no forward dodge. Its clip's own travel (the bake's
 ## fighter_root.json) moves her, DODGE_SCALE of it.
-const DODGE := Buttons.CANCEL
+const DODGE := Buttons.EVADE   # R1 (D-351)
 const DODGE_SCALE := 0.75     # of the clips' travel (1.7 m to a side, 2.0 m back at her size)
 const DODGE_COOL := 12        # ticks after one before the next
 ## With the modern controls a direction turns her at once, so a CANCEL that
@@ -474,7 +474,7 @@ const BELT_UNITS := 5
 ## to the nearest standing enemy she has a clear line to, ATTACK fires, SPECIAL
 ## reloads from her spare rounds. Shots are hitscan: the first standing enemy
 ## on the line is hit at once.
-const AIM := Buttons.TAB_L
+const AIM := Buttons.AIM   # L2 (D-351)
 const AIM_READY := 10         # ticks the gun takes to come up before it can fire
 const AIM_TURN := 0.3         # how much of the way to her target she turns each tick
 const SHOT_TICKS := 16        # ticks from one shot to the next

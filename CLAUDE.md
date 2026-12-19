@@ -76,8 +76,8 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-bot`: the autopilot plays.
 - `--gr-god`: players take no damage. In the rooms a blow still staggers her (D-109).
 - `--seed=N`
-- `--press=start,attack,hold:right:1.5` (`keep:tab_l` holds a button to the end of the run)
-  - Button names include `quick_u` / `quick_l` / `quick_r` / `quick_d` (the D-pad, D-346) and `block` (L2, D-349).
+- `--press=start,attack,hold:right:1.5` (`keep:aim` holds a button to the end of the run)
+  - Button names include `quick_u` / `quick_l` / `quick_r` / `quick_d` (the D-pad, D-346), `block`, `evade`, `aim` and `run` (L1, R1, L2, R2 by default, D-351). `--press` holds logical buttons, so it ignores the player's pad layout.
 - **F10** in the rooms (debug builds): the room again as it was when she last came in, enemies and items too (D-137).
 - **F5** in the rooms (debug builds): every door of the room opens, whatever its lock, key, code or events ask for (D-309).
 - **F4** / **F6** in the rooms (debug builds): no damage / infinite ammo for the gun in hand, each on and off, shown top right. They outlast F10 (D-302).

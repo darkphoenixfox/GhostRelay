@@ -106,7 +106,9 @@ A dodge pressed during the dodge cooldown, another dodge or the end of a stagger
 
 In DANGER (25 life or less) it takes two more blows to die: no blow kills you before you are in DANGER, and the first blow there leaves you at 1 life at worst (D-244).
 
-**Block (D-349).** Hold L2 (keyboard F) to block: you stand your ground with your fists up, and the stick turns you on the spot. A blow from in front takes a quarter of its damage, never your last life point, and pushes you back a little. Four ordinary blows, three hard swipes or two blows heavy enough to floor you break the block, and that blow staggers you. The block recovers a moment after the last blocked blow. A dodge breaks out of it.
+**Block (D-349).** Hold L1 (keyboard F; D-351) to block: you stand your ground with your fists up, and the stick turns you on the spot. A blow from in front takes a quarter of its damage, never your last life point, and pushes you back a little. Four ordinary blows, three hard swipes or two blows heavy enough to floor you break the block, and that blow staggers you. The block recovers a moment after the last blocked blow. A dodge breaks out of it.
+
+**Pad layout (D-351).** R2 runs, L2 aims, L1 blocks, R1 evades (with a direction), Cross interacts, Square punches, Triangle kicks (and reloads while aiming), Circle goes back in menus. The D-pad holds the item shortcuts, Options the inventory, Share/Back the settings. Settings > Buttons shows a drawing of the pad with what each button does, and the list of the actions the player can move: Cross on one, then the new button; an action already on that button takes the old one. The D-pad, Options and Share/Back stay put, so a menu can always be left. In menus L1 / R1 also switch tabs.
 
 **Perfect dodge (D-233).** A dodge started in the last 10 ticks before a swipe would land, while you are in its reach, slips it: time slows for a moment and nothing hits you for the rest of that dodge. The first strike you start within 75 ticks after it is a counter: its wind-up plays at double pace, and its blows take 2 life, stagger 1.5 times as long and add 4 ticks of hit-stop. The fight's last blow slows time for half a second (D-234).
 
@@ -116,7 +118,7 @@ A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodg
 
 ### Handgun
 
-The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L1, keyboard Q) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies. The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. With the gun up the stick walks you forward or back (D-141, D-172, D-265).
+The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L2, keyboard Q; D-351) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies. The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. With the gun up the stick walks you forward or back (D-141, D-172, D-265).
 
 Attack fires, once every 16 ticks. A shot goes along the gun and hits the first body on its line; locked on a body on the floor, your arms and gaze bend down to it. A shot takes 3 of a cyber zombie's 7 life. Special reloads: the magazine in the gun drops with whatever rounds are left, and the fullest spare goes in. A part-used magazine lies on the floor and can be picked up again. An empty gun clicks.
 

@@ -1,6 +1,7 @@
 ## The settings menu (D-154), opened with BACK (Esc / the pad's Back button):
 ## sound effects and music volume, how much your clothes reflect, the
-## antialiasing (D-342), modern or tank controls,
+## antialiasing (D-342), modern or tank controls, the pad's buttons (D-351:
+## its own page, ButtonsPage),
 ## the pickup window's wait on or off (D-278), restart the level,
 ## exit. The game is paused under it (the tree's pause); this node and the
 ## Audio autoload keep running. Up / down pick a row, left / right change it,
@@ -11,21 +12,23 @@ const UI = preload("res://core/ui/ui.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
 const ButtonHints = preload("res://game/view/button_hints.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
+const ButtonsPage = preload("res://game/view/buttons_page.gd")
 
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_CONTROLS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_CONTROLS", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
 const AA := 3
 const CONTROLS := 4
-const PICK_WAIT := 5
-const RESTART := 6
-const EXIT := 7
+const BUTTONS := 5
+const PICK_WAIT := 6
+const RESTART := 7
+const EXIT := 8
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.07       # (eight rows between the title and the hints)
+const ROW_STEP := 0.064      # (nine rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -38,6 +41,8 @@ var _bars: Array = []          # per volume row: its STEPS segments
 var _controls: Label
 var _aa: Label
 var _pick_wait: Label
+var _buttons: Label
+var _page: Control
 var _prev := 0
 var _held := 0.0
 var _opened := -1
@@ -73,7 +78,7 @@ func _init() -> void:
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == AA or i == CONTROLS or i == PICK_WAIT:
+		elif i == AA or i == CONTROLS or i == PICK_WAIT or i == BUTTONS:
 			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_anchor(v, 0.45 if i == AA else 0.5, 0.88, top, top + ROW_STEP)
@@ -82,6 +87,8 @@ func _init() -> void:
 				_aa = v
 			elif i == CONTROLS:
 				_controls = v
+			elif i == BUTTONS:
+				_buttons = v
 			else:
 				_pick_wait = v
 	var hints := ButtonHints.new()
@@ -91,6 +98,8 @@ func _init() -> void:
 	_anchor(row, 0.0, 1.0, 0.83, 0.91)
 	row.add_child(hints)
 	box.add_child(row)
+	_page = ButtonsPage.new()
+	add_child(_page)
 	visible = false
 
 
@@ -112,6 +121,7 @@ func open() -> void:
 	_held = 0.0
 	_opened = Engine.get_process_frames()
 	visible = true
+	_page.visible = false
 	get_tree().paused = true
 	_show()
 
@@ -126,6 +136,11 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	if not visible or Engine.get_process_frames() == _opened:
+		return
+	if _page.visible:
+		if not _page.tick(delta):
+			_prev = PlayerInput.menu_mask(0)
+			_show()
 		return
 	if PlayerInput.back_pressed():
 		close()
@@ -182,6 +197,11 @@ func _process(delta: float) -> void:
 				Settings.pick_wait = not Settings.pick_wait
 				Settings.apply()
 				Audio.play_pool("beep", BEEP_DB)
+			BUTTONS:
+				_page.open()
+				Audio.play_pool("beep", BEEP_DB)
+				_show()
+				return
 			RESTART:
 				close()
 				restart.emit()
@@ -211,3 +231,7 @@ func _show() -> void:
 		_names[CONTROLS].modulate.a = 0.25
 	_pick_wait.text = "<  %s  >" % tr("SET_ON" if Settings.pick_wait else "SET_OFF")
 	_pick_wait.modulate.a = 1.0 if at == PICK_WAIT else 0.6
+	_buttons.text = ">"
+	_buttons.modulate.a = 1.0 if at == BUTTONS else 0.6
+	var box: Control = _names[0].get_parent()
+	box.visible = not _page.visible

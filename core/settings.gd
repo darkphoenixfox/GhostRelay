@@ -4,7 +4,8 @@
 ## Dev, screenshot and test runs neither read nor write the file (D-009), so
 ## the director's own settings never change a check; --gr-tank picks the tank
 ## controls for such a run. `aa` is the antialiasing (D-342); --gr-aa=<mode>
-## picks one for such a run.
+## picks one for such a run. `pad` is the pad's buttons (D-351), kept by
+## PlayerInput; such runs keep the defaults.
 extends Node
 
 signal graphics_changed      # the antialiasing changed: views built earlier take it again
@@ -57,6 +58,7 @@ func _ready() -> void:
 			shine = clampi(int(cfg.get_value(SECTION, "shine", 6)), 0, STEPS)
 			pick_wait = bool(cfg.get_value(SECTION, "pick_wait", true))
 			aa = aa_index(str(cfg.get_value(SECTION, "aa", "")))
+			PlayerInput.set_pad(cfg.get_value(SECTION, "pad", {}) as Dictionary)
 	if Config.flag("gr-tank"):
 		tank = true
 	if Config.value("gr-aa") != "":
@@ -104,4 +106,5 @@ func save() -> void:
 	cfg.set_value(SECTION, "shine", shine)
 	cfg.set_value(SECTION, "pick_wait", pick_wait)
 	cfg.set_value(SECTION, "aa", AA_MODES[aa][0])
+	cfg.set_value(SECTION, "pad", PlayerInput.pad)
 	cfg.save(PATH)

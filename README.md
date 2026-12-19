@@ -23,13 +23,19 @@ Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#comba
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Move | WASD or arrows | Stick or D-pad |
-| Run | Shift | RB / R1 |
+| Move | WASD or arrows | Left stick |
+| Run | Shift | RT / R2 |
 | Interact | K or X | A / Cross |
 | Punch | J or Z | X / Square |
-| Kick | L or C | Y / Triangle |
-| Dodge sideways or back | Direction + B or Backspace | Direction + B / Circle |
-| Settings | Esc | Back |
+| Kick (reload while aiming) | L or C | Y / Triangle |
+| Aim the gun (hold) | Q | LT / L2 |
+| Block (hold) | F | LB / L1 |
+| Dodge sideways or back | Direction + B or Backspace | Direction + RB / R1 |
+| Item shortcuts | 1, 2, 3 | D-pad |
+| Inventory | Enter or Space | Menu / Options |
+| Settings | Esc | Back / Share |
+
+The pad's buttons can be changed in Settings > Buttons (D-351). In menus, LB / RB (L1 / R1) also switch tabs.
 
 Choose camera-relative or tank controls on the title screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.
 
