@@ -3021,3 +3021,6 @@ The director: add L2 to block. The pose is a static, fists-up position (the figh
 - **Breaking:** the blow that fills the bar still takes only 25%, but staggers you as any other blow (the hit reaction, the D-348 chain and guard after it). A floor-level blow that breaks the block staggers rather than floors. The bar empties, with a sharper crack over the hit sound.
 - **Not done:** the bar has no display. Its sound and the stagger tell you, for now.
 - Tests: holding still with the stick held; a quarter of the damage and the shove, no stagger; a blow from behind lands; three ordinary blows held and the fourth breaks and staggers; two heavy blows break it without a fall; the bar drains; never the last point; a dodge breaks off.
+
+## D-350: the block bar stays hidden (2026-12-19)
+The director: no bar. D-349's block bar gets no display, now or later. You learn its state from the knock of each blocked blow and the crack and stagger when it breaks. This supersedes the "for now" in D-349.
