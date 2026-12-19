@@ -64,10 +64,15 @@ function aim(cam) {
 function sample(px,py) {
   const i = (px-W/2)/focal, j = (H/2-py)/focal;
   const vx = fx + rx*i + ux*j, vy = fy + uy*j, vz = fz + rz*i + uz*j;
-  const side = ((vx>0 ? X : -X)-cx)/vx;
-  const back = (-Z-cz)/vz;
+  // A wall the camera stands beyond is cut away: a camera outside a corner
+  // (D-369) sees the far walls through it, so a hit behind the eye is no hit.
+  const ahead = t => t > 0 ? t : Infinity;
+  const side = ahead(((vx>0 ? X : -X)-cx)/vx);
+  let back = ahead((-Z-cz)/vz);
+  if (abs(cx+back*vx) > X) back = Infinity;   // the end wall stops at the corners
   const ground = vy < 0 ? -cy/vy : Infinity;
   const t = min(side,back,ground);
+  if (t === Infinity) { red=7; green=15; blue=27; return room.depth_far; }   // the void past a corner
   const x = cx+t*vx, y = cy+t*vy, z = cz+t*vz;
   const mat = t === ground, end = t === back;
   const u = mat || end ? x : z, v = mat ? z : y;
@@ -79,7 +84,7 @@ function sample(px,py) {
   const light = 21*exp(-.08*sq(wx+1.4)-.12*sq(wz+.7));
   let tone = (mat ? 153 : end ? 158 : x<0 ? 135 : 123) + light + 2.6*tile;
   tone += mat ? -4*z : 24*min(1,y/3);
-  tone -= 40*exp(-rim*5) + 22*exp(-rim*32);
+  tone -= 40*exp(-max(rim,0)*5) + 22*exp(-max(rim,0)*32);
   if (!mat) tone -= 28*exp(-corner*4);
   tone -= 5*(sq(2*px/W-1)+sq(2*py/H-1));
   red=tone+44; green=tone+53; blue=tone+64;   // near-white tiles (director, D-258)
@@ -119,8 +124,11 @@ function sample(px,py) {
     if (edge<.09) mix(28,42,56,.82);
     if (edge<.065 && edge>.043) mix(201,230,238,1);
     if (edge<0) mix(17,26,39,.79);
-    if (z>Z+.018 && z<Z+.075 && grid((x+z)*5)<.22) mix(152,176,187,.7);
-    if (z>Z+.13) mix(7,15,27,min(.8,(z-Z-.13)*.75));
+    // Beyond an open side: the lip's hazard ticks, then the dark apron. A camera
+    // outside a corner sees a second open side along x (D-369).
+    const out = max(z-Z, abs(x)-X);
+    if (out>.018 && out<.075 && grid((x+z)*5)<.22) mix(152,176,187,.7);
+    if (out>.13) mix(7,15,27,min(.8,(out-.13)*.75));
   } else {
     // Skirting, inset strip lights and a narrow rail at the three-metre mark.
     const rail = abs(y-room.wall_h);
@@ -153,7 +161,7 @@ room.cameras.forEach((cam, index) => {
     let r=0,g=0,b=0;
     for (const [i,j] of samples) {
       const t = sample(x+i,y+j);
-      if (i===.5 && j===.5) depth.writeUIntBE(round(t/room.depth_far*16777215),k,3);
+      if (i===.5 && j===.5) depth.writeUIntBE(round(min(t,room.depth_far)/room.depth_far*16777215),k,3);
       r+=red; g+=green; b+=blue;
     }
     const grain = (random()+random()-1)*4;
