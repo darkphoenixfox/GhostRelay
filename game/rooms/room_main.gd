@@ -90,6 +90,9 @@ const HEAVY_LAYER_DB := -5.0  # a deep thump under a heavy impact
 ## longer one.
 const SLOW_PERFECT := [0.35, 0.3]
 const SLOW_LAST := [0.3, 0.5]
+const SLOW_PARRY := [0.3, 0.5]   # a parry (D-367)
+const PARRY_AT := 0.4            # of the way from her to the attacker: where the blow meets her guard
+const PARRY_Y := 1.3             # m up: her forearms
 ## In focus (D-245) the picture is tinted slightly blue, easing in and out over FOCUS_TINT_EASE real seconds.
 const FOCUS_TINT := Color(0.84, 0.92, 1.0)
 const FOCUS_TINT_EASE := 0.2
@@ -844,7 +847,10 @@ func _on_events() -> void:
 			"kip_up":   # up off the floor with a kick (D-362): the legs through the air, and her effort
 				Audio.play("whoosh", -3.0, 0.85)
 				Audio.play_pool("her_grunt", HER_GRUNT_EFFORT_DB, randf_range(1.02, 1.1))
-			"parry":   # a blow turned aside (D-360): a sharp ring and a jolt
+			"parry":   # a blow turned aside (D-360): a sharp ring and a jolt, time slows and sparks fly off her guard (D-367)
+				_slow(SLOW_PARRY[0], SLOW_PARRY[1])
+				var to := Vector3(ev.ex - ev.x, 0.0, ev.ez - ev.z)
+				_muzzle.clash(Vector3(ev.x, PARRY_Y, ev.z) + to * PARRY_AT, to.normalized() if to.length() > 0.01 else Vector3.FORWARD)
 				Audio.play_pool("hit_heavy", -3.0, randf_range(1.5, 1.6))
 				Audio.play_pool("hit_light", -5.0, randf_range(1.25, 1.35))
 				_shake = maxf(_shake, SHAKE_HURT * 0.5)

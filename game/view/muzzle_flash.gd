@@ -123,6 +123,62 @@ func _layer(g: GeometryInstance3D) -> void:
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## A blow turned aside on her armour (D-367): at `at` a shower of white-hot
+## sparks off the metal, thrown up and out to both sides of the blow's line
+## `dir` (unit, level), falling as they cool, and a moment of their light.
+func clash(at: Vector3, dir: Vector3) -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var l := OmniLight3D.new()
+	l.position = at
+	l.light_color = LIGHT_COLOR
+	l.light_energy = LIGHT_ENERGY
+	l.omni_range = 3.0
+	l.omni_attenuation = 1.2
+	l.light_cull_mask = FIGHTER_LAYER | FIXED_LAYER
+	l.shadow_enabled = false
+	root.add_child(l)
+	_flashes.append([root, [], l, 0.0])
+	var side := dir.cross(Vector3.UP).normalized()
+	for k in 3:   # to each side, and back toward the attacker
+		var p := CPUParticles3D.new()
+		p.one_shot = true
+		p.explosiveness = 0.95
+		p.amount = 16
+		p.lifetime = 0.45
+		p.lifetime_randomness = 0.6
+		p.direction = ((side if k == 0 else (-side if k == 1 else dir)) + Vector3(0, 0.7, 0)).normalized()
+		p.spread = 38.0
+		p.initial_velocity_min = 2.0
+		p.initial_velocity_max = 7.5
+		p.damping_min = 3.0
+		p.damping_max = 7.0
+		p.gravity = Vector3(0, -9.0, 0)
+		p.particle_flag_align_y = true
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		ramp.colors = PackedColorArray([Color(1.8, 1.6, 1.2), Color(1.3, 0.6, 0.15), Color(0.5, 0.1, 0.0, 0.0)])
+		p.color_ramp = ramp
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var m := CylinderMesh.new()
+		m.top_radius = 0.004
+		m.bottom_radius = 0.004
+		m.height = 0.09
+		m.radial_segments = 4
+		m.rings = 1
+		m.material = mat
+		p.mesh = m
+		_layer(p)
+		p.position = at
+		add_child(p)
+		p.emitting = true
+		get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
 ## Burning grains of powder: a few white-hot sparks thrown on ahead, quickly gone.
 func _sparks(at: Vector3, dir: Vector3) -> void:
 	var p := CPUParticles3D.new()

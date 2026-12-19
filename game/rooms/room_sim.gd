@@ -316,6 +316,7 @@ var queued := ""             # the next move, pressed during this one
 const GUARD_FORWARD := 0.82  # diagonals count as sidesteps, straight ahead never does
 const GUARD_ENTER := 2.5     # an opponent this near is the one she squares up to, in an exchange
 const GUARD_LEAVE := 3.3     # a wider release radius prevents switching at the edge
+const EVADE_RANGE := 4.0     # an evade is judged from an enemy on its feet this near, or one swinging at her from this near (D-366)
 ## Switching on purpose (D-236): the stick held within SWITCH_COS of another
 ## enemy in reach of the guard for SWITCH_TICKS makes it the one she faces.
 const SWITCH_COS := 0.94     # about 20 degrees
@@ -1361,6 +1362,11 @@ func step(inputs: Array) -> void:
 	var run_held := m & Buttons.RUN != 0 and m & DIRS != 0
 	if run_held and action == "" and dodge == "":   # a run breaks off the exchange (D-357)
 		engage_t = 0
+	var threat = _threat()   # an enemy swinging at her is an exchange too (D-366): she squares up to it
+	if threat != null and not run_held and armored and not aiming and control:
+		if engage_t == 0 or guard_index < 0:
+			guard_index = threat.index
+		engage_t = engage_ticks
 	if not armored or aiming or reload_t > 0 or not control:
 		guard_index = -1
 	elif action == "" and dodge == "" and hurt == 0:
@@ -1379,6 +1385,10 @@ func step(inputs: Array) -> void:
 	if dodge == "" and action == "" and hurt == 0 and armored and dodge_cool == 0 and reload_t == 0 and dodge_dirs >= 0:
 		dodge_buf_t = 0
 		var near := guard
+		if near == Vector2.ZERO and threat != null:   # from the one swinging at her, also at a run (D-366)
+			near = Vector2(threat.x - x, threat.z - z).normalized()
+			guard_index = threat.index
+			engage_t = engage_ticks
 		if near == Vector2.ZERO and not run_held:   # one near enough to be dodging: it is judged from that one (D-220, D-357)
 			near = _near_opponent()
 		_begin_dodge(dodge_dirs, -1, near)
@@ -3504,14 +3514,31 @@ func _stick(m: int) -> Array:
 	return [wx / ln, wz / ln]
 
 
-## The way to the nearest hunting enemy on its feet, in sight and within
-## GUARD_ENTER, and it becomes the one she is squared up to: a dodge with it
-## near is an exchange (D-357). Zero when there is none.
+## The nearest enemy in the wind-up of a blow, turned her way, in sight and
+## within EVADE_RANGE (D-366), or null.
+func _threat():
+	var best := EVADE_RANGE
+	var found = null
+	for e in enemies:
+		if e.dead or not e.winding():
+			continue
+		var delta := Vector2(x - e.x, z - e.z)
+		var distance := delta.length()
+		if distance < 0.001 or distance > best or e.fx * delta.x + e.fz * delta.y < 0.0 or not Geom.clear_line(sight_walls, x, z, e.x, e.z):
+			continue
+		best = distance
+		found = e
+	return found
+
+
+## The way to the nearest enemy on its feet, in sight and within EVADE_RANGE
+## (D-366; hunting or not), and it becomes the one she is squared up to: a
+## dodge with it near is an exchange (D-357). Zero when there is none.
 func _near_opponent() -> Vector2:
-	var best := GUARD_ENTER
+	var best := EVADE_RANGE
 	var heading := Vector2.ZERO
 	for e in enemies:
-		if not e.aggro or e.lying() or not e.open():
+		if e.lying() or not e.open():
 			continue
 		var delta := Vector2(e.x - x, e.z - z)
 		var distance := delta.length()
@@ -3816,7 +3843,7 @@ func take_hit(e, damage: int, share := 1.0) -> void:
 		e.braced = false
 		e.take_hit(x, z, PARRY_PUSH, PARRY_STUN, 0)
 		e.freeze = PARRY_STOP
-		events.append({"type": "parry", "x": x, "z": z, "dx": from.x, "dz": from.y, "by": e.base})
+		events.append({"type": "parry", "x": x, "z": z, "dx": from.x, "dz": from.y, "ex": e.x, "ez": e.z, "by": e.base})
 		return
 	if blocked:   # (D-349) a quarter of the blow; the bar fills, more for a harder one
 		block_bar += maxf(1.0, 1.0 + (share - 1.0) * 2.0)

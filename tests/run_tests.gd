@@ -125,6 +125,7 @@ func _initialize() -> void:
 	test_awareness()
 	test_guard_dodge()
 	test_exchange()
+	test_evade_near()
 	test_counter_aim()
 	test_parry()
 	test_kip_up()
@@ -4079,6 +4080,59 @@ func test_dodge() -> void:
 
 
 ## D-357: she squares up to an opponent only in an exchange; else she moves freely.
+## An evade is judged from an enemy near or swinging at her, however long the stick was held (D-366).
+func test_evade_near() -> void:
+	var make := func(dist: float, swing: bool) -> Array:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		sim.armored = true
+		sim.step([0])
+		var b: Array = sim.camera_basis(sim.cam)
+		var up := Vector2(b[2], b[3])
+		var e = sim.enemies[0]
+		e.roar = 0
+		e.cool = 999
+		e.hold = 999
+		e.freeze = 9999
+		e.x = sim.x + up.x * dist
+		e.z = sim.z + up.y * dist
+		e.fx = -up.x
+		e.fz = -up.y
+		if swing:
+			e.aggro = true
+			e.attack_t = 1
+		sim.fx = up.x
+		sim.fz = up.y
+		return [sim, e]
+	var sides := ["dodge_left", "dodge_right"]
+	var r: Array = make.call(3.0, false)
+	var sim = r[0]
+	for i in 40:
+		sim.step([Buttons.RIGHT])
+	check(sim.guard_index == -1, "an enemy 3 m off, not swinging: she walks freely")
+	sim.step([Buttons.RIGHT | Buttons.EVADE])
+	check(sim.dodge in sides, "a sideways evade after a long hold, an enemy 3 m off: a sidestep (%s)" % sim.dodge)
+	r = make.call(8.0, false)
+	sim = r[0]
+	for i in 40:
+		sim.step([Buttons.RIGHT])
+	sim.step([Buttons.RIGHT | Buttons.EVADE])
+	check(sim.dodge == "roll", "with no enemy near it is the roll, the way she goes (%s)" % sim.dodge)
+	r = make.call(2.0, true)
+	sim = r[0]
+	var e = r[1]
+	check(e.winding(), "(the enemy is winding up)")
+	for i in 12:
+		sim.step([Buttons.RIGHT])
+	check(sim.guard_index == e.index and sim.strafe != 0, "an enemy swinging at her: she squares up to it and sidesteps")
+	r = make.call(2.0, true)
+	sim = r[0]
+	for i in 30:
+		sim.step([Buttons.RIGHT | Buttons.RUN])
+	check(sim.guard_index == -1, "at a run she does not square up")
+	sim.step([Buttons.RIGHT | Buttons.RUN | Buttons.EVADE])
+	check(sim.dodge in sides, "but an evade at a run is still judged from the one swinging at her (%s)" % sim.dodge)
+
+
 func test_exchange() -> void:
 	var make := func() -> Array:
 		var sim := RoomSim.new("training", "practice", {"enemies": 1})

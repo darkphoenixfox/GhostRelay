@@ -3124,3 +3124,26 @@ The director asked to refine the hands on the gun: the right hand round the grip
 - **Not done, the trigger finger:** the rig has one finger chain a hand (Index1 to Index3) that all four fingers follow, plus the thumb. The index cannot lie on the trigger while the others hold the grip until the model's fingers are rigged apart.
 - **Not done, the left hand's place:** it stays where the aiming clip puts it. Moving it onto the grip needs arm IK.
 - `tools/closeup.gd` renders your character from hand distance (right, left, top, under, front, back) or whole (wide), after holding given buttons for a number of ticks; `--floor` knocks you down first. It was used for these and for checking the kip up and the gun sidestep.
+
+## D-366: an evade is judged from an enemy near or swinging at you (2026-12-19)
+The director, on trying D-357: evading an incoming attack is extremely difficult. Approaching an enemy, not squared up, a sideways push turns you, so a sideways evade almost never comes out. Either lock on when close, or make the evade work while turning.
+- **Cause:** once the stick had been held more than 14 ticks you had turned to it, so the evade was the roll forward (D-363), unless the enemy was already hunting you, within 2.5 m, and you were not running.
+- **The evade works while turning (the director's second option, which keeps D-357's free movement):** an evade is judged from the nearest enemy on its feet in sight within `EVADE_RANGE` 4 m, hunting or not. At a run it is still judged from your own heading, so the roll forward stays, except when an enemy is in the wind-up of a blow turned your way within 4 m: then it is judged from that one, run or not.
+- **A swing at you is an exchange:** an enemy within 4 m starting a blow your way squares you up to it (unless you run), so the stick sidesteps while the blow comes.
+- Toward the enemy within 35 degrees is still the roll, the way the stick points.
+- Tests: a sidestep after a long hold with an enemy 3 m off; the roll with none near; squared up by a swing; not at a run, but the evade at a run goes sideways.
+
+## D-367: a parry slows time and throws sparks (2026-12-19)
+The director: there is no indication of a perfect block; slow the game for 0.5 s and use spark particles where the impact happened. Supersedes "no slow motion" in D-360.
+- **Time** slows to 30 % for half a second (`SLOW_PARRY`), as on the fight's last blow. No focus: that stays the perfect evade's.
+- **Sparks:** `MuzzleFlash.clash`, where the blow meets your guard (0.4 of the way to the attacker, at forearm height): 48 thin white-hot streaks thrown up and out to both sides and back at the attacker, falling and cooling to orange, with a moment of warm light on the characters. The same look as the gunshot's burning powder (D-315), no placeholder squares.
+- The sim's `parry` event carries the attacker's position for it.
+
+## D-368: both hands are set against the gun (2026-12-19)
+The director: the gun hold still does not look right, with a picture of a correct two-handed grip. D-365's small moves were not enough: the hands were wherever the aiming clip left them, and the gun sat ahead of them. Supersedes D-365's placement and its "needs arm IK".
+- **`GunGrip` now places the hands from the gun** (its frame is passed in each frame: yaw, the aim's pitch, the recoil). The right hand is turned to the grip: palm on its right side, fingers round its front under the trigger guard, 16 degrees inward and 14 down. The left wrist is brought to 6 cm left of the right one, the left arm bent to reach it (shoulder and elbow, the elbow down and out), and the left hand turned 24 degrees inward and 38 down, so its fingers wrap over the right hand's.
+- **The gun** is placed from the right wrist in its own frame (`GUN_AT`), 7 cm below and 7.5 cm ahead: the hand is high on the grip, under the slide's rear.
+- **Fingers:** the right hand's curl further (62, 92, 80 degrees) so the tips hug the grip; both thumbs lie forward along the frame.
+- **The same in every clip:** standing, walking, backing, the sidestep and aiming down hold it alike, since nothing depends on the clip's hand pose any more. `AimPitch` now runs before it.
+- **Still not done, the trigger finger:** the model has one finger chain a hand, so the index curls with the others, on the trigger. Indexed straight along the frame needs the fingers rigged apart in the model.
+- Set on `tools/closeup.gd` renders at hand distance and at the game's.

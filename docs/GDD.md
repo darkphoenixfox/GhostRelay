@@ -92,13 +92,13 @@ The running kick keeps its takeoff heading. A wall or tall prop within 2.5 m can
 
 ### Facing and dodging
 
-You move freely, facing where you walk, also next to an enemy. You square up to an opponent only in an exchange (D-357): for 1.5 s after you land a blow, take or block one, or evade with a hunting enemy within 2.5 m. Squared up, you face it, the stick sidesteps and backs off, and the stick held at another enemy switches to it (D-236). The hold reaches 3.3 m and breaks on cover or a fall. Running ends it at once.
+You move freely, facing where you walk, also next to an enemy. You square up to an opponent only in an exchange (D-357): for 1.5 s after you land a blow, take or block one, evade with an enemy within 4 m, or an enemy within 4 m starts a swing at you (D-366). Squared up, you face it, the stick sidesteps and backs off, and the stick held at another enemy switches to it (D-236). The hold reaches 3.3 m and breaks on cover or a fall. Running ends it at once.
 
 Enemies take turns. Only one swipe winds up at a time; it holds the turn until its blow lands or misses. The others wait just out of reach at 1.3 m. An enemy outside the camera's picture never starts a swipe, including a counter after its stagger (D-225). The waiting enemies spread round you, at least 80° apart, and shift their places now and then (D-240).
 
 An enemy wises up to a long beating: blows less than a second apart count as one beating, and after the seventh (the longest route) each blow staggers it 15 % less, down to 40 %. A short string works as always; mashing on and on leaves gaps for its counter (D-241). Your hook, the third punch, leaves you short half the time: it staggers the enemy only briefly, and the counter it throws as soon as it is free comes through your blows, so you dodge or take it (D-332).
 
-Hold a direction, then press evade. With a hunting enemy within 2.5 m the direction is relative to it, even after a long hold, unless you are running; forward diagonals sidestep. Straight ahead is the roll forward (D-363): 2.7 m in under a second, out of a walk or a run, and you come up running if the stick is still held. Dodging relies on moving clear of the hit and grants no invulnerability.
+Hold a direction, then press evade. With an enemy on its feet within 4 m the direction is relative to it, even after a long hold, unless you are running; an enemy swinging at you from within 4 m counts at a run too (D-366). Forward diagonals sidestep. Straight ahead is the roll forward (D-363): 2.7 m in under a second, out of a walk or a run, and you come up running if the stick is still held. Dodging relies on moving clear of the hit and grants no invulnerability.
 
 A blow as hard as the running flip kick (AlterEgo's running kick and jumping kick, the termininja's leap) floors you: you fall, lie a moment and get up, about 2.9 s, and nothing lands on you while you are down (D-331). No stun lock: at most three blows chain into one stagger, and for half a second after a stagger or getting up no blow lands, so you can dash away; a dodge pressed during the stagger goes as it ends, and your own attack ends that guard (D-348).
 
@@ -108,7 +108,7 @@ In DANGER (25 life or less) it takes two more blows to die: no blow kills you be
 
 **Counter aim (D-358).** The counter or drop kick after a perfect dodge or a parry goes for the enemy whose blow you slipped, while it stands. The direction still held from the dodge does not aim it; a new push of the stick does.
 
-**Parry (D-360).** Block pressed no more than 10 ticks before a blow from in front lands turns it aside: no damage, nothing on the block's bar, the attacker staggers back, and your next strike within the counter window is a counter. A strike pressed with your fists still up goes at once. A new parry window opens 0.5 s after the last at the soonest. No slow motion: that stays the perfect evade's.
+**Parry (D-360).** Block pressed no more than 10 ticks before a blow from in front lands turns it aside: no damage, nothing on the block's bar, the attacker staggers back, and your next strike within the counter window is a counter. A strike pressed with your fists still up goes at once. A new parry window opens 0.5 s after the last at the soonest. Time slows to 30 % for half a second and sparks fly off your guard where the blow met it (D-367); focus stays the perfect evade's.
 
 **Kip up (D-362).** Knocked down, press kick any time while you fall or lie: as your body reaches the floor you spring up with a kick instead of rising slowly. It takes 1 life from every enemy on its feet within 1.6 m, all round you, and staggers them back. Nothing lands on you meanwhile.
 
