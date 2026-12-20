@@ -100,6 +100,7 @@ func _ready() -> void:
 
 
 func open(def: Dictionary) -> void:
+	_stop_sound()
 	_def = def
 	var path := DIR + str(def.get("file", ""))
 	var video: bool = def.get("kind", "scroll") == "video"
@@ -142,6 +143,12 @@ func start() -> void:
 		Audio.play("cine:" + snd)
 
 
+func _stop_sound() -> void:
+	var sound := str(_def.get("sound", ""))
+	if sound != "":
+		Audio.stop("cine:res://assets/sfx/" + sound)
+
+
 ## Fully in at once, with no fade: a cinematic the game opens on must not
 ## let the room show through first (D-227).
 func snap() -> void:
@@ -151,6 +158,7 @@ func snap() -> void:
 
 func close() -> void:
 	_open = false
+	_stop_sound()
 	_video.stop()
 	_comic.stop()
 

@@ -99,7 +99,15 @@ func show_quick(quick: Dictionary, counts: Dictionary, in_hand: String, hidden: 
 			_have[d] = n
 			_drawings[d].show_model(ItemKinds.model(kind) if kind != "" else "")
 			changed = true
-		_drawings[d].modulate.a = 1.0 if n > 0 else 0.3
+		var weapon := kind != "" and ItemKinds.type(kind) in ["ranged", "melee"]
+		var alpha := 1.0
+		if kind == "":
+			alpha = 0.0
+		elif n <= 0:
+			alpha = 0.22
+		elif weapon and kind != in_hand:
+			alpha = 0.45
+		_drawings[d].modulate.a = alpha
 		_counts[d].text = "" if kind == "" or ItemKinds.slot(kind) != "belt" else "x%d" % n
 		var key := ""
 		if ButtonHints.current() == "keys":   # a pad shows the cross; the keyboard its keys

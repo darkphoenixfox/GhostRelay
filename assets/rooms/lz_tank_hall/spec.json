@@ -2,23 +2,23 @@
  "id": "lz_tank_hall",
  "floor": [
   [
-   -5.0,
+   -5,
    5.645
   ],
   [
-   5.0,
+   5,
    5.645
   ],
   [
-   5.0,
+   5,
    -5.645
   ],
   [
-   -5.0,
+   -5,
    -5.645
   ]
  ],
- "wall_h": 5.0,
+ "wall_h": 5,
  "colors": {
   "floor": [
    0.08,
@@ -35,254 +35,128 @@
   {
    "name": "vat_00_base",
    "pos": [
-    -2.8,
-    0.0,
-    -3.727
+    -4.09,
+    0,
+    -4.12
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    2.95
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_00",
-   "pos": [
-    -2.8,
-    0.4,
-    -3.727
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": false
+   "block": true
   },
   {
    "name": "vat_01_base",
    "pos": [
-    -2.8,
-    0.0,
-    -0.932
+    -4.09,
+    0,
+    -1.13
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    2.95
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_01",
-   "pos": [
-    -2.8,
-    0.4,
-    -0.932
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": true
+   "block": true
   },
   {
    "name": "vat_02_base",
    "pos": [
-    -2.8,
-    0.0,
-    1.863
+    -4.09,
+    0,
+    2
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    3.21
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_02",
-   "pos": [
-    -2.8,
-    0.4,
-    1.863
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": false
+   "block": true
   },
   {
    "name": "vat_10_base",
    "pos": [
-    2.8,
-    0.0,
-    -3.727
+    4.09,
+    0,
+    -4.12
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    2.95
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_10",
-   "pos": [
-    2.8,
-    0.4,
-    -3.727
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": true
+   "block": true
   },
   {
    "name": "vat_11_base",
    "pos": [
-    2.8,
-    0.0,
-    -0.932
+    4.09,
+    0,
+    -1.13
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    2.95
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_11",
-   "pos": [
-    2.8,
-    0.4,
-    -0.932
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": false
+   "block": true
   },
   {
    "name": "vat_12_base",
    "pos": [
-    2.8,
-    0.0,
-    1.863
+    4.09,
+    0,
+    2
    ],
    "size": [
-    1.6,
+    1.78,
     0.4,
-    1.6
+    3.21
    ],
    "color": [
     0.32,
     0.34,
     0.37
    ],
-   "block": true,
-   "shape": "cylinder"
-  },
-  {
-   "name": "vat_12",
-   "pos": [
-    2.8,
-    0.4,
-    1.863
-   ],
-   "size": [
-    1.3,
-    3.0,
-    1.3
-   ],
-   "color": [
-    0.6,
-    0.85,
-    0.95
-   ],
-   "shape": "cylinder",
-   "glass": true
+   "block": true
   },
   {
    "name": "glass_floor",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     -0.932
    ],
    "size": [
-    3.0,
+    3,
     0.01,
-    6.0
+    6
    ],
    "color": [
     0.6,
@@ -293,12 +167,12 @@
   {
    "name": "feeds",
    "pos": [
-    0.0,
+    0,
     4.5,
     -0.932
    ],
    "size": [
-    8.0,
+    8,
     0.3,
     0.4
    ],
@@ -311,8 +185,8 @@
   {
    "name": "obs_window",
    "pos": [
-    0.0,
-    3.0,
+    0,
+    3,
     5.615
    ],
    "size": [
@@ -327,28 +201,10 @@
    ]
   },
   {
-   "name": "guard",
-   "pos": [
-    3.6,
-    0.0,
-    -4.845
-   ],
-   "size": [
-    1.6,
-    0.3,
-    0.6
-   ],
-   "color": [
-    0.2,
-    0.22,
-    0.3
-   ]
-  },
-  {
    "name": "door_lz_research",
    "pos": [
-    0.0,
-    0.0,
+    0,
+    0,
     5.605
    ],
    "size": [
@@ -368,32 +224,32 @@
   {
    "pos": [
     -2.8,
-    2.0,
+    2,
     -0.932
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 250,
    "energy": 1.2,
-   "range": 7.0
+   "range": 7
   },
   {
    "pos": [
     2.8,
-    2.0,
+    2,
     -0.932
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 250,
    "energy": 1.2,
-   "range": 7.0
+   "range": 7
   },
   {
    "name": "ceiling_0",
@@ -404,12 +260,12 @@
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
@@ -420,60 +276,60 @@
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_2",
    "pos": [
-    0.0,
+    0,
     4.8,
     -3.763
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_3",
    "pos": [
-    0.0,
+    0,
     4.8,
-    0.0
+    0
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_4",
    "pos": [
-    0.0,
+    0,
     4.8,
     3.763
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_5",
@@ -484,12 +340,12 @@
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_6",
@@ -500,43 +356,58 @@
    ],
    "color": [
     0.6,
-    1.0,
+    1,
     0.55
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
+  },
+  {
+   "pos": [
+    0,
+    2.5,
+    4.2
+   ],
+   "color": [
+    0.65,
+    0.91,
+    1
+   ],
+   "power": 155,
+   "energy": 0.7,
+   "range": 6
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    4.7,
-    4.75,
-    -1.882
+    0.05,
+    4.35,
+    2.49
    ],
    "look": [
-    2.168,
-    0.6,
-    -4.638
+    0.019,
+    0.593,
+    -3.764
    ],
-   "fov": 60,
+   "fov": 63.8,
    "zone": [
     [
-     -5.0,
+     -5,
      -1.882
     ],
     [
-     5.0,
+     5,
      -1.882
     ],
     [
-     5.0,
+     5,
      -5.645
     ],
     [
-     -5.0,
+     -5,
      -5.645
     ]
    ]
@@ -544,31 +415,31 @@
   {
    "id": "b",
    "pos": [
-    4.7,
-    4.75,
-    1.882
+    -0.12,
+    3.3,
+    5.25
    ],
    "look": [
-    2.168,
-    0.6,
-    -0.874
+    0,
+    1.06,
+    -0.8
    ],
-   "fov": 60,
+   "fov": 71,
    "zone": [
     [
-     -5.0,
+     -5,
      1.882
     ],
     [
-     5.0,
+     5,
      1.882
     ],
     [
-     5.0,
+     5,
      -1.882
     ],
     [
-     -5.0,
+     -5,
      -1.882
     ]
    ]
@@ -576,32 +447,64 @@
   {
    "id": "c",
    "pos": [
-    -4.7,
-    4.75,
-    5.345
+    0.13,
+    4.32,
+    -2.5
    ],
    "look": [
-    -2.156,
-    0.6,
-    2.601
+    0.049,
+    0.579,
+    3.764
    ],
-   "fov": 60,
+   "fov": 63.9,
    "zone": [
     [
-     -5.0,
+     -5,
      5.645
     ],
     [
-     5.0,
+     5,
      5.645
     ],
     [
-     5.0,
+     5,
      1.882
     ],
     [
-     -5.0,
+     -5,
      1.882
+    ]
+   ]
+  },
+  {
+   "id": "breach",
+   "pos": [
+    0.3,
+    2.15,
+    3.25
+   ],
+   "look": [
+    -3.45,
+    1.66,
+    -0.91
+   ],
+   "fov": 41,
+   "zone": [
+    [
+     -4.7,
+     -0.76
+    ],
+    [
+     -3.72,
+     -0.76
+    ],
+    [
+     -3.72,
+     -1.45
+    ],
+    [
+     -4.7,
+     -1.45
     ]
    ]
   }
@@ -633,18 +536,30 @@
  ],
  "spawns": {
   "from_lz_research": [
-   0.0,
+   0,
    4.745,
    180
   ]
  },
+ "enemies": [
+  {
+   "id": "relapse_1",
+   "kind": "relapse",
+   "pos": [
+    -1.08,
+    1.52
+   ],
+   "yaw": 180,
+   "off": true
+  }
+ ],
  "items": [
   {
    "kind": "orison_card",
    "pos": [
-    3.4,
-    0.0,
-    -4.472
+    2.09,
+    0,
+    -4.5
    ],
    "yaw": 30
   }
@@ -654,9 +569,9 @@
    "id": "canister_1",
    "type": "gas_canister",
    "pos": [
-    -4.4,
-    0.0,
-    -4.945
+    -3.015,
+    0,
+    -4.88
    ],
    "yaw": 0,
    "dynamic": true,
@@ -666,7 +581,7 @@
     0.3
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ],
    "round": true
@@ -675,9 +590,9 @@
    "id": "canister_2",
    "type": "gas_canister",
    "pos": [
-    -4.4,
-    0.0,
-    -4.379
+    -2.68,
+    0,
+    -4.79
    ],
    "yaw": 0,
    "dynamic": true,
@@ -687,7 +602,7 @@
     0.3
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ],
    "round": true
@@ -696,9 +611,9 @@
    "id": "cart_1",
    "type": "med_cart",
    "pos": [
-    4.2,
-    0.0,
-    3.354
+    3.78,
+    0,
+    4.48
    ],
    "yaw": 90,
    "dynamic": true,
@@ -708,7 +623,7 @@
     0.45
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ]
   },
@@ -717,7 +632,7 @@
    "type": "iv_stand",
    "pos": [
     1.5,
-    0.0,
+    0,
     2.795
    ],
    "yaw": 0,
@@ -728,64 +643,56 @@
     0.5
    ],
    "rise": [
-    0.0,
+    0,
     1.9
    ]
   }
  ],
- "enemies": [
+ "emitters": [
   {
-   "kind": "relapse",
+   "id": "vat_leak",
+   "preset": "gas",
    "pos": [
-    -1.0,
-    -2.795
+    -2.8,
+    0.3,
+    -3.727
    ],
-   "yaw": 0,
-   "id": "relapse_1",
-   "down": true
-  }
- ],
- "areas": [
-  {
-   "id": "deep",
-   "poly": [
-    [
-     -5.0,
-     -1.398
-    ],
-    [
-     5.0,
-     -1.398
-    ],
-    [
-     5.0,
-     -5.645
-    ],
-    [
-     -5.0,
-     -5.645
-    ]
-   ]
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.5
   }
  ],
  "events": [
   {
    "when": {
-    "on": "enter_area",
-    "area": "deep"
+    "on": "interact",
+    "what": "prop",
+    "id": "vat_01_base"
    },
-   "do": [
+   "if": [
     {
-     "do": "wake",
-     "enemy": "relapse_1"
+     "is": "var",
+     "var": "hall_breach",
+     "op": "==",
+     "value": 0
     },
     {
-     "do": "message",
-     "text": "Something in the glass on the floor gets up. It moves like you do.",
-     "arg": ""
+     "is": "var",
+     "var": "met_relapse",
+     "op": "==",
+     "value": 0
     }
    ],
-   "once": true
+   "do": [
+    {
+     "do": "set",
+     "var": "hall_breach",
+     "value": 1
+    }
+   ]
   },
   {
    "when": {
@@ -805,23 +712,129 @@
     }
    ],
    "once": true
-  }
- ],
- "emitters": [
+  },
   {
-   "id": "vat_leak",
-   "preset": "gas",
-   "pos": [
-    -2.8,
-    0.3,
-    -3.727
+   "when": {
+    "on": "hit",
+    "what": "prop",
+    "id": "vat_01_base"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "hall_breach",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "is": "var",
+     "var": "met_relapse",
+     "op": "==",
+     "value": 0
+    }
    ],
-   "normal": [
-    0,
-    1,
-    0
+   "do": [
+    {
+     "do": "set",
+     "var": "hall_breach",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "pickup",
+    "item": "orison_card"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "hall_breach",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "is": "var",
+     "var": "met_relapse",
+     "op": "==",
+     "value": 0
+    }
    ],
-   "rate": 0.5
+   "do": [
+    {
+     "do": "set",
+     "var": "hall_breach",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "Relapse breaks containment",
+   "when": {
+    "on": "var",
+    "var": "hall_breach"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "hall_breach",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "control",
+     "on": false
+    },
+    {
+     "do": "camera",
+     "cam": "breach"
+    },
+    {
+     "do": "timer",
+     "timer": "hall_release",
+     "seconds": 2.4
+    },
+    {
+     "do": "sound",
+     "file": "room/containment.wav"
+    },
+    {
+     "do": "wait",
+     "seconds": 1.45
+    },
+    {
+     "do": "camera",
+     "cam": "b"
+    }
+   ]
+  },
+  {
+   "name": "Relapse lands in the aisle",
+   "when": {
+    "on": "timer",
+    "timer": "hall_release"
+   },
+   "do": [
+    {
+     "do": "set",
+     "var": "hall_breach",
+     "value": 2
+    },
+    {
+     "do": "spawn",
+     "enemy": "relapse_1"
+    },
+    {
+     "do": "camera",
+     "cam": ""
+    },
+    {
+     "do": "control",
+     "on": true
+    }
+   ]
   }
  ]
 }

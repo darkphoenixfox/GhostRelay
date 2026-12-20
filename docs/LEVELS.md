@@ -38,22 +38,22 @@ Orison's quarantine lab, four levels underground. The staff turned into Greys at
 
 1. **Armor.** The glass phone gives code 2142 for the armor case (existing). The office keycard opens Lab Storage (existing). Decontamination unlocks the way back.
 2. **The data core.** It is in a sealed case in Lab Storage. Lab Storage's north door leads to the B4 corridor.
-3. **Power.** The stairwell's way up is behind a shutter with no power. The generator's fuse box needs three fuses:
+3. **Power.** The B3 lift has no power and the stairs have collapsed. The generator's fuse box needs three fuses:
    - **Medbay:** the drug cabinet's keypad. A nurse's note says the code is "my birthday, month first, I.O.", and a card in the cafeteria wishes Ines a happy birthday on 17 April, so the code is **0417**.
    - **Kitchen:** on the floor, guarded by a Grey brute (the cook).
    - **Morgue:** the clipboard says drawer 2 holds Sgt Pell's effects and the fuse, and warns not to open drawer 3. A Grey bursts out of drawer 3.
-4. **Up.** Power raises the shutter and the stairwell gets its lit backdrop. Grey runners now come back to the corridor.
+4. **Up.** Power restarts the lift and the stairwell gets its lit backdrop. Grey runners now come back to the corridor.
 5. **B3.** The tank hall's pressure door needs the coolant bypass. Observation's diagram says **A down, B up, C down** (the levers are meshes). The tank hall holds the first **Relapse**, a Tenant body with your face, and a dead guard's **Orison security card**.
 6. **Security.** The card opens the security wing:
    - **Armory:** keypad **3091**, from a note taped in a dorm locker.
    - **Captain's safe:** keypad **1206**. The captain's note says the code is "the day they sealed us in, day first", and the research terminal's log is dated 12 June. The safe holds the **lift key**.
-7. **Maintenance.** It has a relay node and a hatch that unbolts down to the stairwell, a shortcut back to B4.
+7. **Maintenance.** It has a relay node and a hatch with a ladder down to the pharmacy, a shortcut back to B4.
 8. **Checkpoint.** The first meeting with a **Hollow**, plus two Grey guards. The gate opens from its control post once the room is clear.
-9. **Lift lobby.** The lift key is needed, and you won't leave without the data core. The lift shaft ends the act and moves you to `lt_subway`.
+9. **Lift lobby.** Biobank evacuation mode requires both the lift key and the sealed data core from B4 Decontamination. The lift shaft ends the act and moves you to `lt_subway`.
 
 **Relay nodes:** the tank in `start` (where a new game wakes), `lz_server` and `lz_maintenance`.
 
-**Shortcuts:** the stairwell unbolts the hall's east door, which puts the start room's tank one room from the B4 hub. Maintenance unbolts its hatch into the stairwell.
+**Shortcuts:** the Service Bay unbolts the hall door. The Maintenance ladder leads down to Pharmacy, where the north corridor door can be unbolted.
 
 **Enemies:** Greys (the cyber zombie), Grey runners, Grey guards, one Grey brute, the first Relapse and the first Hollow.
 

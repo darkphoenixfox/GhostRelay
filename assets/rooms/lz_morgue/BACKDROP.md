@@ -1,59 +1,60 @@
 # Morgue (`lz_morgue`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The third fuse in drawer 2 (the clipboard says so); drawer 3 holds a Grey.
+**In play**  The clipboard identifies drawer 2 as the fuse cache and warns about drawer 3.
 
 ## The room
 
-The Lazaret morgue: a wall of eight square steel body drawers on the west wall, two steel autopsy tables with drains, a hanging scale, a clipboard on a hook, tiled walls in pale green. Very cold, breath-fog light: one surgical lamp over the tables, the rest dark.
+Eight steel drawers sit in two tiers along the west wall. Cold surgical light picks up drain channels in two autopsy tables. The insulated cold store door stands south of the drawer bank at z = 2.65. The clipboard hangs north of the east corridor door at z = -1.12.
 
-Size: 6.0 m wide (x) by 8.8 m deep (z), walls 3.0 m high. North is the far wall (z = -4.4), south the near wall (z = +4.4).
+The floor spans 6 m east to west and 8.8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 east corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, med_cart).
+- **B4 east corridor** at (2.725, 0)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `med_cart`.
 
 ## Camera a
 
-From (2.7, 2.75, 0.0) looking at (0.672, 0.6, -2.24), field of view 60 degrees vertical, 1920x1080.
+From (0.83, 2.7, 3.16) looking at (0.075, 0.191, -2.211), field of view 59.4 degrees vertical, 1920x1080.
 
-From high over the middle of the east wall, looking north-west: the upper body drawers beside the camera, the first autopsy table under the surgical lamp, the north wall's tiles.
+Show the numbered lower drawers beside the northern table and the clipboard opposite.
 
-In view, nearest first:
-- a steel autopsy table with a drain (centre, 3.6 m)
-- body drawer 7, a square steel door with a handle and a name slot (left, 4.0 m)
-- a shut door to the cold store: hazard tape, a quarantine notice (left, 4.1 m)
-- body drawer 3, a square steel door with a handle and a name slot (left, 4.6 m)
-- body drawer 6, a square steel door with a handle and a name slot (left, 4.8 m)
-- body drawer 2, a square steel door with a handle and a name slot (left, 5.4 m)
-- body drawer 5, a square steel door with a handle and a name slot (left, 5.6 m)
-- body drawer 1, a square steel door with a handle and a name slot (centre, 6.2 m)
+In view, nearest first
+
+- table (center, 2.7 m)
+- B4 east corridor door (right, 4.1 m)
+- body drawer 8 (left, 4.5 m)
+- body drawer 4 (left, 4.9 m)
+- clipboard (right, 4.9 m)
+- body drawer 7 (left, 5.3 m)
+- body drawer 3 (left, 5.6 m)
+- table (center, 5.6 m)
+- body drawer 6 (left, 6.3 m)
+- body drawer 2 (left, 6.6 m)
+- body drawer 5 (left, 7.4 m)
+- body drawer 1 (left, 7.6 m)
 
 ## Camera b
 
-From (2.7, 2.75, 4.1) looking at (0.665, 0.6, 1.866), field of view 60 degrees vertical, 1920x1080.
+From (0.72, 2.84, -3.16) looking at (0.068, 0.214, 2.208), field of view 59.1 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the steel door to the corridor on the right, the sheet-covered table, the wall of eight drawers on the far left, the clipboard on the east wall.
+Look past the southern table toward the clear return lane by the entrance.
 
-In view, nearest first:
-- a door (right, 3.3 m)
-- a clipboard hanging on a hook (right, 3.4 m)
-- a second autopsy table, a sheet over a shape (centre, 4.0 m)
-- body drawer 8, a square steel door with a handle and a name slot (centre, 5.7 m)
-- a steel autopsy table with a drain (right, 6.1 m)
-- body drawer 4, a square steel door with a handle and a name slot (centre, 6.3 m)
-- body drawer 7, a square steel door with a handle and a name slot (centre, 6.5 m)
-- a shut door to the cold store: hazard tape, a quarantine notice (centre, 6.5 m)
-- body drawer 3, a square steel door with a handle and a name slot (centre, 7.1 m)
-- body drawer 6, a square steel door with a handle and a name slot (centre, 7.3 m)
-- body drawer 2, a square steel door with a handle and a name slot (centre, 7.9 m)
-- body drawer 5, a square steel door with a handle and a name slot (centre, 8.1 m)
-- body drawer 1, a square steel door with a handle and a name slot (centre, 8.6 m)
+In view, nearest first
+
+- table (center, 2.8 m)
+- B4 east corridor door (left, 4.2 m)
+- body drawer 7 (right, 4.6 m)
+- body drawer 3 (right, 4.9 m)
+- body drawer 8 (right, 5.4 m)
+- table (center, 5.7 m)
+- body drawer 4 (right, 5.7 m)
+- sealed cold store access (right, 7.1 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

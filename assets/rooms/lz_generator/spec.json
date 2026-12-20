@@ -18,7 +18,7 @@
    -4.5
   ]
  ],
- "wall_h": 4.0,
+ "wall_h": 4,
  "colors": {
   "floor": [
    0.08,
@@ -35,49 +35,47 @@
   {
    "name": "gen_1",
    "pos": [
-    -1.564,
-    0.0,
-    -1.5
+    -2.44,
+    0,
+    -3.18
    ],
    "size": [
     2.2,
-    2.4,
-    2.2
+    2.22,
+    2.45
    ],
    "color": [
-    1.0,
+    1,
     0.6,
     0.15
    ],
-   "block": true,
-   "shape": "cylinder"
+   "block": true
   },
   {
    "name": "gen_2",
    "pos": [
-    -1.564,
-    0.0,
-    2.2
+    -2.44,
+    0,
+    3.18
    ],
    "size": [
     2.2,
-    2.4,
-    2.2
+    2.22,
+    2.45
    ],
    "color": [
-    1.0,
+    1,
     0.6,
     0.15
    ],
-   "block": true,
-   "shape": "cylinder"
+   "block": true
   },
   {
    "name": "catwalk",
    "pos": [
-    3.015,
-    2.2,
-    0.0
+    2.98,
+    3.4,
+    0
    ],
    "size": [
     1.2,
@@ -93,12 +91,12 @@
   {
    "name": "trays",
    "pos": [
-    0.0,
+    0,
     3.4,
-    0.0
+    0
    ],
    "size": [
-    7.0,
+    7,
     0.2,
     0.5
    ],
@@ -112,13 +110,13 @@
    "name": "drain",
    "pos": [
     0.626,
-    0.0,
+    0,
     0.5
    ],
    "size": [
-    1.0,
+    1,
     0.01,
-    1.0
+    1
    ],
    "color": [
     0.1,
@@ -130,8 +128,8 @@
    "name": "door_lz_east_b4",
    "pos": [
     3.575,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     1.2,
@@ -149,12 +147,12 @@
  "lights": [
   {
    "pos": [
-    0.0,
+    0,
     3.7,
-    0.0
+    0
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
@@ -169,85 +167,85 @@
     -3.5
    ],
    "color": [
-    1.0,
+    1,
     0.6,
     0.15
    ],
    "power": 120,
    "energy": 0.6,
-   "range": 7.0
+   "range": 7
   },
   {
    "name": "ceiling_0",
    "pos": [
     -1.808,
     3.8,
-    -3.0
+    -3
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
    "pos": [
     -1.808,
     3.8,
-    3.0
+    3
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_2",
    "pos": [
     1.808,
     3.8,
-    3.0
+    3
    ],
    "color": [
-    1.0,
+    1,
     0.18,
     0.12
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    -3.315,
-    3.75,
-    -4.2
+    1.3,
+    3.17,
+    3.42
    ],
    "look": [
-    -1.104,
-    0.6,
-    -1.768
+    0.237,
+    0.096,
+    -2.294
    ],
-   "fov": 60,
+   "fov": 62,
    "zone": [
     [
      -3.615,
-     0.0
+     0
     ],
     [
      3.615,
-     0.0
+     0
     ],
     [
      3.615,
@@ -262,16 +260,16 @@
   {
    "id": "b",
    "pos": [
-    3.315,
-    2.05,
-    0.3
+    1.3,
+    3.17,
+    -3.42
    ],
    "look": [
-    0.983,
-    0.6,
-    2.865
+    0.237,
+    0.096,
+    2.294
    ],
-   "fov": 60,
+   "fov": 62,
    "zone": [
     [
      -3.615,
@@ -283,11 +281,11 @@
     ],
     [
      3.615,
-     0.0
+     0
     ],
     [
      -3.615,
-     0.0
+     0
     ]
    ]
   }
@@ -320,16 +318,44 @@
  "spawns": {
   "from_lz_east_b4": [
    2.715,
-   0.0,
+   0,
    -90
   ]
  },
+ "enemies": [
+  {
+   "kind": "grey_guard",
+   "pos": [
+    1.668,
+    1
+   ],
+   "yaw": 0,
+   "patrol": [
+    [
+     1.981,
+     3.5
+    ],
+    [
+     1.981,
+     -3
+    ],
+    [
+     1.355,
+     -3
+    ],
+    [
+     1.355,
+     3.5
+    ]
+   ]
+  }
+ ],
  "items": [
   {
    "kind": "magazine",
    "pos": [
     2.711,
-    0.0,
+    0,
     3.8
    ],
    "yaw": 70
@@ -341,7 +367,7 @@
    "type": "fuse_box",
    "pos": [
     1.564,
-    0.0,
+    0,
     -4.2
    ],
    "yaw": 0,
@@ -351,9 +377,9 @@
    "id": "barrel_1",
    "type": "barrel",
    "pos": [
-    2.815,
-    0.0,
-    -1.15
+    3.02,
+    0,
+    -1.78
    ],
    "yaw": 0,
    "dynamic": true,
@@ -363,7 +389,7 @@
     0.6
    ],
    "rise": [
-    0.0,
+    0,
     0.9
    ],
    "round": true
@@ -372,9 +398,9 @@
    "id": "barrel_2",
    "type": "barrel",
    "pos": [
-    2.615,
-    0.0,
-    1.1
+    3.01,
+    0,
+    2.02
    ],
    "yaw": 0,
    "dynamic": true,
@@ -384,7 +410,7 @@
     0.6
    ],
    "rise": [
-    0.0,
+    0,
     0.9
    ],
    "round": true
@@ -394,8 +420,8 @@
    "type": "gas_canister",
    "pos": [
     0.521,
-    0.0,
-    4.0
+    0,
+    4
    ],
    "yaw": 0,
    "dynamic": true,
@@ -405,38 +431,43 @@
     0.3
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ],
    "round": true
   }
  ],
- "enemies": [
+ "emitters": [
   {
-   "kind": "grey_guard",
+   "id": "cut_cable",
+   "preset": "sparks",
    "pos": [
-    1.668,
-    1.0
+    2.085,
+    0.2,
+    1.5
    ],
-   "yaw": 0,
-   "patrol": [
-    [
-     1.981,
-     3.5
-    ],
-    [
-     1.981,
-     -3.0
-    ],
-    [
-     1.355,
-     -3.0
-    ],
-    [
-     1.355,
-     3.5
-    ]
-   ]
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.8
+  },
+  {
+   "id": "gen_exhaust",
+   "preset": "smoke",
+   "pos": [
+    -1.564,
+    2.4,
+    -1.5
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "off": true,
+   "cold": true
   }
  ],
  "events": [
@@ -469,6 +500,12 @@
      "do": "add",
      "var": "fuses",
      "value": 1
+    },
+    {
+     "do": "state",
+     "mesh": "fuse_box",
+     "state": "one",
+     "room": ""
     },
     {
      "do": "message",
@@ -509,6 +546,12 @@
      "do": "add",
      "var": "fuses",
      "value": 1
+    },
+    {
+     "do": "state",
+     "mesh": "fuse_box",
+     "state": "two",
+     "room": ""
     },
     {
      "do": "message",
@@ -581,7 +624,7 @@
     },
     {
      "do": "message",
-     "text": "The last fuse clicks home. The generators shudder and roar into life, and somewhere above a shutter grinds open.",
+     "text": "The last fuse clicks home. The generators roar to life. The stairwell lift is back online.",
      "arg": ""
     },
     {
@@ -638,7 +681,8 @@
   },
   {
    "when": {
-    "on": "enter_room"
+    "on": "enter_room",
+    "room": ""
    },
    "if": [
     {
@@ -656,7 +700,7 @@
    ]
   },
   {
-   "name": "Powered: the generators smoke, the shutter motor stops sparking",
+   "name": "Powered: the generators smoke, the upper shutter motor stops sparking",
    "when": {
     "on": "var",
     "var": "power"
@@ -682,39 +726,50 @@
     }
    ],
    "once": true
-  }
- ],
- "emitters": [
-  {
-   "id": "cut_cable",
-   "preset": "sparks",
-   "pos": [
-    2.085,
-    0.2,
-    1.5
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "rate": 0.8
   },
   {
-   "id": "gen_exhaust",
-   "preset": "smoke",
-   "pos": [
-    -1.564,
-    2.4,
-    -1.5
+   "when": {
+    "on": "enter_room",
+    "room": ""
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "fuses",
+     "op": "==",
+     "value": 1
+    }
    ],
-   "normal": [
-    0,
-    1,
-    0
+   "do": [
+    {
+     "do": "state",
+     "mesh": "fuse_box",
+     "state": "one",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "enter_room",
+    "room": ""
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "fuses",
+     "op": "==",
+     "value": 2
+    }
    ],
-   "off": true,
-   "cold": true
+   "do": [
+    {
+     "do": "state",
+     "mesh": "fuse_box",
+     "state": "two",
+     "room": ""
+    }
+   ]
   }
  ]
 }

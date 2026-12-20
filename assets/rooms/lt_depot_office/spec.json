@@ -423,7 +423,8 @@
     {
      "do": "read",
      "text": "The last dispatch sheet:\n\n_\"Tram 9 parked in the depot, charged off the billboard feed. Route: depot to the cable yard by the bridge, and back. Key's in the cabinet. If the Pickers come, let them have the copper. Not the key.\"_",
-     "note": true
+     "note": true,
+     "preview": "tram_key"
     }
    ]
   }

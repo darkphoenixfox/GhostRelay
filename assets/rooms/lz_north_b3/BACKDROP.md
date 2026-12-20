@@ -1,49 +1,63 @@
 # B3 north corridor (`lz_north_b3`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The top of the stairs: the observation room, the west corridor, maintenance and the checkpoint.
+**In play**  Links the B4 lift, observation, the west corridor, maintenance and the checkpoint.
 
 ## The room
 
-A clean research corridor gone dark: white panels, glass doors with frosted labels, a security camera hanging by its cable.
+White research panels break at the junctions. A security camera hangs by its cable. Frosted door labels and dirty tracks distinguish the five branches.
 
-Size: 16.0 m wide (x) by 3.2 m deep (z), walls 3.0 m high. North is the far wall (z = -1.6), south the near wall (z = +1.6).
+The floor spans 16 m east to west and 3.2 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 stairwell**: a door (starts locked)
-- to **Observation room**: a door
-- to **B3 west corridor**: a door
-- to **Orison checkpoint**: a door
-- to **Maintenance passage**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+- **B4 stairwell** at (-2.4, -1.325) (initially locked)
+- **Observation room** at (-7.725, 0)
+- **B3 west corridor** at (-6.4, 1.325)
+- **Orison checkpoint** at (7.725, 0)
+- **Maintenance passage** at (5.1, 1.325)
+
+Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-7.7, 2.75, 1.3) looking at (-5.563, 0.6, -0.837), field of view 60 degrees vertical, 1920x1080.
+From (0.183, 2.78, -0.82) looking at (-5.248, 0.01, 0.385), field of view 46.1 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 1.6 m)
-- a door (right, 1.6 m)
-- a security camera hanging by its cable (centre, 4.5 m)
-- a door (centre, 5.7 m)
-- a door (right, 10.7 m)
+Show observation at the west end and the nearby turn into the west corridor.
+
+In view, nearest first
+
+- B4 lift (right, 3.2 m)
+- camera (right, 3.3 m)
+- B3 west corridor door (center, 7.2 m)
+- Observation room door (center, 8.4 m)
 
 ## Camera b
 
-From (-2.367, 2.75, -0.3) looking at (0.655, 0.6, -0.3), field of view 60 degrees vertical, 1920x1080.
+From (-5.517, 2.55, 0.58) looking at (-0.043, 0.055, -0.273), field of view 44.4 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (centre, 7.0 m)
-- a door (centre, 9.4 m)
+Keep the stairwell threshold readable across the junction.
+
+In view, nearest first
+
+- camera (left, 3.2 m)
+- B4 lift (left, 4.0 m)
+- B3 ladder (right, 10.8 m)
+- Orison checkpoint door (center, 13.6 m)
 
 ## Camera c
 
-From (5.333, 2.75, 1.3) looking at (5.333, 0.6, -1.722), field of view 60 degrees vertical, 1920x1080.
+From (-0.183, 2.78, -0.38) looking at (5.315, 0.084, 0.179), field of view 44.8 degrees vertical, 1920x1080.
+
+Show the checkpoint straight ahead with the maintenance turn on the right.
+
+In view, nearest first
+
+- B3 ladder (right, 5.9 m)
+- Orison checkpoint door (center, 8.3 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

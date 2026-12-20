@@ -1,7 +1,7 @@
 # Model: data_case
 
-File: `assets/models/props/data_case.glb`. Status: **Forma placeholder**.
+File: `assets/models/props/data_case.glb`. Status: **In game, ready for review**.
 
-Sealed containment case (mesh `data_case`, states sealed/open/empty) in Lab Storage: white lab case on a pedestal, glass top, an amber seal band. Wants an `open` anim (the lid lifts with a hiss of vapour) and glass named `glass*` so `dark_glass` works.
+In `lz_decontamination`, break the red seal and decline the pickup to inspect the open case with its cyan band. Take the core and inspect again to check the unlit socket (D-393).
 
-Keep the origin at the base centre, metres, `.glb`. Record the source in `assets/CREDITS.md`.
+Shared Blender source in `assets/source/props/data_case.blend`.

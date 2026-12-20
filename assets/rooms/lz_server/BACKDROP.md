@@ -1,36 +1,37 @@
 # Server room (`lz_server`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** A relay node (save). A log on what the training terminal sends up the relay.
+**In play**  Rest at the relay chair or read the terminal log about the training system.
 
 ## The room
 
-A server room: racks of blinking servers in two rows, a raised floor with perforated tiles, cold air fog, a relay node standing in a cage of cables against the east wall glowing soft cyan. Blue status lights; the calmest room in the Lazaret.
+Two equipment banks sit side by side along the north wall. Cold air drifts through perforated tiles. A cable cage on the east wall catches blue status lights. A small terminal stands in the northwest corner.
 
-Size: 7.0 m wide (x) by 7.0 m deep (z), walls 3.0 m high. North is the far wall (z = -3.5), south the near wall (z = +3.5).
+The floor spans 7 m east to west and 7 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 west corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, office_chair, relay_node).
+- **B3 west corridor** at (-3.225, 0)
+
+Leave enemies and pickups out of the painting. The game also draws `cardboard_box`, `office_chair`, `relay_chair`, `relay_node`, `relay_tank`.
 
 ## Camera a
 
-From (3.2, 2.75, 3.2) looking at (-1.5, 0.6, -1.5), field of view 60 degrees vertical, 1920x1080.
+From (0.22, 2.86, 6.69) looking at (0.01, -0.146, 0), field of view 66.9 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the two rows of server racks running away along the north-west, fog curling off the floor, the console terminal in the far corner, the door to the lab on the west wall, and close on the right, against the east wall, the relay node in its cage of cables, glowing cyan.
+Keep a clear sightline across the raised floor to the terminal. Keep the west exit visible from the full floor. The relay tank, node and chair stand along the east wall, in that order from north to south. Leave the space west of the tank free for its door and the waking character.
 
-In view, nearest first:
-- a cage of cables on the east wall around the relay node, glowing cyan (right, 2.6 m)
-- perforated raised floor tiles, cold fog curling up (centre, 5.2 m)
-- a row of server racks running north-south, blinking blue status lights (centre, 6.3 m)
-- a door (left, 7.1 m)
-- a row of server racks running north-south, blinking blue status lights (centre, 7.5 m)
-- a console terminal (centre, 9.2 m)
+In view, nearest first
+
+- raised floor (center, 7.3 m)
+- relay cage (right, 7.6 m)
+- B3 west corridor door (left, 7.8 m)
+- rack (center, 9.9 m)
+- rack (center, 9.9 m)
+- log terminal (center, 10.5 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

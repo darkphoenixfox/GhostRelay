@@ -2,7 +2,7 @@
 
 The chain: armor (code 2142) -> hall -> office keycard -> Lab Storage, decontamination
 and the data core -> the B4 corridor -> three fuses (medbay cabinet 0417, kitchen,
-morgue drawer 2) -> generator: power -> the stairwell's shutter opens -> B3 research
+morgue drawer 2) -> generator: power -> the stairwell lift restarts -> B3 research
 -> the coolant levers (A down, B up, C down, from Observation) -> the tank hall: the
 first Relapse, and the Orison security card -> the security wing: the armory (3091,
 from the dorms), the captain's safe (1206, from the research log) for the lift key
@@ -61,13 +61,13 @@ morgue = R("lz_morgue", "Morgue", w=6, d=8, colors=LAZ_DARK,
                 "tables with drains, a hanging scale, a clipboard on a hook, tiled walls in pale green. Very cold, "
                 "breath-fog light: one surgical lamp over the tables, the rest dark.")
 stairwell = R("lz_stairwell", "B4 stairwell", w=8, d=8, h=6.0, colors=LAZARET,
-              purpose="The B4 hub: the way up is behind a security shutter until the power is on. Unbolts the hall's east door.",
+              purpose="The B4 lift to B3 needs power. The stairs have collapsed.",
               look="A tall concrete stairwell two storeys high: flights of steel stairs with yellow-striped nosings zigzag "
                    "up the north and west walls to a landing; a red security shutter blocks the top flight. Exposed "
                    "conduit, level markers painted on the concrete (B4, B3), a fire hose cabinet. Red emergency light "
                    "from below; when the power returns, white light from the landing.")
 generator = R("lz_generator", "Generator room", w=7, d=9, h=4.0, colors=LAZ_DARK,
-              purpose="The fuse box: three fuses bring the power back, open the stairwell's shutter and wake the corridor.",
+              purpose="The fuse box: three fuses bring the power back, restart the stairwell lift and wake the corridor.",
               look="An industrial plant room: two big cylindrical backup generators in yellow-and-black housings, a "
                    "steel catwalk along the east wall, thick cable trays overhead, a fuse box on the north wall, warning "
                    "signage, an oil-stained floor with drain grates. Dark except a few red lamps; when powered, the "
@@ -86,10 +86,8 @@ observation = R("lz_observation", "Observation room", w=6, d=4, colors=LAZ_DARK,
                      "diagram pinned up, two office chairs. Dark room, lit by the green glow through the glass.")
 tank_hall = R("lz_tank_hall", "Tank hall", w=10, d=12, h=5.0, colors=LAZ_DARK,
               purpose="Story beat: the earlier Tenant bodies. The first Relapse; the Orison security card.",
-              look="A tall hall of Tenant vats: two rows of floor-to-ceiling glass cylinders on steel plinths, cables "
-                   "and feed pipes running up into the dark; most vats are drained, some shattered with glass across the "
-                   "floor; green fluid pooled under them. Sickly green light from inside the vats, nothing else. The "
-                   "observation window high on the south wall.")
+              look="Two banks of live glass vats sit on steel plinths. Feed pipes disappear into the ceiling. "
+                   "The west middle vat holds the Relapse. Keep the centre aisle clear for its landing.")
 server = R("lz_server", "Server room", w=7, d=7, colors=LAZ_DARK,
            purpose="A relay node (save). A log on what the training terminal sends up the relay.",
            look="A server room: racks of blinking servers in two rows, a raised floor with perforated tiles, cold air "
@@ -118,11 +116,11 @@ maintenance = R("lz_maintenance", "Maintenance passage", w=4, d=12, colors=LAZ_D
                      "an alcove glowing cyan. Amber work lights.")
 checkpoint = R("lz_checkpoint", "Orison checkpoint", w=10, d=10, h=3.5, colors=LAZARET,
                purpose="The act's boss fight: the first Hollow, with two Grey guards.",
-               look="Orison's checkpoint between the lab and the lift: a sandbagged barricade with a steel gate across the "
+               look="Orison's checkpoint between the lab and the lift: sandbags flanking the lift lobby console on the "
                     "north side, a guard booth with bulletproof glass, burned bodies, scorch marks, spent casings, an "
                     "Orison banner. Floodlights on stands throw harsh white light and long shadows.")
 lift_lobby = R("lz_lift_lobby", "Lift lobby", w=8, d=6, colors=LAZARET,
-               purpose="The lift needs its key, and she won't leave without the data core.",
+               purpose="Biobank evacuation mode requires the sealed data core and the lift key.",
                look="The service lift lobby: a pair of heavy lift doors on the north wall with a key switch, Orison's "
                     "sealing order stencilled across them, benches, a dead plant, an evacuation map. Cold light.")
 exit_shaft = R("lz_exit_shaft", "Lift shaft", w=4, d=4, colors=LAZ_DARK,
@@ -144,7 +142,7 @@ pharmacy = R("lz_pharmacy", "Pharmacy store", w=7.2, d=7.8, colors=LAZARET,
              purpose="Locked from the corridor, bolted on this side; reached first by the hatch down from maintenance on B3 (a shortcut).",
              look="A pharmacy store room: floor-to-ceiling steel shelving of boxed medicine, a dispensing hatch, a ladder up to a ceiling hatch.")
 north_b3 = R("lz_north_b3", "B3 north corridor", w=16.0, d=3.2, colors=LAZARET,
-             purpose="The top of the stairs: the observation room, the west corridor, maintenance and the checkpoint.",
+             purpose="The B3 lift landing: the observation room, the west corridor, maintenance and the checkpoint.",
              look="A clean research corridor gone dark: white panels, glass doors with frosted labels, a security camera hanging by its cable.")
 west_b3 = R("lz_west_b3", "B3 west corridor", w=3.2, d=16.8, colors=LAZARET,
             purpose="The research lab, the staff dorms and the server room open off it.",
@@ -195,9 +193,9 @@ ec = east_b3
 ec.prop("barricade", -0.6, 2.0, 1.8, 1.2, 1.0, WOOD, desc="a scorched barricade of office desks")
 ec.light(0, -10, COLD, power=130, energy=0.6, range_=6)
 ec.light(0, 4, COLD, power=130, energy=0.6, range_=6)
-ec.light(0, 13, COLD, power=130, energy=0.6, range_=6)
+ec.prop("south_collapse", 0, 11.4525, 3.2, 11.305, 3, [0.27, 0.23, 0.21], block=True, desc="fallen concrete slabs and a buckled steel girder blocking the entire passage")
 ec.enemy("grey_guard", 0.0, -6.0, yaw=180, patrol=[[0.0, -12.0], [0.0, -2.0]])
-ec.enemy("zombie", 0.4, 9.0, yaw=0)
+ec.enemy("zombie", -0.55, 4.35, yaw=180)
 
 # --- B4 content ----------------------------------------------------------------------------
 # Lab storage: the data core in its sealed case (story: the last clean biobank backup).
@@ -247,7 +245,7 @@ m.on(when_prop("drug_cabinet"), {"do": "panel", "panel": "drug_cabinet"}, cond=[
 m.on({"on": "panel_solved", "panel": "drug_cabinet"}, setv("med_open"), {"do": "offer", "item": "fuse"}, setv("med_fuse"))
 m.on(when_prop("drug_cabinet"), {"do": "offer", "item": "fuse"}, setv("med_fuse"), cond=[var("med_open"), var("med_fuse", neg=True)])
 m.on(when_prop("drug_cabinet"), read("Painkillers, all out of date. Nothing else I can use.", note=False), cond=[var("med_fuse")])
-note(m, "note_board", "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_")
+note(m, "note_board", "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_", preview="sticky")
 m.see = {"a": "The whole medbay from the door's corner: three beds with torn curtains, the nurse's station on the right, the glass drug cabinet glowing faintly on the far right wall, the cork board on the left wall."}
 
 cf = cafeteria
@@ -263,7 +261,7 @@ cf.enemy("zombie", 0.5, 1.4, yaw=180, id="caf_sit", down=True, wake_sees=True)
 cf.enemy("zombie", -3.0, -2.2, yaw=90, patrol=[[-3.5, -2.3], [2.5, -2.3]])
 cf.enemy("grey_runner", 3.0, 0.8, yaw=-90, respawn=1)
 cf.item("magazine", 0.6, -0.5, y=0.75, yaw=20)
-note(cf, "noticeboard", "Among the flyers there's a birthday card, signed by half the ward:\n\n_\"Happy birthday Ines! 17 April. From all of us on B4. Don't let the Patron's people catch you with cake in the lab.\"_")
+note(cf, "noticeboard", "Among the flyers there's a birthday card, signed by half the ward:\n\n_\"Happy birthday Ines! 17 April. From all of us on B4. Don't let the Patron's people catch you with cake in the lab.\"_", preview="card")
 cf.see = {
     "a": "From the corner by the corridor doors (east), looking across the tables to the serving counter and the kitchen door behind it on the north wall; the noticeboard far left.",
     "b": "From the north-west by the counter, looking back over the tables to the corridor double doors, the stacked-table barricade and the dead vending machine.",
@@ -290,10 +288,10 @@ for i in range(8):
     mg.prop(f"drawer_{i + 1}", -2.85, zz, 0.3, 0.9, 0.85, STEEL, y=yy, block=(i < 4), desc=f"body drawer {i + 1}, a square steel door with a handle and a name slot")
 mg.prop("table_1", 0.4, -1.5, 0.9, 2.0, 0.9, STEEL, desc="a steel autopsy table with a drain")
 mg.prop("table_2", 0.4, 1.5, 0.9, 2.0, 0.9, STEEL, desc="a second autopsy table, a sheet over a shape")
-mg.prop("clipboard", 2.95, -0.5, 0.04, 0.35, 0.45, WHITE, y=1.3, block=False, desc="a clipboard hanging on a hook")
+mg.prop("clipboard", 2.95, -1.0, 0.04, 0.35, 0.45, WHITE, y=1.3, block=False, desc="a clipboard hanging on a hook")
 mg.light(0.4, 0, [0.85, 1.0, 0.95], power=200, energy=1.0)
 mg.enemy("zombie", -2.0, -1.65, yaw=90, id="drawer_grey", off=True)
-note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_")
+note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_", preview="clipboard")
 mg.on(when_prop("drawer_2"), {"do": "offer", "item": "fuse"}, setv("morgue_fuse"), cond=[var("morgue_fuse", neg=True)])
 mg.on(when_prop("drawer_2"), msg("Sergeant Pell's effects. Nothing else of use."), cond=[var("morgue_fuse")])
 mg.on(when_prop("drawer_3"), msg("Something inside slams against the door. It bursts open!"), spawn_enemy("drawer_grey"), setv("drawer3"), cond=[var("drawer3", neg=True)])
@@ -317,9 +315,9 @@ st.prop("mark_b4", -3.95, 2.5, 0.02, 1.0, 0.6, WHITE, y=1.5, block=False, desc="
 st.light(0, 2.0, EMERGENCY, power=200, energy=0.9)
 st.light(-2.0, -3.0, COLD, power=200, energy=0.6, y=5.5)
 st.enemy("zombie", 0.5, -1.5, yaw=180)
-st.on(when_door("to_lz_north_b3"), msg("A security shutter blocks the stairs up. Its motor is dead: there's no power."), stop(), cond=[var("power", neg=True)])
+st.on(when_door("to_lz_north_b3"), msg("The stairs have collapsed. The lift to B3 has no power."), stop(), cond=[var("power", neg=True)])
 st.on({"on": "enter_room"}, backdrop("powered"), cond=[var("power")], name="With the power on, the stairwell is lit")
-st.see = {"a": "The whole stairwell from the south-east, high up: the stairs climbing the west wall to the landing, the second flight along the north wall to the red shutter, the fire doors to the corridor (south) and the hall (west), the plant room door (east). Two painted variants: no power (red emergency light only) and powered (backdrop set 'powered', white light from the landing, the shutter raised)."}
+st.see = {"a": "The whole stairwell from the south-east, high up: the stairs climbing the west wall to the landing, the second flight along the north wall to the red shutter, the fire doors to the corridor (south) and the hall (west), the plant room door (east). Two painted variants: no power (red emergency light only) and powered (backdrop set 'powered', white light from the landing, the lift online)."}
 
 g = generator
 g.prop("gen_1", -1.5, -1.5, 2.2, 2.2, 2.4, AMBER, shape="cylinder", desc="a backup generator in a yellow-and-black housing")
@@ -333,9 +331,11 @@ g.light(1.5, -3.5, AMBER, power=120, energy=0.6)
 g.enemy("grey_guard", 1.6, 1.0, yaw=0, patrol=[[1.6, 3.5], [1.6, -3.0]])
 g.item("magazine", 2.6, 3.8, yaw=70)
 done = [state("fuse_box", "live"), setv("power"), unlock("to_lz_north_b3", "lz_stairwell"), unlock("to_lz_stairwell", "lz_north_b3"), sound("room/generator_start.mp3"), backdrop("powered"),
-        msg("The last fuse clicks home. The generators shudder and roar into life, and somewhere above a shutter grinds open.")]
-g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), msg("The fuse clicks home. Two sockets are still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 0)])
-g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), msg("The fuse clicks home. One socket is still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 1)])
+        msg("The last fuse clicks home. The generators roar to life. The stairwell lift is back online.")]
+for count, stage in [(1, "one"), (2, "two")]:
+    g.on({"on": "enter_room"}, state("fuse_box", stage), cond=[var("fuses", "==", count)])
+g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "one"), msg("The fuse clicks home. Two sockets are still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 0)])
+g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "two"), msg("The fuse clicks home. One socket is still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 1)])
 g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), *done, stop(), cond=[has("fuse"), var("fuses", "==", 2)])
 g.on(when_mesh("fuse_box"), msg("The generators are running."), stop(), cond=[var("power")])
 g.on(when_mesh("fuse_box"), msg("The fuse box has three sockets, and they need fuses."), cond=[has("fuse", neg=True)])
@@ -361,10 +361,10 @@ rs.light(2.5, 1.0, COLD)
 rs.enemy("zombie", -0.5, 1.6, yaw=90, patrol=[[-4.0, 1.6], [3.5, 1.6]])
 rs.enemy("zombie", 3.0, -2.5, yaw=-90, id="rs_down", down=True, wake_sees=True)
 rs.enemy("grey_runner", -3.5, -1.5, yaw=90)
-note(rs, "terminal", "The terminal shows the facility log:\n\n_\"12 June. Orison has sealed every exit from outside. The strike team welded the lift and left. They say Tenant must never wake. Half the staff have the grey in their blood already. If anyone reads this: they meant to bury us with it.\"_")
+note(rs, "terminal", "The terminal shows the facility log:\n\n_\"12 June. Orison has sealed every exit from outside. The strike team welded the lift and left. They say Tenant must never wake. Half the staff have the grey in their blood already. If anyone reads this: they meant to bury us with it.\"_", preview="screen")
 lever_set(rs, ["lever_a", "lever_b", "lever_c"], {"lever_a": "down", "lever_b": "up", "lever_c": "down"},
           [unlock("to_lz_tank_hall"), sound("room/coolant_vent.mp3"), msg("Coolant roars through the pipes. The pressure door to the vats unlocks.")], "coolant")
-rs.on(when_door("to_lz_tank_hall"), msg("The pressure door is held shut. A sign: COOLANT BYPASS REQUIRED. SEE OBSERVATION."), stop(), cond=[door_locked("to_lz_tank_hall")])
+rs.on(when_door("to_lz_tank_hall"), msg("The pressure door is locked. I need the coolant bypass sequence from Observation."), stop(), cond=[door_locked("to_lz_tank_hall")])
 rs.see = {
     "a": "From the south-east corner looking north-west: the lab benches, the fume hoods on the north wall, the lever plate by the pressure door (north wall, right of centre), the observation door (north wall, left), the terminal on the west wall.",
     "b": "From the north-west corner looking south-east: the benches, the specimen fridges on the east wall, the server door and the security door (east wall), the stairwell door (south wall, left).",
@@ -377,27 +377,30 @@ ob.prop("diagram", -1.5, -1.5, 0.6, 0.02, 0.4, WHITE, y=0.9, block=False, desc="
 ob.prop("log_pad", 1.8, -1.5, 0.3, 0.2, 0.03, SCREEN, y=0.9, emit=2, block=False, desc="a data pad glowing on the desk")
 ob.light(0, -2.5, SICK, power=150, energy=0.8, y=0.5)
 ob.item("blodex", 2.4, -1.5, y=0.9, yaw=60)
-note(ob, "diagram", "A coolant diagram with a handwritten correction in red:\n\n_\"EMERGENCY BYPASS TO THE VATS: A DOWN, B UP, C DOWN. Anything else floods the hall.\"_")
-note(ob, "log_pad", "A research log:\n\n_\"Subject 3 rejected the mind as well. The body is perfect: immune, strong, fast. But the minds won't take. The Patron says the next one will be different, because the next one will be a volunteer. I asked who. Nobody would tell me.\"_")
+note(ob, "diagram", "A coolant diagram with a handwritten correction in red:\n\n_\"EMERGENCY BYPASS TO THE VATS: A DOWN, B UP, C DOWN. Anything else floods the hall.\"_", preview="diagram")
+note(ob, "log_pad", "A research log:\n\n_\"Subject 3 rejected the mind as well. The body is perfect: immune, strong, fast. But the minds won't take. The Patron says the next one will be different, because the next one will be a volunteer. I asked who. Nobody would tell me.\"_", preview="screen")
 ob.see = {"a": "From the door looking north: the long sloped window filling the wall with the tank hall's green-lit vats far below, the control desk with the diagram and a glowing pad, two office chairs."}
 
 th = tank_hall
 for row, x in enumerate((-2.8, 2.8)):
     for i, z in enumerate((-4.0, -1.0, 2.0)):
-        broken = (row + i) % 2 == 0
-        th.prop(f"vat_{row}{i}_base", x, z, 1.6, 1.6, 0.4, STEEL, shape="cylinder", desc="a vat's steel plinth")
-        th.prop(f"vat_{row}{i}", x, z, 1.3, 1.3, 3.0, GLASS, y=0.4, shape="cylinder", glass=not broken, block=False,
-                desc="a shattered vat, glass teeth around its rim" if broken else "a tall glass vat with green fluid and a shape floating in it")
+        th.prop(f"vat_{row}{i}_base", x, z, 1.6, 1.6, 0.4, STEEL, desc="steel plinth for a live containment vat")
 th.prop("glass_floor", 0, -1.0, 3.0, 6.0, 0.01, GLASS, block=False, desc="broken glass and green fluid across the floor")
 th.prop("feeds", 0, -1.0, 8.0, 0.4, 0.3, CABLE, y=4.5, block=False, desc="feed pipes and cables running up into the dark")
 th.prop("obs_window", 0, 5.97, 5.6, 0.06, 1.5, GLASS, y=3.0, block=False, desc="the observation window high on the south wall")
-th.prop("guard", 3.6, -5.2, 1.6, 0.6, 0.3, [0.2, 0.22, 0.3], block=False, desc="a dead Orison guard slumped against the north wall")
 th.light(-2.8, -1.0, SICK, power=250, energy=1.2, y=2.0)
 th.light(2.8, -1.0, SICK, power=250, energy=1.2, y=2.0)
-th.enemy("relapse", -1.0, -3.0, yaw=0, id="relapse_1", down=True)
-th.area("deep", -5.0, -6.0, 5.0, -1.5)
-th.on({"on": "enter_area", "area": "deep"}, wake("relapse_1"), msg("Something in the glass on the floor gets up. It moves like you do."), once=True)
+th.enemy("relapse", -1.08, 1.52, yaw=180, id="relapse_1", off=True)
+sealed_vat = [var("hall_breach", value=0), var("met_relapse", value=0)]
+th.on(when_prop("vat_01_base"), setv("hall_breach"), cond=sealed_vat)
 th.on({"on": "enemy_dead", "enemy": "relapse_1"}, msg("Under the grey wire, its face is yours."), setv("met_relapse"), once=True)
+th.on({"on": "hit", "what": "prop", "id": "vat_01_base"}, setv("hall_breach"), cond=sealed_vat)
+th.on({"on": "pickup", "item": "orison_card"}, setv("hall_breach"), cond=sealed_vat)
+th.on({"on": "var", "var": "hall_breach"}, {"do": "control", "on": False}, {"do": "camera", "cam": "breach"},
+      {"do": "timer", "timer": "hall_release", "seconds": 2.4}, sound("room/containment.wav"),
+      {"do": "wait", "seconds": 1.45}, {"do": "camera", "cam": "b"}, cond=[var("hall_breach")])
+th.on({"on": "timer", "timer": "hall_release"}, setv("hall_breach", 2), spawn_enemy("relapse_1"),
+      {"do": "camera", "cam": ""}, {"do": "control", "on": True})
 th.item("orison_card", 3.4, -4.8, yaw=30)
 th.see = {
     "a": "From the south door, high: the two rows of vats receding into green darkness, the broken glass and fluid on the floor, the feed pipes above.",
@@ -410,10 +413,10 @@ for i, x in enumerate((-2.0, -0.3)):
 sv.prop("raised_floor", 0, 0, 7, 7, 0.01, [0.25, 0.27, 0.3], block=False, desc="perforated raised floor tiles, cold fog curling up")
 sv.prop("relay_cage", 3.1, 0, 0.6, 2.2, 2.8, CABLE, block=False, desc="a cage of cables on the east wall around the relay node, glowing cyan")
 sv.prop("log_terminal", -3.2, -3.0, 0.5, 0.6, 1.1, DARK, desc="a console terminal")
-relay_node(sv, 2.5, 0, yaw=-90, tank=(-2.6, 1.4, 90), chair=(-2.48, 2.95))
+relay_node(sv, 2.5, 0.12, yaw=-90, tank=(2.6, -1.28, -90), chair=(2.48, 1.58))
 sv.light(0, 0, NEON_CYAN, power=200, energy=0.8)
 sv.light(2.6, 0, NEON_CYAN, power=120, energy=0.9, y=1.2)
-note(sv, "log_terminal", "A system note on the console:\n\n_\"NEURAL TRAINING: all combat telemetry is mirrored to the relay in real time, as Mr Vey requested. Training data is not to be logged locally. Do not discuss this with the subject.\"_")
+note(sv, "log_terminal", "A system note on the console:\n\n_\"NEURAL TRAINING: all combat telemetry is mirrored to the relay in real time, as Mr Vey requested. Training data is not to be logged locally. Do not discuss this with the subject.\"_", preview="screen")
 sv.see = {"a": "From the south-east corner, high: the two rows of server racks running away along the north-west, fog over the raised floor, the console terminal in the far corner, the door to the lab on the west wall, and close on the right, against the east wall, the relay node in its cage of cables, glowing cyan."}
 sv.cams = [("a", [3.2, 2.75, 3.2], [-1.5, 0.6, -1.5], [[-3.5, 3.5], [3.5, 3.5], [3.5, -3.5], [-3.5, -3.5]])]
 
@@ -432,8 +435,8 @@ dm.enemy("zombie", 0.0, 0.5, yaw=0, patrol=[[0.0, -4.0], [0.0, 3.0]])
 dm.item("magazine", 0.5, 3.4, y=0.75, yaw=-30)
 dm.item("blodex", -3.4, 1.5, y=0.5, yaw=0)
 dm.item("magazine", 3.4, -4.3, y=0.5, yaw=80)
-note(dm, "lockers", "In a forced locker, a note taped inside the door:\n\n_\"ARMORY 3091. Don't write it down, Pell. - Sgt. Pell\"_\n\nUnder it, in another hand: _\"Idiot.\"_")
-note(dm, "photo_bunk", "A photo tucked into the bunk frame: two women in lab coats laughing at a party. One of them has your face. On the back:\n\n_\"N., her first day. Welcome to the Lazaret!\"_")
+note(dm, "lockers", "In a forced locker, a note taped inside the door:\n\n_\"ARMORY 3091. Don't write it down, Pell. - Sgt. Pell\"_\n\nUnder it, in another hand: _\"Idiot.\"_", preview="sticky")
+note(dm, "photo_bunk", "A photo tucked into the bunk frame: two women in lab coats laughing at a party. One of them has your face. On the back:\n\n_\"N., her first day. Welcome to the Lazaret!\"_", preview="first_day")
 dm.see = {
     "a": "From the south-east corner: the two lines of bunks receding north, the lockers and the kettle table in the foreground, warm bunk-lamp light pools.",
     "b": "From the north end looking back south: the bunks, the curtained bunk on the left with the photo, the door to the lab on the east wall.",
@@ -459,7 +462,7 @@ se.on(when_prop("safe"), {"do": "panel", "panel": "safe_pad"}, cond=[var("safe_o
 se.on({"on": "panel_solved", "panel": "safe_pad"}, setv("safe_open"), {"do": "offer", "item": "lift_key"}, setv("safe_taken"))
 se.on(when_prop("safe"), {"do": "offer", "item": "lift_key"}, setv("safe_taken"), cond=[var("safe_open"), var("safe_taken", neg=True)])
 se.on(when_prop("safe"), read("CONTAINER_EMPTY", note=False), cond=[var("safe_taken")])
-note(se, "desk", "A sticky note on the console, the captain's:\n\n_\"New safe code: the day they sealed us in. Day first. So none of us forget.\"_")
+note(se, "desk", "A sticky note on the console, the captain's:\n\n_\"New safe code: the day they sealed us in. Day first. So none of us forget.\"_", preview="sticky")
 se.see = {
     "a": "From the south-east corner: the console desk under the wall of CCTV monitors, the Orison logo, the armory door on the east wall and the checkpoint door on the north wall (left).",
     "b": "From the north-west looking back: the holding cell in the south-west corner, the captain's wall safe on the east wall, the doors to the lab (west) and to maintenance (south).",
@@ -496,24 +499,25 @@ mt.see = {
 ck = checkpoint
 ck.prop("sandbags_w", -3.0, -3.4, 3.0, 0.8, 1.1, [0.45, 0.4, 0.3], desc="a sandbag wall")
 ck.prop("sandbags_e", 3.0, -3.4, 3.0, 0.8, 1.1, [0.45, 0.4, 0.3], desc="a sandbag wall")
-ck.prop("gate_controls", 1.2, -4.6, 0.6, 0.4, 1.2, DARK, desc="the gate's control post with a big green button")
+ck.prop("gate_controls", 1.2, -4.6, 0.6, 0.4, 1.2, DARK, desc="the lift lobby control panel between the sandbags")
 ck.prop("booth", -3.8, 2.8, 2.0, 2.0, 2.6, [0.3, 0.32, 0.35], desc="a guard booth with bulletproof glass")
 ck.prop("flood_1", -4.3, -1.0, 0.6, 0.6, 2.4, DARK, desc="a floodlight on a stand, blazing")
 ck.prop("flood_2", 4.3, 1.5, 0.6, 0.6, 2.4, DARK, desc="a floodlight on a stand")
 ck.prop("bodies", 1.0, 1.5, 2.0, 1.0, 0.25, [0.1, 0.08, 0.07], block=False, desc="burned bodies under a scorch mark")
-ck.prop("banner", 0, -4.95, 3.0, 0.02, 1.5, WHITE, y=1.6, block=False, desc="an Orison banner over the gate")
+ck.prop("banner", 0, -4.95, 3.0, 0.02, 1.5, WHITE, y=1.6, block=False, desc="an Orison sign over the controls")
 ck.light(-4.0, -1.0, [1.0, 0.97, 0.9], power=400, energy=1.4, range_=12, y=2.4)
 ck.light(4.0, 1.5, [1.0, 0.97, 0.9], power=300, energy=1.1, range_=10, y=2.4)
 ck.enemy("termininja", 0.0, -2.0, yaw=180, id="first_hollow_meet")
 ck.enemy("grey_guard", -2.0, 0.5, yaw=90)
 ck.enemy("grey_guard", 2.5, -1.0, yaw=-90)
 ck.on({"on": "enemy_sees", "enemy": "first_hollow_meet"}, msg("A figure in black, blades on both arms. It doesn't breathe."), once=True)
-ck.on(when_prop("gate_controls"), unlock("to_lz_lift_lobby"), sound("room/gate_open.mp3"), msg("The gate's motors whine and it rolls aside."), stop(),
+ck.on(when_prop("gate_controls"), unlock("to_lz_lift_lobby"), sound("beeps/beep_02.wav"), msg("Lift lobby door unlocked. It's on the wall beside the sandbags."), stop(),
       cond=[{"is": "enemies", "op": "==", "value": 0}, door_locked("to_lz_lift_lobby")])
-ck.on(when_prop("gate_controls"), msg("Not while they're still here."), cond=[{"is": "enemies", "op": ">", "value": 0}])
-ck.on(when_door("to_lz_lift_lobby"), msg("The gate is shut. Its controls are on the post beside it."), stop(), cond=[door_locked("to_lz_lift_lobby")])
+ck.on(when_prop("gate_controls"), msg("I need to clear the checkpoint before I can use the panel."), cond=[{"is": "enemies", "op": ">", "value": 0}])
+ck.on(when_prop("gate_controls"), msg("The lift lobby door is already unlocked."), cond=[door_locked("to_lz_lift_lobby", False)])
+ck.on(when_door("to_lz_lift_lobby"), msg("The lift lobby door is locked. The control panel is between the sandbags."), stop(), cond=[door_locked("to_lz_lift_lobby")])
 ck.see = {
-    "a": "From the south-east corner: the floodlit checkpoint, sandbag walls flanking the steel gate on the north side under an Orison banner, the burned bodies, the gate control post.",
+    "a": "From the south-east corner: the floodlit checkpoint, sandbag walls flanking the lift lobby controls on the north side under an Orison banner, the burned bodies, the lift lobby control panel.",
     "b": "From the north-west corner looking back: the guard booth, the floodlight stands, the scorch marks, the door to security in the south wall.",
 }
 ck.cams = None
@@ -527,9 +531,9 @@ ll.prop("map", -3.95, -0.5, 0.02, 1.2, 0.8, WHITE, y=1.2, block=False, desc="an 
 ll.light(0, 0, COLD)
 ll.enemy("zombie", -1.5, -1.5, yaw=180)
 ll.enemy("zombie", 2.0, 0.5, yaw=-90, id="ll_down", down=True, wake_sees=True)
-ll.on(when_door("to_lz_exit_shaft"), msg("I came down here for nothing if I leave the data core behind."), stop(), cond=[has("data_core", neg=True)])
+ll.on(when_door("to_lz_exit_shaft"), msg("BIOBANK EVACUATION MODE. Lift locked until the sealed data core is aboard. Last scan at B4 Decontamination."), stop(), cond=[has("data_core", neg=True)])
 item_door(ll, "to_lz_exit_shaft", "lift_key", used="LOCK_USED")
-note(ll, "map", "An evacuation map of the Lazaret: B4 labs and storage, B3 research and vats, B2 security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_")
+note(ll, "map", "An evacuation map of the Lazaret: B4 labs and storage, B3 research and vats, B2 security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_", preview="map")
 ll.see = {"a": "From the south-west corner: the heavy lift doors on the north wall with Orison's stencilled order and the key switch, the bench, the dead plant, the evacuation map on the left wall."}
 
 ex = exit_shaft
@@ -557,7 +561,7 @@ generator.emitter("gen_exhaust", "smoke", -1.5, -1.5, y=2.4, off=True, cold=True
 stairwell.emitter("shutter_motor", "sparks", 2.0, -3.8, y=5.4, normal=(0, -1, 0), rate=0.5)
 generator.on({"on": "var", "var": "power"}, {"do": "emitter_on", "emitter": "gen_exhaust", "room": ""},
              {"do": "emitter_off", "emitter": "shutter_motor", "room": "lz_stairwell"}, cond=[var("power")], once=True,
-             name="Powered: the generators smoke, the shutter motor stops sparking")
+             name="Powered: the generators smoke, the upper shutter motor stops sparking")
 research.emitter("monitor_sparks", "sparks", 1.5, 0.5, y=1.1, rate=0.4)
 tank_hall.emitter("vat_leak", "gas", -2.8, -4.0, y=0.3, rate=0.5)
 server.emitter("floor_fog_1", "smoke", 0.8, 0.0, rate=0.5, size=1.5)
@@ -599,17 +603,23 @@ tank_hall.physics("canister_1", "gas_canister", -4.4, -5.3)
 tank_hall.physics("canister_2", "gas_canister", -4.4, -4.7)
 tank_hall.physics("cart_1", "med_cart", 4.2, 3.6, yaw=90)
 tank_hall.physics("iv_1", "iv_stand", 1.5, 3.0)
-server.physics("box_1", "cardboard_box", 2.8, 2.7)
+server.physics("box_1", "cardboard_box", -2.85, 2.7)
 server.physics("chair_1", "office_chair", -3.0, -2.0, yaw=200)
 dorms.physics("chair_1", "plastic_chair", 1.6, 3.4, yaw=-90)
 dorms.physics("stool_1", "stool", -0.7, 3.3)
 dorms.physics("bucket_1", "bucket", -2.2, 4.4)
 dorms.physics("box_1", "cardboard_box", 2.4, 4.4, yaw=20)
+dorms.mesh("centre_nw", "dorm_bunk", -3.46, -0.72, yaw=0)
+dorms.mesh("centre_ne", "dorm_bunk_used", 3.42, -0.57, yaw=180)
+dorms.mesh("centre_sw", "dorm_bunk_used", -3.46, 1.82, yaw=0)
+dorms.mesh("centre_se", "dorm_bunk", 3.42, 1.98, yaw=180)
 security.physics("chair_1", "office_chair", -0.8, -1.5, yaw=180)
 security.physics("chair_2", "office_chair", 0.8, -1.4, yaw=150)
 security.physics("trash_1", "trash_can", 3.4, 2.9)
 armory.physics("crate_1", "crate", 0.6, -1.7, yaw=10)
 armory.physics("box_1", "cardboard_box", -1.6, -1.9)
+armory.physics("target_1", "range_target", -1.26, -0.56, yaw=12)
+armory.physics("target_2", "range_target", 1.32, 0.35, yaw=-15)
 maintenance.physics("bucket_1", "bucket", 1.3, 2.5)
 maintenance.physics("canister_1", "gas_canister", -1.4, 3.6)
 checkpoint.physics("cone_1", "traffic_cone", 2.0, 3.0)
@@ -645,8 +655,8 @@ morgue.see = {
     "b": "From the south-east corner looking north-west: the steel door to the corridor on the right, the sheet-covered table, the wall of eight drawers on the far left, the clipboard on the east wall.",
 }
 stairwell.see = {
-    "a": "Very high on the west wall at the middle, looking north-east: the landing below, the second flight climbing along the north wall to the red shutter and its sparking motor; the plant room door on the east wall. Variant 'powered': white light from the landing, the shutter raised, no sparks.",
-    "b": "High in the south-east corner looking north-west: the corridor and hall fire doors in the south wall below, the first flight climbing the west wall to the landing, B4 painted on the concrete. Variant 'powered' as for a.",
+    "a": "Very high on the west wall at the middle, looking north-east: the landing below, the second flight climbing along the north wall to the red shutter and its sparking motor; the plant room door on the east wall. Variant 'powered': white light from the landing, the lift online, no sparks.",
+    "b": "High in the south-east corner looking north-west: the B3 lift beside the B4 corridor door. The west stairs have a barricade, broken treads and a bent rail below an elevated exit. Variant 'powered' as for a.",
 }
 generator.see = {
     "a": "High on the west wall at the middle, looking north-east: the first generator below, the fuse box on the north wall, the catwalk along the east wall, cable trays overhead. Variant 'powered': green status lights, work lights on, exhaust smoke from the generator.",
@@ -662,7 +672,7 @@ observation.see = {
     "b": "From the south-east corner looking north-west: the window, the desk with the glowing data pad, the two office chairs.",
 }
 tank_hall.see = {
-    "a": "High on the west wall, north third, looking north-east: the north vats, the dead guard slumped against the north wall, the green gas leaking from a broken vat.",
+    "a": "High on the west wall, north third, looking north-east: the north vats, the card on the north floor, vapour near the cylinders.",
     "b": "High on the east wall at the middle, looking north-west: the middle vats of both rows, the glass and fluid across the floor, the feed pipes above.",
     "c": "High in the south-west corner looking north-east: the pressure door from the lab in the south wall, the nearest vats, the IV stand and cart, the observation window high on the south wall behind.",
 }
@@ -687,9 +697,9 @@ maintenance.see = {
     "c": "From the south-west corner looking north-east: the hatch end, the bucket and gas canister, the grate and the steam beyond.",
 }
 checkpoint.see = {
-    "a": "On the west wall at the middle, looking north-east: the sandbag walls flanking the steel gate under the Orison banner, the gate control post, the floodlight on the west side.",
+    "a": "On the west wall at the middle, looking north-east: the sandbag walls flanking the lift lobby controls under the Orison banner, the lift lobby control panel, the floodlight on the west side.",
     "b": "From the south-east corner looking north-west: the traffic cones, the burning bodies under their scorch mark, the guard booth, the door to security in the south wall.",
-    "fight": FIGHT + "The whole floodlit checkpoint: barricade, gate, booth, bodies.",
+    "fight": FIGHT + "The whole floodlit checkpoint: barricade, console, booth, bodies.",
 }
 lift_lobby.see = {
     "a": "From the south-west corner looking north-east: the bench, the evacuation map on the west wall, the lift doors with Orison's stencilled order.",
@@ -712,12 +722,15 @@ def lock_door(room, door):
             d["locked"] = True
 
 
-# The stairwell's shutter: the stairs up to B3 open with the power.
+# Power enables the B3 lift. The damaged stairs remain closed.
 lock_door(stairwell, "to_lz_north_b3")
 lock_door(north_b3, "to_lz_stairwell")
-north_b3.on(when_door("to_lz_stairwell"), msg("A security shutter blocks the stairs down. Its motor is dead."), stop(), cond=[door_locked("to_lz_stairwell")])
+north_b3.on(when_door("to_lz_stairwell"), msg("The lift to B4 has no power."), stop(), cond=[door_locked("to_lz_stairwell")])
 # The vats: the coolant levers open the pressure door.
 lock_door(research, "to_lz_tank_hall")
+tank_hall.cams = tank_hall.camera_list() + [
+    ("breach", [0.3, 2.15, 3.25], [-3.45, 1.66, -0.91],
+     [[-4.7, -0.76], [-3.72, -0.76], [-3.72, -1.45], [-4.7, -1.45]], {"fov": 41})]
 # The security wing: the Orison card from the tank hall.
 lock_door(east_b3, "to_lz_security")
 item_door(east_b3, "to_lz_security", "orison_card")

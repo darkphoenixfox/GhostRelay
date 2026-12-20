@@ -1,49 +1,54 @@
 # B4 stairwell (`lz_stairwell`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The B4 hub: the way up is behind a security shutter until the power is on. Unbolts the hall's east door.
+**In play**  Restart the generator to bring the B3 lift online.
 
 ## The room
 
-A tall concrete stairwell two storeys high: flights of steel stairs with yellow-striped nosings zigzag up the north and west walls to a landing; a red security shutter blocks the top flight. Exposed conduit, level markers painted on the concrete (B4, B3), a fire hose cabinet. Red emergency light from below; when the power returns, white light from the landing.
+Two flights of steel stairs rise along the west and north walls of a tall concrete well. Yellow nosings catch the red emergency light. A fire hose cabinet faces the lower flight. The west flight has collapsed below the elevated exit. Twisted rails and a red crossbar close off the missing steps. The south wall has a split steel lift to B3 beside the B4 corridor door.
 
-Size: 8.0 m wide (x) by 8.09 m deep (z), walls 6.0 m high. North is the far wall (z = -4.045), south the near wall (z = +4.045).
+The floor spans 8 m east to west and 8.09 m north to south. The walls are 6 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 north corridor**: a door
-- to **B3 north corridor**: a door (starts locked)
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box).
+- **B4 north corridor** at (0, 3.77)
+- **B3 north corridor** at (1.6, 3.77) (initially locked)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `cardboard_box`.
 
 ## Camera a
 
-From (3.7, 5.75, 0.0) looking at (0.833, 0.6, -3.143), field of view 60 degrees vertical, 1920x1080.
+From (1.62, 4.4, 3.85) looking at (0.363, 0.198, -2.099), field of view 56.2 degrees vertical, 1920x1080.
 
-From high over the middle of the east wall, looking north-west: the landing below, the second flight climbing along the north wall to the red shutter and its sparking motor; the plant room door on the east wall. Variant 'powered': white light from the landing, the shutter raised, no sparks.
+Show the upper landing and shutter above the dark stair structure. Keep the central floor readable under the stairs.
 
-In view, nearest first:
-- the second flight up along the north wall to B3 (centre, 3.6 m)
-- the first flight of steel stairs up the west wall (left, 5.8 m)
-- the mid landing high on the north-west corner (left, 6.1 m)
-- the concrete under the landing (centre, 7.3 m)
+In view, nearest first
+
+- hose (right, 4.4 m)
+- flight (left, 6.1 m)
+- flight (center, 7.0 m)
+- shutter (right, 7.9 m)
+- landing (left, 8.0 m)
+- landing support (left, 8.4 m)
 
 ## Camera b
 
-From (3.7, 5.75, 3.745) looking at (0.821, 0.6, 0.613), field of view 60 degrees vertical, 1920x1080.
+From (1.72, 2.57, -3.64) looking at (0.419, 0.139, 2.117), field of view 64.6 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the corridor and hall fire doors in the south wall below, the first flight climbing the west wall to the landing, B4 painted on the concrete. Variant 'powered' as for a.
+Look out from beneath the flight toward the two south thresholds. The B3 lift on the left has a red indicator on standby and cyan when powered. Keep the B4 corridor door on its right.
 
-In view, nearest first:
-- a fire hose cabinet (right, 4.3 m)
-- a door (left, 4.4 m)
-- a door (left, 5.1 m)
-- B4 painted large on the concrete (left, 6.9 m)
-- the first flight of steel stairs up the west wall (left, 7.6 m)
-- the concrete under the landing (centre, 9.0 m)
+In view, nearest first
+
+- landing support (right, 3.9 m)
+- hose (left, 5.7 m)
+- flight (right, 6.9 m)
+- B3 lift (center, 7.8 m)
+- B4 north corridor door (center, 8.0 m)
+- B4 marker (right, 8.4 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.
+- For the `powered` variant, bring up the white work lights without moving any geometry.

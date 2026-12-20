@@ -1,55 +1,58 @@
 # Medbay (`lz_medbay`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** Healing and the first code puzzle: the drug cabinet (0417) holds a fuse.
+**In play**  The rota note and the cafeteria birthday card give the drug cabinet code, 0417. The cabinet holds a fuse.
 
 ## The room
 
-The Lazaret's medical bay: three hospital beds with torn privacy curtains on ceiling rails, a nurse's station, a glass-fronted drug cabinet with a keypad on the far wall, IV stands, scattered dressings and dark stains. Cold white light from one working ceiling panel, the rest flickers.
+Three stained beds stand against the north wall. Torn curtain remnants hang high from ceiling rails. A glass drug cabinet projects from the east wall opposite the entrance. A rota board hangs on the west wall and the nursing counter runs along the south side. Cold white light catches discarded dressings.
 
-Size: 7.0 m wide (x) by 7.0 m deep (z), walls 3.0 m high. North is the far wall (z = -3.5), south the near wall (z = +3.5).
+The floor spans 7 m east to west and 7 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 east corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (iv_stand, med_cart, stool).
+- **B4 east corridor** at (-3.225, 0)
+
+Leave enemies and pickups out of the painting. The game also draws `iv_stand`, `med_cart`, `stool`.
 
 ## Camera a
 
-From (-3.2, 2.75, 0.0) looking at (-1.147, 0.6, -2.217), field of view 60 degrees vertical, 1920x1080.
+From (-0.36, 2.85, 3.38) looking at (-0.095, 0.478, -1.755), field of view 64.3 degrees vertical, 1920x1080.
 
-From high over the middle of the west wall, looking north-east: the west bed and its torn curtain, the middle bed, the cork board on the west wall, the door to the corridor on the left.
+Keep the three bed ends distinct and the aisle across them open. The drug cabinet is on the right.
 
-In view, nearest first:
-- a torn privacy curtain on a ceiling rail (left, 2.3 m)
-- a hospital bed with stained sheets (centre, 3.1 m)
-- a torn privacy curtain on a ceiling rail (centre, 3.5 m)
-- a hospital bed with stained sheets (centre, 4.4 m)
-- a torn privacy curtain on a ceiling rail (right, 4.7 m)
-- a glass-fronted drug cabinet with a keypad lock, shelves of vials inside (right, 4.7 m)
-- a hospital bed with stained sheets (right, 5.6 m)
+In view, nearest first
+
+- B4 east corridor door (left, 4.9 m)
+- drug cabinet (right, 5.1 m)
+- torn curtain rail (center, 5.8 m)
+- torn curtain rail (right, 6.1 m)
+- torn curtain rail (left, 6.2 m)
+- bed (center, 6.3 m)
+- bed (left, 6.6 m)
+- bed (right, 6.8 m)
 
 ## Camera b
 
-From (3.2, 2.75, 3.2) looking at (1.135, 0.6, 0.994), field of view 60 degrees vertical, 1920x1080.
+From (0.36, 2.52, -3.37) looking at (0.096, 0.471, 1.755), field of view 65.8 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the nurse's station in the foreground, the east bed, the glass drug cabinet on the east wall glowing faintly.
+Look between the rails toward the nursing counter and the note board beside the exit. Reserve the counter for Blodex.
 
-In view, nearest first:
-- the nurse's station counter with a dead monitor (centre, 2.7 m)
-- a glass-fronted drug cabinet with a keypad lock, shelves of vials inside (right, 3.1 m)
-- a torn privacy curtain on a ceiling rail (right, 4.8 m)
-- a hospital bed with stained sheets (right, 5.0 m)
-- a cork board with rota sheets and a handwritten note (left, 5.4 m)
-- a torn privacy curtain on a ceiling rail (centre, 6.1 m)
-- a hospital bed with stained sheets (centre, 6.3 m)
-- a door (left, 6.6 m)
-- a torn privacy curtain on a ceiling rail (centre, 7.3 m)
-- a hospital bed with stained sheets (centre, 7.5 m)
+In view, nearest first
+
+- torn curtain rail (right, 1.3 m)
+- torn curtain rail (left, 1.6 m)
+- bed (center, 2.4 m)
+- bed (left, 3.0 m)
+- bed (right, 3.5 m)
+- drug cabinet (left, 4.9 m)
+- B4 east corridor door (right, 5.3 m)
+- note board (right, 6.2 m)
+- station (center, 6.8 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Raised pillows, bedding and service panels can use the space against the north wall. Protect the aisles and foot ends from both cameras. The glass cabinet holds separate bottles behind a keypad and the nursing station leaves the Blodex position clear.
+- Show functional doors closed and keep their thresholds clear.
+- Keep transparent surfaces on the glass layer and preserve the matching depth behind them.

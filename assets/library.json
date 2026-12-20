@@ -27,6 +27,31 @@
    "rounds": 10,
    "damage": 3
   },
+  "shotgun": {
+   "type": "ranged",
+   "ammo_family": "slug",
+   "name": "ITEM_SHOTGUN",
+   "desc": "DESC_SHOTGUN",
+   "found": "PICKUP_SHOTGUN",
+   "model": "assets/models/items/shotgun.glb",
+   "lay": true,
+   "rounds": 6,
+   "damage": 8
+  },
+  "slugs": {
+   "type": "ammo",
+   "ammo_family": "slug",
+   "name": "ITEM_SLUGS",
+   "desc": "DESC_SLUGS",
+   "found": "PICKUP_SLUGS",
+   "model": "assets/models/items/slugs.glb",
+   "show": {
+    "dialog": {
+     "zoom": 0.66
+    }
+   },
+   "rounds": 6
+  },
   "armor": {
    "type": "armor",
    "name": "ITEM_ARMOR",
@@ -56,6 +81,12 @@
    "name": "ITEM_FUSE",
    "desc": "DESC_FUSE",
    "model": "assets/models/items/fuse.glb",
+   "show": {
+    "dialog": {
+     "turn": -24,
+     "tilt": 9
+    }
+   },
    "size": 1,
    "stack": 3,
    "lay": true
@@ -235,7 +266,16 @@
      "id": "dead"
     },
     {
-     "id": "live"
+     "id": "one",
+     "anim": "one"
+    },
+    {
+     "id": "two",
+     "anim": "two"
+    },
+    {
+     "id": "live",
+     "anim": "live"
     }
    ]
   },
@@ -260,6 +300,13 @@
    "name": "MESH_DATA_CASE",
    "model": "assets/models/props/data_case.glb",
    "desc": "DESC_DATA_CASE",
+   "show": {
+    "dialog": {
+     "turn": -32,
+     "tilt": 9,
+     "zoom": 0.92
+    }
+   },
    "block": [
     0.7,
     0.5
@@ -269,11 +316,12 @@
      "id": "sealed"
     },
     {
-     "id": "open"
+     "id": "open",
+     "anim": "open"
     },
     {
      "id": "empty",
-     "look": "dark_glass"
+     "anim": "empty"
     }
    ]
   },
@@ -307,6 +355,33 @@
     0.6
    ]
   },
+  "cafeteria_chair": {
+   "name": "MESH_CAFETERIA_CHAIR",
+   "model": "assets/models/props/cafeteria_chair.glb",
+   "desc": "DESC_CAFETERIA_CHAIR",
+   "block": [
+    0.46,
+    0.5
+   ]
+  },
+  "range_target": {
+   "name": "MESH_RANGE_TARGET",
+   "model": "assets/models/props/range_target.glb",
+   "desc": "DESC_RANGE_TARGET",
+   "block": [0.716, 0.575]
+  },
+  "dorm_bunk": {
+   "name": "MESH_DORM_BUNK",
+   "model": "assets/models/props/dorm_bunk.glb",
+   "desc": "DESC_DORM_BUNK",
+   "block": [2.09, 1.0]
+  },
+  "dorm_bunk_used": {
+   "name": "MESH_DORM_BUNK",
+   "model": "assets/models/props/dorm_bunk_used.glb",
+   "desc": "DESC_DORM_BUNK_USED",
+   "block": [2.09, 1.0]
+  },
   "plastic_chair": {
    "name": "MESH_PLASTIC_CHAIR",
    "model": "assets/models/props/plastic_chair.glb",
@@ -323,6 +398,15 @@
    "block": [
     0.38,
     0.38
+   ]
+  },
+  "freight_crate": {
+   "name": "MESH_FREIGHT_CRATE",
+   "model": "assets/models/props/freight_0.glb",
+   "desc": "DESC_FREIGHT_CRATE",
+   "block": [
+    0.96,
+    1.11
    ]
   },
   "crate": {
@@ -430,6 +514,29 @@
     {
      "id": "open",
      "look": "relay_tank_open"
+    }
+   ],
+   "tint": [
+    1.12,
+    1.03,
+    0.88
+   ]
+  },
+  "relay_tank_broken": {
+   "name": "MESH_RELAY_TANK_BROKEN",
+   "model": "assets/models/props/relay_tank_broken.glb",
+   "desc": "DESC_RELAY_TANK_BROKEN",
+   "block": [
+    1.27,
+    1.27
+   ],
+   "states": [
+    {
+     "id": "cracked"
+    },
+    {
+     "id": "breached",
+     "anim": "breached"
     }
    ],
    "tint": [
@@ -851,7 +958,8 @@
    "panels": [
     {
      "file": "float1.ogv",
-     "seconds": 5.2,
+     "at": 0.0,
+     "seconds": 6.583333,
      "rect": [
       0.04,
       0.05,
@@ -863,7 +971,8 @@
     },
     {
      "file": "float2.ogv",
-     "seconds": 5.2,
+     "at": 6.583333,
+     "seconds": 6.583333,
      "rect": [
       0.36,
       0.09,
@@ -875,7 +984,8 @@
     },
     {
      "file": "wake3.ogv",
-     "seconds": 6.6,
+     "at": 13.166667,
+     "seconds": 7.291667,
      "rect": [
       0.68,
       0.05,
@@ -886,6 +996,7 @@
      "from": "right"
     }
    ],
+   "sound": "tank_intro.ogg",
    "hold": 2
   },
   "chair_upload": {
@@ -978,6 +1089,24 @@
       -2.9
      ],
      "yaw": -30
+    },
+    {
+     "kind": "shotgun",
+     "pos": [
+      -1.25,
+      0,
+      2.7
+     ],
+     "yaw": 90
+    },
+    {
+     "kind": "slugs",
+     "pos": [
+      0,
+      0,
+      2.7
+     ],
+     "yaw": 12
     }
    ]
   },
@@ -1029,6 +1158,24 @@
       2.9
      ],
      "yaw": 40
+    },
+    {
+     "kind": "shotgun",
+     "pos": [
+      -1.25,
+      0,
+      2.7
+     ],
+     "yaw": 90
+    },
+    {
+     "kind": "slugs",
+     "pos": [
+      0,
+      0,
+      2.7
+     ],
+     "yaw": 12
     }
    ]
   },
@@ -1123,6 +1270,24 @@
       2.9
      ],
      "yaw": -10
+    },
+    {
+     "kind": "shotgun",
+     "pos": [
+      -1.25,
+      0,
+      2.7
+     ],
+     "yaw": 90
+    },
+    {
+     "kind": "slugs",
+     "pos": [
+      0,
+      0,
+      2.7
+     ],
+     "yaw": 12
     }
    ],
    "music": "boss_1.ogg"
@@ -1202,6 +1367,24 @@
       2.9
      ],
      "yaw": -10
+    },
+    {
+     "kind": "shotgun",
+     "pos": [
+      -1.25,
+      0,
+      2.7
+     ],
+     "yaw": 90
+    },
+    {
+     "kind": "slugs",
+     "pos": [
+      0,
+      0,
+      2.7
+     ],
+     "yaw": 12
     }
    ],
    "music": "boss_1.ogg",

@@ -1,86 +1,94 @@
 # Orison checkpoint (`lz_checkpoint`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The act's boss fight: the first Hollow, with two Grey guards.
+**In play**  Defeat the Termininja and both guards, then use the console between the sandbags to unlock the lift lobby door on the west wall. The red security shutter stays shut.
 
 ## The room
 
-Orison's checkpoint between the lab and the lift: a sandbagged barricade with a steel gate across the north side, a guard booth with bulletproof glass, burned bodies, scorch marks, spent casings, an Orison banner. Floodlights on stands throw harsh white light and long shadows.
+Orison floodlights rake a scorched concrete floor from wall brackets. A low guard station stands on the west side. Sandbags flank the lift lobby console under the Orison sign. Flat scorch marks cross the south approach.
 
-Size: 8.93 m wide (x) by 11.29 m deep (z), walls 3.5 m high. North is the far wall (z = -5.645), south the near wall (z = +5.645).
+The floor spans 8.93 m east to west and 11.29 m north to south. The walls are 3.5 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 north corridor**: a door
-- to **B3 east corridor**: a door
-- to **Lift lobby**: a door (starts locked)
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (barrel, crate, traffic_cone).
+- **B3 north corridor** at (-4.19, 4.045)
+- **B3 east corridor** at (-1.435, 5.37)
+- **Lift lobby** at (-4.19, -3.6) (initially locked)
+
+Leave enemies and pickups out of the painting. The game also draws `barrel`, `crate`, `traffic_cone`.
 
 ## Camera a
 
-From (4.165, 3.25, -5.345) looking at (2.05, 0.6, -3.064), field of view 60 degrees vertical, 1920x1080.
+From (0.3, 3.31, 2.24) looking at (0.099, 0.509, -3.767), field of view 65.5 degrees vertical, 1920x1080.
 
-From high in the north-east corner, looking south-west: the sandbag walls flanking the steel gate under the Orison banner, the gate control post, the floodlight on the west side.
+Separate the control pedestal from the sandbag lines. The lift lobby exit is on the west wall.
 
-In view, nearest first:
-- a sandbag wall (centre, 3.3 m)
-- the gate's control post with a big green button (right, 3.4 m)
-- a floodlight on a stand (left, 5.5 m)
-- a sandbag wall (right, 5.8 m)
-- a door (right, 6.8 m)
-- burned bodies under a scorch mark (centre, 7.7 m)
-- a floodlight on a stand, blazing (right, 7.8 m)
-- a shut door to the security lock: hazard tape, a quarantine notice (centre, 9.1 m)
-- a guard booth with bulletproof glass (centre, 9.6 m)
-- a door (centre, 10.4 m)
-- a door (centre, 11.1 m)
+In view, nearest first
+
+- flood (left, 5.8 m)
+- Lift lobby door (left, 7.8 m)
+- banner (center, 7.9 m)
+- lift lobby console (center, 8.0 m)
+- sandbags e (right, 8.3 m)
+- sandbags w (left, 8.3 m)
 
 ## Camera b
 
-From (4.165, 3.25, -1.582) looking at (2.05, 0.6, 0.699), field of view 60 degrees vertical, 1920x1080.
+From (-0.32, 2.74, 5.5) looking at (-0.127, 0.462, -0.004), field of view 74.4 degrees vertical, 1920x1080.
 
-From high over the middle of the east wall, looking south-west: the traffic cones, the burning bodies under their scorch mark, the guard booth, the door to security in the south wall.
+Keep the center of the firefight clear between the wall lamps and the low station.
 
-In view, nearest first:
-- a floodlight on a stand (left, 3.4 m)
-- burned bodies under a scorch mark (centre, 5.6 m)
-- a floodlight on a stand, blazing (right, 5.7 m)
-- a shut door to the security lock: hazard tape, a quarantine notice (right, 7.0 m)
-- a guard booth with bulletproof glass (centre, 7.5 m)
-- a door (centre, 8.3 m)
-- a door (centre, 9.0 m)
+In view, nearest first
+
+- unresolved low volume (center, 4.7 m)
+- low guard counter (left, 5.3 m)
+- flood (right, 5.8 m)
+- sealed sec lock access (left, 6.7 m)
+- flood (left, 7.9 m)
+- Lift lobby door (left, 10.1 m)
+- sandbags w (center, 11.0 m)
+- lift lobby console (center, 11.0 m)
+- banner (center, 11.1 m)
+- sandbags e (center, 11.3 m)
 
 ## Camera c
 
-From (4.165, 3.25, 2.182) looking at (2.05, 0.6, 4.463), field of view 60 degrees vertical, 1920x1080.
+From (0.48, 3.2, -2.38) looking at (0.149, 0.485, 3.772), field of view 64.3 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- burned bodies under a scorch mark (right, 3.5 m)
-- a guard booth with bulletproof glass (right, 5.4 m)
-- a door (centre, 6.2 m)
-- a door (right, 6.9 m)
+Show the southern arrivals from both corridors. The counter stays below eye level on the turn.
+
+In view, nearest first
+
+- unresolved low volume (center, 5.1 m)
+- flood (left, 5.5 m)
+- sealed sec lock access (right, 6.0 m)
+- low guard counter (right, 6.2 m)
+- B3 north corridor door (right, 8.4 m)
+- B3 east corridor door (center, 8.5 m)
 
 ## Camera fight
 
-From (0.0, 3.35, 5.445) looking at (0.0, 0.6, 1.547), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.4, 3.35, 6.55) looking at (0.696, -0.282, -0.148), field of view 55.3 degrees vertical, 1920x1080. Combat view.
 
-A fight camera, wide. From high over the middle of the south wall, looking north: the whole floor at once, for fights. The whole floodlit checkpoint: barricade, gate, booth, bodies.
+Frame the console, the open fighting floor and both flanks of the station in one view.
 
-In view, nearest first:
-- a guard booth with bulletproof glass (left, 3.4 m)
-- a floodlight on a stand (right, 4.3 m)
-- burned bodies under a scorch mark (centre, 4.9 m)
-- a shut door to the security lock: hazard tape, a quarantine notice (left, 5.4 m)
-- a floodlight on a stand, blazing (left, 6.6 m)
-- a door (left, 8.7 m)
-- a sandbag wall (centre, 9.3 m)
-- an Orison banner over the gate (centre, 9.6 m)
-- a sandbag wall (centre, 9.7 m)
-- the gate's control post with a big green button (centre, 10.3 m)
+In view, nearest first
+
+- unresolved low volume (center, 5.8 m)
+- flood (right, 6.1 m)
+- low guard counter (left, 6.7 m)
+- sealed sec lock access (left, 8.1 m)
+- flood (left, 9.2 m)
+- Lift lobby door (left, 11.5 m)
+- lift lobby console (center, 12.1 m)
+- banner (center, 12.2 m)
+- sandbags e (center, 12.2 m)
+- sandbags w (left, 12.3 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+A low rectangular volume on the south approach is labeled `bodies`. Its surface treatment needs art direction. Preserve its silhouette. Do not paint a body.
+
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

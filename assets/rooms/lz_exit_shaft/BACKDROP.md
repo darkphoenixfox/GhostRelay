@@ -1,33 +1,34 @@
 # Lift shaft (`lz_exit_shaft`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The end of the act: the lift climbs to Lowtide.
+**In play**  The lift takes the player to Lowtide at the end of Act I.
 
 ## The room
 
-Inside a service lift car: scratched steel walls, a control panel, a grille ceiling with the shaft above, a single caged light.
+A scratched steel service car with a mesh ceiling and a single warm lamp. The narrow control plate is set into the east wall. The sealed B4 stop faces the lobby door.
 
-Size: 4.0 m wide (x) by 4.0 m deep (z), walls 3.0 m high. North is the far wall (z = -2.0), south the near wall (z = +2.0).
+The floor spans 4 m east to west and 4 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Lift lobby**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+- **Lift lobby** at (0, -1.725)
+
+Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-1.7, 2.75, 1.7) looking at (0.346, 0.6, -0.523), field of view 60 degrees vertical, 1920x1080.
+From (-3.75, 2.72, 0.24) looking at (0.001, 0.223, 0.016), field of view 66.2 degrees vertical, 1920x1080.
 
-From high in the south-west corner, looking north-east: Inside the lift car from a top corner: scratched steel walls, the control panel, the grille ceiling.
+Look across the car at the control plate, with both door frames bracketing the passenger.
 
-In view, nearest first:
-- a shut door to the north corridor: welded shut (right, 1.7 m)
-- a door (centre, 4.1 m)
-- the lift's control panel (centre, 4.4 m)
+In view, nearest first
+
+- sealed north b4 access (right, 4.4 m)
+- Lift lobby door (left, 4.6 m)
+- panel (center, 5.9 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

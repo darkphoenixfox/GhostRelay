@@ -1,6 +1,6 @@
 ## Close-ups of your character for checking poses that the room cameras show
 ## too small: the hands on the gun, a clip at a given tick.
-##   godot --path . --script res://tools/closeup.gd -- --out=<dir> [--hold=aim+left] [--ticks=60] [--views=right,left,front,top,wide] [--dist=0.5] [--floor]
+##   godot --path . --script res://tools/closeup.gd -- --out=<dir> [--hold=aim+left] [--ticks=60] [--views=right,left,front,top,wide] [--dist=0.5] [--floor] [--shotgun]
 ## --floor knocks you down first (hold special to kip up).
 ## Steps a training-room sim with `hold` held for `ticks`, then saves one PNG a
 ## view. The close views look at the gun; "wide" shows the whole body.
@@ -47,8 +47,11 @@ func _initialize() -> void:
 	root.add_child(sun)
 	_sim = RoomSim.new("training", "practice", {"enemies": 1})
 	_sim.armored = true
-	_sim._store("handgun")
-	_sim.equipped = "handgun"
+	_sim.equipped = "shotgun" if args.has("shotgun") else "handgun"
+	_sim._store(_sim.equipped)
+	if args.has("shotgun"):
+		_sim.tube = 4
+		_sim.slugs = 6
 	_sim.step([0])
 	for e in _sim.enemies:
 		e.x = _sim.x + _sim.fx * 3.0
@@ -85,7 +88,7 @@ func _process(_dt: float) -> bool:
 		return true
 	var face := Vector3(_sim.fx, 0.0, _sim.fz)
 	var right := Vector3(-_sim.fz, 0.0, _sim.fx)   # to her right
-	var at: Vector3 = _actor._gun.global_position if _sim.aiming else _actor.position + Vector3(0, 1.0, 0)
+	var at: Vector3 = (_actor._shotgun if _actor._shotgun.visible else _actor._gun).global_position if _sim.aiming else _actor.position + Vector3(0, 1.0, 0)
 	var from := at
 	match str(_views[0]):
 		"right": from = at + right * _dist + Vector3(0, 0.03, 0)

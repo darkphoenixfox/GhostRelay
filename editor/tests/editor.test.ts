@@ -300,6 +300,7 @@ const OLD_ROOM = () => {
   const base = read("assets/rooms/lz_hall/spec.json");
   return {
     ...base,
+    meshes: undefined, // The legacy fixture stored its meshes in items.
     doors: [
       { ...base.doors[0], id: "pin_door", lock: { kind: "pin", code: "7193" } },
       { ...base.doors[0], id: "card_door", lock: { kind: "item", item: "keycard" }, needs: [{ kind: "armor", say: "Not like this." }, { kind: "flag", flag: "power" }] },
@@ -367,6 +368,8 @@ test("a room saved before D-152 is brought to events, meshes and panels", async 
 
 test("events: every kind is checked, filled in and described (D-152)", async () => {
   const { ACTIONS, CONDITIONS, TRIGGERS, describe, fresh, isAbout, renameInEvents, sanitizeEvent, sanitizeEvents } = await import("../shared/events.ts");
+  const clue = { when: { on: "interact", what: "prop", id: "desk" }, do: [{ do: "read", text: "Look", note: true, preview: "lift_key" }] };
+  assert.deepEqual(sanitizeEvent(clue, "clue"), clue);
   // A fresh one of every kind passes the checks once its names are filled in.
   const fill = (f: any) => (f.t === "id" || f.t === "name" ? "thing" : f.t === "file" ? "beeps/beep_01.wav" : undefined);
   for (const t of TRIGGERS) {
@@ -467,6 +470,9 @@ test("the Library is checked, and the game's own passes unchanged (D-152)", asyn
   assert.throws(() => sanitizeLibrary({ enemies: { z: { base: "zombie", name: "Z", look: "ghost" } } }), /look/);
   assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, with: "a" } } }), /with/);
   assert.throws(() => sanitizeLibrary({ particles: { a: { ...PARTICLE_PRESETS.smoke, colors: [[1, 1, 1, 1]] } } }), /colours/);
+  assert.equal(ok.items.shotgun.ammo_family, "slug");
+  assert.equal(ok.items.slugs.ammo_family, "slug");
+  assert.equal(ok.items.handgun.ammo_family, undefined);
   // The item types are the game's (library.gd TYPE_SLOT).
   const gd = fs.readFileSync(path.join(ROOT, "game/rooms/library.gd"), "utf8");
   for (const t of ITEM_TYPES) assert.ok(new RegExp(`"${t.v}":`).test(gd.slice(gd.indexOf("TYPE_SLOT"))), `the game knows the item type ${t.v}`);

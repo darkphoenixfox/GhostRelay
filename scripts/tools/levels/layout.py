@@ -24,6 +24,21 @@ WHY = {
 }
 
 
+ACT1_BLOCKED = {
+    "shut_sec_lock": "Three red lights. The security shutter won't budge.",
+    "shut_cold_store": "The cold store is under quarantine. The latch won't move.",
+    "shut_lab4b": "Lab 4B is sealed. The reader stays red.",
+    "shut_records": "Records is locked. The doors won't slide apart.",
+    "shut_showers": "The showers are sealed off. The lock light is red.",
+    "shut_offices": "The office doors are locked. The reader stays red.",
+    "shut_pumps": "The shutter to the pump room is locked down.",
+    "shut_water": "The water plant shutter won't lift.",
+    "shut_coolant": "The coolant plant shutter is locked down.",
+    "shut_exit_shaft": "The shutter blocks the lift shaft. No way up from here.",
+    "shut_north_b4": "The shutter to B4 won't lift."
+}
+
+
 def rect(shape):
     if isinstance(shape, tuple):
         return shape
@@ -163,12 +178,16 @@ def build(rooms, floors, doors, home, keep_doors):
                 at = spot([x], axis, lo, hi)
                 wall, c = wall_of(x, axis, line)
                 off = at - (centre(x)[1] if axis == "x" else centre(x)[0])
-                px, pz = room.wall_point(wall, off, 0.04)
                 name = "shut_" + other.replace("lz_", "")
+                if x == "lz_morgue" and name == "shut_cold_store":
+                    off = 2.65  # south of the drawer bank
+                    at = centre(x)[1] + off
+                px, pz = room.wall_point(wall, off, 0.04)
                 ok = _kind_on(floors, lv, other)
+                line_text = ACT1_BLOCKED.get(name) if x.startswith("lz_") else None
                 room.prop(name, px, pz, DOOR_W, 0.08, 2.2, [0.12, 0.12, 0.13], rot=0 if wall in ("n", "s") else 90, block=False,
-                          desc=f"a shut door to the {_label_on(floors, lv, other).lower()}: " + {"sealed": "hazard tape, a quarantine notice", "collapsed": "rubble spilling through its frame", "plant": "a plant room door, welded"}.get(ok, "welded shut"))
-                room.on(when_prop(name), msg(WHY.get(ok, WHY["vertical"])), name=f"The way to the {_label_on(floors, lv, other).lower()} is shut")
+                          desc=line_text or f"a shut door to the {_label_on(floors, lv, other).lower()}: " + {"sealed": "hazard tape, a quarantine notice", "collapsed": "rubble spilling through its frame", "plant": "a plant room door, welded"}.get(ok, "welded shut"))
+                room.on(when_prop(name), msg(line_text or WHY.get(ok, WHY["vertical"])), name=f"The way to the {_label_on(floors, lv, other).lower()} is shut")
                 used.setdefault(x, []).append(((axis, round(line, 2)), at))
             continue
         ka = keep_doors.get((a, b))

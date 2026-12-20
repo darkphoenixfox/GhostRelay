@@ -1,44 +1,47 @@
 # Armory (`lz_armory`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** A reward room: ammunition and healing.
+**In play**  A supply stop with three magazines and Blodex.
 
 ## The room
 
-A small armory: steel gun racks (mostly empty), ammunition crates, a workbench with a vice, body armour hanging on hooks. One caged ceiling lamp.
+Six steel gun lockers line the north wall. Bent doors expose empty stock slots and barrel clips under inspection lights. Two portable targets stand either side of the centre aisle. Open ammunition tins sit on the west bench and the olive transport chests opposite. Red and cream weapon safety posters mark both ends of the room.
 
-Size: 7.0 m wide (x) by 9.8 m deep (z), walls 3.0 m high. North is the far wall (z = -4.9), south the near wall (z = +4.9).
+The floor spans 7 m east to west and 9.8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Security wing**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, crate).
+- **Security wing** at (3.225, 2.9)
+
+Leave enemies and pickups out of the painting. The game also draws `cardboard_box`, `crate` and both `range_target` stands.
 
 ## Camera a
 
-From (-3.2, 2.75, 0.0) looking at (-1.182, 0.6, -2.249), field of view 60 degrees vertical, 1920x1080.
+From (0.5, 2.8, 3.45) looking at (0.076, 0.215, -2.455), field of view 63.3 degrees vertical, 1920x1080.
 
-From high over the middle of the west wall, looking north-east: the gun racks on the north wall, the vests on hooks on the east wall.
+Use the empty rack slots as the focal point. Leave the two practice stands and loose cargo to the engine.
 
-In view, nearest first:
-- body armour vests hanging on hooks (right, 5.0 m)
-- steel gun racks along the north wall, mostly empty (centre, 5.6 m)
+In view, nearest first
+
+- bench (left, 4.1 m)
+- armor hooks (right, 5.5 m)
+- weapon racks (center, 8.3 m)
 
 ## Camera b
 
-From (3.2, 2.75, 4.6) looking at (1.176, 0.6, 2.356), field of view 60 degrees vertical, 1920x1080.
+From (-0.65, 2.65, -3.6) looking at (-0.083, 0.21, 2.458), field of view 61.6 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the ammunition crates in the foreground, the workbench, the door to security on the west wall.
+Frame the workbench and the crate tops on opposite sides of the entry lane. Keep their tops clear for pickups.
 
-In view, nearest first:
-- a door (right, 1.8 m)
-- body armour vests hanging on hooks (right, 4.0 m)
-- a workbench with a vice and tools (left, 5.6 m)
-- steel gun racks along the north wall, mostly empty (right, 8.4 m)
+In view, nearest first
+
+- armor hooks (left, 5.0 m)
+- bench (right, 7.1 m)
+- Security wing door (left, 7.8 m)
+- crates (left, 8.7 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

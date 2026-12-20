@@ -84,6 +84,19 @@ func _line(pts: PackedVector2Array, c: Color, closed := true) -> void:
 
 
 func _draw_icons() -> void:
+	if ItemKinds.uses_slugs(_kind):
+		var pitch := 186.0 / maxi(1, _rounds)
+		for i in _rounds:
+			var x := pitch * i + 2.0
+			var w := pitch * 0.76
+			var ink := INK if i < _ammo else DIM
+			var shell := Rect2(x, 5, w, 52)
+			if i < _ammo:
+				_icons.draw_rect(shell, Color(INK.r, INK.g, INK.b, 0.28))
+			_icons.draw_rect(shell, ink, false, 2.4)
+			_icons.draw_line(Vector2(x, 43), Vector2(x + w, 43), ink, 2.4)
+			_icons.draw_line(Vector2(x - 1, 60), Vector2(x + w + 1, 60), ink, 3.0)
+		return
 	# The magazine, leaning as it does in a hand.
 	var mag := PackedVector2Array([Vector2(12, 0), Vector2(30, 3), Vector2(20, 58), Vector2(22, 62), Vector2(2, 62), Vector2(0, 56)])
 	_line(mag, INK)

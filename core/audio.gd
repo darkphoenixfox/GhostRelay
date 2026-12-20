@@ -147,10 +147,10 @@ func _pick(pool: String) -> int:
 
 ## Makes the looping track at `path` the one playing; the track before it
 ## fades out. With `jump` the change is at once: the old track stops and this
-## one starts from its beginning at full level. Without it this one fades in,
+## one starts at full level, resuming a suspended track if requested. Without it this one fades in,
 ## carrying on from where it last stopped.
 ## Without `loop` the track plays once: `music_ended` says when it has (D-277).
-func music(path: String, jump: bool = false, db: float = MUSIC_DB, loop: bool = true) -> void:
+func music(path: String, jump: bool = false, db: float = MUSIC_DB, loop: bool = true, resume: bool = false) -> void:
 	if path == _music_path:
 		return
 	_music_path = path
@@ -167,7 +167,7 @@ func music(path: String, jump: bool = false, db: float = MUSIC_DB, loop: bool = 
 		for k in _tracks:
 			var t: Dictionary = _tracks[k]
 			t.level = 1.0 if k == path else 0.0
-			_apply(t, k == path)
+			_apply(t, k == path and not resume)
 
 
 ## Whether the track at `path`, playing at full level without a loop, has

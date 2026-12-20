@@ -16,10 +16,18 @@ float edge(sampler2D t, vec2 uv, vec2 o) {
 	return length(a.rgb * a.a - b.rgb * b.a) + length(c.rgb * c.a - d.rgb * d.a) + abs(a.a - b.a) + abs(c.a - d.a);
 }
 
+// Fragment COLOR already includes the normals texture. Preserve the HUD fade
+// before sampling so the glow outside the silhouette fades with the lines.
+varying float opacity;
+
+void vertex() {
+	opacity = COLOR.a;
+}
+
 void fragment() {
 	vec2 o = TEXTURE_PIXEL_SIZE * width;
 	float e = clamp(edge(TEXTURE, UV, o) * strength - 0.25, 0.0, 1.0);
 	float halo = clamp(edge(TEXTURE, UV, o * 4.0) * strength * 0.3, 0.0, 1.0);
 	float a = max(max(e, halo * 0.35), texture(TEXTURE, UV).a * fill);
-	COLOR = vec4(mix(ink.rgb, vec3(1.0), e * 0.5), a * ink.a);
+	COLOR = vec4(mix(ink.rgb, vec3(1.0), e * 0.5), a * ink.a * opacity);
 }

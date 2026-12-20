@@ -1,46 +1,50 @@
 # Kitchen (`lz_kitchen`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass ready for director review.
 
-**In play:** A short fight with a Grey brute guarding the second fuse.
+**In play**  A Grey brute guards a fuse and Blodex.
 
 ## The room
 
-The cafeteria's kitchen: stainless steel prep counters, a range of industrial hobs, an extractor hood, a walk-in freezer door on the east wall standing ajar with frost on its seal, pans on the floor. Dim, one fluorescent tube buzzing over the counters, the freezer's pale blue light spilling out.
+A stainless prep island runs north to south, facing a bank of hobs under an extractor. Cold light leaks around the freezer seal on the east wall. Stains and pan marks stay on the work surfaces.
 
-Size: 6 m wide (x) by 8.0 m deep (z), walls 3.0 m high. North is the far wall (z = -4.0), south the near wall (z = +4.0).
+The floor spans 6 m east to west and 8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Cafeteria**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, stool).
+- **Cafeteria** at (2.725, 0)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `cardboard_box`, `stool`.
 
 ## Camera a
 
-From (-2.7, 2.75, 0.0) looking at (-0.662, 0.6, -2.231), field of view 60 degrees vertical, 1920x1080.
+From (-0.5, 2.8, 3.06) looking at (-0.075, 0.326, -2.006), field of view 61.2 degrees vertical, 1920x1080.
 
-From high over the middle of the west wall, looking north-east: the prep counter below, the range under its hood on the north wall with a burner still alight, the walk-in freezer's door on the east wall spilling blue light.
+Show the cooker and freezer across the end of the island, keeping the cafeteria approach clear.
 
-In view, nearest first:
-- the extractor hood (centre, 4.0 m)
-- a door (right, 4.1 m)
-- the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside (right, 4.9 m)
-- an industrial range of hobs under an extractor hood (centre, 5.1 m)
+In view, nearest first
+
+- prep (left, 4.1 m)
+- Cafeteria door (right, 4.9 m)
+- freezer (right, 6.5 m)
+- hood (center, 6.7 m)
+- hobs (center, 7.1 m)
 
 ## Camera b
 
-From (2.7, 2.75, 3.7) looking at (0.654, 0.6, 1.477), field of view 60 degrees vertical, 1920x1080.
+From (0.5, 2.7, -2.99) looking at (0.081, 0.316, 2.007), field of view 62.8 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the freezer door close on the right, the prep counter, the hob fire and hood beyond.
+Show the open lane around the foot of the counter and leave space on its top for supplies.
 
-In view, nearest first:
-- a door (right, 3.0 m)
-- the walk-in freezer's door standing ajar, frost on its seal, pale blue light inside (right, 4.2 m)
-- a stainless steel prep counter (centre, 5.9 m)
-- an industrial range of hobs under an extractor hood (right, 7.0 m)
+In view, nearest first
+
+- freezer (left, 2.7 m)
+- Cafeteria door (left, 4.2 m)
+- prep (right, 4.4 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+Match the cafeteria’s sliding door, blue-grey panels, steel worktops and cyan aisle markings. Amber light from the extractor picks out four scorched hobs. The freezer has three frosted panels and a pink seal warning on its end. Repeat that warning beside the PREP / 04 sign on the south wall. Keep the prep surface clear for runtime items.
+
+- Check plate stack heights from both ends of the island. Keep the south end clear for Blodex. Pots and controls can stand proud of the hob surface against the north wall.
+- Show functional doors closed and keep their thresholds clear.

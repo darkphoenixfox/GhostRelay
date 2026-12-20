@@ -1,65 +1,67 @@
 # Security wing (`lz_security`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The armory (3091) and the captain's safe (1206) with the lift key.
+**In play**  The armory keypad takes 3091. The captain's safe holds the lift key and opens with 1206.
 
 ## The room
 
-The security office: a bank of CCTV monitors on the north wall showing static and empty corridors, a long desk with a console, the captain's wall safe with a keypad, a holding cell with bars in the corner, an Orison logo on the wall. Harsh white light, some monitors casting blue.
+A bank of CCTV monitors casts blue static across the north console. The armory door is west of the desk. A barred holding cell occupies the southwest corner across from a recessed wall safe.
 
-Size: 7.23 m wide (x) by 11.0 m deep (z), walls 3.0 m high. North is the far wall (z = -5.5), south the near wall (z = +5.5).
+The floor spans 7.23 m east to west and 11 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 east corridor**: a door
-- to **Armory**: a door (starts locked)
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (office_chair, trash_can).
+- **B3 east corridor** at (3.34, 0)
+- **Armory** at (-3.34, -3.5) (initially locked)
+
+Leave enemies and pickups out of the painting. The game also draws `office_chair`, `trash_can`.
 
 ## Camera a
 
-From (-3.315, 2.75, 0.0) looking at (-1.306, 0.6, -2.257), field of view 60 degrees vertical, 1920x1080.
+From (0.64, 2.86, 3.49) looking at (0.083, 0.081, -2.757), field of view 64 degrees vertical, 1920x1080.
 
-From high over the middle of the west wall, looking north-east: the holding cell beside the camera, the console desk under the CCTV wall, the reinforced door to the lab in the west wall.
+Give the console and armory approach separate silhouettes under the CCTV glow.
 
-In view, nearest first:
-- a door (left, 2.9 m)
-- the monitors' glow (centre, 5.2 m)
-- a wall bank of CCTV monitors, some showing static, some empty corridors (centre, 5.3 m)
-- the long console desk (centre, 5.5 m)
+In view, nearest first
+
+- B3 east corridor door (right, 4.9 m)
+- Armory door (left, 8.4 m)
+- desk (center, 8.5 m)
+- monitor glow (center, 8.7 m)
+- monitors (center, 8.9 m)
+- logo (center, 9.0 m)
 
 ## Camera b
 
-From (3.315, 2.75, 5.2) looking at (1.301, 0.6, 2.947), field of view 60 degrees vertical, 1920x1080.
+From (0.7, 2.73, -3.56) looking at (0.082, 0.087, 2.758), field of view 63.4 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north-west: the CCTV monitors (one sparking), the Orison logo, the checkpoint door in the north wall, the armory door and the captain's safe on the east wall.
+Look south between the wall safe and the holding cell. Leave the center open for the guard encounter.
 
-In view, nearest first:
-- the captain's wall safe with a keypad (right, 1.9 m)
-- a door (right, 4.0 m)
-- a holding cell of steel bars in the south-west corner, its door open (left, 5.0 m)
-- the monitors' glow (right, 8.8 m)
-- a wall bank of CCTV monitors, some showing static, some empty corridors (right, 9.0 m)
-- the long console desk (right, 9.1 m)
-- a door (centre, 10.0 m)
+In view, nearest first
+
+- B3 east corridor door (left, 4.9 m)
+- safe (left, 7.4 m)
+- cell (right, 8.5 m)
 
 ## Camera fight
 
-From (0.0, 2.85, 5.3) looking at (0.0, 0.6, 1.498), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (1, 2.83, 6.2) looking at (0.267, -0.293, 0.009), field of view 53.9 degrees vertical, 1920x1080. Combat view.
 
-A fight camera, wide. From high over the middle of the south wall, looking north: the whole floor at once, for fights. The desk, the monitors, the cell and every door.
+Show the approaches from the office entrance to the console and both sides of the central floor.
 
-In view, nearest first:
-- the captain's wall safe with a keypad (right, 2.6 m)
-- a door (right, 5.5 m)
-- a door (left, 8.5 m)
-- the long console desk (centre, 9.4 m)
-- the Orison logo on the wall (centre, 9.4 m)
-- the monitors' glow (centre, 9.5 m)
-- a wall bank of CCTV monitors, some showing static, some empty corridors (centre, 9.7 m)
+In view, nearest first
+
+- safe (right, 4.3 m)
+- cell (left, 4.6 m)
+- B3 east corridor door (right, 6.9 m)
+- Armory door (left, 10.9 m)
+- desk (center, 11.1 m)
+- monitor glow (center, 11.4 m)
+- monitors (center, 11.6 m)
+- logo (center, 11.7 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

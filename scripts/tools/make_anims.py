@@ -169,6 +169,7 @@ MIXAMO = {
     "run_stop": {"file": "kuno_run_stop.fbx", "map": [(1, 0), (28, 54)], "root": True},
     # The handgun (D-141): aiming, and walking forward and back while aiming.
     # The walks are slowed (to 0.5 and 0.7 of their pace) to RoomSim.GUN_WALK / GUN_BACK.
+    "shotgun_aim": {"file": os.path.abspath("temp/kuno/Lite Rifle Pack/idle aiming.fbx"), "map": [(1, 0), (1, 30)]},
     "gun_aim": {"file": "kuno_gun_shoot.fbx", "map": [(1, 0), (1, 30)]},   # held still (director, D-144): the clip's first pose
     "gun_walk": {"file": "kuno_gun_walk.fbx", "map": [(1, 0), (25, 96)]},
     "gun_back": {"file": "kuno_gun_walk_backward.fbx", "map": [(1, 0), (32, 89)]},
@@ -559,6 +560,8 @@ def main():
         actions[name] = act
         arm.animation_data.action = None
     for name, spec in MIXAMO.items():
+        if name == "shotgun_aim" and not only:
+            continue  # separate library, baked with --only=shotgun_aim
         if only and name not in only[0]:
             continue   # (--only=a,b: just these clips, for a body that has its own for the rest)
         actions[name] = mocap(arm, bones, name, spec)

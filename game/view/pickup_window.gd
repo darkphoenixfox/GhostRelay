@@ -21,6 +21,7 @@ const CHOSEN := Color("4f9dff")         # the chosen answer: a deeper, stronger 
 var _vp: SubViewport
 var _pivot: Node3D
 var _view: TextureRect
+var _document := preload("res://game/view/document_view.gd").new()
 var _panel: Control
 var _text: Label
 var _yes: Label
@@ -78,6 +79,10 @@ func _init() -> void:
 	_view.anchor_top = 0.08
 	_view.anchor_bottom = 0.72
 	add_child(_view)
+	_view.add_child(_document)
+	_document.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_document.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document.hide()
 	_text = UI.label("", 48)
 	_text.anchor_left = 0.0
 	_text.anchor_right = 1.0
@@ -153,8 +158,9 @@ func _light(rot_deg: Vector3, energy: float) -> void:
 ## Opens on an item kind: its model, centred and scaled to fit. `look` is how
 ## the thing looks in the room just now (item_view.gd, D-124), so an emptied
 ## case is not shown with its armor still inside (D-149).
-func open(kind: String, look: String = "same") -> void:
+func open(kind: String, look: String = "same", anim: String = "") -> void:
 	_kind = kind
+	_document.hide()
 	for c in _pivot.get_children():
 		c.queue_free()
 	var path := ItemKinds.model(kind)
@@ -166,6 +172,12 @@ func open(kind: String, look: String = "same") -> void:
 	if path != "" and look != "hidden" and ResourceLoader.exists(path):
 		var m: Node3D = load(path).instantiate()
 		_pivot.add_child(m)
+		if anim != "":
+			var player := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if player != null and player.has_animation(anim):
+				player.play(anim)
+				player.seek(player.get_animation(anim).length, true)
+				player.pause()
 		if look == "dark_glass":
 			for mi in m.find_children("glass*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = ItemView._dark_glass()
@@ -195,16 +207,24 @@ func open(kind: String, look: String = "same") -> void:
 
 ## Opens on something to read where it lies (D-085): the device turns above
 ## what it shows; INTERACT closes it.
-func open_read(kind: String, text: String, look: String = "same") -> void:
-	open(kind, look)
+func open_read(kind: String, text: String, look: String = "same", anim: String = "") -> void:
+	open(kind, look, anim)
 	_read.text = markup(text)
 	_mode(true)
+	if ItemKinds.model(kind) == "" and ItemKinds.picture(kind) == "" and ItemKinds.model(look) == "":
+		if kind == "":
+			_view.hide()
+			_read.anchor_left = .07
+			_read.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			_view.texture = null
+			_document.present(kind, text)
 
 
 ## Asks a YES / NO question (D-201): the thing the event is about turns on the
 ## left (if it has a model) and the question stands beside it, YES / NO below.
-func open_ask(kind: String, text: String, look: String = "same") -> void:
-	open(kind, look)
+func open_ask(kind: String, text: String, look: String = "same", anim: String = "") -> void:
+	open(kind, look, anim)
 	_read.text = markup(text)
 	_mode(true)
 	var bare := ItemKinds.model(kind) == "" and ItemKinds.picture(kind) == "" and (look in ["same", "dark_glass", "hidden"] or ItemKinds.model(look) == "")

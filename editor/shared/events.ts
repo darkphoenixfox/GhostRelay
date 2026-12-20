@@ -68,7 +68,11 @@ export const CONDITIONS: Kind[] = [
 const seconds = (def: number): Field => ({ k: "seconds", label: "Seconds", t: "num", def, min: 0.02, max: 3600 });
 export const ACTIONS: Kind[] = [
   { v: "message", label: "Show a message", group: "Show", fields: [{ k: "text", label: "Text", t: "text" }, { k: "arg", label: "Names the item", t: "id", optional: true, ref: "item", tip: "Its name replaces %s in the text" }] },
-  { v: "read", label: "Look at it and read", group: "Show", fields: [{ k: "text", label: "What it shows", t: "long", tip: "_between underscores_ = written on it, in cyan" }, { k: "note", label: "Keep it in NOTES", t: "bool", def: true }], tip: "The thing the event is about turns beside its text" },
+  { v: "read", label: "Look at it and read", group: "Show", fields: [
+    { k: "text", label: "What it shows", t: "long", tip: "_between underscores_ = written on it, in cyan" },
+    { k: "note", label: "Keep it in NOTES", t: "bool", def: true },
+    { k: "preview", label: "Preview", t: "id", optional: true, tip: "Item or mesh ID, PNG name in assets/scenes without extension, or paper, sticky, card, clipboard, screen, diagram, map, plaque. Leave blank for the original object." },
+  ], tip: "Show the subject of a clue beside its text" },
   { v: "cinematic", label: "Play a cinematic", group: "Show", fields: [{ k: "cinematic", label: "Cinematic", t: "id", ref: "cinematic" }] },
   { v: "panel", label: "Open a panel", group: "Show", fields: [{ k: "panel", label: "Panel", t: "id", ref: "panel" }] },
   { v: "sound", label: "Play a sound", group: "Show", fields: [{ k: "file", label: "Sound", t: "file", ref: "sound" }] },
@@ -159,6 +163,7 @@ function entry<T>(table: Kind[], key: "on" | "is" | "do", raw: unknown, path: st
   const out: Record<string, unknown> = { [key]: kind.v };
   for (const f of kind.fields) {
     const v = o[f.k];
+    if (f.k === "preview" && (v == null || v === "")) continue;
     if (many(f, key) && Array.isArray(v)) {
       if (v.length > 32) fail(`${path}.${f.k}`, "at most 32 names");
       const list = [...new Set(v.map((x, i) => field({ ...f, optional: false }, x, `${path}.${f.k}[${i}]`) as string))];

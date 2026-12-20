@@ -565,7 +565,8 @@
     {
      "do": "read",
      "text": "A maintenance ticket, never closed:\n\n_\"Chillers tripped again. The racks up here don't belong to us any more, they belong to the cable, and the cable runs HOT. Heat lock has sealed the stair to 70. Restart the plant per the chart on its wall. Do NOT open PRIMARY first.\"_",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   },

@@ -373,7 +373,8 @@
     {
      "do": "read",
      "text": "The duty log, the last page:\n\n_\"Day 9 since the board went up to the Choir and didn't come down. The cable's past the 50s now. Mr Vey's orders: keep the lobby shut, keep the city out, let the cable have the rest. The private lift is executive keys only, two keys, and the board have both. Nobody is going up to ask for them.\"_",
-     "note": true
+     "note": true,
+     "preview": "clipboard"
     }
    ]
   }

@@ -38,8 +38,8 @@ const GREYWIRE = preload("res://game/view/shaders/greywire.gdshader")   # a corr
 ## The rules name the zombie's clips; these are hers that play for them.
 const Body = preload("res://game/view/body.gd")
 const FighterView = preload("res://game/view/fighter_view.gd")
-const TENANT_CLIPS := {"idle": "combat_idle", "walk": "walk_hurt", "hit": "hurt", "stand": "getup",
-	"death": "fall", "kick_fall": "fall", "scream": "react_high"}
+const TENANT_CLIPS := {"idle": "combat_idle", "walk": "walk_hurt", "hit": "react_high", "stand": "fall",
+	"death": "fall", "kick_fall": "fall", "scream": "combat_idle"}
 const TENANT_STEPS := {"walk": [0.45, 1.4]}
 const TENANT_WALK_PLAY := 0.85
 ## AlterEgo (D-325): her body in blue, walking her own walk, in her stance.
@@ -74,6 +74,48 @@ var _sway: SkeletonModifier3D   # life on top of its near-still idle (D-049)
 var _flinch: SkeletonModifier3D # a blow's jolt through its body (D-127)
 var _shadow_t := 0.0            # s to its next red afterimage (D-327)
 var _stop := 1                  # the longest the hit-stop under way has been, for the shudder's fade
+static var _pursuit: AnimationLibrary
+
+
+## Keep the walk's planted feet. Phase-match the run's shoulders and arms
+## to the walk's left foot contact, with one arm reaching more than the other.
+static func _pursuit_moves(player: AnimationPlayer) -> AnimationLibrary:
+	if _pursuit != null:
+		return _pursuit
+	var walk := player.get_animation("walk").duplicate() as Animation
+	var run := player.get_animation("run")
+	for i in walk.get_track_count():
+		var path := walk.track_get_path(i)
+		var bone := str(path.get_subname(0)).trim_prefix("mixamorig_")
+		if bone == "Hips" and walk.track_get_type(i) == Animation.TYPE_POSITION_3D:
+			var middle := Vector3.ZERO
+			var count := walk.track_get_key_count(i)
+			for j in count:
+				middle += walk.track_get_key_value(i,j) as Vector3
+			middle /= count
+			for j in count:
+				var pos: Vector3 = walk.track_get_key_value(i,j)
+				pos.x = lerpf(middle.x,pos.x,.47)
+				pos.y = lerpf(middle.y,pos.y,.78)
+				walk.track_set_key_value(i,j,pos)
+			continue
+		if walk.track_get_type(i) != Animation.TYPE_ROTATION_3D:
+			continue
+		var weight := 0.0
+		if bone.begins_with("Spine") or bone in ["Neck","Head"]:
+			weight = .64
+		elif bone.ends_with("Shoulder") or bone.ends_with("Arm") or bone.ends_with("Hand"):
+			weight = .78 if bone.begins_with("Left") else .51
+		var source := run.find_track(path,Animation.TYPE_ROTATION_3D)
+		if weight == 0.0 or source < 0:
+			continue
+		for j in walk.track_get_key_count(i):
+			var at := fposmod((walk.track_get_key_time(i,j)-.38)/walk.length*run.length+.27,run.length)
+			var q: Quaternion = walk.track_get_key_value(i,j)
+			walk.track_set_key_value(i,j,q.slerp(run.rotation_track_interpolate(source,at),weight))
+	_pursuit = AnimationLibrary.new()
+	_pursuit.add_animation("walk",walk)
+	return _pursuit
 
 
 func _ready() -> void:
@@ -99,6 +141,8 @@ func _ready() -> void:
 		for n in ["idle", "walk", "run", "crawl", "running_crawl"]:
 			if _player.has_animation(n):   # (the ninja has no crawls)
 				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		if base == "zombie":
+			_player.add_animation_library("pursuit",_pursuit_moves(_player))
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 		if look == "greywire":   # Greywire has it (D-289): its own texture drained grey and veined
@@ -159,6 +203,29 @@ const SLOWED_EASE := 30.0
 const KICK_FROM := 20.0 / 30.0   # s into the kick fall clip: the fling under way, so the blow reads at once (D-248, D-250)
 
 
+## A suspended Relapse strikes the pane twice, then springs through it.
+## Sample the same rig and move library as the live combatant.
+func show_contained(t: float) -> void:
+	var clip := "idle"
+	var at := .4
+	if t >= 2.08:
+		clip = "combat_idle"
+		at = t-2.08
+	elif t >= 1.06:
+		clip = "run_kick"
+		at = remap(t,1.06,2.08,.08,1.43)
+	elif t >= .67:
+		clip = "punch2"
+		at = (t-.67)*.79
+	elif t >= .21:
+		clip = "punch1"
+		at = (t-.21)*.46
+	if _player.current_animation != clip:
+		_player.play(clip,.07 if t >= 0 else 0.0)
+	_player.speed_scale = 1.0
+	_player.seek(at,true)
+
+
 func show_enemy(e) -> void:
 	var was := position
 	var was_yaw := rotation.y
@@ -191,14 +258,14 @@ func show_enemy(e) -> void:
 
 func _show_enemy(e) -> void:
 	_sway.target = 0.0
-	position = Vector3(e.x, 0.0, e.z)
+	position = Vector3(e.x, e.blast_height(), e.z)
 	rotation.y = atan2(e.fx, e.fz)
 	_player.speed_scale = 0.0 if e.freeze > 0 else 1.0
 	_flinch.hold = e.freeze > 0
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
-	if e.rising() and base == "alter_ego":   # her fall played back, from where it lies (D-330)
+	if e.rising() and e.her_body():   # her fall played back, from where it lies (D-330)
 		if _anim != "stand":
 			_player.play("fall", 0.1, -Zombie.ALTER_RISE_SPEED, true)
 			_anim = "stand"
@@ -212,16 +279,14 @@ func _show_enemy(e) -> void:
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != e.fell:
 			_play(e.fell, 0.0 if e.asleep else 0.06)
-			if e.fell == "kick_fall" and base == "alter_ego":   # her full fall, from its start (D-330)
-				pass
-			elif e.fell == "kick_fall":   # from where the blow lands (D-248)
+			if e.fell == "kick_fall" and not e.her_body():   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
-		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, 1.0 if base == "alter_ego" else Zombie.HIT_SPEED)   # caught getting up, it straightens into it (D-304)
+		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, 1.0 if e.her_body() else Zombie.HIT_SPEED)
 		_player.seek(0.0, true)
 		# The harder the blow (the longer its stagger), the bigger the jolt; it twists a different way each time.
 		_flinch.jolt(clampf(e.stun / 36.0, 0.7, 1.7), 1.0 if _hits % 2 == 0 else -1.0)
@@ -246,7 +311,11 @@ func _show_enemy(e) -> void:
 		return
 	if e.moving:
 		if _anim != "walk":
-			_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else (TENANT_WALK_PLAY if base == "tenant" else (1.0 if base == "alter_ego" else Zombie.WALK_PLAY)))
+			if base == "zombie":
+				_player.play("pursuit/walk",.18,Zombie.WALK_PLAY*e.speed)
+				_anim = "walk"
+			else:
+				_play("walk", BLEND, Zombie.NINJA_WALK_PLAY if base == "ninja" else (TENANT_WALK_PLAY if base == "tenant" else 1.0))
 			_step_at = -1.0
 		var now := _player.current_animation_position
 		if _step_at >= 0.0:

@@ -29,6 +29,7 @@ const MAG_CURL := {
 
 var amount := 0.0
 var frame := Basis.IDENTITY
+var shotgun := false
 var trigger := 0.0
 var reload_at := 0.0
 var _bones: Array = []
@@ -79,7 +80,11 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	var local := sk.global_basis.orthonormalized().inverse() * frame
 	_wrist(sk, _right, local * right_wrist())
-	_wrist(sk, _left, local * left_wrist())
+	var support_basis := left_wrist()
+	if shotgun:
+		# Palm up under the fore-end, then turn the hand to fetch a shell.
+		support_basis = Basis(Vector3.BACK, deg_to_rad(-72.0) * (1.0 - smoothstep(0.0, 0.34, reload_at) + smoothstep(0.78, 1.0, reload_at))) * support_basis
+	_wrist(sk, _left, local * support_basis)
 	# Open to release the grip, close on the spare, release it after seating.
 	var support := 1.0 - 0.78 * smoothstep(0.0, 0.14, reload_at) + 0.78 * smoothstep(0.90, 1.0, reload_at)
 	var spare := smoothstep(0.35, 0.43, reload_at) * (1.0 - smoothstep(0.74, 0.82, reload_at))

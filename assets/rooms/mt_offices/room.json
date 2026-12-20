@@ -726,7 +726,8 @@
     {
      "do": "read",
      "text": "A sticky note on the glass, facing in:\n\n_\"Desk lock is my staff number. If you need the board's spare key, you can ask me for it like a grown-up. - R. Achterberg, Floor Manager\"_",
-     "note": true
+     "note": true,
+     "preview": "sticky"
     }
    ]
   }

@@ -33,6 +33,7 @@ func _initialize() -> void:
 	test_determinism()
 	test_body_parts()
 	test_rooms_built()
+	test_door_scenery()
 	_use_fixture_rooms()
 	test_training()
 	test_room_walls()
@@ -72,6 +73,7 @@ func _initialize() -> void:
 	test_mesh_size()
 	test_show_framing()
 	test_lying_in_wait()
+	test_tank_release()
 	test_ask()
 	test_several_names()
 	test_emitters()
@@ -104,15 +106,20 @@ func _initialize() -> void:
 	test_blow_hits_all_in_reach()
 	test_lying_spawn_inside()
 	test_dynamic_mesh()
+	test_data_case_preview()
+	test_generator_fuses()
 	test_model_outline()
 	test_room_loose_things()
 	test_new_game_room()
 	test_reach_on_table()
 	test_think()
 	test_topple_roll()
+	test_tank_desk_chair()
 	test_termininja()
 	test_reload_room()
 	test_handgun()
+	test_shotgun()
+	test_slug_launch()
 	test_handgun_pose()
 	test_run_kick_needs_target()
 	test_leg_sweep()
@@ -124,6 +131,8 @@ func _initialize() -> void:
 	test_enemy_timing()
 	test_dodge()
 	test_awareness()
+	test_fight_noise()
+	test_checkpoint_controls()
 	test_guard_dodge()
 	test_exchange()
 	test_evade_near()
@@ -330,6 +339,7 @@ func test_determinism() -> void:
 ## body (D-013). Whole-model characters (<who>/<who>.glb, e.g. the zombie, D-037) aren't built from parts.
 func test_body_parts() -> void:
 	var base := "res://assets/models/characters"
+	var glove_rig: Array = []
 	for who in DirAccess.get_directories_at(base):
 		if ResourceLoader.exists("%s/%s/%s.glb" % [base, who, who]):
 			continue
@@ -347,9 +357,29 @@ func test_body_parts() -> void:
 				for i in sk.get_bone_count():
 					bones.append(sk.get_bone_name(i))
 				names.append(bones)
+				if who in ["kunoichi", "kunoichi_blue", "kunoichi_uber"]:
+					if glove_rig.is_empty():
+						glove_rig = bones
+					check(bones == glove_rig, "%s %s matches the shared glove rig's bone order" % [who, part])
+					if part in ["arm_l", "arm_r"]:
+						_check_glove(sk, who, "Left" if part == "arm_l" else "Right")
 			scene.free()
 		for b in names:
 			check(b == names[0], "%s: every part has the same bones" % who)
+
+
+func _check_glove(sk: Skeleton3D, who: String, side: String) -> void:
+	const Body = preload("res://game/view/body.gd")
+	var hand := Body.BONE_PREFIX + side + "Hand"
+	var wrist := sk.find_bone(hand)
+	check(wrist >= 0, "%s has %s" % [who, hand])
+	for digit in ["Pointer", "Middle", "Ring", "Pinky"]:
+		var parent := wrist
+		for joint in range(1, 4):
+			var bone := hand + str(digit) + str(joint)
+			var index := sk.find_bone(bone)
+			check(index >= 0 and sk.get_bone_parent(index) == parent, "%s has the correct parent for %s" % [who, bone])
+			parent = index
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -490,8 +520,7 @@ func test_camera_hold() -> void:
 	var v2 := Vector2(sim.x - px2, sim.z - pz2).normalized()
 	check(v2.dot(Vector2(bx[2], bx[3])) > 0.99, "a fresh push follows the new camera (%s vs %s at %.2f, %.2f)" % [v2, Vector2(bx[2], bx[3]), sim.x, sim.z])
 
-	# Analog: after the cut the stick keeps camera A's directions however it is
-	# turned, until it is let go (D-356).
+	# Use the full angle across the eight-way boundary.
 	var an := func(deg: float) -> int:
 		var r := deg_to_rad(deg)
 		var x := sin(r)
@@ -511,21 +540,20 @@ func test_camera_hold() -> void:
 	for i in 60:
 		s2.step([an.call(24.0 + i * 0.25)])   # 15° drift over a second
 	check(s2.hold_cam == 0, "a slow drift keeps them too")
+	for i in 30:
+		s2.step([an.call(40.0)])
 	s2.step([an.call(80.0)])
 	check(s2.hold_cam == 0, "a quick steer of 40° keeps them as well")
-	# A flick keeps them too (D-356): only letting go takes the new camera's.
-	var a_basis: Array = s2.camera_basis(0)
-	for i in 10:
-		s2.step([an.call(170.0)])
-	check(s2.hold_cam == 0 and Vector2(s2.walk_x, s2.walk_z).dot(Vector2(-a_basis[2], -a_basis[3])) > 0.99, "a flick right round still steers in the old camera's directions")
+	s2.step([an.call(170.0)])
+	var current: Array = s2.camera_basis(s2.cam)
+	check(s2.hold_cam == s2.cam and Vector2(s2.walk_x, s2.walk_z).dot(Vector2(-current[2], -current[3])) > 0.99, "a sharp turn immediately follows the camera on screen")
 	s2.step([0])
 	check(s2.hold_cam < 0, "letting go ends the hold")
 	s2.step([an.call(0.0)])
 	var bb: Array = s2.camera_basis(s2.cam)
 	check(s2.hold_cam == s2.cam and Vector2(s2.walk_x, s2.walk_z).dot(Vector2(bb[2], bb[3])) > 0.99, "and the next push follows the camera on screen")
 
-	# Keyboard: after the cut, any other key steers in the old camera's
-	# directions, for as long as one is held (D-356).
+	# Exactly 45 degrees keeps the previous frame.
 	var s3 := RoomSim.new("lz_hall", "start")
 	for i in 400:
 		s3.step([Buttons.UP])
@@ -537,7 +565,17 @@ func test_camera_hold() -> void:
 	check(s3.cam != 0 and s3.hold_cam == 0 and absf(up.dot(Vector2(s3.walk_x, s3.walk_z)) - 0.7071) < 0.01,
 		"on the keyboard a diagonal after the cut steers 45° in the old camera's directions")
 	s3.step([Buttons.DOWN])
-	check(s3.hold_cam == 0, "and an opposite key keeps them too")
+	check(s3.hold_cam == s3.cam, "an opposite key takes the new camera")
+	for elapsed in [29, 30]:
+		s3._track_hold(0)
+		s3.cam = 0
+		s3._track_hold(an.call(350.0))
+		s3.cam = 1
+		for i in range(1, elapsed):
+			s3._track_hold(an.call(15.0))
+		check(s3.hold_cam == 0, "steering through zero takes the shortest arc")
+		s3._track_hold(an.call(45.0))
+		check(s3.hold_cam == (1 if elapsed == 29 else 0), "turns accumulate strictly under half a second (%d ticks)" % elapsed)
 
 	# The hold is followed during an attack too: letting go and pushing
 	# again mid-move is a fresh push, in the camera on screen.
@@ -645,6 +683,36 @@ func test_mesh_size() -> void:
 	v.free()
 
 
+func test_tank_release() -> void:
+	for route in ["inspect", "shoot", "card"]:
+		var sim := RoomSim.new("lz_tank_hall", "from_lz_research")
+		sim.x = -2.72
+		sim.z = -1.13
+		sim.fx = -1.0
+		sim.fz = 0.0
+		sim.step([0])
+		check(sim.enemies.is_empty() and sim.control, "the contained Relapse cannot be targeted")
+		match route:
+			"inspect": sim.step([RoomSim.INTERACT])
+			"shoot": sim._shoot(null)
+			"card":
+				sim.x = 2.09
+				sim.z = -4.18
+				sim._give("orison_card", 1, {})
+		check(not sim.control and sim.forced_cam == "breach" and sim.message == "", "the %s route starts the break without a text box" % route)
+		for i in 100:
+			sim.step([Buttons.UP])
+		check(sim.enemies.is_empty() and sim.forced_cam == "b", "the wide view catches the landing before combat")
+		for i in 105:
+			sim.step([0])
+		check(sim.control and sim.forced_cam == "" and sim.enemies.size() == 1 and sim.in_combat(), "the %s route releases one active Relapse and returns control" % route)
+		sim._trigger({"on": "interact", "what": "prop", "id": "vat_01_base"}, {})
+		check(sim.control and sim.timers.is_empty(), "a broken tank cannot release a second enemy")
+		sim.enter("lz_research", "from_lz_tank_hall")
+		sim.enter("lz_tank_hall", "from_lz_research")
+		check(sim.enemies.size() == 1 and sim.vars.get("hall_breach") == 2, "leaving and returning preserves the released enemy")
+
+
 func test_lying_in_wait() -> void:
 	# D-197: a spawn that starts lying down lies still, even in her sight, until
 	# an event wakes it; then it gets up and hunts. A blow wakes it too.
@@ -669,6 +737,13 @@ func test_lying_in_wait() -> void:
 	for i in RoomSim.Zombie.RISE + 5:
 		sim.step([0])
 	check(not z.lying(), "and is on its feet")
+	sim.enter("lz_tank_room", "start")
+	sim.enter("sleeproom", "mid")
+	check(not sim.enemies[0].asleep and not sim.enemies[0].lying() and sim.in_combat(), "a surviving ambusher returns awake and hunting")
+	sim.enemies[0].dead = true
+	sim.enter("lz_tank_room", "start")
+	sim.enter("sleeproom", "mid")
+	check(sim.enemies.is_empty(), "a dead ambusher stays dead")
 	var w = RoomSim.Zombie.new({"kind": "zombie", "pos": [0.0, 0.0], "down": true, "wake_sees": true})
 	w.take_hit(1.0, 0.0, 0.3)
 	check(not w.asleep and w.lying() and w.aggro, "a blow at it as it lies wakes it")
@@ -2469,6 +2544,31 @@ func test_termininja() -> void:
 	check(absf(Vector2(e.x, e.z).distance_to(body) - 0.9 * Z.NINJA_SCALE) < 0.3, "its body lies about 0.8 m back (%.2f)" % Vector2(e.x, e.z).distance_to(body))
 
 
+func test_tank_desk_chair() -> void:
+	var sim := RoomSim.new("lz_tank_room", "start")
+	for m in sim._dynamic():
+		if m.kind != "desk_chair_bloody":
+			continue
+		var b = sim._body(m)
+		var start: Vector3 = b.p
+		# This diagonal used to catch the base and pitch the chair over.
+		var dir := Vector2.RIGHT.rotated(7.0 * TAU / 12.0)
+		sim.fx = dir.x
+		sim.fz = dir.y
+		sim.x = start.x - dir.x * 1.1
+		sim.z = start.z - dir.y * 1.1
+		var step := dir * RoomSim.WALK_BARE * RoomSim.DT
+		var min_up := 1.0
+		for tick in 270:
+			if tick < 180:
+				sim._try_move(step.x, step.y)
+			sim._step_meshes()
+			min_up = minf(min_up, b.q.y.y)
+		check(min_up > 0.95 and b.p.distance_to(start) > 0.2, "walking into the tank room desk chair slides it without tipping it")
+		return
+	check(false, "the tank room desk chair is movable")
+
+
 ## D-341: loose things have bodies. A blow tips a tall light one over and
 ## leaves a squat or heavy one standing; off its middle it turns it; a
 ## cylinder on its side rolls; things knock each other, are shot, and stagger
@@ -2548,14 +2648,14 @@ func test_topple_roll() -> void:
 		slid[mat] = -1.5 - float(g[1].pos[2])
 	check(slid.metal > slid.cardboard * 1.2 and slid.cardboard > 0.05, "cardboard grips the floor more than metal (%s)" % str(slid))
 	check(Body.MATERIALS.rubber.bounce > Body.MATERIALS.cardboard.bounce, "and rubber bounces more")
-	# A bullet knocks a light thing, and one tall enough stops it short of an enemy.
+	# A loose prop reacts without stopping the bullet.
 	var shot = _box_sim(3.0, Vector3(0.4, 1.3, 0.4))
 	shot[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -3.0], "yaw": 0})
 	var foe = shot[0].enemies[0]
 	var hp0: int = foe.hp
 	shot[0].ammo = 3
 	shot[0]._shoot(null)
-	check(shot[1].body.v.z < -0.5 and foe.hp == hp0, "a bullet knocks a light thing, which stops it short of the enemy behind (%.2f m/s)" % shot[1].body.v.z)
+	check(shot[1].body.v.z < -0.5 and foe.hp < hp0, "a bullet knocks a tall loose prop and hits the enemy behind (%.2f m/s)" % shot[1].body.v.z)
 	var low = _box_sim(3.0, Vector3(0.4, 0.4, 0.4))
 	low[0]._add_enemy(0, {"kind": "zombie", "pos": [0.0, -3.0], "yaw": 0})
 	low[0].ammo = 3
@@ -2660,6 +2760,37 @@ func test_model_outline() -> void:
 	m2.pos = [0.5, 0.0, -1.5]
 	again.meshes.append(m2)
 	check(again._body(m2).pts == sim.ModelShape.points(sim.ItemKinds.model("vr_chair")).map(func(pt): return pt * 0.7 + again._body(m2).origin), "the same model gives the same outline every time")
+
+
+func test_generator_fuses() -> void:
+	var sim := RoomSim.new("lz_generator", "from_lz_east_b4")
+	var stages := ["dead", "one", "two", "live"]
+	sim._give("fuse", 3, {})
+	var box: Dictionary = sim.meshes.filter(func(m): return m.id == "fuse_box")[0]
+	check(sim.mesh_state(box) == stages[0], "the generator starts with empty sockets")
+	for n in range(1, 4):
+		sim._trigger({"on": "interact", "what": "mesh", "id": "fuse_box"},
+				{"what": "mesh", "kind": "fuse_box", "id": "fuse_box"})
+		check(sim.mesh_state(box) == stages[n] and sim.count_of("fuse") == 3 - n,
+				"each interaction seats exactly one fuse (%d)" % n)
+		check(sim.vars.get("power", 0) == int(n == 3), "power needs all three fuses (%d)" % n)
+		sim.step([sim.INTERACT])
+		sim.step([0])
+		if n < 3:
+			# Earlier saves only kept the count until the last fuse.
+			sim.mesh_states.erase("lz_generator/fuse_box")
+			sim.enter("lz_generator", "from_lz_east_b4")
+			check(sim.mesh_state(box) == stages[n], "the cabinet recovers %d installed fuse(s) on entry" % n)
+
+
+func test_data_case_preview() -> void:
+	var sim := RoomSim.new("lz_decontamination", "from_lz_corridor")
+	sim.mesh_states["lz_decontamination/data_case"] = "empty"
+	sim.events.clear()
+	sim._trigger({"on": "interact", "what": "mesh", "id": "data_case"},
+			{"what": "mesh", "kind": "data_case", "id": "data_case"})
+	check(sim.events.any(func(ev): return ev.type == "read_open" and ev.get("anim", "") == "empty"),
+			"inspecting the empty case keeps the collected core out of the preview")
 
 
 func test_dynamic_mesh() -> void:
@@ -3115,6 +3246,141 @@ func _armed(gap: float) -> Array:
 	return [sim, e]
 
 
+func test_slug_launch() -> void:
+	for scenario in ["survive", "kill", "wall", "prop", "pinned", "far", "handgun"]:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		var e = sim.enemies[0]
+		sim.x = -3.0
+		sim.z = 0.0
+		sim.fx = 1.0
+		sim.fz = 0.0
+		sim.equipped = "handgun" if scenario == "handgun" else "shotgun"
+		sim._store(sim.equipped)
+		e.x = sim.x + (RoomSim.POINT_BLANK + 0.1 if scenario == "far" else 1.3)
+		e.z = sim.z
+		e.hp = 5 if scenario == "kill" else 12
+		e.getups = 0
+		if scenario == "wall":
+			sim.room.floor = [[-5,-4],[1,-4],[1,4],[-5,4]]
+		if scenario == "pinned":
+			sim.room.obstacles = [[[-1.2,-1],[-1.16,-1],[-1.16,1],[-1.2,1]]]
+		if scenario == "prop":
+			sim.room.obstacles = [[[1,-1],[1.04,-1],[1.04,1],[1,1]]]
+		sim._shoot(e)
+		if scenario in ["far", "handgun"]:
+			check(e.blast_left == 0 and not e.lying() and e.stun > 0, scenario + " keeps its usual stagger")
+			continue
+		check(e.lying() and e.dead == (scenario == "kill") and e.fell == "kick_fall", scenario + " is thrown off its feet")
+		var landing: Vector2 = e.body_at()
+		var start: float = e.x
+		var impacts := 0
+		for i in e.fall_ticks():
+			sim.events.clear()
+			e.step(sim, RoomSim.DT)
+			if i == 24:
+				check(e.blast_height() > 0.65 and (scenario == "pinned" or e.x > start) and not e.grounded(), "slug lifts the body during flight")
+			if sim.events.any(func(ev): return ev.type == "blast_land"):
+				impacts += 1
+		check(impacts == 1 and e.blast_height() == 0.0 and e.body_at().is_equal_approx(landing), "one impact at the predicted landing")
+		if scenario == "pinned":
+			check(e.body_at().x < -1.2, "pinned body stays on the near side of a thin wall")
+		elif scenario in ["wall", "prop"]:
+			check(e.x + e.fall_len - RoomSim.Zombie.KICK_BACK + RoomSim.Zombie.FALL_R <= 1.001, "flight stops before " + scenario)
+		else:
+			check(e.x - start > 3.3, "full flight in open space")
+		if scenario == "survive":
+			for i in e.floor_t:
+				e.step(sim, RoomSim.DT)
+			check(e.open() and e.hp == 4, "a survivor gets up with the remaining life")
+
+
+func test_shotgun() -> void:
+	const Reach = preload("res://game/view/reload_reach.gd")
+	var model: Node3D = load(ItemKindsT.model("shotgun")).instantiate()
+	check(model.get_node_or_null("ForeEnd") is MeshInstance3D and model.has_node("Tube") and model.has_node("Barrel"), "the shotgun slide is separate from the fixed tubes")
+	model.free()
+	check(Reach.pump_travel(RoomSim.SLUG_TICKS) == 0.0 and Reach.pump_travel(0) == 0.0 and Reach.pump_travel(RoomSim.SHOT_TICKS) == 0.0, "the fore-end starts and ends forward and stays there on a dry fire")
+	check(absf(Reach.pump_travel(RoomSim.SLUG_TICKS - 20) + 0.066) < 0.0001, "the pump and glove retract together at the back of the stroke")
+	var lab := RoomSim.new("lz_tank_room", "start")
+	check(RoomSim.GEAR_SLOTS == ["handgun", "shotgun", "melee"], "terminal order is Sidearm, Long Range, Melee")
+	for kind in ["shotgun", "slugs"]:
+		var pickups := lab.items.filter(func(it): return it.kind == kind)
+		check(pickups.size() == 1 and ResourceLoader.exists(ItemKindsT.model(kind)), "%s is on the lab equipment bench for testing" % kind)
+		if pickups.is_empty():
+			continue
+		lab.x = -3.7
+		lab.z = pickups[0].pos[2]
+		lab.fx = -1.0
+		lab.fz = 0.0
+		lab.step([RoomSim.INTERACT])
+		lab.step([0])
+		lab.step([RoomSim.INTERACT])
+		lab.step([0])
+	check(lab.gear.shotgun == "shotgun" and lab.tube == 6 and lab.slugs == 6, "both pickups can be reached from the aisle beside the equipment bench")
+	var moves: AnimationLibrary = load("res://game/view/fighter_view.gd")._moves()
+	for step in ["aim", "walk", "back", "left", "right"]:
+		check(moves.has_animation("gun_slug_" + step), "shotgun stance for " + step)
+	var got := _armed(3.0)
+	var sim = got[0]
+	var enemy = got[1]
+	sim.ammo = 4
+	sim.mags = [3]
+	sim._give("shotgun", 1, {})
+	sim._give("slugs", 1, {})
+	sim.step([Buttons.QUICK_L])
+	check(sim.gun_kind() == "shotgun" and sim.ammo == 4 and sim.spare == 3, "the shortcut switches to the shotgun without mixing ammo")
+	for i in 20:
+		sim.step([RoomSim.AIM])
+	sim.step([RoomSim.AIM | Buttons.ATTACK])
+	check(sim.tube == 5 and enemy.hp <= 0 and sim.shot_cool == RoomSim.SLUG_TICKS, "a single slug drops a zombie and starts the firing cycle")
+	check(sim.events.any(func(ev): return ev.type == "shot" and ev.shotgun), "the blast uses the shotgun recording")
+	for cue in ["shot", "pump", "reload"]:
+		check(ResourceLoader.exists("res://assets/sfx/gun/shotgun_%s.wav" % cue), "shotgun audio imported for " + cue)
+	var pumps := []
+	for i in RoomSim.SLUG_TICKS + 10:
+		sim.step([RoomSim.AIM])
+		for ev in sim.events:
+			if ev.type == "shotgun_pump":
+				pumps.append(i + 1)
+	check(pumps == [RoomSim.PUMP_TICK], "the pump sounds once per shot during the stroke")
+	sim.tube = 2
+	sim.step([RoomSim.AIM | Buttons.SPECIAL])
+	var seats := []
+	for i in RoomSim.LOAD_SLUG:
+		sim.step([RoomSim.AIM])
+		if sim.events.any(func(ev): return ev.type == "slug_loaded"):
+			seats.append(i + 1)
+	check(seats == [RoomSim.SLUG_SEAT], "the reload sound follows the shell into the tube")
+	check(sim.tube == 3 and sim.slugs == 5 and sim.reload_t == 0, "one press seats one shell and stops")
+	sim.step([RoomSim.AIM | Buttons.SPECIAL])
+	sim.step([RoomSim.AIM | Buttons.ATTACK])
+	check(sim.reload_t == 0 and sim.tube == 3 and sim.slugs == 5 and sim.mags == [3], "cancel keeps the seated slug and all magazines")
+	for i in 2 * RoomSim.LOAD_SLUG:
+		sim.step([RoomSim.AIM | Buttons.SPECIAL])
+	check(sim.tube == 4 and sim.slugs == 4 and sim.reload_t == 0, "holding reload never chains insertions")
+	sim.step([RoomSim.AIM])
+	for i in 3 * RoomSim.LOAD_SLUG:
+		sim.step([RoomSim.AIM | (Buttons.SPECIAL if i in [0, 4, 8] else 0)])
+	check(sim.tube == 6 and sim.slugs == 2 and sim.reload_t == 0, "loading stops when the tube is full")
+	var save: Dictionary = JSON.parse_string(JSON.stringify(sim.save_state()))
+	var restored := RoomSim.new("lz_hall", "start")
+	restored.load_state(save)
+	check(restored.gun_kind() == "shotgun" and restored.tube == 6 and restored.slugs == 2 and restored.ammo == 4 and restored.spare == 3, "a save keeps both weapons and both reserves")
+	restored._relay()
+	var dropped := restored.items.filter(func(it): return it.kind == "slugs")
+	check(restored.tube == 6 and restored.slugs == 0 and dropped.size() == 1 and dropped[0].rounds == 2, "death leaves just the spare slugs beside the body")
+	if not dropped.is_empty():
+		restored._give("slugs", 1, dropped[0])
+		check(restored.slugs == 2 and restored.spare == 0, "recovering a partial pack returns the exact slug count")
+	save.gear.erase("shotgun")
+	save.gear.utility = ""
+	save.equipped = "handgun"
+	save.erase("tube")
+	save.erase("slugs")
+	restored.load_state(save)
+	check(restored.room_for("shotgun") and restored.tube == 0 and restored.slugs == 0, "older saves gain an empty shotgun slot")
+
+
 func test_handgun_pose() -> void:
 	const Reach = preload("res://game/view/reload_reach.gd")
 	const Grip = preload("res://game/view/gun_grip.gd")
@@ -3146,12 +3412,12 @@ func test_handgun() -> void:
 	check(guns.size() == 1 and ItemKindsT.rounds("handgun") == 10 and ItemKindsT.slot("handgun") == "handgun", "a handgun lies in the starting room, ten rounds in it")
 	check(ResourceLoader.exists(ItemKindsT.model("handgun")), "its model is in the game")
 	var at: Array = guns[0].pos
-	lab.x = at[0]
-	lab.z = at[2] + 0.6
-	lab.fx = 0.0
-	lab.fz = -1.0
+	lab.x = -3.7
+	lab.z = at[2]
+	lab.fx = -1.0
+	lab.fz = 0.0
 	lab.step([RoomSim.INTERACT])
-	check(lab.pickup >= 0, "she can reach it from in front of the desk (the pickup window opens)")
+	check(lab.pickup >= 0 and lab.items[lab.pickup].kind == "handgun", "facing the handgun from the aisle selects it over the slugs")
 	lab.step([0])
 	lab.step([RoomSim.INTERACT])
 	check(lab.gear.handgun == "handgun" and lab.ammo == 10 and lab.spare == 0, "taken, it is in the handgun slot with its ten rounds")
@@ -3461,6 +3727,11 @@ func _at(sim, px: float, pz: float, face: float) -> void:
 func test_locks() -> void:
 	RoomData.fixtures["lockroom"] = _lock_room()
 	var sim := RoomSim.new("lockroom", "mid")
+	for preview in ["", "sticky", "lift_key", "first_day"]:
+		var clue := RoomSim.new("lockroom", "mid")
+		clue._do({"do":"read", "text":"Test clue", "preview":preview}, {"what":"prop", "kind":""})
+		var expected: String = "paper" if preview == "" else preview
+		check(clue.reading and clue.events.back().kind == expected and clue.notes.size() == 1, "read shows the chosen subject %s" % expected)
 	# Reading: facing the phone (-z), X shows its text and the room waits.
 	_press(sim, RoomSim.INTERACT)
 	check(sim.reading and sim.notes.size() == 1 and sim.notes[0].text == "CODE 7193" and sim.notes[0].title == "glass_phone", "X at the phone reads it, and it is kept in her notes")
@@ -3862,9 +4133,31 @@ func test_enemy_spawns() -> void:
 	s3.enemies[0].getups = 0
 	for i in 12:
 		s3.enemies[0].take_hit(s3.x, s3.z, 0.0)
-	for i in 4:
+	var arrivals := 0
+	var separate := true
+	var survived := false
+	for i in 500:
 		s3.enter("spawnroom", "mid")
-	check(s3.enemies.is_empty(), "without a respawn the dead stay dead (D-043)")
+		if s3.enemies.is_empty():
+			continue
+		arrivals += 1
+		separate = separate and s3.enemies.size() == 1 and s3.enemies[0].index == 1 and s3.enemies[0].id == "" and s3.killed.spawnroom == [0]
+		if arrivals == 1:
+			var saved = s3.save_state()
+			s3.enter("spawnroom", "mid")
+			survived = saved.wanderers.has("spawnroom") and s3.enemies.size() == 1
+		s3.enemies[0].dead = true
+	check(arrivals > 65 and arrivals < 125, "one 20 percent roll per cleared visit (%d/500)" % arrivals)
+	check(separate and survived, "a surviving visitor persists without reviving the original walker")
+	room.enemies[0].pos = [0.0, -1.0]
+	for i in 50:
+		s3.enter("spawnroom", "mid")
+	check(s3.enemies.is_empty(), "no visitor can appear beside the entrance")
+	room.enemies[0].pos = [0.0, -3.0]
+	room.enemies.append({"kind": "brute", "pos": [2.0, -3.0], "off": true})
+	for i in 50:
+		s3.enter("spawnroom", "mid")
+	check(s3.enemies.is_empty(), "a pending encounter means the room has not been cleared")
 	Library.extra = {}
 	RoomData.fixtures.erase("spawnroom")
 
@@ -4026,6 +4319,55 @@ func test_awareness() -> void:
 	sim.z = -12.0
 	z.step(sim, 1.0 / 60.0)
 	check(z.sees, "once aggroed it keeps her in sight by line of sight alone")
+
+
+func test_fight_noise() -> void:
+	var sim := RoomSim.new("training", "practice")
+	var wall := [[-0.7, -0.3], [0.7, -0.3], [0.7, 0.3], [-0.7, 0.3]]
+	sim.room = sim.room.duplicate(true)
+	sim.room.obstacles = [wall]
+	sim.sight_walls = [sim.room.floor, wall]
+	sim.x = 0.0
+	sim.z = 2.0
+	sim.enemies.clear()
+	for z in [-2.0, -6.0, -9.0, -12.0]:
+		sim._add_enemy(sim.enemies.size(), {"kind": "zombie", "pos": [0.0, z]})
+	sim._add_enemy(4, {"kind": "zombie", "pos": [1.0, -2.0], "down": true})
+	var listener = sim.enemies[0]
+	sim.events = [{"type": "hit", "x": 0.0, "z": 2.0}]
+	sim._after_tick()
+	check(listener.aggro and not listener.seen_said and listener.trail.size() > 1, "a melee impact alerts a listener behind cover and gives it a detour without triggering sight")
+	check(not sim.enemies[1].aggro, "melee does not alert a distant listener")
+	sim.events = [{"type": "shot", "x": 0.0, "z": 2.0, "shotgun": false}]
+	sim._after_tick()
+	check(sim.enemies[1].aggro and not sim.enemies[2].aggro, "gunfire carries further than melee")
+	sim.events = [{"type": "shot", "x": 0.0, "z": 2.0, "shotgun": true}]
+	sim._after_tick()
+	check(sim.enemies[2].aggro and not sim.enemies[3].aggro and sim.enemies[4].asleep, "shotgun noise is local and preserves sleeping ambushes")
+	for i in 420:
+		listener.step(sim, 1.0 / 60.0)
+		if listener.sees:
+			break
+	check(listener.sees, "a listener rounds cover to get a real sight line")
+
+
+func test_checkpoint_controls() -> void:
+	var sim := RoomSim.new("lz_checkpoint", "from_lz_east_b3")
+	var console := {"on": "interact", "what": "prop", "id": "gate_controls"}
+	var shutter := {"on": "interact", "what": "prop", "id": "shut_sec_lock"}
+	var door: Dictionary = sim.room.doors.filter(func(d): return d.to == "lz_lift_lobby")[0]
+	sim._trigger(console, {})
+	check(sim._locked(door) and sim.message != "", "the checkpoint console refuses access during combat")
+	sim.message = ""
+	sim.enemies.clear()
+	sim._trigger(shutter, {})
+	check(sim._locked(door) and sim.message.contains("shutter"), "the security shutter stays separate from the lift lobby lock")
+	sim.message = ""
+	sim._trigger(console, {})
+	check(not sim._locked(door) and sim.message.contains("unlocked"), "after clearing the checkpoint the panel unlocks the lift lobby")
+	sim.message = ""
+	sim._trigger(console, {})
+	check(sim.message.contains("already"), "the console reports the released lock on repeat use")
 
 
 ## The dodge (D-159): EVADE with a direction.
@@ -4603,7 +4945,7 @@ func test_wave_difficulty() -> void:
 	sim._start_program("warmup")
 	for i in RoomSim.WARP_TICKS + 1:
 		sim.step([0])
-	check(sim.program == "warmup" and sim.enemies.map(func(e): return e.kind) == ["vr_zombie"] and sim.items.map(func(it): return it.kind) == ["handgun"], "the warm-up: one hologram zombie and a gun")
+	check(sim.program == "warmup" and sim.enemies.map(func(e): return e.kind) == ["vr_zombie"] and sim.items.map(func(it): return it.kind) == ["handgun", "shotgun", "slugs"], "warm-up has one hologram zombie, both guns and slugs")
 	for e in sim.enemies:
 		e.dead = true
 	for i in RoomSim.WAVE_ASK_TICKS + 1:
@@ -4844,6 +5186,34 @@ func test_door_over_things() -> void:
 
 
 ## The map's door states (D-308) and F5's open doors (D-309).
+func test_door_scenery() -> void:
+	var map = load("res://game/view/terminal_screen.gd")._MapView.new()
+	for pair in [["lz_stairwell","lz_north_b3"], ["lz_pharmacy","lz_maintenance"]]:
+		for i in 2:
+			var visit = RoomSim.new(pair[i], "from_" + pair[1-i])
+			map.load_world(visit)
+			var transitions: Array = map.doors.filter(func(mark): return mark[3])
+			check(transitions.size() == 1 and transitions[0][2] == ("locked" if pair[0] == "lz_stairwell" else "open"),
+				"%s marks the floor change and retains its lock colour" % pair[i])
+	map.free()
+	var hardware = load("res://game/view/door_bolt.gd")
+	for rid in hardware.RELEASE:
+		var dest: String = hardware.RELEASE[rid]
+		for side in [rid, dest]:
+			var visit = RoomSim.new(side, RoomData.load_room(side).spawns.keys()[0])
+			var doors: Array = visit.room.doors.filter(func(d): return hardware.fits(side, d))
+			check(doors.size() == 1, "%s has one bolted shortcut" % side)
+			if doors.size() != 1:
+				continue
+			var bolt = hardware.new()
+			bolt.setup(visit, doors[0])
+			check(bolt.locked and bolt.bar.position.x == 0, "%s starts bolted" % side)
+			visit.open_doors()
+			bolt.update_lock(visit)
+			check(not bolt.locked and absf(bolt.bar.position.x) > .3, "%s retracts the bolt" % side)
+			bolt.free()
+
+
 func test_door_states() -> void:
 	var sim = RoomSim.new("lz_security", "from_lz_armory")
 	sim.enemies = []
@@ -4930,6 +5300,8 @@ func test_aim_lock() -> void:
 	third.index = 78
 	third.x = sim.x
 	third.z = sim.z + 0.8
+	other.x = sim.x + 0.35
+	other.z = sim.z - 1.4
 	sim.enemies = [e, third, other]
 	e.dead = true
 	sim.step([RoomSim.AIM])
@@ -4939,11 +5311,12 @@ func test_aim_lock() -> void:
 		sim.step([RoomSim.AIM])
 	check(Vector2(sim.fx, sim.fz).dot(to_other) > 0.99, "and she turns to it")
 	other.dead = true
-	third.dead = true
+	third.x = sim.x - sim.fx * 2.0
+	third.z = sim.z - sim.fz * 2.0
 	var faced := Vector2(sim.fx, sim.fz)
 	for i in 10:
 		sim.step([RoomSim.AIM])
-	check(sim.aim_at == -1 and Vector2(sim.fx, sim.fz).is_equal_approx(faced), "with none left she aims on the same way, no lock")
+	check(sim.aim_at == -1 and Vector2(sim.fx, sim.fz).is_equal_approx(faced), "with only a target behind her, a kill leaves her aiming forward")
 
 
 ## D-265: a shot with no lock goes along the gun, at her side, a little wider
@@ -4997,6 +5370,17 @@ func test_aim_low() -> void:
 	s3.enemies = [only]
 	s3.step([RoomSim.AIM])
 	check(s3.aim_at == only.index, "with none on its feet, the gun locks on the one on the floor")
+	check(s3.aim_low() != null and RoomSim.aim_spot(only) == only.body_at(), "her gun tracks the grounded body")
+	only.wake()
+	s3.step([RoomSim.AIM])
+	check(only.rising() and s3.aim_at == only.index, "the lock stays on the enemy as it starts to rise")
+	check(s3.aim_low() == null, "the downward pose releases on the first tick of getting up")
+	check(RoomSim.aim_spot(only) == Vector2(only.x, only.z), "the gun follows the enemy's position as it gets up")
+	for i in RoomSim.AIM_READY + 5:
+		s3.step([RoomSim.AIM])
+	var before: int = only.hp
+	s3.step([RoomSim.AIM | Buttons.ATTACK])
+	check(only.hp < before, "the held lock can shoot the rising enemy without re-aiming")
 
 
 ## The handgun magazine (D-164): ten spare rounds, no room taken; one lies in the office.
@@ -5064,6 +5448,9 @@ func test_programs() -> void:
 	sim.ammo = 7
 	sim.mags = [10]
 	sim.belt = [{"kind": "blodex", "count": 1}]
+	sim._give("shotgun", 1, {})
+	sim.quick = {"left": "shotgun", "up": "blodex", "right": "handgun"}
+	var campaign_quick := sim.quick.duplicate()
 	var at := [sim.x, sim.z, sim.fx, sim.fz]
 	sim._open_programs()
 	press.call(Buttons.DOWN)
@@ -5072,10 +5459,17 @@ func test_programs() -> void:
 		sim.step([0])
 	check(sim.room_id == "training" and sim.program == "combat", "a program moves her into its room")
 	check(sim.enemies.map(func(e): return e.kind) == ["vr_zombie", "vr_ninja", "vr_zombie"] and sim.enemies.all(func(e): return e.look == "hologram" and not e.organic), "with its two hologram zombies and hologram termininja, which do not bleed (D-280)")
-	check(sim.items.map(func(it): return it.kind) == ["handgun", "blodex"], "and its items")
+	check(sim.items.map(func(it): return it.kind) == ["handgun", "blodex", "shotgun", "slugs"], "combat offers both guns, slugs and an injector")
 	check(sim.hp == RoomSim.MAX_HP and sim.belt.is_empty() and sim.gear.handgun == "" and sim.ammo == 0 and sim.mags.is_empty(), "with full life and nothing carried")
+	check(sim.quick == RoomSim.EMPTY_QUICK, "VR starts without campaign shortcuts")
+	sim._give("handgun", 1, {})
+	check(sim.quick.left == "handgun", "a VR pickup takes the first free VR shortcut")
+	sim._set_quick("up", "handgun")
 	# Every hologram beaten: a countdown, then the next wave, and the healing item she took lies there again (D-260).
-	sim.taken["training"] = [0, 1]   # she has picked up the handgun and the injector
+	sim._give("shotgun", 1, {})
+	sim._give("slugs", 1, {})
+	check(sim.quick.left == "shotgun" and sim.tube == 6 and sim.slugs == 6, "VR shotgun gets a free shortcut and its own ammo")
+	sim.taken["training"] = [0, 1, 2, 3]
 	sim.items.clear()
 	for e in sim.enemies:
 		e.dead = true
@@ -5089,7 +5483,8 @@ func test_programs() -> void:
 	for i in RoomSim.WAVE_TICKS:
 		sim.step([0])
 	check(sim.wave_n == 2 and sim.enemies.size() == 3 and sim.enemies.all(func(e): return not e.dead), "ten seconds on, the next wave of three")
-	check(sim.items.map(func(it): return it.kind) == ["blodex"] and sim.taken["training"] == [0], "the healing item lies there again; the gun stays taken")
+	check(sim.items.map(func(it): return it.kind) == ["blodex", "slugs"] and sim.taken["training"] == [0, 2], "healing and slugs respawn, both guns stay taken")
+	check(sim.quick.up == "handgun" and sim.quick.left == "shotgun", "VR shortcuts survive a new wave")
 	# She dies: the menu again, never the end of the game.
 	sim._do({"do": "hurt", "value": 999}, {})
 	var over := false
@@ -5101,7 +5496,8 @@ func test_programs() -> void:
 	press.call(RoomSim.INTERACT)   # The One, from scratch
 	for i in RoomSim.WARP_TICKS:
 		sim.step([0])
-	check(sim.program == "the_one" and sim.dead_t == 0 and sim.hp == RoomSim.MAX_HP and sim.enemies.size() == 5 and sim.items.size() == 5, "another program starts afresh: up again, five enemies, five items")
+	check(sim.program == "the_one" and sim.dead_t == 0 and sim.hp == RoomSim.MAX_HP and sim.enemies.size() == 5 and sim.items.size() == 7, "another program starts afresh with five enemies and seven items")
+	check(sim.quick == RoomSim.EMPTY_QUICK, "another program starts with fresh shortcuts")
 	check(sim.enemies.filter(func(e): return e.kind == "vr_ninja").size() == 2, "two of them hologram termininjas (D-280)")
 	sim.enemies[0].hp = 1
 	sim.enemies[0].dead = true
@@ -5114,6 +5510,7 @@ func test_programs() -> void:
 		sim.step([0])
 	check(sim.room_id == "lz_tank_room" and sim.program == "" and absf(sim.x - float(at[0])) < 0.001 and absf(sim.z - float(at[1])) < 0.001, "Quit brings her back where she sat down")
 	check(sim.hp == 40 and sim.gear.handgun == "handgun" and sim.ammo == 7 and sim.mags == [10] and sim.belt.size() == 1, "as she was: her life and what she carried")
+	check(sim.quick == campaign_quick and sim.gear.shotgun == "shotgun", "quitting VR restores the campaign shortcuts and shotgun")
 	check(not sim.killed.has("training") and not sim.taken.has("training"), "and the simulation leaves nothing behind")
 	# Outside a program, Quit only closes the menu.
 	sim._open_programs()
@@ -5255,6 +5652,40 @@ func test_tenant() -> void:
 	check(e.base == "tenant" and e.max_hp == 9 and e.getups == 0 and e.look == "greywire" and e.moves.size() == 2, "a Tenant: her body's numbers, two moves, no getting up, the Greywire look")
 	check(e.moves.any(func(m): return m.clip == "kick1") and e.moves.any(func(m): return m.clip == "punch2"), "it fights with her kick and her punch")
 	Library.extra = {}
+	for evade in [false, true]:
+		var sim := RoomSim.new("training", "practice", {"enemies": 1})
+		var foe = Zb.new({"kind": "relapse", "pos": [0.0, 0.0]})
+		sim.enemies[0] = foe
+		sim.x = 0.0
+		sim.z = 1.1
+		sim.fx = 0.0
+		sim.fz = -1.0
+		foe.fx = 0.0
+		foe.fz = 1.0
+		foe.aggro = true
+		foe.sees = true
+		foe.move = Zb.TENANT_KICK
+		foe.attack_t = 21
+		var before := sim.hp
+		if evade:
+			sim.step([Buttons.EVADE | Buttons.LEFT])
+			check(sim.perfect and sim.focus_t > 0, "evading as the Relapse extends her leg earns a perfect dodge")
+			for i in 60:
+				if foe.attack_t > 28:
+					break
+				sim.step([0])
+			check(foe.attack_t > 28 and sim.hp == before, "the perfect evade clears the Relapse kick without damage")
+			continue
+		for i in 6:
+			sim.step([0])
+		check(sim.hp == before and foe.attack_t == 27, "the wind-up is safe until kick contact")
+		sim.step([0])
+		check(sim.hp < before and is_equal_approx(foe.clip_pos(foe.attack_t), .25), "Relapse hits on extension at 0.25 s")
+		for i in 30:
+			if foe.attack_t >= 38:
+				break
+			sim.step([0])
+		check(foe.attack_t == 38 and foe.next_blow().is_empty(), "the retracting leg carries no second hit")
 
 
 
@@ -5442,7 +5873,7 @@ func test_alter_ego() -> void:
 	its.sort()
 	var kinds: Array = g.enemies.map(func(e): return e.kind)
 	kinds.sort()
-	check(kinds == ["alter_ego", "alter_ego", "uber_ego"] and its == ["blodex", "blodex", "handgun", "magazine", "magazine"], "it brings two AlterEgos and an UberEgo (D-333), a gun, two magazines and two injectors: %s" % [its])
+	check(kinds == ["alter_ego", "alter_ego", "uber_ego"] and its == ["blodex", "blodex", "handgun", "magazine", "magazine", "shotgun", "slugs"], "it brings two AlterEgos and an UberEgo (D-333), both guns, their ammo and two injectors: %s" % [its])
 	# UberEgo (D-333): AlterEgo in red and gold, twice the life, black shadows, at 1.25 its pace, dodging more.
 	var ub = Zb.new({"kind": "uber_ego", "pos": [0.0, 0.0]})
 	var al = Zb.new({"kind": "alter_ego", "pos": [0.0, 0.0]})

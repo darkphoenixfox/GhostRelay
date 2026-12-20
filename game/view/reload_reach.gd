@@ -14,6 +14,11 @@ const MAG_SCALE := 0.88
 const MAG_BASE := Vector3(-0.032, -0.034, 0.095)
 const WAIST := Vector3(0.38, 0.30, 0.42)
 
+const STOCK_GRIP := Vector3(-0.033, -0.061, -0.071)
+const FORE_END := Vector3(0.008, -0.070, 0.245)
+const SHELL_OFFSET := Vector3(-0.038, 0.036, 0.073)
+var shotgun := false
+var pump_offset := 0.0
 var at := 0.0
 var frame := Basis.IDENTITY
 var amount := 0.0
@@ -54,6 +59,23 @@ func _support_target(gun: Vector3, axes: Basis, waist: Vector3) -> Vector3:
 	return seated.lerp(grip, t) + axes.x * (0.045 * sin(PI * t))
 
 
+# Local +Z points toward the muzzle. Both the grip and mesh travel toward
+# the receiver, leaving clearance at the back of the stroke.
+static func pump_travel(cooldown: int) -> float:
+	var cycle := 1.0 - float(cooldown) / RoomSim.SLUG_TICKS
+	return -0.066 * (smoothstep(0.15, 0.42, cycle) - smoothstep(0.42, 0.66, cycle))
+
+
+func _shotgun_support(gun: Vector3, axes: Basis, waist: Vector3) -> Vector3:
+	var grip := gun + axes * (FORE_END + Vector3.BACK * pump_offset)
+	var port := gun + axes * (Vector3(0, -0.032, 0.078) - SHELL_OFFSET)
+	if at < 0.34:
+		return grip.lerp(waist, smoothstep(0.0, 0.34, at))
+	if at < 0.75:
+		return waist.lerp(port, smoothstep(0.38, 0.75, at))
+	return port.lerp(grip, smoothstep(0.78, 1.0, at))
+
+
 func _process_modification() -> void:
 	if amount <= 0.001 or _hip < 0 or -1 in _left or -1 in _right:
 		return
@@ -62,14 +84,22 @@ func _process_modification() -> void:
 	var wrist := sk.get_bone_global_pose(_right[2]).origin
 	var chest := sk.get_bone_global_pose(_right[0]).origin
 	var reload_pull := smoothstep(0.0, DOWN, at) * (1.0 - smoothstep(BACK, 1.0, at))
-	# Keep some elbow travel for recoil, even in the fully extended clips.
-	var reach := 0.397 - 0.032 * kick - 0.065 * reload_pull
-	var primary := chest + (wrist - chest).limit_length(reach)
-	primary += axes.y * (0.011 * kick - 0.018 * reload_pull)
-	var gun := primary - axes * PRIMARY
 	var waist := sk.get_bone_global_pose(_hip).origin + axes * WAIST * 0.20
-	var support := _support_target(gun, axes, waist)
-	_solve(sk, _right, primary, axes * Vector3(-1, -0.42, 0))
+	var primary: Vector3
+	var support: Vector3
+	if shotgun:
+		# Anchor the butt against the shoulder and carry the fore-end with it.
+		var gun := chest + axes * Vector3(0.055, 0.002 - 0.045 * reload_pull, 0.266 - 0.035 * kick)
+		primary = gun + axes * STOCK_GRIP
+		support = _shotgun_support(gun, axes, waist)
+	else:
+		# Keep some elbow travel for recoil, even in the fully extended clips.
+		var reach := 0.397 - 0.032 * kick - 0.065 * reload_pull
+		primary = chest + (wrist - chest).limit_length(reach)
+		primary += axes.y * (0.011 * kick - 0.018 * reload_pull)
+		support = _support_target(primary - axes * PRIMARY, axes, waist)
+	var pole := Vector3(-0.65, -1, -0.15) if shotgun else Vector3(-1, -0.42, 0)
+	_solve(sk, _right, primary, axes * pole)
 	_solve(sk, _left, support, axes * Vector3(0.18, -1, -0.55))
 
 

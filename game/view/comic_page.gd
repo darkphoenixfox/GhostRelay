@@ -26,6 +26,7 @@ extends Control
 
 const Library = preload("res://game/rooms/library.gd")
 const DIR := "res://assets/scenes/"
+const FRAME_SHADER := preload("res://game/view/shaders/comic_frame.gdshader")
 const BORDER := 7.0                   # px of the panel's light border at 1080 high
 const PAPER := Color(0.92, 0.9, 0.85)
 const SHADOW := Color(0, 0, 0, 0.6)
@@ -76,6 +77,9 @@ func build(def: Dictionary) -> void:
 		shadow.color = SHADOW
 		var frame := ColorRect.new()
 		frame.color = PAPER
+		var edge := ShaderMaterial.new()
+		edge.shader = FRAME_SHADER
+		frame.material = edge
 		var inner := ColorRect.new()
 		inner.color = Color.BLACK
 		inner.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -105,7 +109,7 @@ func build(def: Dictionary) -> void:
 			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var pg: Control = _pages[_page_from[i]]
 			pg.add_child(c)
-		_panels.append({"shadow": shadow, "frame": frame, "inner": inner, "media": media, "video": video, "started": false})
+		_panels.append({"shadow": shadow, "frame": frame, "edge": edge, "inner": inner, "media": media, "video": video, "started": false})
 
 
 func stop() -> void:
@@ -147,6 +151,8 @@ func show_at(t: int, screen: Vector2, _dt: float) -> void:
 			(c as Control).rotation_degrees = tilt
 		p.frame.position = at
 		p.shadow.position = at + Vector2(10, 14) * unit
+		p.edge.set_shader_parameter("panel_size", rect.size)
+		p.edge.set_shader_parameter("border", b)
 		p.inner.position = Vector2(b, b)
 		p.inner.size = rect.size - Vector2(b, b) * 2.0
 		p.media.position = Vector2.ZERO
@@ -162,7 +168,9 @@ func show_at(t: int, screen: Vector2, _dt: float) -> void:
 		if ink > 0.0 and not p.has("exposure"):   # once, from the frame it stops on
 			p.exposure = _exposure(p.media)
 			(p.media.material as ShaderMaterial).set_shader_parameter("exposure", p.exposure)
-		(p.media.material as ShaderMaterial).set_shader_parameter("ink", ink * ink * (3.0 - 2.0 * ink))
+		var ink_weight := ink * ink * (3.0 - 2.0 * ink)
+		p.edge.set_shader_parameter("ink", ink_weight)
+		(p.media.material as ShaderMaterial).set_shader_parameter("ink", ink_weight)
 		if ink > 0.0 and str(d.get("ink_over", "")) != "":
 			if not p.has("over"):
 				p.over = _overlay(p, DIR + str(d.ink_over))

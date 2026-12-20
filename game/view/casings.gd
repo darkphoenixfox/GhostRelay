@@ -36,10 +36,21 @@ func _ready() -> void:
 
 
 ## A casing leaves the gun at `at`, thrown along `side` (a unit vector on the floor).
-func eject(at: Vector3, side: Vector2) -> void:
+func eject(at: Vector3, side: Vector2, shell := false) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh
-	mi.material_override = _mat
+	if shell:
+		var hull := CylinderMesh.new()
+		hull.top_radius = 0.010
+		hull.bottom_radius = 0.011
+		hull.height = 0.065
+		hull.radial_segments = 12
+		mi.mesh = hull
+		var red := StandardMaterial3D.new()
+		red.albedo_color = Color(0.75, 0.065, 0.04)
+		mi.material_override = red
+	else:
+		mi.mesh = _mesh
+		mi.material_override = _mat
 	mi.layers = 1 | FIGHTER_LAYER
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -47,7 +58,7 @@ func eject(at: Vector3, side: Vector2) -> void:
 	mi.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
 	var out := Vector3(side.x, 0.0, side.y)
 	var back := Vector3(-side.y, 0.0, side.x)
-	_live.append({"node": mi, "bounces": 0,
+	_live.append({"node": mi, "bounces": 0, "shell": shell,
 		"vel": out * randf_range(1.2, 1.9) + back * randf_range(-0.5, 0.2) + Vector3.UP * randf_range(1.6, 2.3),
 		"spin": Vector3(randf_range(-25, 25), randf_range(-25, 25), randf_range(-25, 25))})
 
@@ -89,7 +100,7 @@ func _process(delta: float) -> void:
 	for c in _live.duplicate():
 		var n: Node3D = c.node
 		var mag: bool = c.get("magazine", false)
-		var rest := MAG_THICK * 0.5 if mag else RADIUS
+		var rest := MAG_THICK * 0.5 if mag else (0.011 if c.get("shell", false) else RADIUS)
 		c.vel.y -= GRAVITY * delta
 		n.position += c.vel * delta
 		n.rotation += c.spin * delta

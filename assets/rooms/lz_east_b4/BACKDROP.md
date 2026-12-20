@@ -1,69 +1,83 @@
 # B4 east service corridor (`lz_east_b4`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The back way: the generator room, and the service bay behind the hall.
+**In play**  Connects the north junction to the generator room and the service bay shortcut.
 
 ## The room
 
-A narrow service corridor of bare concrete and pipe runs, cable trays overhead, puddles under dripping joints.
+Bare concrete, sweating pipes and cable trays replace the clinical panels. Reflections collect in a shallow puddle below a leaking joint. Keep the long floor strip free of debris.
 
-Size: 3.2 m wide (x) by 24.71 m deep (z), walls 3.0 m high. North is the far wall (z = -12.355), south the near wall (z = +12.355).
+The floor spans 3.2 m east to west and 24.71 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 north corridor**: a door
-- to **Generator room**: a door
-- to **Service bay**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket).
+- **B4 north corridor** at (0, -12.08)
+- **Generator room** at (-1.325, -0.055)
+- **Service bay** at (0, 12.08)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`.
 
 ## Camera a
 
-From (-1.3, 2.75, -7.413) looking at (0.016, 0.6, -10.133), field of view 60 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -4.563) looking at (0.344, 0.088, -9.808), field of view 45.8 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (centre, 5.0 m)
+Lead into the north junction door.
+
+In view, nearest first
+
+- pipes (right, 5.1 m)
+- B4 north corridor door (center, 8.0 m)
 
 ## Camera b
 
-From (1.3, 2.15, -2.471) looking at (-0.136, 0.6, -5.44), field of view 60 degrees vertical, 1920x1080.
+From (0.58, 2.55, 0.379) looking at (-0.244, 0.13, -4.904), field of view 44.2 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (right, 9.0 m)
+Use pipe joints and the edge of the puddle to mark the approach to the generator.
+
+In view, nearest first
+
+- pipes (right, 0.9 m)
+- B4 north corridor door (center, 12.8 m)
 
 ## Camera c
 
-From (-1.3, 2.75, 2.471) looking at (0.016, 0.6, -0.249), field of view 60 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -5.321) looking at (0.16, 0.162, -0.016), field of view 44.4 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 2.7 m)
-- pipe runs along the east wall (right, 2.9 m)
-- a shut door to the water treatment: a plant room door, welded (right, 3.8 m)
-- a door (left, 12.3 m)
+Show the generator entrance on the west side opposite the sealed water access.
+
+In view, nearest first
+
+- pipes (left, 5.6 m)
+- Generator room door (right, 5.7 m)
+- sealed water access (left, 5.9 m)
+- puddle (center, 8.8 m)
+- Service bay door (center, 17.7 m)
 
 ## Camera d
 
-From (1.3, 2.15, 7.413) looking at (-0.136, 0.6, 4.444), field of view 60 degrees vertical, 1920x1080.
+From (0.88, 2.55, -0.379) looking at (-0.369, 0.085, 4.854), field of view 44.9 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a puddle under a dripping joint (centre, 5.0 m)
-- pipe runs along the east wall (right, 5.9 m)
-- a shut door to the water treatment: a plant room door, welded (right, 6.4 m)
-- a door (centre, 7.7 m)
-- a door (right, 17.0 m)
+Follow the pipe run south toward the service bay.
+
+In view, nearest first
+
+- pipes (left, 0.7 m)
+- puddle (center, 4.3 m)
+- Service bay door (center, 12.8 m)
 
 ## Camera e
 
-From (-1.3, 2.75, 12.055) looking at (0.093, 0.6, 9.374), field of view 60 degrees vertical, 1920x1080.
+From (-0.75, 2.78, 4.563) looking at (0.315, 0.098, 9.82), field of view 45.6 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a puddle under a dripping joint (left, 8.6 m)
-- a door (left, 9.6 m)
-- a shut door to the water treatment: a plant room door, welded (centre, 10.7 m)
-- a door (left, 19.1 m)
+Frame the southern service bay door at the end of the passage.
+
+In view, nearest first
+
+- pipes (left, 5.1 m)
+- Service bay door (center, 8.0 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

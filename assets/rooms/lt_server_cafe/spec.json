@@ -633,7 +633,8 @@
     {
      "do": "read",
      "text": "A message left open on one of the booth screens:\n\n_\"If you're reading this you got past the post. The relay here still syncs, and it'll bring you back if you fall. Don't trust it. Everything it saves goes to the Mast.\"_",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   }

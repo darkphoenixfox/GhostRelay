@@ -1,43 +1,49 @@
 # Service bay (`lz_service`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** Behind the hall: its fire door to the hall is bolted on this side (a shortcut back to the start).
+**In play**  Slide back the bolt to reopen the shortcut into the hall.
 
 ## The room
 
-A cramped service bay: tool racks, a parked electric cart, coolant pipes running east into the pump room.
+Tool racks line the east wall of a concrete service bay. An electric cart is parked at the south end. Coolant pipes disappear into the sealed pump access.
 
-Size: 5.7 m wide (x) by 9.5 m deep (z), walls 3.0 m high. North is the far wall (z = -4.75), south the near wall (z = +4.75).
+The floor spans 5.7 m east to west and 9.5 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Hall**: a door (starts locked)
-- to **B4 east service corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+- **Hall** at (-2.575, 0.65) (initially locked)
+- **B4 east service corridor** at (1.25, -4.475)
+
+Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-2.55, 2.75, 0.0) looking at (-0.529, 0.6, -2.246), field of view 60 degrees vertical, 1920x1080.
+From (-0.5, 2.82, 3) looking at (-0.026, 0.174, -2.377), field of view 59.4 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a shut door to the coolant pumps: a plant room door, welded (right, 3.9 m)
-- tool racks against the east wall (right, 4.9 m)
-- a door (centre, 5.9 m)
+Show the north exit past the end of the tool racks. Leave the strip beside the racks clear for supplies.
+
+In view, nearest first
+
+- hall door (left, 3.7 m)
+- sealed pumps access (right, 4.8 m)
+- tool racks (right, 6.6 m)
+- B4 east service corridor door (center, 8.1 m)
 
 ## Camera b
 
-From (2.55, 2.75, 4.45) looking at (0.523, 0.6, 2.209), field of view 60 degrees vertical, 1920x1080.
+From (0.71, 2.73, -3.16) looking at (0.015, 0.153, 2.377), field of view 57 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a shut door to the coolant pumps: a plant room door, welded (right, 3.5 m)
-- a parked electric service cart (centre, 4.6 m)
-- tool racks against the east wall (right, 5.0 m)
-- a door (centre, 6.2 m)
-- a door (right, 7.2 m)
+Frame the parked cart beyond the west fire door and keep its approach clear.
+
+In view, nearest first
+
+- tool racks (left, 2.5 m)
+- sealed pumps access (left, 4.1 m)
+- hall door (right, 5.4 m)
+- cart (center, 6.9 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

@@ -62,9 +62,15 @@ INV_EQUIPPED_WEAPON,EQUIPPED WEAPON
 INV_EQUIPPED_NONE,NOTHING IN HAND
 INV_EQUIPPED_NONE_DESC,Equip the handgun or the melee weapon from its slot.
 INV_EQUIPPED_NAME,EQUIPPED: %s
-INV_SLOT_HANDGUN,HANDGUN SLOT
-INV_SLOT_MELEE,MELEE SLOT
-INV_SLOT_UTILITY,UTILITY SLOT
+INV_SLOT_HANDGUN,SIDEARM
+INV_SLOT_SHOTGUN,LONG RANGE
+INV_SLOT_MELEE,MELEE
+ITEM_SHOTGUN,Shotgun
+DESC_SHOTGUN,"Six slugs in the tube. Hold {aim} to aim. Reload one at a time. Press attack to stop loading."
+PICKUP_SHOTGUN,Found a shotgun. Pick it up?
+ITEM_SLUGS,Shotgun slugs
+DESC_SLUGS,Ammunition for the shotgun. Each shell fires a single heavy slug.
+PICKUP_SLUGS,Found shotgun slugs. Pick them up?
 INV_BELT,BELT SLOTS (%d / 5)
 INV_EMPTY,EMPTY
 INV_IN_HAND,[ EQUIPPED ]
@@ -178,6 +184,7 @@ DEV_DOORS_OPEN,DOORS OPEN (F5)
 INV_MAP_OPEN,Open
 INV_MAP_LOCKED,Locked
 INV_MAP_SHUT,Sealed
+INV_MAP_LEVEL,Floor change
 # --- Issue report (F7, D-283) ---
 BUG_TITLE,REPORT AN ISSUE
 BUG_RECT,RECTANGLE
@@ -220,6 +227,8 @@ DESC_RELAY_NODE,"A relay node: a cradle of cables round a glowing core. It hums,
 MESH_RELAY_CHAIR,relay chair
 DESC_RELAY_CHAIR,"A reclining chair wired into the relay node, like the one in the lab. The headrest is warm."
 MESH_RELAY_TANK,relay tank
+MESH_RELAY_TANK_BROKEN,damaged relay tank
+DESC_RELAY_TANK_BROKEN,"A failed relay tank. Splinters of curved glass cling to the steel door frame."
 DESC_RELAY_TANK,"A tall steel tank with a curved glass front, cabled to the relay. Inside, straps and tubes wait for a body."
 DESC_RELAY_TANK_OPEN,"A tall steel tank with its glass door hanging open. The straps inside are still wet."
 RELAY_NODE_LOOK,"A cradle of cables round a glowing core. It hums, low, as if it knows you."
@@ -239,16 +248,25 @@ MESH_PATRON_CORE,the Patron's core
 DESC_PATRON_CORE,"The Patron's core: a column of light and cable, beating like a heart."
 MESH_OFFICE_CHAIR,office chair
 DESC_OFFICE_CHAIR,An office chair on castors.
+MESH_CAFETERIA_CHAIR,cafeteria chair
+DESC_CAFETERIA_CHAIR,A scuffed moulded chair on a steel frame.
 MESH_PLASTIC_CHAIR,chair
 DESC_PLASTIC_CHAIR,A cheap plastic chair.
 MESH_STOOL,stool
 DESC_STOOL,A bar stool.
+MESH_FREIGHT_CRATE,freight crate
+DESC_FREIGHT_CRATE,A reinforced metal freight case.
 MESH_CRATE,crate
 DESC_CRATE,A wooden supply crate.
 MESH_CARDBOARD_BOX,cardboard box
 DESC_CARDBOARD_BOX,A taped-up cardboard box.
 MESH_TRASH_CAN,trash can
-DESC_TRASH_CAN,A metal trash can.
+MESH_DORM_BUNK,staff bunk
+MESH_RANGE_TARGET,practice target
+DESC_RANGE_TARGET,A portable target stand. The paper is torn through the middle.
+DESC_DORM_BUNK,A towel folded neatly at the foot of the bunk.
+DESC_DORM_BUNK_USED,Someone left a pad on the rumpled blanket.
+DESC_TRASH_CAN,A sealed waste unit with a recessed lid and a cyan status strip.
 MESH_BARREL,barrel
 DESC_BARREL,A steel drum.
 MESH_TRAFFIC_CONE,traffic cone

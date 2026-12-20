@@ -109,8 +109,10 @@ static func desc_key(kind: String) -> String:
 	return str(_k(kind).get("desc", ""))
 
 
-## "belt", "handgun", "melee", "utility", or "" for what is never carried.
+## "belt", "handgun", "melee", "shotgun", or "" for what is never carried.
 static func slot(kind: String) -> String:
+	if type(kind) == "ranged" and uses_slugs(kind):
+		return "shotgun"
 	var k := _k(kind)
 	if k.has("slot"):
 		return str(k.slot)
@@ -125,9 +127,13 @@ static func stack(kind: String) -> int:
 	return maxi(int(_k(kind).get("stack", 1)), 1)
 
 
-## The Library's magazine: the ammo item a gun's dropped magazine becomes (D-172). "" for none.
-static func ammo_kind() -> String:
+static func uses_slugs(kind: String) -> bool:
+	return _k(kind).get("ammo_family", "") == "slug"
+
+
+## The matching pickup for dropped ammunition.
+static func ammo_kind(slugs := false) -> String:
 	for id in Library.ids("items"):
-		if type(str(id)) == "ammo":
+		if type(str(id)) == "ammo" and uses_slugs(str(id)) == slugs:
 			return str(id)
 	return ""

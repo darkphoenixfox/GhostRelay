@@ -286,7 +286,8 @@
     {
      "do": "read",
      "text": "The sluice keeper's log:\n\n_\"Valve handle's gone to the tram depot workshop to have its thread recut. Until it comes back the canal stays up, and the culvert to the old town stays drowned. Not that anyone goes to the old town now.\"_",
-     "note": true
+     "note": true,
+     "preview": "valve_handle"
     }
    ]
   },

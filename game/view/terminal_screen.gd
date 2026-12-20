@@ -240,10 +240,11 @@ func _build_inventory(page: Control) -> void:
 	eq.add_child(_equip_desc)
 	var slots := _panel(Vector2(843, 392), Vector2(997, 508))
 	page.add_child(slots)
-	var keys := ["INV_SLOT_HANDGUN", "INV_SLOT_MELEE", "INV_SLOT_UTILITY"]
-	for i in 3:
+	const RoomSim = preload("res://game/rooms/room_sim.gd")
+	const labels := {"handgun": "INV_SLOT_HANDGUN", "shotgun": "INV_SLOT_SHOTGUN", "melee": "INV_SLOT_MELEE"}
+	for i in RoomSim.GEAR_SLOTS.size():
 		var x := 26 + i * 322
-		slots.add_child(_label(tr(keys[i]), 24, TEXT, Vector2(x, 14), Vector2(300, 36), HORIZONTAL_ALIGNMENT_LEFT))
+		slots.add_child(_label(tr(labels[RoomSim.GEAR_SLOTS[i]]), 24, TEXT, Vector2(x, 14), Vector2(300, 36), HORIZONTAL_ALIGNMENT_LEFT))
 		var cell := _cell(Vector2(x, 54), Vector2(300, 190))
 		slots.add_child(cell)
 		_gear_cells.append(cell)
@@ -361,7 +362,7 @@ func _process(dt: float) -> void:
 
 
 func _show_inventory(dt: float) -> void:
-	var key := str([_sim.belt, _sim.gear, _sim.equipped, _sim.ammo, _sim.spare, _sim.quick])
+	var key := str([_sim.belt, _sim.gear, _sim.equipped, _sim.ammo, _sim.spare, _sim.tube, _sim.slugs, _sim.quick])
 	if key != _shown:
 		_shown = key
 		_lay_out()
@@ -393,7 +394,7 @@ func _lay_out() -> void:
 		_gear_names[i].text = tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY")
 		UI.set_color(_gear_names[i], TEXT if kind != "" else LINE_DIM)
 		_gear_tags[i].text = tr("INV_IN_HAND") if _sim.equipped == slot and kind != "" else ""
-		_gear_ammo[i].text = "%d | %d" % [_sim.ammo, _sim.spare] if kind != "" and ItemKinds.type(kind) == "ranged" else ""   # as the weapon panel shows it
+		_gear_ammo[i].text = "%d | %d" % [_sim.loaded(slot), _sim.reserve(slot)] if kind != "" and ItemKinds.type(kind) == "ranged" else ""   # as the weapon panel shows it
 		_set_model(_gear_icons[i], kind)
 		_quick_badge(_gear_quick[i], kind)
 	var held: String = _sim.gear.get(_sim.equipped, "") if _sim.equipped != "" else ""
@@ -440,7 +441,8 @@ func _show_notes() -> void:
 			return
 		for i in _sim.notes.size():
 			var n: Dictionary = _sim.notes[i]
-			var l := UI.label("%s // %s" % [tr(ItemKinds.name_key(n.get("title", ""))).to_upper(), str(n.room).to_upper()], 24,
+			var title := tr(ItemKinds.name_key(n.get("title", ""))).replace("_", " ").to_upper()
+			var l := UI.label("%s // %s" % [title, str(n.room).to_upper()], 24,
 				UI.WHITE if i == _sim.note_at else LINE_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 			_note_list.add_child(l)
 		_note_text.text = PickupWindow.markup(tr(str(_sim.notes[_sim.note_at].get("text", ""))))
@@ -614,7 +616,7 @@ class PickupWindowText:
 class _MapView extends Control:
 	const DOOR_COLORS := {"open": Color(0.3, 0.55, 1.0), "locked": Color(1.0, 0.8, 0.2), "shut": Color(0.95, 0.25, 0.25)}
 	var rooms := {}      # id -> PackedVector2Array of the floor in map space
-	var doors: Array = []   # [map point a, map point b, state]
+	var doors: Array = []   # [map point a, map point b, state, changes floor]
 	var legend := false     # the big map names the colours, and the floor
 	var floor_name := ""    # the floor shown (world.json's level), "" for a place of one floor
 	var her := Vector2.ZERO
@@ -646,7 +648,9 @@ class _MapView extends Control:
 				poly.append(_to_map(id, Vector2(p[0], p[1])))
 			rooms[id] = poly
 			for d in room.get("doors", []):   # each door: a stretch of its wall, as wide as the doorway
-				_mark(id, room.floor, _middle(d.zone), _along(d.zone), sim.door_state(id, d))
+				var dest: Dictionary = _world.get(d.get("to", ""), {})
+				var changes: bool = dest.has("level") and dest.get("level") != w.get("level")
+				_mark(id, room.floor, _middle(d.zone), _along(d.zone), sim.door_state(id, d), changes)
 			for pr in RoomData.spec(id).get("props", []):   # a sealed way through is a prop (D-299)
 				if str(pr.get("name", "")).begins_with("shut_"):
 					_mark(id, room.floor, Vector2(pr.pos[0], pr.pos[2]), float(pr.size[0]), "shut")
@@ -668,7 +672,7 @@ class _MapView extends Control:
 		return maxf(hi.x - lo.x, hi.y - lo.y)
 
 	## A door at `at` (room space), `width` wide, on the nearest wall of the floor.
-	func _mark(id: String, floor: Array, at: Vector2, width: float, state: String) -> void:
+	func _mark(id: String, floor: Array, at: Vector2, width: float, state: String, changes := false) -> void:
 		var best := INF
 		var a := Vector2.ZERO
 		var b := Vector2.ZERO
@@ -682,7 +686,15 @@ class _MapView extends Control:
 				a = on - dir * width / 2.0
 				b = on + dir * width / 2.0
 		if best < INF:
-			doors.append([_to_map(id, a), _to_map(id, b), state])
+			doors.append([_to_map(id, a), _to_map(id, b), state, changes])
+
+	func _floor_icon(p: Vector2, color: Color) -> void:
+		draw_circle(p, 12, Color("071828"))
+		draw_arc(p, 11, 0, TAU, 28, color, 2, true)
+		for x in [-4, 4]:
+			draw_line(p + Vector2(x, -7), p + Vector2(x, 7), color, 2)
+		for y in [-5, 0, 5]:
+			draw_line(p + Vector2(-4, y), p + Vector2(4, y), color, 2)
 
 	func set_her(sim) -> void:
 		var at := _to_map(sim.room_id, Vector2(sim.x, sim.z))
@@ -714,7 +726,8 @@ class _MapView extends Control:
 				lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
 				hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 		var span := (hi - lo).max(Vector2(1, 1))
-		var k := minf((size.x - 60) / span.x, (size.y - 60) / span.y)
+		# Keep both the floor label and the legend clear of edge doors.
+		var k := minf((size.x - 60) / span.x, (size.y - (120 if legend else 60)) / span.y)
 		var off := (size - span * k) / 2.0 - lo * k
 		for id in rooms:
 			var pts := PackedVector2Array()
@@ -726,6 +739,11 @@ class _MapView extends Control:
 			draw_polyline(pts, Color(0.36, 0.78, 0.92), 3.0 if id == here else 2.0)
 		for dr in doors:
 			draw_line(dr[0] * k + off, dr[1] * k + off, DOOR_COLORS[dr[2]], maxf(4.0, 0.35 * k))
+		var has_levels := false
+		for dr in doors:
+			if dr[3]:
+				has_levels = true
+				_floor_icon((dr[0] + dr[1]) * (k * .5) + off, DOOR_COLORS[dr[2]])
 		if legend and floor_name != "":
 			var ff := ThemeDB.fallback_font
 			var fw := ff.get_string_size(floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
@@ -739,6 +757,10 @@ class _MapView extends Control:
 				var word := tr("INV_MAP_" + st.to_upper())
 				draw_string(font, Vector2(x + 34, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.75, 0.88, 0.95))
 				x += 60.0 + font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+			if has_levels:
+				var tint := Color(0.75, 0.88, 0.95)
+				_floor_icon(Vector2(x + 12, y - 7), tint)
+				draw_string(font, Vector2(x + 34, y), tr("INV_MAP_LEVEL"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, tint)
 		var at := her * k + off
 		var d := her_dir.normalized() if her_dir.length() > 0.001 else Vector2.DOWN
 		var side := Vector2(-d.y, d.x)

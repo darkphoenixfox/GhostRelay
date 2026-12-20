@@ -3169,3 +3169,181 @@ The director marked the almost straight arm and sharply bent wrist in the side v
 ## D-372: Finger contact and magazine insertion (2026-12-19)
 
 Keep the D-371 arm reach and right wrist. The support fingers wrap over the gripping fingers with a shallower curl, then take a separate pose around the narrower magazine. During insertion, ReloadReach.magazine_offset moves the spare relative to the opening hand so the fingers stay below the well. Both the prop and the arm solver use that offset. RELOAD_SEAT still controls the end of insertion.
+
+## D-373: A second ranged slot and separate slug reserve (2026-12-19)
+
+The director requested the supplied shotgun and slugs. The previously unused utility card now holds the shotgun. Older saves start with that slot empty. The Library's optional `ammo_family` value `slug` selects this slot on a ranged weapon and loose slugs on ammunition. Existing items default to handgun magazines. The starting room desk holds both pickups, appended after the handgun to preserve saved pickup indexes.
+
+Initial tuning for playtesting is six loaded, six per pickup, 8 damage to the first body hit and 48 ticks per shot. Special tops up the tube. Each 36-tick cycle transfers one slug at tick 28, so an interruption preserves seated rounds. Attack cancels when a round is available. Saves, shortcuts, training and death keep the two ammo supplies separate.
+
+## D-374: Shotgun stance and shell handling (2026-12-19)
+
+Bake the director's Lite Rifle Pack aiming pose separately with `make_anims.py` and `--only=shotgun_aim` to `assets/models/anims/shotgun.glb`. The pack supplies runs. At the existing aimed movement speeds, use the four slower leg tracks under the rifle pose. The right shoulder anchors the stock. Arm and wrist modifiers handle kick, the support hand's cycling gesture and loading from the waist. The supplied model has a fixed fore-end. The shot temporarily uses the handgun recording pitched down while the director sources sounds.
+
+## D-375: Separate VR shortcuts and dim unequipped weapons (2026-12-19)
+
+The director reported that campaign weapons stayed on the D-pad in VR. Each program now starts with empty shortcuts alongside its empty inventory. Pickups and manual assignments carry through waves of that program. Starting another program clears them. Leaving VR restores the exact campaign layout.
+
+The equipped weapon stays bright. Other carried weapons show at 45% opacity and unavailable items at 22%. Available consumables stay bright. The blueprint shader carries the HUD opacity through to its outline and glow.
+
+## D-376: Weapon slot names and order (2026-12-19)
+
+The director requested Sidearm, Long Range and Melee from left to right. The terminal reads labels and contents in the same slot order. The handgun uses Sidearm and the shotgun uses Long Range. Existing save keys and D-pad assignments stay unchanged.
+
+## D-377: Shotgun audio and VR pickups (2026-12-19)
+
+The director supplied three shotgun recordings and requested the weapon in VR. The blast replaces the temporary pitched handgun sound in D-374. The two-part pump starts 14 ticks after firing with the shotgun equipped. Each seated shell plays one loading click. Empty-fire and casing impacts still use the shared recordings.
+
+All four VR programs place a loaded shotgun and one six-slug pickup behind the practice spawn. Each program lists them in the Library. Existing wave rules replenish spare ammunition and keep collected weapons and shortcuts.
+
+## D-378: Moving shotgun fore-end (2026-12-19)
+
+Supersedes D-374's fixed fore-end. Blender separates the painted slide from the director's original mesh and fills in the barrel and magazine tube beneath it. The game loads one GLB. The ForeEnd node and support wrist share a 66 mm stroke driven by the existing 48-tick firing cycle. It reaches the rear at tick 20, returns by tick 32 and stays forward during a dry fire. Pickup and inventory views use the assembled resting pose.
+
+## D-379: Comic shadow strokes and panel outlines (2026-12-19)
+
+The cinematic ink pass keeps D-228's solid blacks and pale paper. Tapered diagonal strokes shade the transition out of black. A higher edge threshold on bright surfaces suppresses stray marks on floors and walls. A thin dark outline fades in inside the paper border with the ink. Panel crops, video framing, timing and overlay text stay as authored. The editor preview remains an approximation.
+
+## D-380: Point-blank slugs throw enemies off their feet (2026-12-19)
+
+The director requested an exaggerated flight on every point-blank shotgun hit, including survivors. Initial tuning uses 1.8 m between the player and the standing enemy struck. Reuse the kick knockdown and its recovery rules, with 3.4 m of extra travel and a 0.72 m arc over the fall clip. Sweep the path against floor and obstacle edges, allowing room for the fallen body. The last tick cues the impact sound and camera shake. Ground shots keep their existing rules.
+
+## D-381: Continuous comic panel edges (2026-12-19)
+
+The director flagged broken lines in the tank panel. The frame now draws its paper edge and inner rule together with antialiased coverage. The ink pass uses a directional brightness gradient to retain weaker edges along contours while suppressing isolated light-surface noise.
+
+## D-382: Character outlines in cinematic ink (2026-12-19)
+
+Keep the existing live shader workflow. Where exposure washes out the boundary between the character and the tank, use the original warm-to-cool colour change to reinforce the cooler side of the silhouette. This preserves the source pose and keeps the lighter interior clear.
+
+## D-383: Tank room desk chair (2026-12-19)
+
+The desk chair should slide when walked into and can topple on a running impact. Set this instance to 40 kg with the lower grip of the metal preset. Increasing weight alone still let a sustained diagonal push tip it over.
+
+## D-384: Act I room layout and sightlines (2026-12-19)
+
+The director asked for clearer routes and camera coverage throughout the Lazaret. Keep the four painted rooms registered to their original cameras and depth maps. Adjust their cut boundaries and place live storage props in the blind corners of the hall and tank room. The other rooms use revised fixed shots with matching lit renders, depth, glass where needed and environment maps. The B3 east fight shot covers the security encounter locally. Dorm exploration covers the whole floor independently of combat.
+
+Keep the door graph, locks and puzzles intact. Move obstructing furniture off entrances, give the player space to pass between beds and tables, and put the lift doors and key switch at the working threshold. The saved editor specs and each room's BACKDROP.md describe these layouts. Check sightlines against rendered depth as well as the frame, since an in-frame player can still be hidden by foreground geometry.
+
+## D-385: Backdrop painting golden rule (2026-12-19)
+
+The director requires exact 1920 × 1080 registration to the greybox and depth, with consistent materials and lighting across every camera in a room. Follow [the painting guide](BACKDROP_PAINTING.md) even where an older brief conflicts. Flag ambiguous shapes and keep all characters and bodies out of the paint.
+
+## D-386: Cafeteria backdrop trial (2026-12-19)
+
+Generate shared surface textures and render the three cafeteria views from one Blender scene using the saved room geometry and camera settings. The solid table silhouettes take priority over the open legs in the style reference. Keep the existing depth maps. The director has yet to review this pass.
+
+## D-387: Table legs in fixed views (2026-12-19)
+
+The director clarified D-385 and D-386. Tables can show legs and space beneath them provided the original footprint remains impassable and no camera can see through to playable space behind them. The cafeteria uses recessed panels with corner returns to close diagonal sightlines. Keep collision and the original depth maps unchanged.
+
+## D-388: Room references establish the setting (2026-12-19)
+
+The director allows original art direction within each room. Consult `assets/source/rooms/<room>/reference.png` for context. Keep the greybox and depth constraints in D-385 and D-387. The cafeteria uses cold panel lighting, automated meal service and a warm pool of light over the noticeboard.
+
+## D-389: Hall service entrance (2026-12-19)
+
+Camera b sees only the base of the service door. Camera e covers the approach and return spawn on the east side of the bend. Paint the door flush with the wall at the existing trigger. Retain the historical door ID `to_lz_stairwell` for the lock event and service-side unlock.
+
+## D-390: Tank intro from one continuous take (2026-12-19)
+
+The director supplied `tank_intro_v1.mp4` as the new opening. Keep the three portrait panels of D-227 and use D-327 timing. Split at frame 168 (the push toward her face) and frame 316 (the wide shot of the drain), counting from zero at 24 fps. The last close-up stays inked beside the drain. Keep the two-second final hold. A single Vorbis track plays through the cuts. Closing or replacing a cinematic stops its track, including on skip.
+
+## D-391: Hold the wide tank shot before the zoom (2026-12-19)
+
+The director requested the first cut just before the camera moves. Panel two now starts at frame 158 (6.583 s), replacing frame 168 in D-390. Panel three still starts at frame 316. The soundtrack and final hold are unchanged.
+
+## D-392: Keep aim and hit detection together during recovery (2026-12-19)
+
+A held lock tracks the fallen body until the first tick of getting up. At that point shots use the standing hit area (D-304), so lock-on now follows the enemy’s position and lets the existing pitch smoothing raise the gun. Keep the same target. Other systems still treat the enemy as lying until the animation finishes.
+
+## D-393: Match inspection models to room state (2026-12-19)
+
+Ask and read windows apply the final pose of the mesh state's animation when displaying a model. This keeps inspection consistent with re-entering the room. The biobank case uses a red seal, a cyan unlocked band with retracted glass, and an unlit empty socket after collection. The case and inventory cartridge share one Blender source. Interaction timing and collision stay unchanged.
+
+## D-394: Show each installed generator fuse (2026-12-19)
+
+The generator room sets the cabinet to `one` and `two` after the first two insertions. Each installed cartridge lights its amber indicator. The existing `live` state turns all three green when the third fuse restores power. Room entry also restores partial progress from the existing fuse count for older saves. Keep the cabinet, wiring, cartridges and indicators out of both backdrop variants.
+
+## D-395: Render the remaining Lazaret cameras from shared surfaces (2026-12-19)
+
+Use the room references for tone, with original texture sheets in `assets/source/lazaret`. The offline Blender pass in `scripts/tools/lazaret.py` stages 67 views and four powered variants for 23 rooms. Match the editor exports with flat walls and 24-sided cylinders. Keep the six previously painted rooms, runtime cameras, depth, glass and behind-glass maps intact. Observation B looks through the back of the window, so the reverse painting shows the booth and the game handles glass over live objects.
+
+The low volumes named `bodies` in the checkpoint and `guard` in the tank hall have provisional dark covers pending art direction. No figures are baked in.
+
+## D-396: Use walkable space to guide matte painting (2026-12-19)
+
+The director allows dimensional details beyond the greybox silhouette wherever they preserve the same occlusion for live actors. This supersedes the blanket restriction to flat details. Use the floor, permanent obstacles, body clearance and every camera's depth to guide placement. Check the entire sightline between the old and new surfaces, then test in game. The medbay, cafeteria and kitchen use this pass. The original gameplay depth, glass, pickups, cameras and collision remain authoritative.
+
+## D-397: Shared red stool (2026-12-19)
+
+Use the packed Blender source in `assets/source/props/stool.blend` for the shared stool. The Forma file is the old placeholder. The new mesh includes the underside for knockdowns and retains the floor pivot, 38 cm diameter and 66 cm height. Existing room placements, mass and collision stay unchanged.
+
+## D-398: Repaint the four opening rooms and stage the tank lab (2026-12-19)
+
+Use the walkability pass from D-396 in the tank room, decontamination corridor, hall and office. Keep the original camera transforms, doors and cinematic start. Move the lab's equipment to a separate bench by the armor case and face the monitoring station toward the tank row. Keep the phone on the east worktop and give the neural chair its own bay. Use the intro as the visual reference for the tank corner and carry its plaster, tile, cables and worn metal around the lab.
+
+The three tanks started as identical units. Use the live Relay tank shell for both failures. The damaged model reuses the closed tank geometry and textures, with cracked and breached glass states. Never paint replacement tanks into the background. The damaged units have independent IDs and take no part in relay events.
+
+## D-399: Defer the campaign shotgun unlock (2026-12-19)
+
+The director wants the shotgun available in the lab for testing. Move it out of the starting room for campaign progression and unlock it later. The unlock location and timing are undecided. Keep the lab weapon and slugs as loose test pickups so moving them will require no repaint. VR equipment remains independent.
+
+## D-400: Room transitions and audio (2026-12-20)
+
+Remember surviving awakened ambushers across visits and saves. The decontamination trigger can run again for older saves. Stop event sounds on room exit. Pause and resume combat music, advancing the playlist on completion. Keep it playing through doorway fades and allow 0.35 seconds of active time for the destination encounter to start.
+
+## D-401: Aimed reload and targeting (2026-12-20)
+
+One reload press requests one slug while aiming. Count taps during an insertion up to the reserve and tube limits. On a kill, automatically switch only to visible targets in the forward half-plane, preferring standing targets. Loose furniture can take an impulse without shielding an enemy.
+
+## D-402: Steering through a camera cut (2026-12-20)
+
+Amends D-356. A held input keeps its old camera until release or a change greater than 45 degrees in fewer than 30 simulation ticks. Use a sliding window after the cut and measure the shortest turn from the raw input angle.
+
+## D-403: Readable room hardware and camera placement (2026-12-20)
+
+Use solid sealed doors for offices, the lab, showers and records, and a latched insulated door clear of the numbered morgue drawers. Keep industrial shutters for service and security openings. The checkpoint console unlocks the lift lobby door. Its separate security shutter stays down. Match interaction text to the installed hardware. Keep Observation B inside the booth so only A uses the window mask. B3 East ends at the collapse beyond the barricade. Retire cameras F and G and keep the encounter on the accessible side. The rebuilt IV stand retains its shared half-metre collision footprint.
+
+## D-404: Combat hearing (2026-12-20)
+
+Combat sounds alert active enemies in the same room through cover. Use two, three and four times each enemy's running hearing range for melee, handgun and shotgun respectively. Seed a short pursuit route around cover when possible. Keep normal sight checks for attacks and sight events. Scripted sleepers retain their wake conditions.
+
+## D-405: Tank hall containment (2026-12-20)
+
+Render the six cylinders and their liquid in Godot on the editor's plinths. V / 02 holds the Relapse. The first interaction, hit on its plinth or Orison card pickup starts a single timed breakout. The room events own the camera cut, control, timer and enemy activation. Use the existing Relapse rig for the suspended figure and leap, with procedural fractures, shards, droplets and a spill. The combat spawn remains off until the landing. Preserve the broken tank across visits. Replace the floor wake message with the visible action.
+
+## D-406: Relapse reactions and cyber zombie gait (2026-12-20)
+
+The Relapse uses the same hit, fall and rise timings as the other enemies on the hero rig. Cyber zombies keep their walk's foot contacts and use a phase-matched blend of the run on the upper body, with less lateral hip motion. Playback and movement share a base multiplier of 2.9, previously 2.28, scaled by variant speed. Keep the two original source clips intact.
+
+## D-407: Facility props and door hardware (2026-12-20)
+
+Replace the loose stock props and controls in place, keeping their library IDs and floor pivots. The sealed waste unit has four labelled faces so it reads even after a kick. Save the Blender sources alongside the other original prop models. The four bolted shortcuts carry live hardware on both faces. The handle is on the release side, and bolt position follows the existing door lock state.
+
+## D-408: Floor changes and the broken stairwell (2026-12-20)
+
+The generator restores the B3 lift. The west stairs remain broken below an elevated exit. The Pharmacy and Maintenance shortcut uses a fixed ladder and hatch. Dress both ends from the existing thresholds in the Blender scenery pass. On the map, mark cross-level doors with a ladder symbol using the destination level in world.json and retain the current lock colour.
+
+## D-409: Debug key taps (2026-12-20)
+
+Handle F4, F5, F6 and F10 on non-repeating key presses in debug builds. Frame polling missed taps when both events arrived during a single frame.
+
+## D-410: Relapse kick contact (2026-12-20)
+
+The Tenant kick commits at tick 18 and connects at tick 28, when the animated toe reaches 1.10 m at 0.25 seconds. Tick 38 was already in recovery. The perfect dodge and whoosh use the same hit tick. Preserve move length, damage and reach.
+
+## D-411: Clear rooms on return (2026-12-20)
+
+On re-entry after all authored enemies have died, roll once at 20 percent for one unnamed visitor drawn from ordinary zombie variants in that room. Use the room, visit count and simulation tick as the seed. Reserve the original kill records for authored enemies. Keep a surviving visitor across visits and saves. Exclude relay rooms, programs, training, pending encounters and rooms with scheduled returns. Require an authored position clear of walls, props and door zones at least three metres from the player.
+
+## D-412: Read previews and floor layout (2026-12-20)
+
+A read action may specify a preview ID in the editor. It can name a Library model or picture, a PNG stem in assets/scenes, or a document style. Paper is the fallback for a saved static clue. Use the translated quoted passages for the document artwork. The evacuation lift checks for the sealed biobank core and reports its last scan, without assuming memories before the tank.
+
+Keep the west server exit visible by grouping the relay equipment along the east wall. Render the four centre dorm bunks and two movable armory targets live. Keep the dorm patrol lane and the armory pickup surfaces clear.
+
+## D-413: Sound effect attribution
+
+The director confirms that supplied sound effects without another specified source come from ElevenLabs. Credit those effects accordingly. Preserve explicit sources for music, video soundtracks and other assets.

@@ -46,6 +46,7 @@ SICK = [0.6, 1.0, 0.55]
 
 # Loose things with physics (D-290, D-341): kind -> (across, along, height in m, weight in kg, shape, material).
 PHYSICS = {
+    "range_target": (0.716, 0.575, 1.76, 11, "box", "metal"),
     "office_chair": (0.6, 0.6, 1.05, 12, "box", "plastic"),
     "plastic_chair": (0.46, 0.5, 0.82, 3, "box", "plastic"),
     "stool": (0.38, 0.38, 0.66, 4, "cylinder", "metal"),
@@ -720,8 +721,11 @@ def relay_node(room, x, z, yaw=0, tank=None, chair=None):
     room.on(when_mesh(mid), read("RELAY_NODE_LOOK", note=False), name="Relay node: it hums")
 
 
-def note(room, prop_name, text, once_name=None):
-    room.on(when_prop(prop_name), read(text), name=once_name)
+def note(room, prop_name, text, once_name=None, preview=""):
+    action = read(text)
+    if preview:
+        action["preview"] = preview
+    room.on(when_prop(prop_name), action, name=once_name)
 
 
 def look_at(room, prop_name, text):

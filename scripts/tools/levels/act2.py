@@ -332,7 +332,7 @@ lever_set(rt, ["breaker_a", "breaker_b", "breaker_c"], {"breaker_a": "up", "brea
            msg("The breakers thunk home. One by one the billboards stutter awake, and down on the street a shutter motor groans.")],
           "billboards")
 rt.on({"on": "enter_room"}, backdrop("lit"), cond=[var("billboards")], name="With the power on, the billboards blaze")
-note(rt, "ac_unit", "A clipboard cable-tied to the air-conditioning unit:\n\n_\"Billboard breakers A, B and C feed the depot street. If they trip, set them the way the depot street sign shows. That sign's only got three tubes left, and they're the right three. - Lowtide Power, crew 6\"_")
+note(rt, "ac_unit", "A clipboard cable-tied to the air-conditioning unit:\n\n_\"Billboard breakers A, B and C feed the depot street. If they trip, set them the way the depot street sign shows. That sign's only got three tubes left, and they're the right three. - Lowtide Power, crew 6\"_", preview="clipboard")
 
 # --- Canal -------------------------------------------------------------------------------------
 cn = canal
@@ -370,7 +370,7 @@ sl.prop("desk", 2.8, 1.8, 0.8, 1.2, 0.9, WOOD, desc="the keeper's desk with a lo
 sl.light(0.0, -1.5, AMBER, power=180, energy=0.8)
 sl.enemy("zombie", -1.5, 1.6, yaw=90, id="sl_keeper", down=True, wake_sees=True)
 sl.enemy("grey_runner", 1.0, -1.8, yaw=180)
-note(sl, "desk", "The sluice keeper's log:\n\n_\"Valve handle's gone to the tram depot workshop to have its thread recut. Until it comes back the canal stays up, and the culvert to the old town stays drowned. Not that anyone goes to the old town now.\"_")
+note(sl, "desk", "The sluice keeper's log:\n\n_\"Valve handle's gone to the tram depot workshop to have its thread recut. Until it comes back the canal stays up, and the culvert to the old town stays drowned. Not that anyone goes to the old town now.\"_", preview="valve_handle")
 sl.on(when_mesh("valve"), msg("The sluice is open. The canal is pouring out into the tide."), stop(), cond=[mesh_is("valve", "open")])
 sl.on(when_mesh("valve"), take("valve_handle"), state("valve", "open"), setv("drained"), unlock("to_lt_church", "lt_canal"),
       sound("room/sluice_drain.mp3"), backdrop("drained"),
@@ -419,7 +419,7 @@ of.enemy("picker_bruiser", -1.0, 0.5, yaw=90)
 of.enemy("picker", 0.8, -0.5, yaw=180)
 of.on(when_prop("key_cabinet"), {"do": "offer", "item": "tram_key"}, setv("tram_taken"), stop(), cond=[var("tram_taken", neg=True)])
 of.on(when_prop("key_cabinet"), msg("Empty hooks. The Pickers took the rest for the brass."))
-note(of, "desk", "The last dispatch sheet:\n\n_\"Tram 9 parked in the depot, charged off the billboard feed. Route: depot to the cable yard by the bridge, and back. Key's in the cabinet. If the Pickers come, let them have the copper. Not the key.\"_")
+note(of, "desk", "The last dispatch sheet:\n\n_\"Tram 9 parked in the depot, charged off the billboard feed. Route: depot to the cable yard by the bridge, and back. Key's in the cabinet. If the Pickers come, let them have the copper. Not the key.\"_", preview="tram_key")
 
 # --- Church ----------------------------------------------------------------------------------------
 ch = church
@@ -509,7 +509,7 @@ ap.item("magazine", 3.6, -1.4, y=0.95, yaw=-60)
 ap.item("magazine", -2.8, -2.2, yaw=30)
 ap.enemy("zombie", 1.5, -3.6, yaw=180, id="ap_down", down=True, wake_sees=True)
 ap.enemy("hollow_stalker", 0.0, 3.0, yaw=180, id="ap_hollow", off=True)
-note(ap, "desk", "The terminal is still logged in. The last entries, by an Orison data officer:\n\n_\"I ran the Lazaret's training relay for two years. I thought we were teaching Tenant to fight. We weren't. Every session, every dodge and every kill went up the relay to the Mast, into the next body Vey is growing. The subject isn't the student. The subject is the teacher.\"_\n\n_\"Whoever is in that tank is training the Patron's next body, and every time they practise, Halden Vey learns how they move. I told the post commander. Tomorrow I try the bridge.\"_")
+note(ap, "desk", "The terminal is still logged in. The last entries, by an Orison data officer:\n\n_\"I ran the Lazaret's training relay for two years. I thought we were teaching Tenant to fight. We weren't. Every session, every dodge and every kill went up the relay to the Mast, into the next body Vey is growing. The subject isn't the student. The subject is the teacher.\"_\n\n_\"Whoever is in that tank is training the Patron's next body, and every time they practise, Halden Vey learns how they move. I told the post commander. Tomorrow I try the bridge.\"_", preview="screen")
 ap.on(when_prop("desk"), setv("read_log"), spawn_enemy("ap_hollow"), msg("Every fight I've had went up the wire to them. Behind me, the door creaks. A Hollow ducks in."),
       once=True, name="The log read: a Hollow comes in")
 
@@ -526,7 +526,7 @@ sc.light(-1.0, -2.0, SCREEN, power=150, energy=0.6, y=1.5)
 sc.light(3.4, -2.0, NEON_CYAN, power=120, energy=0.9, y=1.2)
 sc.enemy("zombie", -2.0, -2.1, yaw=180, id="sc_booth1", down=True, wake_sees=True)
 sc.enemy("zombie", 0.5, -2.1, yaw=180, id="sc_booth2", down=True, wake_sees=True)
-note(sc, "booths", "A message left open on one of the booth screens:\n\n_\"If you're reading this you got past the post. The relay here still syncs, and it'll bring you back if you fall. Don't trust it. Everything it saves goes to the Mast.\"_")
+note(sc, "booths", "A message left open on one of the booth screens:\n\n_\"If you're reading this you got past the post. The relay here still syncs, and it'll bring you back if you fall. Don't trust it. Everything it saves goes to the Mast.\"_", preview="screen")
 
 # --- Cable yard -----------------------------------------------------------------------------------
 cy = yard

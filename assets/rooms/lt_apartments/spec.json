@@ -588,7 +588,8 @@
     {
      "do": "read",
      "text": "The terminal is still logged in. The last entries, by an Orison data officer:\n\n_\"I ran the Lazaret's training relay for two years. I thought we were teaching Tenant to fight. We weren't. Every session, every dodge and every kill went up the relay to the Mast, into the next body Vey is growing. The subject isn't the student. The subject is the teacher.\"_\n\n_\"Whoever is in that tank is training the Patron's next body, and every time they practise, Halden Vey learns how they move. I told the post commander. Tomorrow I try the bridge.\"_",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   },

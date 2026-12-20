@@ -1,65 +1,64 @@
 # B4 north corridor (`lz_north_b4`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** Joins the west corridor, the stairwell, the east service corridor and the pharmacy store.
+**In play**  Links the clinical corridor, stairwell, pharmacy and eastern service route.
 
 ## The room
 
-A long low service corridor: scuffed linoleum, conduit along the ceiling, fire doors, red emergency light.
+Red light runs along a low conduit above scuffed linoleum. Recessed fire doors interrupt the wall panels. The sealed coolant and shaft accesses have worn warning stripes.
 
-Size: 20.63 m wide (x) by 3.2 m deep (z), walls 3.0 m high. North is the far wall (z = -1.6), south the near wall (z = +1.6).
+The floor spans 20.63 m east to west and 3.2 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B4 east corridor**: a door
-- to **B4 stairwell**: a door
-- to **B4 east service corridor**: a door
-- to **Pharmacy store**: a door (starts locked)
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box).
+- **B4 east corridor** at (-8.715, 1.325)
+- **B4 stairwell** at (-6.315, -1.325)
+- **B4 east service corridor** at (8.715, 1.325)
+- **Pharmacy store** at (3.5, 1.325) (initially locked)
+
+Leave enemies and pickups out of the painting. The game also draws `cardboard_box`.
 
 ## Camera a
 
-From (-10.015, 2.75, 1.3) looking at (-7.878, 0.6, -0.837), field of view 60 degrees vertical, 1920x1080.
+From (-2.307, 2.78, -0.82) looking at (-7.655, 0.045, 0.367), field of view 45.9 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a shut door to the coolant plant: a plant room door, welded (left, 1.6 m)
-- a door (right, 1.6 m)
-- a door (centre, 4.7 m)
-- a shut door to the lift shaft: welded shut (right, 8.2 m)
-- an abandoned laundry trolley (right, 9.8 m)
+Keep the stairwell and clinical corridor approaches distinct at the west end.
+
+In view, nearest first
+
+- B4 stairwell door (right, 4.4 m)
+- B4 east corridor door (center, 7.0 m)
+- sealed coolant access (center, 8.2 m)
 
 ## Camera b
 
-From (-4.857, 2.75, -0.3) looking at (-1.835, 0.6, -0.3), field of view 60 degrees vertical, 1920x1080.
+From (4.65, 2.55, 0.58) looking at (-1.617, -0.257, -0.397), field of view 45.3 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a shut door to the lift shaft: welded shut (centre, 4.7 m)
-- a door (centre, 7.8 m)
-- an abandoned laundry trolley (centre, 8.9 m)
-- a door (centre, 12.0 m)
+Let the sealed shaft panels contrast with the working junctions at either end.
 
-## Camera c
+In view, nearest first
 
-From (2.579, 2.75, 1.3) looking at (2.579, 0.6, -1.722), field of view 60 degrees vertical, 1920x1080.
-
-In view, nearest first:
-- a shut door to the lift shaft: welded shut (left, 3.3 m)
+- Pharmacy store door (left, 2.1 m)
+- sealed exit shaft access (right, 5.6 m)
+- B4 stairwell door (center, 11.3 m)
+- B4 east corridor door (left, 13.5 m)
+- sealed coolant access (center, 15.0 m)
 
 ## Camera d
 
-From (10.015, 2.75, 1.3) looking at (7.878, 0.6, -0.837), field of view 60 degrees vertical, 1920x1080.
+From (-1.092, 2.78, -0.38) looking at (6.002, -0.565, 0.341), field of view 46.7 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 1.6 m)
-- a door (left, 4.6 m)
-- an abandoned laundry trolley (left, 4.7 m)
-- a shut door to the lift shaft: welded shut (left, 8.6 m)
-- a door (left, 12.0 m)
-- a shut door to the coolant plant: a plant room door, welded (left, 13.4 m)
+Show the pharmacy threshold clear of the trolley and the turn into the service corridor beyond it.
+
+In view, nearest first
+
+- conduit (left, 1.5 m)
+- Pharmacy store door (right, 5.3 m)
+- trolley (center, 7.3 m)
+- B4 east service corridor door (center, 10.1 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

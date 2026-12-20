@@ -12,6 +12,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 - **Codex is lead developer.** Make technical decisions independently within the agreed scope. Work on a feature branch off `main`. When the work is merged and cleaned up, `main` is the only branch left, here and on GitHub (director, 2026-12-16).
 
 ## Hard rules
+- For room paintings, follow the [Backdrop Painting Golden Rule](docs/BACKDROP_PAINTING.md) and the room's `BACKDROP.md`.
 - **No Godot editor workflows** (D-002). Everything is text and command line: scenes in code, `project.godot` hand-edited, and no `class_name` (use `extends "res://..."` or `preload`).
 - **Keep both simulations pure and deterministic** (D-005).
   - The active simulation is `game/rooms/room_sim.gd`. Keep it independent of nodes and rendering, with seeded randomness and fixed 60 Hz ticks. The original street simulation in `game/sim/` has no nodes, no engine randomness (only its seeded `rng`) and no trig.
@@ -60,6 +61,7 @@ blender --background --python scripts/tools/make_anims.py -- assets/models/chara
 - `--gr-flags=a,b`: start with those mechanics flags set (D-124).
 - `--gr-beaten=the_one`: those training programs already beaten, so the ones that wait for them are offered (D-347).
 - `--gr-gun` / `--gr-ammo=N`: start with the handgun in hand, and N spare rounds (D-141).
+- `--gr-shotgun` / `--gr-ammo=N` starts with the shotgun and N spare slugs. Use `--shotgun` with the close-up tool.
 - `--press=back` opens the settings menu.
 - `--gr-focus`: holds the perfect dodge's focus on: slow time, slower enemies, afterimages (D-243).
 - `--gr-hp=N`: starts her with N life points (25 or less shows the injured look, D-112).

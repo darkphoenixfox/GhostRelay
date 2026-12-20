@@ -57,7 +57,7 @@ const Geom = preload("res://game/rooms/geom.gd")
 const Library = preload("res://game/rooms/library.gd")
 
 const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
-const WALK_PLAY := 2.28     # the walk clip plays this much faster (director: far too slow at its own pace; +20% D-114)
+const WALK_PLAY := 2.9      # cyber zombie pursuit, scaled by the variant's speed in both sim and view
 const WALK := 0.351 * SCALE * WALK_PLAY   # m/s: the clip's stride at that pace (build_enemy.py prints it), so feet don't slide
 const ROAR := 120           # ticks screaming when it first spots her: the scream clip (2.8 s) at ROAR_SPEED
 const ROAR_SPEED := 1.4
@@ -135,6 +135,8 @@ const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying 
 ## sooner; on top of that the blow sends it KICK_FLY metres back as it flies
 ## (less if a wall or a prop is in the way).
 const KICK_FLY := 1.2
+const BLAST_FLY := 3.4
+const BLAST_LIFT := 0.72
 const KICK_FALL_TICKS := 50                # its body on the floor (frame 45, from frame 20)
 const KICK_BACK := 0.41 * SCALE            # how much less far back it lies than after the death clip
 const KICK_BODY_AT := BODY_AT + Vector2(0.0, KICK_BACK)
@@ -192,8 +194,10 @@ const TENANT_FALL_LEN := 1.4
 const TENANT_BODY_AT := Vector2(0.0, -0.75)
 const TENANT_STRIKE := {"name": "strike", "clip": "punch2", "keys": [[0, 0.0], [20, 0.12], [32, 0.27], [60, 0.52]],
 	"hits": [[32, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.05, "face": 0.7, "cool": 45, "track": 20}
-const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [28, 0.3], [38, 0.42], [70, 0.83]],
-	"hits": [[38, 1.35, 0.5, 1.2]], "near": 0.6, "far": 1.3, "face": 0.8, "cool": 60, "track": 28, "chance": 0.45}
+# At 0.25 s the boot reaches 1.10 m and is still moving out. Commit at
+# the start of the extension so the dodge cue and the hit share one clock.
+const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [18, 0.1], [28, 0.25], [38, 0.42], [70, 0.83]],
+	"hits": [[28, 1.35, 0.5, 1.2]], "near": 0.6, "far": 1.3, "face": 0.8, "cool": 60, "track": 18, "chance": 0.45}
 ## AlterEgo (D-325): her own body in blue, with her own moves. It opens with
 ## her jab or her first kick, wound up longer than hers so there is a tell, or
 ## from 2.3 to 3.5 m her running kick; then, while she is in reach, it goes on
@@ -324,6 +328,7 @@ var push_x := 0.0
 var push_z := 0.0
 var aggro := false           # has seen her (or been hit): hunts her from now on
 var roar := 0                # ticks of its first scream left
+var blast_left := 0          # ticks until the airborne shotgun fall lands
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var fell := "death"          # the clip it fell with: "death" or "kick_fall" (D-248)
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
@@ -389,6 +394,7 @@ func _init(spec: Dictionary) -> void:
 		moves = [ALTER_CROUCH_2, ALTER_KICK, ALTER_JAB]
 		again = {"crouch": ALTER_CROUCH_FIRST}   # a fight never opens with its flip (D-335)
 		move = ALTER_JAB
+	if her_body():
 		# Knocked down (D-330), it falls with her full fall, lies, and rises
 		# along the same fall played back; no root shift, the clip carries it.
 		kick_fall_t = TENANT_FALL_TICKS
@@ -686,7 +692,16 @@ func step(sim, dt: float) -> void:
 	if freeze > 0:   # hit-stop: the blow's push, stagger and fall all wait
 		freeze -= 1
 		return
-	if settle.length() > 0.0005:   # eases out of the way before it lands
+	if blast_left > 0:
+		# Spend the remaining travel with a strong initial impulse and a short skid.
+		var part := settle * (1.0 - pow(float(blast_left - 1) / blast_left, 1.6))
+		x += part.x
+		z += part.y
+		settle -= part
+		blast_left -= 1
+		if blast_left == 0:
+			sim.events.append({"type": "blast_land"})
+	elif settle.length() > 0.0005:   # eases out of the way before it lands
 		var part := (settle * SETTLE).limit_length(PUSH_STEP) if settle.length() > 0.01 else settle
 		x += part.x
 		z += part.y
@@ -960,6 +975,43 @@ func _has_turn(sim) -> bool:
 
 ## Whether it may do `what` now. The first time it wants to, it picks how long
 ## it hesitates; it then says no until that has passed.
+## A listener has no last visible position. Seed the usual pursuit trail with
+## a short detour around cover once, without granting sight through the wall.
+func hear_fight(sim) -> void:
+	aggro = true
+	roar = roar_ticks
+	intent = ""
+	sim.events.append({"type": "enemy_roar", "base": base})
+	var me := Vector2(x, z)
+	var target := Vector2(sim.x, sim.z)
+	trail = [target]
+	if _walkable(sim, me, target):
+		return
+	var pending: Array[Vector2i] = [Vector2i.ZERO]
+	var parent := {Vector2i.ZERO: Vector2i.ZERO}
+	var cursor := 0
+	while cursor < mini(160, pending.size()):
+		var cell := pending[cursor]
+		cursor += 1
+		var p := me + Vector2(cell) * 0.5
+		if _walkable(sim, p, target):
+			while cell != Vector2i.ZERO:
+				trail.push_front(me + Vector2(cell) * 0.5)
+				cell = parent[cell]
+			return
+		for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + offset
+			if parent.has(next):
+				continue
+			var q := me + Vector2(next) * 0.5
+			if Geom.inside_by(sim.room.floor, q.x, q.y) < RADIUS or not _walkable(sim, p, q):
+				continue
+			if sim.room.obstacles.any(func(poly): return Geom.outside_by(poly, q.x, q.y) < RADIUS):
+				continue
+			parent[next] = cell
+			pending.append(next)
+
+
 ## Not yet aggroed, whether it takes her in this tick (D-301): heard close by,
 ## or seen within its sight and field of view, with nothing tall between.
 func notices(sim) -> bool:
@@ -1089,17 +1141,23 @@ func _turned_to(p: Vector2) -> bool:
 
 ## Knocked down: where must it be so its whole fall (the body carried back
 ## FALL_LEN) clears walls and props? It slides there as it falls.
-func make_room(sim) -> void:
+func make_room(sim, blast := false) -> void:
 	if fell == "kick_fall":   # the kick's flight first: as far back as the room allows (D-248)
 		var kick_len := fall_len - KICK_BACK * size / SCALE
 		var fly := KICK_FLY
-		while fly > 0.0:
-			var len := fly + kick_len
-			var q: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z, 0.0, 0.0, -fx * len, -fz * len, FALL_R)
-			if Vector2(q[0] - x, q[1] - z).length() < 0.01:
-				break
-			fly -= 0.1
-		fly = maxf(fly, 0.0)
+		if blast:
+			blast_left = fall_ticks()
+			if her_body():
+				kick_len = fall_len
+			fly = _blast_clearance(sim, kick_len)
+		else:
+			while fly > 0.0:
+				var len := fly + kick_len
+				var q: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z, 0.0, 0.0, -fx * len, -fz * len, FALL_R)
+				if Vector2(q[0] - x, q[1] - z).length() < 0.01:
+					break
+				fly -= 0.1
+			fly = maxf(fly, 0.0)
 		var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x - fx * fly, z - fz * fly,
 			0.0, 0.0, -fx * kick_len, -fz * kick_len, FALL_R)
 		settle = Vector2(p[0] - x, p[1] - z)
@@ -1107,6 +1165,43 @@ func make_room(sim) -> void:
 	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, x, z,
 		0.0, 0.0, -fx * fall_len, -fz * fall_len, FALL_R)
 	settle = Vector2(p[0] - x, p[1] - z)
+
+
+## Sweep the entire path, including the space the fall clip occupies. Testing
+## only the landing pose lets a long flight skip a narrow wall or pillar.
+func _blast_clearance(sim, reach: float) -> float:
+	var start := Vector2(x, z)
+	var end := start - Vector2(fx, fz) * (BLAST_FLY + reach)
+	var limit := BLAST_FLY + reach
+	for poly in [sim.room.floor] + sim.room.obstacles:
+		var a := Vector2(poly[-1][0], poly[-1][1])
+		for pt in poly:
+			var b := Vector2(pt[0], pt[1])
+			var pair := Geom.segments_nearest(start, end, a, b)
+			if pair[0].distance_squared_to(pair[1]) < FALL_R * FALL_R:
+				# Bisect up to the nearest point to find first contact, also
+				# for a grazing hit along a wall or the corner of a prop.
+				var lo := 0.0
+				var hi := start.distance_to(pair[0])
+				for i in 10:
+					var mid := (lo + hi) * 0.5
+					var p := start - Vector2(fx, fz) * mid
+					if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < FALL_R:
+						hi = mid
+					else:
+						lo = mid
+				limit = minf(limit, lo)
+			a = b
+	# If pinned, offset the clip toward the shooter so its far end stays
+	# on this side of the obstruction, even for a paper-thin divider.
+	return limit - reach
+
+
+func blast_height() -> float:
+	if blast_left <= 0:
+		return 0.0
+	var t := float(blast_left) / fall_ticks()
+	return BLAST_LIFT * 4.0 * t * (1.0 - t)
 
 
 ## Where the middle of its lying body ends up (for the blood pool).
@@ -1158,6 +1253,6 @@ func _slide(sim, dx: float, dz: float) -> bool:
 
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
-		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), settle.snappedf(0.0001),
+		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), blast_left, settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
 		id, seen_said, dead_said, intent, hold, counter, braced, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

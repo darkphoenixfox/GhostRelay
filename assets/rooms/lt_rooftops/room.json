@@ -879,7 +879,8 @@
     {
      "do": "read",
      "text": "A clipboard cable-tied to the air-conditioning unit:\n\n_\"Billboard breakers A, B and C feed the depot street. If they trip, set them the way the depot street sign shows. That sign's only got three tubes left, and they're the right three. - Lowtide Power, crew 6\"_",
-     "note": true
+     "note": true,
+     "preview": "clipboard"
     }
    ]
   },

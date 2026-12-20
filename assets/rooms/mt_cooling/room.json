@@ -384,7 +384,8 @@
     {
      "do": "read",
      "text": "RESTART AFTER A HEAT TRIP:\n\n_\"1. Open BYPASS.\n2. Open RETURN.\n3. Open PRIMARY.\nIn that order ONLY. A valve opened out of turn trips the plant and every valve slams shut.\"_",
-     "note": true
+     "note": true,
+     "preview": "diagram"
     }
    ]
   },

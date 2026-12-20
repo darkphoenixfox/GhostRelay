@@ -552,7 +552,8 @@
     {
      "do": "read",
      "text": "VESSEL PRODUCTION LOG:\n\n_\"VESSEL 1: upload failed. Retained as warden (the FIRST).\nVESSELS 2-61: upload failed. Retained as staff.\nTENANT: upload not attempted. Awaiting a living mind to break it in.\"_\n\nBreak it in. That's what the training was.",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   }

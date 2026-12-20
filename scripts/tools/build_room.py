@@ -544,4 +544,5 @@ def _inside(poly, x, z):
     return c
 
 
-main()
+if __name__ == "__main__":
+    main()

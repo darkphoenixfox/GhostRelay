@@ -52,7 +52,7 @@ The choice is always yours. The more you have died, the louder the Patron's voic
 
 ## Exploration
 
-A new game starts without armour. Fixed camera angles frame each room. Movement follows the screen. Across a camera cut the stick keeps the old camera's directions for as long as it stays pushed, however you turn it; the new camera's directions apply once you let go (D-356). While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). There are no tank controls (D-355).
+A new game starts without armour. Fixed camera angles frame each room. Movement follows the screen. Across a camera cut, held movement follows the previous view until release or a turn of more than 45 degrees in under half a second. While a hunting enemy is within 3.3 m, a cut out of the current camera waits 40 ticks, or cuts at once 1 m past its zone. Each camera can change or switch off this hold (D-224). There are no tank controls (D-355).
 
 Approach and face an object to interact. Doors connect rooms through transition sequences. Players can search containers, read messages, use terminals and solve keypad puzzles. Room state carries across visits, including collected items and enemy deaths. Individual enemies can have respawn rules.
 
@@ -126,9 +126,15 @@ A dodge input stays queued for seven attack ticks. Grounded attacks allow a dodg
 
 ### Handgun
 
-The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L2, keyboard Q; D-351) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies; then it moves at once to the enemy in sight nearest to the dead one (D-359). The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. Locked on, the stick walks you any way, forward, back or sideways, still facing your target (D-364). With no target the stick turns you, and held the way you face it walks you forward (D-141, D-172, D-265).
+The handgun lies in the starting room with a full magazine of 10 rounds. Equip it in the terminal; it needs your armour. Hold aim (L2, keyboard Q; D-351) to raise it. The aim locks on the nearest enemy in sight, standing or, with none standing, on the floor, and stays on it until that enemy dies; then it moves to the enemy nearest to the dead one among those ahead with a clear line of sight. With none ahead, you keep facing forward. Loose furniture can react to a bullet without blocking it. The right stick (keyboard `,` and `.`) moves the lock to the next enemy on that side of the picture. Locked on, the stick walks you any way, forward, back or sideways, still facing your target (D-364). With no target the stick turns you, and held the way you face it walks you forward (D-141, D-172, D-265).
 
 Attack fires, once every 16 ticks. A shot goes along the gun and hits the first body on its line; locked on a body on the floor, your arms and gaze bend down to it. A shot takes 3 of a cyber zombie's 7 life. Special reloads: the magazine in the gun drops with whatever rounds are left, and the fullest spare goes in. A part-used magazine lies on the floor and can be picked up again. An empty gun clicks.
+
+### Shotgun
+
+The shotgun and six spare slugs are on the starting room desk. The shotgun has its own slot and shares the handgun’s aim, lock, movement and attack controls. A slug hits the first body on its line for 8 damage. Shots are 48 ticks apart. A standing target within 1.8 m is thrown off its feet even if the slug leaves it alive. In open space it flies 3.4 m back in addition to the fall animation. Walls and props shorten the flight.
+
+The tube holds six. While aiming, each press of Special loads one shell. Extra taps queue insertions up to the available capacity and ammunition. Holding Special does not repeat. Each shell seats at tick 28 of a 36-tick cycle. Press Attack with a round loaded to stop loading, then press again to fire. A hit or weapon switch keeps shells already seated. Spare slugs drop on death like spare magazines.
 
 ### Enemies
 
@@ -136,7 +142,7 @@ All enemies share one set of rules: sight, a cry when they first see you, the ch
 
 An enemy getting up can be hit from the moment it starts to rise: the blow puts it on its feet at once, staggered (D-304). Lying on the floor, only the leg sweep and a shot aimed down reach it.
 
-An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each type has a sight range, a field of view round the way it faces, and a hearing range. It hears you running within that range whichever way it faces, and walking within half of it. Standing still makes no sound. So you can come into a room behind an enemy, or walk past one at the far end of a corridor, without it noticing. Once it has noticed you, or you hit it, it hunts you by line of sight alone.
+An enemy that hasn't noticed you sees only so far and only ahead (D-301). Each type has a sight range, a field of view round the way it faces, and a hearing range. It hears you running within that range whichever way it faces, and walking within half of it. Combat carries around cover in the same room. Melee impacts carry twice the running hearing range, handgun shots three times and shotgun shots four times. Sleeping ambushes keep their scripted wake conditions. So you can come into a room behind an enemy, or walk past one at the far end of a corridor, without it noticing. Once it has noticed you, or you hit it, it follows your trail around cover and needs a clear line of sight to attack.
 
 | Base | Sight | Field of view | Hears running / walking |
 |---|---|---|---|
@@ -158,9 +164,9 @@ At zero health the character falls, SIGNAL LOST appears and the game restarts af
 
 ### Neural training
 
-The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one hologram zombie and a handgun), **Combat** (two hologram zombies and a hologram termininja, a handgun and a healing injector) and **The One** (three hologram zombies and two hologram termininjas, a handgun, two magazines and two healing injectors), a fourth whose name is a string of glitched characters, `∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦` (two AlterEgos and an UberEgo, a handgun, two magazines and two healing injectors, to the boss music, D-326, D-333), then **Quit simulation** (D-280). The glitched program is offered only once you have beaten The One, its first wave cleared (D-347). A program puts you in the simulation room, a near-white grid with cyan lines, with full life and nothing carried; its items lie in the corners.
+The neural training terminal, a reclined chair against the wall across from the desk in the starting room, offers combat practice once you have your armour back (D-257). It asks first, then shows the combat programs: **Warm up** (one hologram zombie and a handgun), **Combat** (two hologram zombies and a hologram termininja, a handgun and a healing injector) and **The One** (three hologram zombies and two hologram termininjas, a handgun, two magazines and two healing injectors), a fourth whose name is a string of glitched characters, `∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦` (two AlterEgos and an UberEgo, a handgun, two magazines and two healing injectors, to the boss music, D-326, D-333), then **Quit simulation** (D-280). The glitched program is offered only once you have beaten The One, its first wave cleared (D-347). A program puts you in the simulation room, a near-white grid with cyan lines, with full life and nothing carried; each program has a loaded shotgun and six spare slugs behind the practice spawn, in addition to the items in the corners.
 
-Beating every enemy opens **Wave cleared** (D-261). **Reload simulation** starts a ten-second countdown to the next wave, and the magazines and healing injectors you picked up lie in their corners again (D-260). **Change difficulty** opens the program list, and another program starts at its first wave (D-280). **Exit simulation** leaves. While a program's enemies hunt you, The One plays its own fight music, Boss 1 (D-281).
+Beating every enemy opens **Wave cleared** (D-261). **Reload simulation** starts a ten-second countdown to the next wave, and spare slugs, magazines and healing injectors you picked up return to their starting positions (D-260). **Change difficulty** opens the program list, and another program starts at its first wave (D-280). **Exit simulation** leaves. While a program's enemies hunt you, The One plays its own fight music, Boss 1 (D-281).
 
 Dying in a program brings the programs back after two seconds instead of ending the game. Quitting returns you to where you sat down, with the life and gear you had. The programs are Library data, edited on the editor's Training tab.
 

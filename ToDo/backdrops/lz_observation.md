@@ -1,10 +1,10 @@
 # Backdrops: Observation room (`lz_observation`)
 
-Act I, The Lazaret. Status: **placeholder** (greybox renders `cam_<id>.png`).
+Act I, The Lazaret. Painted pass ready for director review.
 
 What each camera sees: [`assets/rooms/lz_observation/BACKDROP.md`](../../assets/rooms/lz_observation/BACKDROP.md).
 
-To make:
+Rendered for review
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
 - `cam_b_paint.png` (1920x1080) over `cam_b.png`, keeping its framing and depth
 - the glass layer in the PSD for the see-through props (D-042)

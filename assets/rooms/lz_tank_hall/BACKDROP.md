@@ -1,81 +1,41 @@
 # Tank hall (`lz_tank_hall`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret
 
-**In play:** Story beat: the earlier Tenant bodies. The first Relapse; the Orison security card.
+**In play**  V / 02 holds the Relapse. Inspecting or striking its plinth starts the breakout. Taking the Orison card at the north end also releases it if the tank is intact.
 
 ## The room
 
-A tall hall of Tenant vats: two rows of floor-to-ceiling glass cylinders on steel plinths, cables and feed pipes running up into the dark; most vats are drained, some shattered with glass across the floor; green fluid pooled under them. Sickly green light from inside the vats, nothing else. The observation window high on the south wall.
+Two banks of steel plinths flank a dark strip of glass flooring. The window high above the south door looks into Observation. Cold green spill runs along both walls. The floor spans 10 m east to west and 11.29 m north to south, with a 5 m ceiling. North is negative z.
 
-Size: 10 m wide (x) by 11.29 m deep (z), walls 5.0 m high. North is the far wall (z = -5.645), south the near wall (z = +5.645).
-
-Doors:
-- to **B3 research lab**: a door
-
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (gas_canister, iv_stand, med_cart).
-
-## Camera a
-
-From (4.7, 4.75, -1.882) looking at (2.168, 0.6, -4.638), field of view 60 degrees vertical, 1920x1080.
-
-From high in the north-east corner, looking north-west: the north vats, the dead guard slumped against the north wall, the green gas leaking from a broken vat.
-
-In view, nearest first:
-- a shattered vat, glass teeth around its rim (left, 2.5 m)
-- a tall glass vat with green fluid and a shape floating in it (centre, 3.9 m)
-- a vat's steel plinth (centre, 5.1 m)
-- broken glass and green fluid across the floor (left, 5.2 m)
-- a dead Orison guard slumped against the north wall (centre, 5.4 m)
-- a vat's steel plinth (left, 6.3 m)
-- a shattered vat, glass teeth around its rim (left, 6.4 m)
-- a vat's steel plinth (left, 7.7 m)
-
-## Camera b
-
-From (4.7, 4.75, 1.882) looking at (2.168, 0.6, -0.874), field of view 60 degrees vertical, 1920x1080.
-
-From high in the south-east corner, looking north-west: the middle vats of both rows, the glass and fluid across the floor, the feed pipes above.
-
-In view, nearest first:
-- a tall glass vat with green fluid and a shape floating in it (left, 3.0 m)
-- a vat's steel plinth (centre, 4.2 m)
-- a shattered vat, glass teeth around its rim (centre, 4.4 m)
-- a shattered vat, glass teeth around its rim (left, 5.5 m)
-- a vat's steel plinth (centre, 5.6 m)
-- a tall glass vat with green fluid and a shape floating in it (right, 5.7 m)
-- a vat's steel plinth (left, 6.8 m)
-- a tall glass vat with green fluid and a shape floating in it (left, 6.9 m)
-- a vat's steel plinth (right, 7.0 m)
-- broken glass and green fluid across the floor (centre, 7.0 m)
-- a dead Orison guard slumped against the north wall (right, 7.2 m)
-- a vat's steel plinth (left, 8.2 m)
-- a shattered vat, glass teeth around its rim (centre, 8.3 m)
-- a vat's steel plinth (centre, 9.5 m)
-
-## Camera c
-
-From (-4.7, 4.75, 5.345) looking at (-2.156, 0.6, 2.601), field of view 60 degrees vertical, 1920x1080.
-
-From high in the south-west corner, looking north-east: the pressure door from the lab in the south wall, the nearest vats, the IV stand and cart, the observation window high on the south wall behind.
-
-In view, nearest first:
-- a shattered vat, glass teeth around its rim (centre, 4.7 m)
-- a door (right, 4.7 m)
-- a vat's steel plinth (centre, 6.0 m)
-- a tall glass vat with green fluid and a shape floating in it (left, 6.1 m)
-- a tall glass vat with green fluid and a shape floating in it (right, 7.2 m)
-- a vat's steel plinth (left, 7.3 m)
-- a shattered vat, glass teeth around its rim (left, 7.4 m)
-- a vat's steel plinth (right, 8.5 m)
-- a vat's steel plinth (left, 8.7 m)
-- broken glass and green fluid across the floor (centre, 8.7 m)
-- a vat's steel plinth (centre, 9.9 m)
-- a vat's steel plinth (centre, 11.2 m)
-- a dead Orison guard slumped against the north wall (centre, 12.2 m)
+The only exit is the B3 research lab at (0, 5.37).
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- The six `vat_*_base` props anchor live tanks. Paint the plinths, cable run and room shell. Leave all cylinders, labels, fluid, broken glass, spill and the occupant to Godot. No baked vat masks.
+- Keep the west middle plinth clear. The Relapse lands at (-1.08, 1.52). Keep the aisle and the card at (2.09, -4.5) clear of painted obstructions.
+- The gas canisters, med cart, IV stand, vapour, pickups and characters are live.
+
+## Camera a
+
+From (0.05, 4.35, 2.49) looking at (0.019, 0.593, -3.764), vertical field of view 63.8 degrees.
+
+Frame the northern card pickup between the plinths, with the canisters on the west side.
+
+## Camera b
+
+From (-0.12, 3.3, 5.25) looking at (0, 1.06, -0.8), vertical field of view 71 degrees.
+
+Show both banks and the landing zone. This is the wide shot during the second half of the breakout.
+
+## Camera c
+
+From (0.13, 4.32, -2.5) looking at (0.049, 0.579, 3.764), vertical field of view 63.9 degrees.
+
+Look south toward the research entrance and the observation window.
+
+## Camera breach
+
+From (0.3, 2.15, 3.25) looking at (-3.45, 1.66, -0.91), vertical field of view 41 degrees.
+
+Hold on V / 02 for the first 1.45 seconds. Its camera zone lies inside the blocked plinth so only the event calls it. All four paintings and their depth maps are 1920 by 1080.

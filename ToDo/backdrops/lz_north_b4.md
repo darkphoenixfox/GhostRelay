@@ -1,10 +1,10 @@
 # Backdrops: B4 north corridor (`lz_north_b4`)
 
-Act I, The Lazaret. Status: **placeholder** (greybox renders `cam_<id>.png`).
+Act I, The Lazaret. Painted pass ready for director review.
 
 What each camera sees: [`assets/rooms/lz_north_b4/BACKDROP.md`](../../assets/rooms/lz_north_b4/BACKDROP.md).
 
-To make:
+Rendered for review
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
 - `cam_b_paint.png` (1920x1080) over `cam_b.png`, keeping its framing and depth
 - `cam_c_paint.png` (1920x1080) over `cam_c.png`, keeping its framing and depth

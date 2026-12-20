@@ -1,58 +1,72 @@
 # B3 west corridor (`lz_west_b3`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The research lab, the staff dorms and the server room open off it.
+**In play**  Connects the north junction to research, the dorms and the server room.
 
 ## The room
 
-A research corridor: white wall panels, handrails, a burst ceiling panel trailing insulation.
+White wall panels and handrails follow the long corridor. A torn strip of insulation clings to the east ceiling edge. The records door at the south end is sealed.
 
-Size: 3.2 m wide (x) by 16.8 m deep (z), walls 3.0 m high. North is the far wall (z = -8.4), south the near wall (z = +8.4).
+The floor spans 3.2 m east to west and 16.8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 north corridor**: a door
-- to **B3 research lab**: a door
-- to **Staff dorms**: a door
-- to **Server room**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+- **B3 north corridor** at (0, -8.125)
+- **B3 research lab** at (-1.325, -2.5)
+- **Staff dorms** at (-1.325, 5.9)
+- **Server room** at (1.325, 4.9)
+
+Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-1.3, 2.75, -4.2) looking at (0.223, 0.6, -6.81), field of view 60 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (centre, 4.4 m)
+Read the north junction at the end of the run with the laboratory branch nearby.
+
+In view, nearest first
+
+- B3 research lab door (left, 2.2 m)
+- B3 north corridor door (center, 7.3 m)
 
 ## Camera b
 
-From (1.3, 2.75, 0.0) looking at (-0.223, 0.6, -2.61), field of view 60 degrees vertical, 1920x1080.
+From (-0.48, 2.53, 2.85) looking at (0.155, 0.286, -2.08), field of view 43.2 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (centre, 3.9 m)
-- a door (right, 7.4 m)
+Show the lab threshold on the west wall from beneath the intact ceiling.
+
+In view, nearest first
+
+- B3 research lab door (left, 5.6 m)
+- B3 north corridor door (center, 11.3 m)
 
 ## Camera c
 
-From (-1.3, 2.75, 4.2) looking at (0.223, 0.6, 1.59), field of view 60 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 5.6 m)
-- a door (left, 10.3 m)
+Use the damaged overhead panel as a landmark on the way to the dorms.
+
+In view, nearest first
+
+- Server room door (center, 8.2 m)
+- Staff dorms door (right, 9.0 m)
+- sealed records access (center, 11.3 m)
 
 ## Camera d
 
-From (1.3, 2.75, 8.1) looking at (-0.322, 0.6, 5.551), field of view 60 degrees vertical, 1920x1080.
+From (-0.38, 2.5, 1.35) looking at (0.122, 0.304, 6.288), field of view 42.7 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (right, 3.0 m)
-- a door (centre, 3.7 m)
-- a door (right, 9.5 m)
-- a door (right, 12.8 m)
+Frame the dorm and server entrances opposite each other before the sealed records door.
+
+In view, nearest first
+
+- Server room door (left, 4.3 m)
+- Staff dorms door (right, 4.9 m)
+- sealed records access (center, 7.2 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Show the sealed records entrance as solid double doors with a red reader and a matching red light above.
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

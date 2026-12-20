@@ -84,6 +84,14 @@ static func _moves() -> AnimationLibrary:
 		for side in ["left", "right"]:   # stepping sideways with the gun up (D-364)
 			if _library.has_animation("sidestep_" + side) and _library.has_animation("gun_aim"):
 				_library.add_animation("gun_" + side, _gun_step(_library.get_animation("sidestep_" + side), _library.get_animation("gun_aim")))
+		var rifle: Node = load("res://assets/models/anims/shotgun.glb").instantiate()
+		var clips: AnimationPlayer = rifle.find_child("AnimationPlayer", true, false)
+		var aim := clips.get_animation("shotgun_aim").duplicate() as Animation
+		aim.loop_mode = Animation.LOOP_LINEAR
+		_library.add_animation("gun_slug_aim", aim)
+		for step in ["walk", "back", "left", "right"]:
+			_library.add_animation("gun_slug_" + step, _gun_step(_library.get_animation("gun_" + step), aim))
+		rifle.free()
 	return _library
 
 

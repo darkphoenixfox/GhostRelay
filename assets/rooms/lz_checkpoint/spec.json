@@ -35,12 +35,12 @@
   {
    "name": "sandbags_w",
    "pos": [
-    -2.618,
-    0.0,
-    -4.422
+    -2.43,
+    0,
+    -5.11
    ],
    "size": [
-    3.0,
+    3,
     1.1,
     0.8
    ],
@@ -54,12 +54,12 @@
   {
    "name": "sandbags_e",
    "pos": [
-    2.618,
-    0.0,
-    -3.922
+    2.93,
+    0,
+    -5.1
    ],
    "size": [
-    3.0,
+    2.68,
     1.1,
     0.8
    ],
@@ -73,9 +73,9 @@
   {
    "name": "gate_controls",
    "pos": [
-    1.047,
-    0.0,
-    -5.245
+    0.71,
+    0,
+    -5.28
    ],
    "size": [
     0.6,
@@ -92,14 +92,14 @@
   {
    "name": "booth",
    "pos": [
-    -3.316,
-    0.0,
-    2.73
+    -3.39,
+    0,
+    1.72
    ],
    "size": [
-    2.0,
-    2.6,
-    2.0
+    2,
+    1.25,
+    2
    ],
    "color": [
     0.3,
@@ -111,52 +111,50 @@
   {
    "name": "flood_1",
    "pos": [
-    -3.765,
-    0.0,
-    -1.154
+    -4.1,
+    2.4,
+    -1.48
    ],
    "size": [
-    0.6,
-    2.4,
-    0.6
+    0.44,
+    0.62,
+    0.56
    ],
    "color": [
     0.1,
     0.1,
     0.12
-   ],
-   "block": true
+   ]
   },
   {
    "name": "flood_2",
    "pos": [
-    3.765,
-    0.0,
+    4.08,
+    2.4,
     1.73
    ],
    "size": [
-    0.6,
-    2.4,
-    0.6
+    0.44,
+    0.62,
+    0.56
    ],
    "color": [
     0.1,
     0.1,
     0.12
-   ],
-   "block": true
+   ]
   },
   {
    "name": "bodies",
    "pos": [
     0.873,
-    0.0,
+    0,
     1.73
    ],
    "size": [
-    2.0,
+    2,
     0.25,
-    1.0
+    1
    ],
    "color": [
     0.1,
@@ -167,12 +165,12 @@
   {
    "name": "banner",
    "pos": [
-    0.0,
+    0,
     1.6,
     -5.595
    ],
    "size": [
-    3.0,
+    3,
     1.5,
     0.02
    ],
@@ -186,7 +184,7 @@
    "name": "door_lz_north_b3",
    "pos": [
     -4.425,
-    0.0,
+    0,
     4.045
    ],
    "size": [
@@ -205,7 +203,7 @@
    "name": "door_lz_east_b3",
    "pos": [
     -1.435,
-    0.0,
+    0,
     5.605
    ],
    "size": [
@@ -224,7 +222,7 @@
    "name": "door_lz_lift_lobby",
    "pos": [
     -4.425,
-    0.0,
+    0,
     -3.6
    ],
    "size": [
@@ -243,7 +241,7 @@
    "name": "shut_sec_lock",
    "pos": [
     -4.425,
-    0.0,
+    0,
     0.445
    ],
    "size": [
@@ -267,7 +265,7 @@
     -1.154
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
@@ -282,7 +280,7 @@
     1.73
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
@@ -291,20 +289,20 @@
    "range": 10
   },
   {
+   "name": "bodies_fire_light",
    "pos": [
     0.873,
     0.7,
     1.73
    ],
    "color": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "power": 160,
    "energy": 1.1,
-   "range": 5.0,
-   "name": "bodies_fire_light"
+   "range": 5
   },
   {
    "name": "ceiling_0",
@@ -314,13 +312,13 @@
     -3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
@@ -330,45 +328,45 @@
     3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_2",
    "pos": [
-    0.0,
+    0,
     3.3,
     -3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_3",
    "pos": [
-    0.0,
+    0,
     3.3,
     3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_4",
@@ -378,13 +376,13 @@
     -3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_5",
@@ -394,29 +392,29 @@
     3.763
    ],
    "color": [
-    1.0,
+    1,
     0.97,
     0.9
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    4.165,
-    3.25,
-    -5.345
+    0.3,
+    3.31,
+    2.24
    ],
    "look": [
-    2.05,
-    0.6,
-    -3.064
+    0.099,
+    0.509,
+    -3.767
    ],
-   "fov": 60,
+   "fov": 65.5,
    "zone": [
     [
      -4.465,
@@ -439,16 +437,16 @@
   {
    "id": "b",
    "pos": [
-    4.165,
-    3.25,
-    -1.582
+    -0.32,
+    2.74,
+    5.5
    ],
    "look": [
-    2.05,
-    0.6,
-    0.699
+    -0.127,
+    0.462,
+    -0.004
    ],
-   "fov": 60,
+   "fov": 74.4,
    "zone": [
     [
      -4.465,
@@ -471,16 +469,16 @@
   {
    "id": "c",
    "pos": [
-    4.165,
-    3.25,
-    2.182
+    0.48,
+    3.2,
+    -2.38
    ],
    "look": [
-    2.05,
-    0.6,
-    4.463
+    0.149,
+    0.485,
+    3.772
    ],
-   "fov": 60,
+   "fov": 64.3,
    "zone": [
     [
      -4.465,
@@ -503,32 +501,32 @@
   {
    "id": "fight",
    "pos": [
-    0.0,
+    0.4,
     3.35,
-    5.445
+    6.55
    ],
    "look": [
-    0.0,
-    0.6,
-    1.547
+    0.696,
+    -0.282,
+    -0.148
    ],
-   "fov": 72,
+   "fov": 55.3,
    "zone": [
     [
-     -3.465,
-     4.645
+     -2.18,
+     3.5
     ],
     [
-     3.465,
-     4.645
+     3.48,
+     3.5
     ],
     [
-     3.465,
-     -4.645
+     3.48,
+     -3.8
     ],
     [
-     -3.465,
-     -4.645
+     -2.18,
+     -3.8
     ]
    ],
    "combat": true
@@ -590,11 +588,11 @@
     ],
     [
      -4.465,
-     -3.0
+     -3
     ],
     [
      -3.915,
-     -3.0
+     -3
     ],
     [
      -3.915,
@@ -623,121 +621,15 @@
    90
   ]
  },
- "meshes": [
-  {
-   "id": "cone_1",
-   "type": "traffic_cone",
-   "pos": [
-    1.745,
-    0.0,
-    3.461
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 2,
-   "foot": [
-    0.36,
-    0.36
-   ],
-   "rise": [
-    0.0,
-    0.7
-   ],
-   "round": true
-  },
-  {
-   "id": "cone_2",
-   "type": "traffic_cone",
-   "pos": [
-    2.356,
-    0.0,
-    3.922
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 2,
-   "foot": [
-    0.36,
-    0.36
-   ],
-   "rise": [
-    0.0,
-    0.7
-   ],
-   "round": true
-  },
-  {
-   "id": "barrel_1",
-   "type": "barrel",
-   "pos": [
-    3.49,
-    0.0,
-    -2.307
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 40,
-   "foot": [
-    0.6,
-    0.6
-   ],
-   "rise": [
-    0.0,
-    0.9
-   ],
-   "round": true
-  },
-  {
-   "id": "barrel_2",
-   "type": "barrel",
-   "pos": [
-    2.269,
-    0.0,
-    -2.538
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 40,
-   "foot": [
-    0.6,
-    0.6
-   ],
-   "rise": [
-    0.0,
-    0.9
-   ],
-   "round": true
-  },
-  {
-   "id": "crate_1",
-   "type": "crate",
-   "pos": [
-    -1.745,
-    0.0,
-    -2.653
-   ],
-   "yaw": 20,
-   "dynamic": true,
-   "weight": 25,
-   "foot": [
-    0.6,
-    0.6
-   ],
-   "rise": [
-    0.0,
-    0.6
-   ]
-  }
- ],
  "enemies": [
   {
+   "id": "first_hollow_meet",
    "kind": "termininja",
    "pos": [
-    0.0,
+    0,
     -2.307
    ],
-   "yaw": 180,
-   "id": "first_hollow_meet"
+   "yaw": 180
   },
   {
    "kind": "grey_guard",
@@ -754,6 +646,145 @@
     -1.154
    ],
    "yaw": -90
+  }
+ ],
+ "meshes": [
+  {
+   "id": "cone_1",
+   "type": "traffic_cone",
+   "pos": [
+    1.745,
+    0,
+    3.461
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "cone_2",
+   "type": "traffic_cone",
+   "pos": [
+    2.356,
+    0,
+    3.922
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 2,
+   "foot": [
+    0.36,
+    0.36
+   ],
+   "rise": [
+    0,
+    0.7
+   ],
+   "round": true
+  },
+  {
+   "id": "barrel_1",
+   "type": "barrel",
+   "pos": [
+    3.49,
+    0,
+    -2.307
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "barrel_2",
+   "type": "barrel",
+   "pos": [
+    2.269,
+    0,
+    -2.538
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 40,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    0.9
+   ],
+   "round": true
+  },
+  {
+   "id": "crate_1",
+   "type": "crate",
+   "pos": [
+    -1.745,
+    0,
+    -2.653
+   ],
+   "yaw": 20,
+   "dynamic": true,
+   "weight": 25,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    0.6
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "bodies_fire",
+   "preset": "fire",
+   "pos": [
+    0.873,
+    0.2,
+    1.73
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.4,
+   "size": 0.6
+  },
+  {
+   "id": "bodies_smoke",
+   "preset": "fire_smoke",
+   "pos": [
+    0.873,
+    0.4,
+    1.73
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.7
   }
  ],
  "events": [
@@ -798,11 +829,11 @@
     },
     {
      "do": "sound",
-     "file": "room/gate_open.mp3"
+     "file": "beeps/beep_02.wav"
     },
     {
      "do": "message",
-     "text": "The gate's motors whine and it rolls aside.",
+     "text": "Lift lobby door unlocked. It's on the wall beside the sandbags.",
      "arg": ""
     },
     {
@@ -826,7 +857,29 @@
    "do": [
     {
      "do": "message",
-     "text": "Not while they're still here.",
+     "text": "I need to clear the checkpoint before I can use the panel.",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "gate_controls"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "door",
+     "id": "to_lz_lift_lobby",
+     "state": "unlocked"
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "The lift lobby door is already unlocked.",
      "arg": ""
     }
    ]
@@ -848,7 +901,7 @@
    "do": [
     {
      "do": "message",
-     "text": "The gate is shut. Its controls are on the post beside it.",
+     "text": "The lift lobby door is locked. The control panel is between the sandbags.",
      "arg": ""
     },
     {
@@ -866,43 +919,10 @@
    "do": [
     {
      "do": "message",
-     "text": "The door is sealed shut. Hazard tape, a quarantine notice and a dead lock: there's no way through.",
+     "text": "Three red lights. The security shutter won't budge.",
      "arg": ""
     }
    ]
-  }
- ],
- "emitters": [
-  {
-   "id": "bodies_fire",
-   "preset": "fire",
-   "pos": [
-    0.873,
-    0.2,
-    1.73
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "rate": 0.4,
-   "size": 0.6
-  },
-  {
-   "id": "bodies_smoke",
-   "preset": "fire_smoke",
-   "pos": [
-    0.873,
-    0.4,
-    1.73
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "rate": 0.7
   }
  ]
 }

@@ -58,7 +58,7 @@ try {
   await page.getByText("Links", { exact: true }).waitFor();
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, "map.png") });
-  check(await page.getByText("lz_hall → lz_office", { exact: true }).isVisible(), "the map shows the hall-office link");
+  check(await page.locator("svg g.cursor-move polygon").filter({ hasText: "to_office → lz_office" }).first().isVisible(), "the map shows the hall-office link");
 
   // Training is isolated from room saves. Verify a round trip and A/B recall.
   await page.getByRole("button", { name: "Combat", exact: true }).click();
@@ -846,9 +846,11 @@ try {
   // The Library (D-152): types, cinematics, panels and global events, edited and saved.
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.getByRole("tab", { name: /^Items/ }).waitFor();
+  await page.getByRole("button", { name: "shotgun", exact: true }).click();
+  check(await page.getByRole("combobox", { name: "Ammunition" }).inputValue() === "slug" && await page.getByText("Tube capacity").isVisible(), "the shotgun loads slugs");
   await page.getByRole("button", { name: "blodex", exact: true }).click();
   check(await page.getByText("Life it gives back when used").isVisible() && await page.getByRole("combobox", { name: "Type" }).inputValue() === "single_use", "an item type shows its type and that type's numbers");
-  await page.getByRole("textbox", { name: "New item type id" }).fill("fuse");
+  await page.getByRole("textbox", { name: "New item type id" }).fill("test_fuse");
   await page.getByRole("button", { name: "Add item type" }).click();
   check(await page.getByText("It does nothing by itself: events ask whether the player has it").isVisible(), "a new item type starts as a key");
   // A .glb from this PC (D-194): uploaded into assets/models/items and set as the new type's model.
@@ -897,6 +899,7 @@ try {
   await page.getByRole("button", { name: "On the wall" }).click();
   await page.getByRole("button", { name: "Add a colour" }).count().then((n) => check(n === 0, "fire has its four colours already"));
   await page.getByRole("tab", { name: /^Global events/ }).click();
+  const previousEvents = await page.locator("[data-event]").count();
   await page.getByRole("button", { name: "Add an event" }).click();
   await page.locator("[data-event]").last().getByLabel("Kind", { exact: true }).first().selectOption("death");
   // A sound field lists every sound, by folder (not only those matching what is chosen).
@@ -909,15 +912,15 @@ try {
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText(/^Saved: assets\/library.json/).waitFor();
   const libNow = JSON.parse(fs.readFileSync(path.join(data, "assets/library.json"), "utf8"));
-  check(libNow.items.fuse?.model === "assets/models/items/my_fuse.glb", "the uploaded model is saved with its type");
+  check(libNow.items.test_fuse?.model === "assets/models/items/my_fuse.glb", "the uploaded model is saved with its type");
   check(libNow.particles?.fire?.with === "fire_smoke" && libNow.particles?.gas, "the particle presets are saved with the Library");
   check(libNow.meshes.armor_case.show?.dialog?.flat === "keep", `how a model is shown is saved (${JSON.stringify(libNow.meshes.armor_case.show)})`);
-  check(libNow.items.fuse?.type === "key" && libNow.panels.vault?.code === "0000" && libNow.events.length === 1 && libNow.events[0].when.on === "death" && libNow.cinematics.armor_on.kind === "scroll" && libNow.items.blodex.heal === 50,
+  check(libNow.items.test_fuse?.type === "key" && libNow.panels.vault?.code === "0000" && libNow.events.length === previousEvents + 1 && libNow.events.at(-1).when.on === "death" && libNow.cinematics.armor_on.kind === "scroll" && libNow.items.blodex.heal === 50,
     `the Library is saved: a new item type, a panel and a global event (${JSON.stringify(libNow.events)})`);
   // The room editor offers the new type at once.
   await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: "blodex", exact: true }).click();
-  check(await page.locator("aside").last().getByRole("combobox", { name: "Type" }).locator("option", { hasText: /^fuse/ }).count() === 1, "a room's item can be of the new type");
+  check(await page.locator("aside").last().getByRole("combobox", { name: "Type" }).locator("option", { hasText: /^test_fuse/ }).count() === 1, "a room's item can be of the new type");
   // The game start setting on the map.
   await page.getByRole("button", { name: "Map", exact: true }).click();
   const armorSwitch = page.getByRole("switch", { name: "Player starts with armor" });

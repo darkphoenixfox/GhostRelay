@@ -618,7 +618,8 @@
     {
      "do": "read",
      "text": "A brass plaque, polished where a thumb has rubbed it:\n\n_\"LISE VEY\n2162 - 2171\nShe asked for a garden at the top of the world.\"_",
-     "note": true
+     "note": true,
+     "preview": "plaque"
     }
    ]
   }

@@ -1,10 +1,10 @@
 # Backdrops: Cafeteria (`lz_cafeteria`)
 
-Act I, The Lazaret. Status: **placeholder** (greybox renders `cam_<id>.png`).
+Act I, The Lazaret. Cyberpunk lighting pass ready for director review.
 
 What each camera sees: [`assets/rooms/lz_cafeteria/BACKDROP.md`](../../assets/rooms/lz_cafeteria/BACKDROP.md).
 
-To make:
+Rendered for review
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
 - `cam_b_paint.png` (1920x1080) over `cam_b.png`, keeping its framing and depth
 - `cam_fight_paint.png` (1920x1080) over `cam_fight.png`, keeping its framing and depth

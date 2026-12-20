@@ -1,81 +1,84 @@
 # B4 east corridor (`lz_corridor`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The spine of B4. Every B4 room opens off it; Greys come back here once the power is on.
+**In play**  Connects decontamination, the cafeteria, medbay, morgue and north junction. Runners return after power is restored.
 
 ## The room
 
-A long clinical corridor of the Lazaret, Orison's underground quarantine lab: white composite wall panels streaked with grime and dried blood, a grey epoxy floor with yellow hazard lines along its edges, a suspended ceiling with half its panels missing and cable bundles hanging through. Strip lights are dead except the red emergency lamps every few metres. Late 22nd century, cyberpunk, abandoned for weeks.
+Red emergency lamps wash white clinical panels and yellow floor stripes. A gurney is parked along the west wall clear of the paired doors. Blood trails north toward a stack of cartons and a small trolley. Ceiling pipes follow the corridor.
 
-Size: 3.2 m wide (x) by 16.8 m deep (z), walls 3.0 m high. North is the far wall (z = -8.4), south the near wall (z = +8.4).
+The floor spans 3.2 m east to west and 16.8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Lab Storage**: a door
-- to **Cafeteria**: a door
-- to **Morgue**: a door
-- to **Medbay**: a door
-- to **B4 north corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, gas_canister, iv_stand).
+- **Decontamination** at (0, 8.125)
+- **Cafeteria** at (-1.325, 4.4)
+- **Morgue** at (-1.325, -4)
+- **Medbay** at (1.325, 4.9)
+- **B4 north corridor** at (0, -8.125)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `cardboard_box`, `gas_canister`, `iv_stand`.
 
 ## Camera a
 
-From (-1.3, 2.55, -4.2) looking at (0.23, 0.6, -6.824), field of view 60 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical, 1920x1080.
 
-From high in the north-west corner, looking north-east: the north stretch, the morgue's steel door on the left, the crate barricade, the sparking ceiling panel, the stairwell fire door at the end under the B4 sign.
+Frame the north junction past the trolley with the morgue approach on the left.
 
-In view, nearest first:
-- a sign over the north door: B4 STAIRS / B3 RESEARCH (centre, 3.6 m)
-- a medicine trolley on its side (centre, 4.0 m)
-- a door (centre, 4.4 m)
+In view, nearest first
+
+- Morgue door (left, 3.2 m)
+- sealed lab4b access (right, 3.6 m)
+- cart (center, 6.2 m)
+- sign b4 (center, 7.0 m)
+- B4 north corridor door (center, 7.3 m)
 
 ## Camera b
 
-From (1.3, 2.45, 0.0) looking at (-0.244, 0.6, -2.648), field of view 60 degrees vertical, 1920x1080.
+From (0.58, 2.55, 2.85) looking at (-0.187, 0.27, -2.071), field of view 43.6 degrees vertical, 1920x1080.
 
-From high over the middle of the east wall, looking north-west: the medbay door on the right, the cafeteria's double doors behind on the left, the crate barricade ahead.
+Use the cartons and the sealed lab door to distinguish the morgue end from the dining end.
 
-In view, nearest first:
-- a shut door to the sterile lab 4b: hazard tape, a quarantine notice (right, 3.2 m)
-- a failed barricade of supply crates against the west wall (centre, 4.2 m)
-- a door (centre, 4.9 m)
-- a medicine trolley on its side (right, 6.2 m)
-- a sign over the north door: B4 STAIRS / B3 RESEARCH (right, 6.7 m)
-- a door (right, 7.4 m)
+In view, nearest first
+
+- gurney (left, 2.8 m)
+- blood trail (center, 3.2 m)
+- crates (center, 5.9 m)
+- sealed lab4b access (right, 6.6 m)
+- Morgue door (center, 7.3 m)
+- cart (right, 9.8 m)
+- B4 north corridor door (center, 11.3 m)
 
 ## Camera c
 
-From (-1.3, 2.55, 4.2) looking at (0.23, 0.6, 1.576), field of view 60 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical, 1920x1080.
 
-From high in the south-west corner, looking north-east: the overturned gurney on the right, the long blood smear, the IV stand, the cafeteria doors on the left.
+Follow the floor smear toward the parked gurney, with open space on its east side.
 
-In view, nearest first:
-- a long blood smear on the floor, dragged toward the medbay (centre, 4.2 m)
-- a failed barricade of supply crates against the west wall (left, 6.4 m)
-- a door (left, 6.6 m)
-- a shut door to the sterile lab 4b: hazard tape, a quarantine notice (centre, 7.6 m)
-- a medicine trolley on its side (left, 10.1 m)
-- a door (left, 10.5 m)
+In view, nearest first
+
+- blood trail (center, 4.8 m)
+- gurney (right, 5.5 m)
+- Cafeteria door (right, 7.5 m)
+- Medbay door (center, 8.2 m)
+- decontamination door (center, 11.3 m)
 
 ## Camera d
 
-From (1.3, 2.45, 8.1) looking at (-0.346, 0.6, 5.514), field of view 60 degrees vertical, 1920x1080.
+From (0.88, 2.55, 1.35) looking at (-0.285, 0.226, 6.232), field of view 44.4 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (right, 2.9 m)
-- an overturned hospital gurney against the east wall (centre, 3.5 m)
-- a door (centre, 4.7 m)
-- a long blood smear on the floor, dragged toward the medbay (right, 6.9 m)
-- a shut door to the sterile lab 4b: hazard tape, a quarantine notice (right, 9.0 m)
-- a failed barricade of supply crates against the west wall (right, 10.1 m)
-- a door (right, 10.8 m)
-- a medicine trolley on its side (right, 12.0 m)
-- a sign over the north door: B4 STAIRS / B3 RESEARCH (right, 12.5 m)
-- a door (right, 13.2 m)
+Keep both side doors in view on the approach to decontamination.
+
+In view, nearest first
+
+- gurney (right, 3.0 m)
+- Medbay door (left, 3.9 m)
+- Cafeteria door (right, 4.2 m)
+- decontamination door (center, 7.2 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Show the sealed Lab 4B entrance as solid double doors with a red reader and a matching red light above.
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

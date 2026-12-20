@@ -1,10 +1,10 @@
 # Backdrops: Server room (`lz_server`)
 
-Act I, The Lazaret. Status: **placeholder** (greybox renders `cam_<id>.png`).
+Act I, The Lazaret. Painted pass ready for director review.
 
 What each camera sees: [`assets/rooms/lz_server/BACKDROP.md`](../../assets/rooms/lz_server/BACKDROP.md).
 
-To make:
+Rendered for review
 - `cam_a_paint.png` (1920x1080) over `cam_a.png`, keeping its framing and depth
 - `env.png` follows from the paintings (room_env.py, D-160)
 

@@ -36,7 +36,7 @@
    "name": "bench_0",
    "pos": [
     -4.009,
-    0.0,
+    0,
     0.797
    ],
    "size": [
@@ -55,7 +55,7 @@
    "name": "bench_1",
    "pos": [
     2.405,
-    0.0,
+    0,
     0.797
    ],
    "size": [
@@ -74,7 +74,7 @@
    "name": "bench_2",
    "pos": [
     -4.009,
-    0.0,
+    0,
     4.144
    ],
    "size": [
@@ -93,7 +93,7 @@
    "name": "bench_3",
    "pos": [
     2.405,
-    0.0,
+    0,
     4.144
    ],
    "size": [
@@ -112,7 +112,7 @@
    "name": "hoods",
    "pos": [
     -7.085,
-    0.0,
+    0,
     -3.188
    ],
    "size": [
@@ -131,12 +131,12 @@
    "name": "fridges",
    "pos": [
     7.135,
-    0.0,
-    1.228
+    0,
+    2.26
    ],
    "size": [
     0.7,
-    2.0,
+    2,
     2.2
    ],
    "color": [
@@ -150,13 +150,13 @@
    "name": "terminal",
    "pos": [
     -7.285,
-    0.0,
+    0,
     3.825
    ],
    "size": [
     0.5,
     1.1,
-    1.0
+    1
    ],
    "color": [
     0.1,
@@ -180,7 +180,7 @@
    "color": [
     0.3,
     0.75,
-    1.0
+    1
    ],
    "emit": 3
   },
@@ -192,7 +192,7 @@
     -5.87
    ],
    "size": [
-    2.0,
+    2.9,
     1.2,
     0.04
    ],
@@ -206,8 +206,8 @@
    "name": "door_lz_west_b3",
    "pos": [
     7.495,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     1.2,
@@ -225,7 +225,7 @@
    "name": "door_lz_tank_hall",
    "pos": [
     -2.535,
-    0.0,
+    0,
     -5.86
    ],
    "size": [
@@ -251,11 +251,11 @@
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
    "power": 250,
-   "energy": 1.0,
-   "range": 7.0
+   "energy": 1,
+   "range": 7
   },
   {
    "pos": [
@@ -266,235 +266,107 @@
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
    "power": 250,
-   "energy": 1.0,
-   "range": 7.0
+   "energy": 1,
+   "range": 7
   },
   {
    "name": "ceiling_0",
    "pos": [
     -5.651,
-    3.0,
+    3,
     -4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_1",
-   "pos": [
-    -5.651,
-    3.0,
-    -1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_2",
-   "pos": [
-    -5.651,
-    3.0,
-    1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "ceiling_3",
    "pos": [
     -5.651,
-    3.0,
+    3,
     4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "ceiling_4",
    "pos": [
     -1.884,
-    3.0,
+    3,
     -4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_5",
-   "pos": [
-    -1.884,
-    3.0,
-    -1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_6",
-   "pos": [
-    -1.884,
-    3.0,
-    4.425
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "ceiling_7",
    "pos": [
     1.884,
-    3.0,
+    3,
     -4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_8",
-   "pos": [
-    1.884,
-    3.0,
-    -1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_9",
-   "pos": [
-    1.884,
-    3.0,
-    1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_10",
-   "pos": [
-    1.884,
-    3.0,
-    4.425
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "ceiling_11",
    "pos": [
     5.651,
-    3.0,
+    3,
     -4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
-  },
-  {
-   "name": "ceiling_12",
-   "pos": [
-    5.651,
-    3.0,
-    -1.475
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1.0
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "ceiling_13",
    "pos": [
     5.651,
-    3.0,
+    3,
     4.425
    ],
    "color": [
     0.75,
     0.88,
-    1.0
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6.0
+   "power": 210,
+   "energy": 0.72,
+   "range": 7
   },
   {
    "name": "terminal_screen_glow",
@@ -506,27 +378,27 @@
    "color": [
     0.3,
     0.75,
-    1.0
+    1
    ],
    "power": 70,
    "energy": 0.5,
-   "range": 3.0
+   "range": 3
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    -7.235,
-    2.95,
-    5.6
+    3.02,
+    3,
+    -0.6
    ],
    "look": [
-    -5.085,
-    0.6,
-    3.45
+    -5.033,
+    0.403,
+    -0.19
    ],
-   "fov": 60,
+   "fov": 66.5,
    "zone": [
     [
      -7.535,
@@ -549,16 +421,16 @@
   {
    "id": "b",
    "pos": [
-    0.0,
-    2.95,
-    5.6
+    -8.1,
+    3.05,
+    0.73
    ],
    "look": [
-    0.0,
-    0.6,
-    2.559
+    0.014,
+    0.385,
+    0.227
    ],
-   "fov": 60,
+   "fov": 65.8,
    "zone": [
     [
      -2.512,
@@ -581,16 +453,16 @@
   {
    "id": "c",
    "pos": [
-    7.235,
-    2.95,
-    5.6
+    -3.06,
+    2.98,
+    -0.45
    ],
    "look": [
-    5.085,
-    0.6,
-    3.45
+    5.029,
+    0.43,
+    -0.142
    ],
-   "fov": 60,
+   "fov": 66.2,
    "zone": [
     [
      2.512,
@@ -613,32 +485,32 @@
   {
    "id": "fight",
    "pos": [
-    3.768,
+    0.18,
     3.05,
-    5.7
+    7.99
    ],
    "look": [
-    2.588,
-    0.6,
-    2.068
+    0.015,
+    -0.009,
+    -0.71
    ],
-   "fov": 72,
+   "fov": 63.1,
    "zone": [
     [
-     -6.535,
-     4.9
+     -4.75,
+     3.28
     ],
     [
-     6.535,
-     4.9
+     4.75,
+     3.28
     ],
     [
-     6.535,
-     -4.9
+     4.75,
+     -4.7
     ],
     [
-     -6.535,
-     -4.9
+     -4.75,
+     -4.7
     ]
    ],
    "combat": true
@@ -696,130 +568,15 @@
  "spawns": {
   "from_lz_west_b3": [
    6.635,
-   0.0,
+   0,
    -90
   ],
   "from_lz_tank_hall": [
    -2.535,
-   -5.0,
+   -5,
    0
   ]
  },
- "meshes": [
-  {
-   "id": "lever_a",
-   "type": "lever",
-   "pos": [
-    -0.321,
-    0.0,
-    -5.65
-   ],
-   "yaw": 180,
-   "state": "up"
-  },
-  {
-   "id": "lever_b",
-   "type": "lever",
-   "pos": [
-    0.802,
-    0.0,
-    -5.65
-   ],
-   "yaw": 180,
-   "state": "up"
-  },
-  {
-   "id": "lever_c",
-   "type": "lever",
-   "pos": [
-    1.924,
-    0.0,
-    -5.65
-   ],
-   "yaw": 180,
-   "state": "up"
-  },
-  {
-   "id": "chair_1",
-   "type": "office_chair",
-   "pos": [
-    -0.962,
-    0.0,
-    2.47
-   ],
-   "yaw": 70,
-   "dynamic": true,
-   "weight": 12,
-   "foot": [
-    0.6,
-    0.6
-   ],
-   "rise": [
-    0.0,
-    1.05
-   ]
-  },
-  {
-   "id": "chair_2",
-   "type": "office_chair",
-   "pos": [
-    4.971,
-    0.0,
-    2.55
-   ],
-   "yaw": -120,
-   "dynamic": true,
-   "weight": 12,
-   "foot": [
-    0.6,
-    0.6
-   ],
-   "rise": [
-    0.0,
-    1.05
-   ]
-  },
-  {
-   "id": "box_1",
-   "type": "cardboard_box",
-   "pos": [
-    6.254,
-    0.0,
-    -5.1
-   ],
-   "yaw": 0,
-   "dynamic": true,
-   "weight": 3,
-   "foot": [
-    0.5,
-    0.4
-   ],
-   "rise": [
-    0.0,
-    0.4
-   ]
-  },
-  {
-   "id": "cart_1",
-   "type": "med_cart",
-   "pos": [
-    -3.207,
-    0.0,
-    -1.594
-   ],
-   "yaw": 30,
-   "dynamic": true,
-   "weight": 20,
-   "foot": [
-    0.7,
-    0.45
-   ],
-   "rise": [
-    0.0,
-    0.95
-   ]
-  }
- ],
  "enemies": [
   {
    "kind": "zombie",
@@ -848,13 +605,13 @@
    ]
   },
   {
+   "id": "rs_down",
    "kind": "zombie",
    "pos": [
     4.811,
     -3.984
    ],
    "yaw": -90,
-   "id": "rs_down",
    "down": true,
    "wake_sees": true
   },
@@ -865,6 +622,138 @@
     -2.391
    ],
    "yaw": 90
+  }
+ ],
+ "meshes": [
+  {
+   "id": "lever_a",
+   "type": "lever",
+   "pos": [
+    -0.321,
+    0,
+    -5.65
+   ],
+   "yaw": 180,
+   "state": "up"
+  },
+  {
+   "id": "lever_b",
+   "type": "lever",
+   "pos": [
+    0.802,
+    0,
+    -5.65
+   ],
+   "yaw": 180,
+   "state": "up"
+  },
+  {
+   "id": "lever_c",
+   "type": "lever",
+   "pos": [
+    1.924,
+    0,
+    -5.65
+   ],
+   "yaw": 180,
+   "state": "up"
+  },
+  {
+   "id": "chair_1",
+   "type": "office_chair",
+   "pos": [
+    -3.53,
+    0,
+    1.65
+   ],
+   "yaw": 70,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    1.05
+   ]
+  },
+  {
+   "id": "chair_2",
+   "type": "office_chair",
+   "pos": [
+    3.2,
+    0,
+    3.31
+   ],
+   "yaw": -120,
+   "dynamic": true,
+   "weight": 12,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    1.05
+   ]
+  },
+  {
+   "id": "box_1",
+   "type": "cardboard_box",
+   "pos": [
+    6.254,
+    0,
+    -5.1
+   ],
+   "yaw": 0,
+   "dynamic": true,
+   "weight": 3,
+   "foot": [
+    0.5,
+    0.4
+   ],
+   "rise": [
+    0,
+    0.4
+   ]
+  },
+  {
+   "id": "cart_1",
+   "type": "med_cart",
+   "pos": [
+    -3.207,
+    0,
+    -1.594
+   ],
+   "yaw": 30,
+   "dynamic": true,
+   "weight": 20,
+   "foot": [
+    0.7,
+    0.45
+   ],
+   "rise": [
+    0,
+    0.95
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "monitor_sparks",
+   "preset": "sparks",
+   "pos": [
+    2.405,
+    1.1,
+    0.797
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "rate": 0.4
   }
  ],
  "events": [
@@ -878,7 +767,8 @@
     {
      "do": "read",
      "text": "The terminal shows the facility log:\n\n_\"12 June. Orison has sealed every exit from outside. The strike team welded the lift and left. They say Tenant must never wake. Half the staff have the grey in their blood already. If anyone reads this: they meant to bury us with it.\"_",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   },
@@ -1272,30 +1162,13 @@
    "do": [
     {
      "do": "message",
-     "text": "The pressure door is held shut. A sign: COOLANT BYPASS REQUIRED. SEE OBSERVATION.",
+     "text": "The pressure door is locked. I need the coolant bypass sequence from Observation.",
      "arg": ""
     },
     {
      "do": "stop"
     }
    ]
-  }
- ],
- "emitters": [
-  {
-   "id": "monitor_sparks",
-   "preset": "sparks",
-   "pos": [
-    2.405,
-    1.1,
-    0.797
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "rate": 0.4
   }
  ]
 }

@@ -4,7 +4,7 @@ import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, text, vec, type Vec2
 import { sanitizeEvents, type GameEvent } from "./events.ts";
 
 export const ITEM_TYPES = [
-  { v: "ranged", label: "Ranged weapon", where: "the handgun slot" },
+  { v: "ranged", label: "Ranged weapon", where: "its weapon slot" },
   { v: "melee", label: "Melee weapon", where: "the melee slot" },
   { v: "armor", label: "Armor", where: "worn, never carried" },
   { v: "single_use", label: "Single use", where: "the belt" },
@@ -52,6 +52,7 @@ export interface ItemDef {
   size?: number;        // belt units, 1 or 2
   stack?: number;       // most per stack
   heal?: number;        // single use: life points it gives back
+  ammo_family?: "slug"; // absent = handgun magazine
   rounds?: number;      // ranged: its magazine; ammo: rounds a pickup gives
   damage?: number;      // ranged, melee: life a hit takes
   text?: string;        // document: what it says
@@ -263,6 +264,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "size", (x) => int(x, `${p}.size`, 1, 2));
     opt(o, v, "stack", (x) => int(x, `${p}.stack`, 1, 99));
     opt(o, v, "heal", (x) => int(x, `${p}.heal`, 0, 100));
+    opt(o, v, "ammo_family", (x) => oneOf(x, `${p}.ammo_family`, ["slug"] as const));
     opt(o, v, "rounds", (x) => int(x, `${p}.rounds`, 0, 999));
     opt(o, v, "damage", (x) => int(x, `${p}.damage`, 0, 999));
     opt(o, v, "text", (x) => text(x, `${p}.text`, 4000));

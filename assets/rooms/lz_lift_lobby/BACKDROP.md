@@ -1,49 +1,50 @@
 # Lift lobby (`lz_lift_lobby`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The lift needs its key, and she won't leave without the data core.
+**In play**  Biobank evacuation mode requires the lift key and the sealed data core. The scanner directs the player to B4 Decontamination if the core is missing.
 
 ## The room
 
-The service lift lobby: a pair of heavy lift doors on the north wall with a key switch, Orison's sealing order stencilled across them, benches, a dead plant, an evacuation map. Cold light.
+A cold waiting area with a west-wall bench and an evacuation map. A heavy gated lift occupies the south wall, its amber switch beside the doors. A dead plant stands near the checkpoint entrance.
 
-Size: 8.0 m wide (x) by 4.09 m deep (z), walls 3.0 m high. North is the far wall (z = -2.045), south the near wall (z = +2.045).
+The floor spans 8 m east to west and 4.09 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Orison checkpoint**: a door
-- to **Lift shaft**: a door (starts locked)
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (cardboard_box, trash_can).
+- **Orison checkpoint** at (3.725, 0)
+- **Lift shaft** at (-2, 1.77) (initially locked)
+
+Leave enemies and pickups out of the painting. The game also draws `cardboard_box`, `trash_can`.
 
 ## Camera a
 
-From (-3.7, 2.75, 1.745) looking at (-1.563, 0.6, -0.392), field of view 60 degrees vertical, 1920x1080.
+From (2.65, 2.68, -1.23) looking at (-1.947, 0.135, 0.172), field of view 47.3 degrees vertical, 1920x1080.
 
-From high in the south-west corner, looking north-east: the bench, the evacuation map on the west wall, the lift doors with Orison's stencilled order.
+Draw attention to the actual lift opening and switch beside the waiting bench.
 
-In view, nearest first:
-- an evacuation map on the west wall (left, 1.7 m)
-- a door (right, 1.8 m)
-- a bench (centre, 2.4 m)
-- heavy service lift doors with 'SEALED BY ORDER OF ORISON' stencilled across (centre, 5.1 m)
-- a dead potted plant (right, 5.6 m)
-- a key switch panel beside the lift (centre, 5.8 m)
-- a door (right, 6.4 m)
+In view, nearest first
+
+- key switch (left, 4.8 m)
+- lift doors (left, 5.8 m)
+- Lift shaft door (left, 5.8 m)
+- map (center, 6.8 m)
+- benches (center, 6.9 m)
 
 ## Camera b
 
-From (2.0, 2.75, 1.745) looking at (2.0, 0.6, -1.277), field of view 60 degrees vertical, 1920x1080.
+From (-2.65, 2.5, 0.58) looking at (1.991, 0.257, -0.064), field of view 50.4 degrees vertical, 1920x1080.
 
-From high in the south-east corner, looking north: the dead plant in the foreground, the lift doors and their key switch, the trash can.
+Show the checkpoint return door between the waiting area and the plant.
 
-In view, nearest first:
-- a door (right, 2.4 m)
-- a key switch panel beside the lift (centre, 3.8 m)
-- heavy service lift doors with 'SEALED BY ORDER OF ORISON' stencilled across (left, 3.9 m)
+In view, nearest first
+
+- lift doors (right, 2.0 m)
+- key switch (right, 2.6 m)
+- plant (right, 6.4 m)
+- Orison checkpoint door (center, 6.8 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

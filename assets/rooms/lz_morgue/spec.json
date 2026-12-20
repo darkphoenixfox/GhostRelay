@@ -2,23 +2,23 @@
  "id": "lz_morgue",
  "floor": [
   [
-   -3.0,
+   -3,
    4.4
   ],
   [
-   3.0,
+   3,
    4.4
   ],
   [
-   3.0,
+   3,
    -4.4
   ],
   [
-   -3.0,
+   -3,
    -4.4
   ]
  ],
- "wall_h": 3.0,
+ "wall_h": 3,
  "colors": {
   "floor": [
    0.08,
@@ -183,14 +183,14 @@
   {
    "name": "table_1",
    "pos": [
-    0.4,
-    0.0,
-    -1.688
+    0.03,
+    0,
+    -1.95
    ],
    "size": [
     0.9,
     0.9,
-    2.0
+    2
    ],
    "color": [
     0.32,
@@ -202,14 +202,14 @@
   {
    "name": "table_2",
    "pos": [
-    0.4,
-    0.0,
-    1.688
+    0.03,
+    0,
+    1.95
    ],
    "size": [
     0.9,
     0.9,
-    2.0
+    2
    ],
    "color": [
     0.32,
@@ -223,7 +223,7 @@
    "pos": [
     2.95,
     1.3,
-    -0.562
+    -1.12
    ],
    "size": [
     0.04,
@@ -240,8 +240,8 @@
    "name": "door_lz_corridor",
    "pos": [
     2.96,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "size": [
     1.2,
@@ -259,8 +259,8 @@
    "name": "shut_cold_store",
    "pos": [
     -2.96,
-    0.0,
-    0.0
+    0,
+    2.65
    ],
    "size": [
     1.2,
@@ -280,16 +280,16 @@
    "pos": [
     0.4,
     2.7,
-    0.0
+    0
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "power": 200,
-   "energy": 1.0,
-   "range": 7.0
+   "energy": 1,
+   "range": 7
   },
   {
    "name": "ceiling_0",
@@ -300,12 +300,12 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_1",
@@ -316,12 +316,12 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_2",
@@ -332,12 +332,12 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   },
   {
    "name": "ceiling_3",
@@ -348,43 +348,43 @@
    ],
    "color": [
     0.85,
-    1.0,
+    1,
     0.95
    ],
    "power": 150,
    "energy": 0.55,
-   "range": 6.0
+   "range": 6
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
+    0.83,
     2.7,
-    2.75,
-    0.0
+    3.16
    ],
    "look": [
-    0.672,
-    0.6,
-    -2.24
+    0.075,
+    0.191,
+    -2.211
    ],
-   "fov": 60,
+   "fov": 59.4,
    "zone": [
     [
-     -3.0,
-     0.0
+     -3,
+     0
     ],
     [
-     3.0,
-     0.0
+     3,
+     0
     ],
     [
-     3.0,
+     3,
      -4.4
     ],
     [
-     -3.0,
+     -3,
      -4.4
     ]
    ]
@@ -392,32 +392,32 @@
   {
    "id": "b",
    "pos": [
-    2.7,
-    2.75,
-    4.1
+    0.72,
+    2.84,
+    -3.16
    ],
    "look": [
-    0.665,
-    0.6,
-    1.866
+    0.068,
+    0.214,
+    2.208
    ],
-   "fov": 60,
+   "fov": 59.1,
    "zone": [
     [
-     -3.0,
+     -3,
      4.4
     ],
     [
-     3.0,
+     3,
      4.4
     ],
     [
-     3.0,
-     0.0
+     3,
+     0
     ],
     [
-     -3.0,
-     0.0
+     -3,
+     0
     ]
    ]
   }
@@ -427,11 +427,11 @@
    "id": "to_lz_corridor",
    "zone": [
     [
-     3.0,
+     3,
      -0.6
     ],
     [
-     3.0,
+     3,
      0.6
     ],
     [
@@ -450,17 +450,29 @@
  "spawns": {
   "from_lz_corridor": [
    2.1,
-   0.0,
+   0,
    -90
   ]
  },
+ "enemies": [
+  {
+   "id": "drawer_grey",
+   "kind": "zombie",
+   "pos": [
+    -2,
+    -1.856
+   ],
+   "yaw": 90,
+   "off": true
+  }
+ ],
  "meshes": [
   {
    "id": "cart_1",
    "type": "med_cart",
    "pos": [
     1.9,
-    0.0,
+    0,
     -3.263
    ],
    "yaw": 0,
@@ -471,7 +483,7 @@
     0.45
    ],
    "rise": [
-    0.0,
+    0,
     0.95
    ]
   },
@@ -480,7 +492,7 @@
    "type": "bucket",
    "pos": [
     -1.5,
-    0.0,
+    0,
     3.7
    ],
    "yaw": 0,
@@ -491,22 +503,10 @@
     0.32
    ],
    "rise": [
-    0.0,
+    0,
     0.35
    ],
    "round": true
-  }
- ],
- "enemies": [
-  {
-   "kind": "zombie",
-   "pos": [
-    -2.0,
-    -1.856
-   ],
-   "yaw": 90,
-   "id": "drawer_grey",
-   "off": true
   }
  ],
  "events": [
@@ -520,7 +520,8 @@
     {
      "do": "read",
      "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
-     "note": true
+     "note": true,
+     "preview": "clipboard"
     }
    ]
   },
@@ -665,7 +666,7 @@
    "do": [
     {
      "do": "message",
-     "text": "The door is sealed shut. Hazard tape, a quarantine notice and a dead lock: there's no way through.",
+     "text": "The cold store is under quarantine. The latch won't move.",
      "arg": ""
     }
    ]

@@ -256,7 +256,10 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Belt units it takes", it.size, 1, 1, 2, 1, (d, v) => (d.size = v))}
             {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Most in one stack", it.stack, 1, 1, 20, 1, (d, v) => (d.stack = v))}
             {it.type === "single_use" && num<ItemDef>("Life it gives back when used", it.heal, 0, 0, 100, 5, (d, v) => (d.heal = v), "0 = it does nothing by itself: give it a “Player uses an item” event")}
-            {it.type === "ranged" && num<ItemDef>("Rounds in its magazine", it.rounds, 10, 1, 100, 1, (d, v) => (d.rounds = v))}
+            {(it.type === "ranged" || it.type === "ammo") && <Select label="Ammunition" value={it.ammo_family ?? "magazine"}
+              options={[{ v: "magazine", label: "Handgun magazine" }, { v: "slug", label: "Shotgun slugs" }]}
+              onChange={P((d, v) => (v === "slug" ? (d.ammo_family = "slug") : delete d.ammo_family))} />}
+            {it.type === "ranged" && num<ItemDef>(it.ammo_family === "slug" ? "Tube capacity" : "Rounds in its magazine", it.rounds, 10, 1, 100, 1, (d, v) => (d.rounds = v))}
             {(it.type === "ranged" || it.type === "melee") && num<ItemDef>("Life a hit takes", it.damage, 3, 0, 50, 1, (d, v) => (d.damage = v))}
             {it.type === "ammo" && num<ItemDef>("Rounds a pickup gives", it.rounds, 10, 1, 200, 1, (d, v) => (d.rounds = v))}
             {it.type === "document" && (
@@ -268,7 +271,8 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             )}
             <Hint>
               {it.type === "melee" ? "A melee weapon is carried in its slot, but striking with one is not in the game yet: that needs code."
-                : it.type === "ranged" ? "It fires like the handgun: aim, shoot, reload from the player's spare rounds."
+                : it.type === "ranged" && it.ammo_family === "slug" ? "Uses the Long Range slot. Loads loose slugs one at a time."
+                : it.type === "ranged" ? "Uses the Sidearm slot. Reloads from spare magazines."
                   : it.type === "armor" ? "Taking it puts it on. Events ask “Player has an item” for it to know whether the player wears it."
                     : it.type === "key" ? "It does nothing by itself: events ask whether the player has it (a door's lock, a machine)."
                       : `It goes to ${type.where}.`}

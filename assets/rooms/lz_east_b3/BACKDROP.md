@@ -1,99 +1,95 @@
 # B3 east corridor (`lz_east_b3`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** The long security corridor: maintenance, the security wing (Orison card) and the checkpoint.
+**In play**  The Orison card opens security. Maintenance and the checkpoint branch off farther north.
 
 ## The room
 
-A long security corridor: grey panels, card-reader doors, a scorched barricade of desks halfway down.
+Grey security panels and inset card readers line a long passage. Scorch marks lead to a low barricade against the west wall. The clear lane on the east leads past the barricade to a structural collapse. Broken concrete, exposed rebar, loose cables and a fallen girder close off the entire width at z = 5.8. The 11.305 m beyond the collapse is inaccessible.
 
-Size: 3.2 m wide (x) by 34.21 m deep (z), walls 3.0 m high. North is the far wall (z = -17.105), south the near wall (z = +17.105).
+The floor spans 3.2 m east to west and 34.21 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **Security wing**: a door (starts locked)
-- to **Orison checkpoint**: a door
-- to **Maintenance passage**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (none).
+- **Security wing** at (-1.325, -5.805) (initially locked)
+- **Orison checkpoint** at (0, -16.83)
+- **Maintenance passage** at (-1.325, -14.205)
+
+Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-1.3, 2.75, -12.218) looking at (0.029, 0.6, -14.932), field of view 60 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -9.368) looking at (0.338, 0.099, -14.586), field of view 45.7 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 2.3 m)
-- a door (centre, 5.0 m)
+Show the checkpoint end and the nearby maintenance turn.
+
+In view, nearest first
+
+- Maintenance passage door (left, 5.2 m)
+- Orison checkpoint door (center, 7.9 m)
 
 ## Camera b
 
-From (1.3, 2.75, -7.331) looking at (-0.029, 0.6, -10.045), field of view 60 degrees vertical, 1920x1080.
+From (0.58, 2.55, -4.481) looking at (-0.239, 0.14, -9.737), field of view 44.1 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (centre, 7.0 m)
-- a door (right, 8.5 m)
+Use the maintenance threshold as a landmark on the long northern stretch.
+
+In view, nearest first
+
+- Security wing door (left, 2.9 m)
+- Maintenance passage door (center, 10.1 m)
+- Orison checkpoint door (center, 12.7 m)
 
 ## Camera c
 
-From (-1.3, 2.75, -2.444) looking at (0.029, 0.6, -5.158), field of view 60 degrees vertical, 1920x1080.
+From (-0.38, 2.78, 0.406) looking at (0.157, 0.172, -4.872), field of view 44.4 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a door (left, 3.3 m)
-- a door (left, 9.5 m)
-- a door (left, 12.1 m)
+Pick out the security reader against the west wall.
+
+In view, nearest first
+
+- Security wing door (left, 6.5 m)
+- Maintenance passage door (center, 14.8 m)
+- Orison checkpoint door (center, 17.6 m)
 
 ## Camera d
 
-From (1.3, 2.75, 2.444) looking at (-0.029, 0.6, -0.27), field of view 60 degrees vertical, 1920x1080.
+From (0.88, 2.55, -5.294) looking at (-0.363, 0.096, -0.087), field of view 44.9 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a scorched barricade of office desks (left, 2.3 m)
-- a shut door to the admin offices: rubble spilling through its frame (right, 2.7 m)
-- a door (centre, 8.0 m)
-- a door (centre, 14.2 m)
-- a door (right, 15.7 m)
+Show the collapse beyond the barricade and keep the office doors visible.
+
+In view, nearest first
+
+- sealed offices access (left, 5.5 m)
+- barricade (center, 7.8 m)
+- collapsed passage (center, 11.2 m to the front edge)
 
 ## Camera e
 
-From (-1.3, 2.75, 7.331) looking at (0.029, 0.6, 4.617), field of view 60 degrees vertical, 1920x1080.
+From (-0.75, 2.78, -0.406) looking at (0.31, 0.109, 4.825), field of view 45.5 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a scorched barricade of office desks (centre, 5.5 m)
-- a shut door to the admin offices: rubble spilling through its frame (centre, 7.3 m)
-- a door (left, 10.5 m)
-- a door (left, 16.6 m)
+Show the rubble across the full width of the passage and the space to turn back.
 
-## Camera f
+In view, nearest first
 
-From (1.3, 2.75, 12.218) looking at (-0.029, 0.6, 9.504), field of view 60 degrees vertical, 1920x1080.
-
-In view, nearest first:
-- a scorched barricade of office desks (centre, 9.5 m)
-- a shut door to the admin offices: rubble spilling through its frame (right, 9.8 m)
-- a door (right, 15.2 m)
-
-## Camera g
-
-From (-1.3, 2.75, 16.805) looking at (0.108, 0.6, 14.131), field of view 60 degrees vertical, 1920x1080.
-
-In view, nearest first:
-- a scorched barricade of office desks (left, 12.2 m)
-- a shut door to the admin offices: rubble spilling through its frame (left, 14.2 m)
-- a door (left, 17.2 m)
+- barricade (center, 3.3 m)
+- collapsed passage (center, 6.4 m to the front edge)
 
 ## Camera fight
 
-From (0.0, 2.85, 16.905) looking at (0.0, 0.6, 13.103), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (0.15, 2.55, 0.05) looking at (-0.073, 0.117, -5.522), field of view 42.9 degrees vertical, 1920x1080. Combat view.
 
-In view, nearest first:
-- a scorched barricade of office desks (centre, 14.0 m)
-- a shut door to the admin offices: rubble spilling through its frame (centre, 15.4 m)
-- a door (centre, 20.4 m)
-- a door (centre, 27.7 m)
-- a door (centre, 30.1 m)
+Keep the fight at the security door close enough to read both combatants.
+
+In view, nearest first
+
+- Security wing door (left, 6.3 m)
+- Maintenance passage door (center, 14.4 m)
+- Orison checkpoint door (center, 17.2 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Show the sealed offices entrance as solid double doors with a red reader and a matching red light above.
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

@@ -512,7 +512,8 @@
     {
      "do": "read",
      "text": "RECORDS: DOOR LOG, LAST TEN ENTRIES.\n\n_\"VEY H. (EXEC) / ACHTERBERG R. #5527 / ACHTERBERG R. #5527 / SECURITY OVERRIDE / ACHTERBERG R. #5527 / VEY H. (EXEC) / [NO BADGE] / [NO BADGE] / [NO BADGE] / [NO BADGE]\"_\n\nWhatever came in last didn't need a badge.",
-     "note": true
+     "note": true,
+     "preview": "screen"
     }
    ]
   },

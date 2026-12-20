@@ -98,6 +98,9 @@ var _ghost_at := Vector3.INF
 var _flinch: SkeletonModifier3D   # a blow's jolt through her body (D-127)
 var _hand: BoneAttachment3D   # her right hand, which holds the gun (D-141)
 var _gun: Node3D
+var _shotgun: Node3D
+var _fore_end: Node3D
+var _shell: Node3D
 var _shot_n := 0
 var _recoil := 0.0
 var _grip: SkeletonModifier3D   # her fingers closed on it
@@ -137,6 +140,11 @@ func setup(who: String) -> void:
 	for m in _gun.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_gun.visible = false
+	_shotgun = load("res://assets/models/items/shotgun.glb").instantiate()
+	_hand.add_child(_shotgun)
+	_fore_end = _shotgun.get_node("ForeEnd")
+	_shotgun.transform = Transform3D(GunGrip.right_wrist().inverse(), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -ReloadReach.STOCK_GRIP)
+	_shotgun.visible = false
 	_off_hand = BoneAttachment3D.new()
 	body.skeleton.add_child(_off_hand)
 	_off_hand.bone_name = Body.BONE_PREFIX + "LeftHand"
@@ -148,6 +156,14 @@ func setup(who: String) -> void:
 	for m in _mag.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_mag.visible = false
+	_shell = load("res://assets/models/items/slug.glb").instantiate()
+	_off_hand.add_child(_shell)
+	_shell.transform = Transform3D(GunGrip.left_wrist().inverse(), Vector3.ZERO) * Transform3D(
+		Basis(Vector3.RIGHT, PI / 2.0), ReloadReach.SHELL_OFFSET)
+	_shell.visible = false
+	for prop in [_shotgun, _shell]:
+		for m in prop.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
 	_low = AimPitch.new()
 	body.skeleton.add_child(_low)
 	_low.character = self
@@ -279,6 +295,8 @@ func show_sim(sim) -> void:
 		want = "combat_idle"
 	if sim.aiming:   # the gun is up (D-141)
 		want = ["gun_left", "gun_back", "gun_aim", "gun_walk", "gun_right"][sim.aim_move + 2]   # (sideways: D-364)
+		if sim.equipped == "shotgun":
+			want = want.replace("gun_", "gun_slug_")
 	elif sim.think_t > 0:   # X three times with nothing to use: she stops to think (D-269)
 		want = "think"
 	if STEPS.has(_anim) and want == _anim:   # a foot came down since last frame
@@ -314,20 +332,27 @@ func show_sim(sim) -> void:
 		_follow(float(sim.stop_t - 1) * RoomSim.STOP_RATE, RoomSim.STOP_RATE)
 	elif (_anim.begins_with("sidestep") or _anim == "step_back") and want == _anim and sim.freeze == 0:
 		_follow(sim.strafe_pos, sim.strafe_rate)
-	elif (_anim == "gun_left" or _anim == "gun_right") and want == _anim and sim.freeze == 0:   # in step with her sideways travel (D-364)
+	elif _anim in ["gun_left", "gun_right", "gun_slug_left", "gun_slug_right"] and want == _anim and sim.freeze == 0:   # in step with her sideways travel (D-364)
 		_follow(sim.aim_pos, sim.aim_rate)
 
 
 ## The gun in her hands while she aims (D-141), level and pointing the way she faces.
 func _show_gun(sim) -> void:
-	_gun.visible = sim.aiming and sim.aim_t >= GUN_SHOWN and body.visible
+	var shotgun: bool = sim.equipped == "shotgun"
+	var raised: bool = sim.aiming and sim.aim_t >= GUN_SHOWN and body.visible
+	_gun.visible = raised and not shotgun
+	_shotgun.visible = raised and shotgun
+	_reload.shotgun = shotgun
+	_grip.shotgun = shotgun
+	_reload.pump_offset = ReloadReach.pump_travel(sim.shot_cool) if shotgun else 0.0
+	_fore_end.position.z = _reload.pump_offset
 	if sim.shot_n != _shot_n:
 		_shot_n = sim.shot_n
 		_recoil = 1.0
 		_flinch.jolt(0.3, 0.0)
 	_recoil = maxf(_recoil - RECOIL_FALL * get_process_delta_time(), 0.0)
 	_grip.amount = move_toward(_grip.amount, 1.0 if sim.aiming else 0.0, get_process_delta_time() / GUN_BLEND)
-	_reload.at = 1.0 - float(sim.reload_t) / RoomSim.RELOAD_TICKS if sim.reload_t > 0 else 0.0
+	_reload.at = 1.0 - float(sim.reload_t) / (RoomSim.LOAD_SLUG if shotgun else RoomSim.RELOAD_TICKS) if sim.reload_t > 0 else 0.0
 	var want := 0.0   # locked on a body on the floor: her aim bends down to it (D-265)
 	var low = sim.aim_low()
 	if low != null:
@@ -342,17 +367,22 @@ func _show_gun(sim) -> void:
 	_reload.amount = _grip.amount
 	_reload.kick = _recoil
 	_mag.visible = _gun.visible and _reload.at >= MAG_FROM and _reload.at < MAG_TO
-	if _reload.at > 0.0:
+	_shell.visible = _shotgun.visible and _reload.at >= 0.34 and _reload.at < float(RoomSim.SLUG_SEAT) / RoomSim.LOAD_SLUG
+	if _mag.visible:
 		_mag.position = GunGrip.left_wrist().inverse() * ReloadReach.magazine_offset(_reload.at)
 
 
 ## Where the gun's muzzle is, in world space.
 func muzzle() -> Vector3:
+	if _shotgun.visible:
+		return _shotgun.global_transform * Vector3(0, 0.022, 0.595)
 	return _gun.global_transform * BARREL
 
 
 ## Where its casings come out.
 func port() -> Vector3:
+	if _shotgun.visible:
+		return _shotgun.global_transform * Vector3(-0.032, 0.014, 0.145)
 	return _gun.global_transform * PORT
 
 

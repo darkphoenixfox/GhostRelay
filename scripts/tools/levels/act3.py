@@ -218,7 +218,7 @@ sc.item("magazine", 3.2, 1.2, y=0.4, yaw=40)
 sc.on(when_mesh("lockdown_lever"), state("lockdown_lever", "down"), unlock("to_mt_atrium", "mt_lobby"), setv("mt_lockdown_off"),
       sound("room/lever.mp3"), msg("The lever thunks down. Out in the lobby the turnstiles' lights turn green."), stop(), cond=[mesh_is("lockdown_lever", "up")])
 sc.on(when_mesh("lockdown_lever"), msg("The lockdown is off. I'll leave it that way."), cond=[mesh_is("lockdown_lever", "down")])
-note(sc, "console", "The duty log, the last page:\n\n_\"Day 9 since the board went up to the Choir and didn't come down. The cable's past the 50s now. Mr Vey's orders: keep the lobby shut, keep the city out, let the cable have the rest. The private lift is executive keys only, two keys, and the board have both. Nobody is going up to ask for them.\"_")
+note(sc, "console", "The duty log, the last page:\n\n_\"Day 9 since the board went up to the Choir and didn't come down. The cable's past the 50s now. Mr Vey's orders: keep the lobby shut, keep the city out, let the cable have the rest. The private lift is executive keys only, two keys, and the board have both. Nobody is going up to ask for them.\"_", preview="clipboard")
 sc.see = {
     "a": "From high in the south-west corner, looking north-east: the door to the lobby just below on the left, the console desk under the wall of CCTV screens on the far north wall, the red lockdown panel and its lever beside them, Orison's steel logo above.",
     "b": "From high in the south-east corner, looking north-west: the Orison logo on the right, the console desk and the CCTV screens on the north wall, the red lockdown panel at the far left end of that wall, the door to the lobby on the west wall.",
@@ -294,7 +294,7 @@ of.on(when_prop("manager_desk"), {"do": "panel", "panel": "desk_pad"}, cond=[var
 of.on({"on": "panel_solved", "panel": "desk_pad"}, setv("mt_desk_open"), sound("room/drawer.mp3"), {"do": "offer", "item": "exec_key"}, setv("mt_desk_key"))
 of.on(when_prop("manager_desk"), {"do": "offer", "item": "exec_key"}, setv("mt_desk_key"), cond=[var("mt_desk_open"), var("mt_desk_key", neg=True)])
 of.on(when_prop("manager_desk"), read("CONTAINER_EMPTY", note=False), cond=[var("mt_desk_key")])
-note(of, "glass_e", "A sticky note on the glass, facing in:\n\n_\"Desk lock is my staff number. If you need the board's spare key, you can ask me for it like a grown-up. - R. Achterberg, Floor Manager\"_")
+note(of, "glass_e", "A sticky note on the glass, facing in:\n\n_\"Desk lock is my staff number. If you need the board's spare key, you can ask me for it like a grown-up. - R. Achterberg, Floor Manager\"_", preview="sticky")
 of.see = {
     "a": "From high in the south-west corner, looking north-east: the manager's glass office ahead with the desk inside, the blocks of cubicle desks on the right, the cable bursting through the floor, the window wall and the storm beyond, the burning bin and the water cooler far off on the right.",
     "b": "From high over the south wall, east of centre, looking north: the cubicle desks below, the burning bin and the water cooler on the right, the cable through the floor, the window wall ahead, the manager's glass office on the far left.",
@@ -335,7 +335,7 @@ ac.enemy("relapse", 0.0, -2.5, yaw=180, id="ar_relapse", down=True)
 ac.area("stacks", -3.0, -4.0, 3.0, -0.8)
 ac.on({"on": "enter_area", "area": "stacks"}, wake("ar_relapse"), once=True)
 ac.on({"on": "enemy_dead", "enemy": "ar_relapse"}, msg("Another one with my face. It was reading the files, like me."), once=True)
-note(ac, "door_log", "RECORDS: DOOR LOG, LAST TEN ENTRIES.\n\n_\"VEY H. (EXEC) / ACHTERBERG R. #5527 / ACHTERBERG R. #5527 / SECURITY OVERRIDE / ACHTERBERG R. #5527 / VEY H. (EXEC) / [NO BADGE] / [NO BADGE] / [NO BADGE] / [NO BADGE]\"_\n\nWhatever came in last didn't need a badge.")
+note(ac, "door_log", "RECORDS: DOOR LOG, LAST TEN ENTRIES.\n\n_\"VEY H. (EXEC) / ACHTERBERG R. #5527 / ACHTERBERG R. #5527 / SECURITY OVERRIDE / ACHTERBERG R. #5527 / VEY H. (EXEC) / [NO BADGE] / [NO BADGE] / [NO BADGE] / [NO BADGE]\"_\n\nWhatever came in last didn't need a badge.", preview="screen")
 note(ac, "noor_file", "A personnel file, PROJECT TENANT, open at its first page:\n\n_\"NAME: NOOR ████████\nSTATUS: ████████ (see addendum)\nASSIGNED: The Lazaret, B4. Clearance ██\nINTAKE / START DATE: 14 March\nCONSENT: on file. Witnessed: H. Vey\nNOTES: ███████████████████████. Selected for continuity of ██████. ██████ has no next of kin.\"_\n\nThe addendum has been torn out. Noor. The name sits in my mouth like it's been there before.")
 ac.on(when_prop("noor_file"), msg("Noor. I say it out loud. Nothing answers, but it doesn't feel wrong."), cond=[var("mt_noor_named", neg=True)])
 ac.on(when_prop("noor_file"), setv("mt_noor_named"))
@@ -391,7 +391,7 @@ hv.area("row_mid", -2.3, -1.5, 2.3, 3.5)
 hv.area("row_far", -2.3, -6.0, 2.3, -1.5)
 hv.on({"on": "enter_area", "area": "row_mid"}, wake("hv_1"), sound("room/vat_open.mp3"), once=True)
 hv.on({"on": "enter_area", "area": "row_far"}, wake("hv_2"), wake("hv_3"), sound("room/vat_open.mp3"), once=True)
-note(hv, "terminal", "VESSEL PRODUCTION LOG:\n\n_\"VESSEL 1: upload failed. Retained as warden (the FIRST).\nVESSELS 2-61: upload failed. Retained as staff.\nTENANT: upload not attempted. Awaiting a living mind to break it in.\"_\n\nBreak it in. That's what the training was.")
+note(hv, "terminal", "VESSEL PRODUCTION LOG:\n\n_\"VESSEL 1: upload failed. Retained as warden (the FIRST).\nVESSELS 2-61: upload failed. Retained as staff.\nTENANT: upload not attempted. Awaiting a living mind to break it in.\"_\n\nBreak it in. That's what the training was.", preview="screen")
 hv.see = {
     "a": "From high on the west wall, north of centre, looking east across the hall: the feed lines overhead, the stair door up to the servers on the left, cable roots and spilled amber fluid on the floor, the east row of glass coffins (one empty) on the right.",
     "b": "From high on the east wall, south of centre, looking west: the nearest coffins of the east row on the right, the feed lines, the roots and fluid on the floor, the west row of coffins ahead, sleeping Hollows and empty ones, the stair door to the servers on the far north wall (right).",
@@ -416,7 +416,7 @@ sf.enemy("grey_runner", 5.2, 4.5, yaw=-90, id="sf_runner", off=True)
 sf.on({"on": "enter_room"}, backdrop("cooled"), spawn_enemy("sf_runner"), cond=[var("mt_cooled")], name="Cooled: the shimmer is gone, and something came up with the cold")
 sf.on(when_door("to_mt_choir_antechamber"), msg("The blast door is too hot to touch. HEAT LOCK: SERVER CORE OVER TEMPERATURE. RESTART COOLING."), stop(),
       cond=[door_locked("to_mt_choir_antechamber")])
-note(sf, "terminal", "A maintenance ticket, never closed:\n\n_\"Chillers tripped again. The racks up here don't belong to us any more, they belong to the cable, and the cable runs HOT. Heat lock has sealed the stair to 70. Restart the plant per the chart on its wall. Do NOT open PRIMARY first.\"_")
+note(sf, "terminal", "A maintenance ticket, never closed:\n\n_\"Chillers tripped again. The racks up here don't belong to us any more, they belong to the cable, and the cable runs HOT. Heat lock has sealed the stair to 70. Restart the plant per the chart on its wall. Do NOT open PRIMARY first.\"_", preview="screen")
 sf.aisles([(-6.0, -2.5, -4.5), (-2.5, 1.0, -0.75), (1.0, 4.0, 2.5), (4.0, 6.0, 5.25)])
 _unused_sf_see = {
     "a": "From high on the west wall, north of centre, looking east: the cable-wrapped server rows on the right, the blast door with its red HEAT LOCK display on the north wall (ahead, left), the cooling plant door on the east wall, the maintenance terminal far off. Variant 'cooled': no shimmer, cold blue light, the display green.",
@@ -448,7 +448,7 @@ cp.light(-3.0, 3.0, EMERGENCY, power=120, energy=0.6)
 cp.enemy("grey_brute", 0.5, 0.5, yaw=180, id="cp_brute")
 cp.item("blodex", -3.8, 3.8, yaw=30)
 cp.item("magazine", 3.5, 3.8, yaw=-60)
-note(cp, "chart", "RESTART AFTER A HEAT TRIP:\n\n_\"1. Open BYPASS.\n2. Open RETURN.\n3. Open PRIMARY.\nIn that order ONLY. A valve opened out of turn trips the plant and every valve slams shut.\"_")
+note(cp, "chart", "RESTART AFTER A HEAT TRIP:\n\n_\"1. Open BYPASS.\n2. Open RETURN.\n3. Open PRIMARY.\nIn that order ONLY. A valve opened out of turn trips the plant and every valve slams shut.\"_", preview="diagram")
 order = ["valve_bypass", "valve_return", "valve_primary"]
 reset = [state(v, "shut") for v in order] + [setv("mt_cool_step", 0), sound("room/steam_hiss.mp3"), {"do": "emitter_on", "emitter": "vent", "room": ""},
                                               msg("A shriek of steam. The plant trips, and every valve slams shut again."),
@@ -528,7 +528,7 @@ rg.light(4.8, -2.0, NEON_CYAN, power=150, energy=1.0, y=1.2)
 rg.light(0, 0, [0.6, 0.7, 0.9], power=300, energy=0.6, range_=12)
 rg.item("blodex", -3.0, 3.5, yaw=10)
 rg.item("magazine", 3.0, 4.0, yaw=-30)
-note(rg, "memorial", "A brass plaque, polished where a thumb has rubbed it:\n\n_\"LISE VEY\n2162 - 2171\nShe asked for a garden at the top of the world.\"_")
+note(rg, "memorial", "A brass plaque, polished where a thumb has rubbed it:\n\n_\"LISE VEY\n2162 - 2171\nShe asked for a garden at the top of the world.\"_", preview="plaque")
 rg.see = {
     "a": "From high in the south-west corner, looking north-east: the west glass balustrade and the storm beyond, the lavender bed, the wet paths on the right, the dead cherry tree and its memorial, the relay node in its nest against the east balustrade far right, the north balustrade and the city far below.",
     "b": "From high over the south side, east of centre, looking north: the wet paths below, the relay node glowing in its nest on the right, the cherry tree and its memorial ahead, the lavender bed on the left, the storm beyond the north balustrade.",

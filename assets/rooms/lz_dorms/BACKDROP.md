@@ -1,74 +1,80 @@
 # Staff dorms (`lz_dorms`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** Supplies, the armory code (3091) and the first hint of who Noor was.
+**In play**  Search the west lockers for the armory code and the low southeast bunk for the photograph.
 
 ## The room
 
-Staff dormitory: double bunks along both long walls, personal lockers between them, clothes and photos left behind, a small table with a kettle, curtains made from sheets. Warm, low light from bunk lamps, most of the room in shadow.
+Warm reading lights pick out blankets, taped photographs and dented lockers. High bunks follow the east and west walls. Four low beds form two short rows in the middle, each with a storage drawer, pillow and folded towel or discarded pad. Keep the centre patrol lane open. A small kettle table sits near the south wall with loose seating.
 
-Size: 15.07 m wide (x) by 9.91 m deep (z), walls 3.0 m high. North is the far wall (z = -4.955), south the near wall (z = +4.955).
+The floor spans 15.07 m east to west and 9.91 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 west corridor**: a door
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, plastic_chair, stool).
+- **B3 west corridor** at (7.26, -2.455)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `cardboard_box`, `plastic_chair`, `stool`, `dorm_bunk` and `dorm_bunk_used`.
 
 ## Camera a
 
-From (-5.023, 2.75, -4.655) looking at (-5.023, 0.6, -1.633), field of view 60 degrees vertical, 1920x1080.
+From (2.3, 2.83, -0.65) looking at (-5.034, 0.335, -0.167), field of view 64.7 degrees vertical, 1920x1080.
 
-From high in the north-west corner, looking south: the northern bunks of both walls, bunk-lamp light pools, the far end in shadow.
+Show the west bunks and lockers together. Reserve the low bunk surface for a pickup.
 
-In view, nearest first:
-- a steel double bunk with rumpled bedding (right, 2.0 m)
-- a steel double bunk with rumpled bedding (right, 4.1 m)
-- a steel double bunk with rumpled bedding (centre, 6.1 m)
-- a bank of personal lockers, some forced open (centre, 7.9 m)
-- a small table with a kettle and mugs (left, 7.9 m)
-- a shut door to the showers and lockers: hazard tape, a quarantine notice (left, 8.8 m)
+In view, nearest first
+
+- bunk (center, 9.4 m)
+- bunk (center, 9.8 m)
+- bunk (right, 9.9 m)
+- lockers (left, 10.7 m)
 
 ## Camera b
 
-From (0.0, 2.75, -4.655) looking at (0.0, 0.6, -1.633), field of view 60 degrees vertical, 1920x1080.
+From (-7.3, 2.83, 0.1) looking at (0, 0.425, 0.026), field of view 65.1 degrees vertical, 1920x1080.
 
-From high over the middle of the north wall, looking south: the lockers and the kettle table in the foreground, the curtained bunk with the photo, the door to the lab on the east wall.
+Look across the dormitory to the entrance. Leave space to walk around the kettle table.
 
-In view, nearest first:
-- a bank of personal lockers, some forced open (right, 7.9 m)
-- a small table with a kettle and mugs (centre, 7.9 m)
-- a shut door to the showers and lockers: hazard tape, a quarantine notice (centre, 8.8 m)
+In view, nearest first
+
+- bunk (left, 2.2 m)
+- sealed showers access (right, 8.9 m)
+- table (right, 9.3 m)
+- bunk (center, 14.4 m)
+- bunk (center, 14.4 m)
+- bunk with the photograph (center, 14.9 m)
+- bunk (center, 15.0 m)
+- B3 west corridor door (center, 15.1 m)
 
 ## Camera c
 
-From (2.812, 2.75, -4.655) looking at (2.812, 0.6, -1.633), field of view 60 degrees vertical, 1920x1080.
+From (-2.28, 2.8, 0.48) looking at (5.03, 0.363, 0.125), field of view 65.1 degrees vertical, 1920x1080.
 
-In view, nearest first:
-- a steel double bunk, a sheet hung as a curtain (left, 3.3 m)
-- a steel double bunk, a sheet hung as a curtain (left, 5.3 m)
-- a lower bunk with a photo tucked into the frame (left, 6.4 m)
-- a small table with a kettle and mugs (centre, 7.9 m)
-- a shut door to the showers and lockers: hazard tape, a quarantine notice (centre, 8.8 m)
+Make the gap in the east bunks read as a doorway. The photograph belongs at the southern end of this row.
+
+In view, nearest first
+
+- table (right, 5.0 m)
+- bunk (center, 9.5 m)
+- bunk (center, 9.5 m)
+- bunk with the photograph (right, 10.1 m)
+- B3 west corridor door (center, 10.3 m)
+- bunk (left, 10.6 m)
 
 ## Camera fight
 
-From (-3.768, 2.85, 4.755) looking at (-2.392, 0.6, 1.21), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
+From (-0.9, 2.6, 0.6) looking at (4.202, 0.022, -3.71), field of view 37.3 degrees vertical, 1920x1080. Combat view.
 
-A fight camera, wide. From high in the south-west corner, looking north: the whole floor at once, for fights. Both lines of bunks and the floor between them.
+Hold a closer view of the northeast entrance and the open floor where the runner closes in.
 
-In view, nearest first:
-- a small table with a kettle and mugs (right, 3.9 m)
-- a steel double bunk with rumpled bedding (left, 4.6 m)
-- a steel double bunk with rumpled bedding (left, 6.6 m)
-- a lower bunk with a photo tucked into the frame (right, 7.2 m)
-- a steel double bunk, a sheet hung as a curtain (right, 7.7 m)
-- a steel double bunk, a sheet hung as a curtain (right, 9.3 m)
-- a door (right, 10.2 m)
-- a steel double bunk, a sheet hung as a curtain (right, 11.7 m)
+In view, nearest first
+
+- bunk (right, 8.1 m)
+- B3 west corridor door (right, 9.1 m)
+- bunk (right, 9.4 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Show the sealed showers entrance as solid double doors with a red reader and a matching red light above.
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

@@ -1,47 +1,57 @@
 # Maintenance passage (`lz_maintenance`)
 
-Act I, The Lazaret. Draft room (D-290): primitives only, ready for its backdrops.
+Act I, The Lazaret. Painted pass, pending director review.
 
-**In play:** A relay node before the checkpoint, and a hatch down to the stairwell (a shortcut).
+**In play**  Rest at the relay or take the maintenance shortcut down to the pharmacy.
 
 ## The room
 
-A narrow maintenance passage: pipes and ducts along both walls, steam from a cracked joint, grated floor over a sump, tool lockers, a floor hatch with a ladder down at the south end. A relay node in an alcove glowing cyan. Amber work lights.
+Amber light falls across the grated sump. Pipes and a recessed panel line the west side. The relay equipment casts cyan light beside them. A short bank of lockers leaves the eastern passage clear.
 
-Size: 7.23 m wide (x) by 5.8 m deep (z), walls 3.0 m high. North is the far wall (z = -2.9), south the near wall (z = +2.9).
+The floor spans 7.23 m east to west and 5.8 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
-Doors:
-- to **B3 north corridor**: a door
-- to **B3 east corridor**: a door
-- to **Pharmacy store**: a floor hatch with a ladder down to B4
+### Exits
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, gas_canister, relay_node).
+- **B3 north corridor** at (-0.715, -2.625)
+- **B3 east corridor** at (3.34, 0)
+- **Pharmacy store** at (-2.5, -2.625)
+
+Leave enemies and pickups out of the painting. The game also draws `bucket`, `gas_canister`, `relay_chair`, `relay_node`, `relay_tank`.
 
 ## Camera a
 
-From (-1.808, 2.75, -2.6) looking at (-1.808, 0.6, 0.422), field of view 60 degrees vertical, 1920x1080.
+From (0.38, 2.85, 3.75) looking at (0.11, 0.556, -1.366), field of view 63.4 degrees vertical, 1920x1080.
 
-From high in the north-west corner, looking south: the relay node glowing in its alcove beside the camera, the orange tool lockers, the service door to security at the north end.
+Distinguish the two north accesses. The western one descends to the pharmacy, the other returns to the north corridor.
 
-In view, nearest first:
-- an alcove of cables where the relay node stands, glowing cyan (right, 1.7 m)
-- thick pipes along the west wall (right, 2.6 m)
-- a floor grate over a dark sump (left, 4.0 m)
+In view, nearest first
+
+- grate (center, 4.4 m)
+- ducts e (right, 4.8 m)
+- B3 east corridor door (right, 5.2 m)
+- pipes w (left, 5.4 m)
+- lockers (right, 6.7 m)
+- alcove (left, 6.8 m)
+- B3 lift (center, 6.9 m)
+- B4 pharmacy hatch with yellow handrails (left, 7.4 m)
 
 ## Camera b
 
-From (1.808, 2.75, -2.6) looking at (1.808, 0.6, 0.422), field of view 60 degrees vertical, 1920x1080.
+From (0.75, 2.84, -3.42) looking at (0.227, 0.549, 1.564), field of view 62.6 degrees vertical, 1920x1080.
 
-From high in the north-east corner, looking south: pipes and ducts on both walls, the floor grate over the sump, steam from a cracked joint.
+Look over the grate to the chair and tank area. Keep the route to the east corridor clear.
 
-In view, nearest first:
-- ducts along the east wall (left, 2.3 m)
-- orange tool lockers (left, 2.5 m)
-- a door (left, 3.1 m)
-- a floor grate over a dark sump (right, 4.0 m)
+In view, nearest first
+
+- B3 lift (right, 2.3 m)
+- lockers (left, 3.5 m)
+- ducts e (left, 4.3 m)
+- B3 east corridor door (left, 4.8 m)
+- grate (center, 4.8 m)
+- alcove (right, 4.9 m)
+- pipes w (right, 5.4 m)
 
 ## Paint notes
 
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
+- Show functional doors closed and keep their thresholds clear.

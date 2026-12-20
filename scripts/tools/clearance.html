@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Scenery clearance</title>
+<style>body{background:#101820;color:#def;font:16px system-ui;margin:2%}canvas{vertical-align:top;max-width:100%}#view{width:77%;background-size:cover}aside{width:21%;display:inline-block;margin-left:1%}button{background:#24404b;color:white;padding:8px;margin:6px;border:0}</style>
+<h2></h2><button id="switch">Toggle depth changes</button><button id="risk">Toggle warnings</button> <span></span><br>
+<canvas id="view"></canvas><aside><canvas id="plan"></canvas><p>North up. Cyan marks possible body centres. Slate adds body width. Dark gaps exclude the body.</p><p style="color:#81dacf">Teal marks changes in scenic depth.</p><p style="color:#ff8268">Red marks centre access. Orange marks possible body overlap between the original and new surfaces. Review in game.</p></aside>
+<script>
+const d=/*DATA*/,view=document.querySelector('#view'),plan=document.querySelector('#plan')
+document.querySelector('h2').textContent=d.room+' / '+d.camera
+view.width=d.w;view.height=d.h;plan.width=d.shape[1];plan.height=d.shape[0]
+view.style.backgroundImage='url('+d.camera+'_paint.png)'
+function paint(canvas,list,color){
+ const ctx=canvas.getContext('2d'),img=ctx.getImageData(0,0,canvas.width,canvas.height)
+ let n=0
+ for(let j=0;j<list.length;j+=2)for(let k=list[j];k<list[j+1];k++){img.data.set(color,k*4);n++}
+ ctx.putImageData(img,0,0)
+ return n
+}
+paint(plan,d.body,[60,90,103,255]);paint(plan,d.plan,[96,197,195,255])
+let changes=true,warnings=true
+function draw(){
+ view.getContext('2d').clearRect(0,0,d.w,d.h)
+ if(changes)paint(view,d.changed,[0,194,163,85])
+ if(warnings)document.querySelector('span').textContent=paint(view,d.risk,[255,145,0,187])+' edge or body pixels, '+paint(view,d.core,[255,20,20,245])+' centre pixels'
+}
+document.querySelector('#switch').onclick=()=>{changes=!changes;draw()}
+document.querySelector('#risk').onclick=()=>{warnings=!warnings;draw()}
+draw()
+</script>

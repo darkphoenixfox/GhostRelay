@@ -184,18 +184,15 @@ var _screen: TextureRect      # the picture of the room, as shown in the window
 var _shake := 0.0             # how hard the screen is jolting (D-127)
 ## Which theme plays (D-277): static, so it carries on through a room change.
 static var _explore_track := 0
-static var _combat_track := -1
-static var _fighting_music := false
+static var _combat_track := 0
+var _fighting_music := false
+var _combat_bridge := 0.0
 var _kick := Vector2.ZERO     # the heavy blow's push on the picture, px at 1080 high (D-237)
 var _slow_scale := 1.0
 var _tint := 0.0              # how far the focus tint is in, 0 to 1
 var _focus_on := Config.flag("gr-focus")
 var _slow_end := 0            # ms (real) when slow motion ends, 0 when time runs normally
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
-var _f10 := false             # F10 was down last frame (D-137)
-var _f4 := false              # F4 and F6 were down last frame (D-302)
-var _f6 := false
-var _f5 := false              # F5 was down last frame (D-309)
 var _dev_god := false         # dev, F4: no damage, kept across restarts (D-302)
 var _dev_ammo := false        # dev, F6: infinite ammo
 var _dev_label: Label         # says which of the two are on
@@ -224,6 +221,9 @@ var _settings: CanvasLayer    # the settings menu (D-154)
 var _ammo: Control              # rounds in the gun / spare, while it is equipped
 var _quick: Control             # the D-pad's shortcuts, bottom left (D-346)
 var _enemy_views: Array = []  # one per enemy in sim.enemies (D-037)
+var _vats: Node3D
+const DoorBolt = preload("res://game/view/door_bolt.gd")
+var _bolts: Array[DoorBolt] = []
 var _item_views: Array = []   # the room's items lying about (D-057)
 var _mesh_views: Array = []   # the room's 3D meshes (D-152)
 var _corpse_views: Array = [] # her old bodies in the room (D-288)
@@ -285,7 +285,12 @@ func _start_sim() -> void:
 	if Config.flag("gr-gun"):   # dev: --gr-gun starts her with the handgun in hand, and --gr-ammo=N spare rounds (D-141)
 		sim._store("handgun")
 		sim.equipped = "handgun"
-	sim.spare = int(Config.value("gr-ammo", "0"))
+	if Config.flag("gr-shotgun"):
+		sim._store("shotgun")
+		sim.equipped = "shotgun"
+		sim.slugs = maxi(0, int(Config.value("gr-ammo", "0")))
+	else:
+		sim.spare = int(Config.value("gr-ammo", "0"))
 	if Config.flag("gr-emptied"):   # dev: --gr-emptied starts with the room's meshes in their last state: containers open and empty (D-149)
 		for m in sim.meshes:
 			sim.mesh_states["%s/%s" % [sim.room_id, m.get("id", "")]] = str(Library.states(m.kind)[-1].get("id", ""))
@@ -453,6 +458,8 @@ func _build_view() -> void:
 	Audio.register_sfx("whoosh", load(WHOOSH_FILE))
 	Audio.register_pool("shot", [load(SHOT_FILES % 1), load(SHOT_FILES % 2)])
 	Audio.register_pool("casing", [load(CASING_FILES % 1), load(CASING_FILES % 2)])
+	for cue in ["shotgun_shot", "shotgun_pump", "shotgun_reload"]:
+		Audio.register_sfx(cue, load("res://assets/sfx/gun/%s.wav" % cue))
 	Audio.register_sfx("reload", load(RELOAD_FILE))
 	Audio.register_sfx("dry_fire", load(DRY_FILE))
 	Audio.register_sfx("inject", load(INJECT_FILE))
@@ -617,38 +624,44 @@ func _time_scale() -> void:
 
 
 func _exit_tree() -> void:
+	_stop_room_sounds()
 	Engine.time_scale = 1.0
+
+
+func _stop_room_sounds() -> void:
+	for file in _sfx:
+		Audio.stop("ev:" + file)
+	_sfx.clear()
+
+
+## Debug shortcuts must also catch a complete tap between two rendered frames.
+func _input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	match event.keycode if event.keycode != KEY_NONE else event.physical_keycode:
+		KEY_F10:
+			_reload_room()
+		KEY_F5:
+			sim.open_doors()
+			Audio.play_pool("beep", BEEP_MOVE_DB, 1.2)
+			_dev_flash(tr("DEV_DOORS_OPEN"))
+		KEY_F4:
+			_dev_god = not sim.god
+			sim.god = _dev_god
+			_show_dev()
+		KEY_F6:
+			_dev_ammo = not sim.infinite_ammo
+			sim.infinite_ammo = _dev_ammo
+			_show_dev()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	if PlayerInput.back_pressed():
 		_settings.open()
 		return
-	# Dev (D-137): F10 puts the room back as it was when she last came in.
-	var f10 := OS.is_debug_build() and Input.is_key_pressed(KEY_F10)
-	if f10 and not _f10:
-		_reload_room()
-	_f10 = f10
-	# Dev (D-309): F5 opens every door of this room, whatever it asks for.
-	var f5 := OS.is_debug_build() and Input.is_key_pressed(KEY_F5)
-	if f5 and not _f5:
-		sim.open_doors()
-		Audio.play_pool("beep", BEEP_MOVE_DB, 1.2)
-		_dev_flash(tr("DEV_DOORS_OPEN"))
-	_f5 = f5
-	# Dev (D-302): F4 switches damage to her off and on, F6 infinite ammo.
-	var f4 := OS.is_debug_build() and Input.is_key_pressed(KEY_F4)
-	if f4 and not _f4:
-		_dev_god = not sim.god
-		sim.god = _dev_god
-		_show_dev()
-	_f4 = f4
-	var f6 := OS.is_debug_build() and Input.is_key_pressed(KEY_F6)
-	if f6 and not _f6:
-		_dev_ammo = not sim.infinite_ammo
-		sim.infinite_ammo = _dev_ammo
-		_show_dev()
-	_f6 = f6
 	# The editor's reflection sliders show here when the room is saved (D-104).
 	if OS.is_debug_build() and Engine.get_process_frames() % 30 == 0 and _shown != "" and RoomData.spec_changed(sim.room_id):
 		_show_reflections()
@@ -678,18 +691,31 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	_tint = move_toward(_tint, 1.0 if sim.focus_t > 0 else 0.0, real / FOCUS_TINT_EASE)
 	_screen.modulate = Color.WHITE.lerp(FOCUS_TINT, _tint)
+	_update_music(real)
+
+
+func _update_music(real: float) -> void:
+	# Door and warp fades freeze enemy perception. Give the destination a
+	# chance to detect her before switching back to exploration.
+	var hunting: bool = sim.in_combat()
+	if hunting:
+		_combat_bridge = 0.0
+	elif _combat_bridge > 0.0:
+		if sim.door_t == 0 and sim.warp_t == 0:
+			_combat_bridge = maxf(0.0, _combat_bridge - real)
+		if _combat_bridge > 0.0 and sim.music == "":
+			return
+	_fighting_music = hunting
 	if sim.music != "" and ResourceLoader.exists("res://assets/music/" + sim.music):   # a track an event put on (D-152)
 		Audio.music("res://assets/music/" + sim.music)
-	elif sim.in_combat() and _program_music() != "":   # a program's own fight music (D-281)
-		_fighting_music = true
-		Audio.music(_program_music(), true, MUSIC_PROGRAM_DB)
-	elif sim.in_combat():   # hunted: straight into the combat theme (D-108), the next one each fight (D-277)
-		if not _fighting_music:
-			_fighting_music = true
+	elif hunting and _program_music() != "":
+		Audio.music(_program_music(), true, MUSIC_PROGRAM_DB, true, true)
+	elif hunting:
+		if Audio.music_ended(MUSIC_COMBAT[_combat_track][0]):
 			_combat_track = (_combat_track + 1) % MUSIC_COMBAT.size()
-		Audio.music(MUSIC_COMBAT[_combat_track][0], true, MUSIC_COMBAT[_combat_track][1])
+		var fight: Array = MUSIC_COMBAT[_combat_track]
+		Audio.music(fight[0], true, fight[1], false, true)
 	else:   # safe again: it fades out and the exploration theme comes back (D-107)
-		_fighting_music = false
 		var track: Array = MUSIC[_explore_track]
 		if Audio.music_ended(track[0]):   # it has played through: the next one (D-277)
 			_explore_track = (_explore_track + 1) % MUSIC.size()
@@ -734,10 +760,13 @@ func _floor_ok(x: float, z: float) -> bool:
 func _on_events() -> void:
 	for ev in sim.events:
 		match ev.type:
+			"room":
+				_stop_room_sounds()
+				_combat_bridge = 0.35 if _fighting_music else 0.0
 			"pickup_open":
 				_pickup.open(ev.kind)
 			"ask_open":   # an event's YES / NO question (D-201)
-				_pickup.open_ask(ev.kind, tr(ev.text), ev.get("look", "same"))
+				_pickup.open_ask(ev.kind, tr(ev.text), ev.get("look", "same"), ev.get("anim", ""))
 			"pickup_take", "pickup_leave", "read_close", "ask_close":
 				_pickup.close()
 			"programs_open":   # the neural training's programs (D-257)
@@ -749,7 +778,7 @@ func _on_events() -> void:
 			"program_start", "program_end":   # into the simulation, or out of it
 				Audio.play_pool("beep", BEEP_DB, 0.8 if ev.type == "program_start" else 0.6)
 			"read_open":
-				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"))
+				_pickup.open_read(ev.kind, tr(ev.key) if ev.has("key") else tr(ev.text), ev.get("look", "same"), ev.get("anim", ""))
 			"cinematic_open":
 				_cinematic.open(Library.cinematic(ev.id))
 				_message.layer = 6 if str(Library.cinematic(ev.id).get("line", "")) == "" else 21   # its opening line, over the dimmed room (D-327)
@@ -908,6 +937,13 @@ func _on_events() -> void:
 					_casings.drop_magazine(_actor.mag_well(), atan2(sim.fx, sim.fz))
 			"reload_seat":   # the director's sound, as her hand reaches the gun again (D-166, D-168)
 				Audio.play("reload", RELOAD_DB)
+			"blast_land":
+				Audio.play_pool("floor", FLOOR_DB, 0.86)
+				_shake = maxf(_shake, SHAKE_HEAVY)
+			"shotgun_pump":
+				Audio.play("shotgun_pump", -3.0)
+			"slug_loaded":
+				Audio.play("shotgun_reload", RELOAD_DB)
 			"gun_empty":
 				Audio.play("dry_fire", DRY_DB)
 			"reload_cancel":
@@ -915,10 +951,13 @@ func _on_events() -> void:
 			"heal_used":
 				Audio.play("inject", INJECT_DB)
 			"shot":   # the gun goes off (D-141): its report, a kick, and a casing out to her right
-				Audio.play_pool("shot", SHOT_DB, randf_range(0.97, 1.03))
+				if ev.shotgun:
+					Audio.play("shotgun_shot", SHOT_DB)
+				else:
+					Audio.play_pool("shot", SHOT_DB, randf_range(0.97, 1.03))
 				_shake = maxf(_shake, SHAKE_SHOT)
 				_actor.show_sim(sim)   # (the gun where it is this tick)
-				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx))
+				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx), ev.shotgun)
 				if not _off("particles"):
 					_muzzle.fire(_actor.muzzle(), Vector3(ev.fx, 0.0, ev.fz).normalized())   # its flash, along the shot (D-315): the gun has already kicked up
 			"mesh_knock":   # a loose thing meets the floor, a wall or another (D-341): louder the faster and heavier, lower the heavier
@@ -965,7 +1004,7 @@ func _on_events() -> void:
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75 * float(ev.get("voice", 1.0)))
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
 					_voice("grunt", GRUNT_HIT_DB, 0.93)
-				if ev.ko:   # and its body on the floor
+				if ev.ko and not ev.get("blast", false):   # blasts signal the actual landing tick
 					var land := ZOMBIE_LAND
 					if ev.get("fell", "") == "kick_fall":
 						land = ZOMBIE_KICK_LAND
@@ -979,6 +1018,7 @@ func _on_events() -> void:
 ## Dev (D-137): the room as it was when she last came in. The sim puts it
 ## back; here its windows close, its blood is wiped and its views are made again.
 func _reload_room() -> void:
+	_stop_room_sounds()
 	if _training():
 		_start_sim()
 		if _greybox != null:
@@ -1020,6 +1060,10 @@ func _draw() -> void:
 		_show_camera()
 		_shown = key
 	_aim_mirrors()
+	for bolt in _bolts:
+		bolt.update_lock(sim)
+	if _vats:
+		_vats.update_scene(sim)
 	if not _planes.is_empty():
 		# Where the bodies stand, for the reflection's blur and fade with height (D-102).
 		var bodies: Array = [Vector4(sim.x, sim.z, 0.0, 1.0)]
@@ -1029,10 +1073,10 @@ func _draw() -> void:
 			bodies.append(Vector4.ZERO)
 		_backdrop.set_shader_parameter("reflect_bodies", bodies)
 	_actor.show_sim(sim)
-	var gun_out: bool = sim.equipped == "handgun" and sim.gear.handgun != ""   # rounds in the gun | spare (D-141)
+	var gun_out: bool = sim.gun_kind() != ""   # rounds in the gun | spare (D-141)
 	_ammo.modulate.a = 1.0 if gun_out and not sim.menu else 0.0
 	if gun_out:
-		_ammo.show_weapon(sim.gear.handgun, sim.ammo, sim.spare)
+		_ammo.show_weapon(sim.gun_kind(), sim.loaded(sim.equipped), sim.reserve(sim.equipped))
 	var counts := {}
 	for d in sim.quick:
 		counts[d] = sim.count_of(sim.quick[d]) if sim.quick[d] != "" else 0
@@ -1243,6 +1287,22 @@ func _show_camera() -> void:
 	RoomData.spec_changed(sim.room_id)   # note the spec's time, for _process
 	_show_reflections()
 	if not _shown.begins_with(sim.room_id + ":"):
+		for old in _bolts:
+			old.queue_free()
+		_bolts.clear()
+		for door in room.get("doors", []):
+			if DoorBolt.fits(sim.room_id, door):
+				var bolt := DoorBolt.new()
+				_world.add_child(bolt)
+				bolt.setup(sim, door)
+				_bolts.append(bolt)
+		if _vats:
+			_vats.queue_free()
+			_vats = null
+		if sim.room_id == "lz_tank_hall":
+			_vats = preload("res://game/view/tank_hall.gd").new()
+			_world.add_child(_vats)
+			_vats.setup(sim)
 		_blood.show_room(sim.room_id)
 		_casings.clear()
 		_room_res = RoomData.room_images(sim.room_id).map(func(p): return load(p))
@@ -1279,6 +1339,8 @@ func _show_camera() -> void:
 		_apply_looks(false)   # coming into a room nothing fades or plays: it is as she left it
 		_make_room_lights(room)
 		_build_catcher(room)
+	for bolt in _bolts:
+		bolt.visible = bolt.basis.z.dot(_cam.position - bolt.position) > 0
 
 
 ## A view for each enemy in the room now (D-037), by its type's base (D-152).
