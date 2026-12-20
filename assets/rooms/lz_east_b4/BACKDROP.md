@@ -20,7 +20,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`.
 
 ## Camera a
 
-From (-0.82, 2.78, -4.563) looking at (0.344, 0.088, -9.808), field of view 45.8 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -4.563) looking at (0.344, 0.088, -9.808), field of view 45.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Lead into the north junction door.
 
@@ -31,7 +31,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.58, 2.55, 0.379) looking at (-0.244, 0.13, -4.904), field of view 44.2 degrees vertical, 1920x1080.
+From (0.58, 2.55, 0.379) looking at (-0.244, 0.13, -4.904), field of view 44.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use pipe joints and the edge of the puddle to mark the approach to the generator.
 
@@ -42,7 +42,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-0.38, 2.78, -5.321) looking at (0.16, 0.162, -0.016), field of view 44.4 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -5.321) looking at (0.16, 0.162, -0.016), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the generator entrance on the west side opposite the sealed water access.
 
@@ -56,7 +56,7 @@ In view, nearest first
 
 ## Camera d
 
-From (0.88, 2.55, -0.379) looking at (-0.369, 0.085, 4.854), field of view 44.9 degrees vertical, 1920x1080.
+From (0.88, 2.55, -0.379) looking at (-0.369, 0.085, 4.854), field of view 44.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Follow the pipe run south toward the service bay.
 
@@ -68,7 +68,7 @@ In view, nearest first
 
 ## Camera e
 
-From (-0.75, 2.78, 4.563) looking at (0.315, 0.098, 9.82), field of view 45.6 degrees vertical, 1920x1080.
+From (-0.75, 2.78, 4.563) looking at (0.315, 0.098, 9.82), field of view 45.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the southern service bay door at the end of the passage.
 

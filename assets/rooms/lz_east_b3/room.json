@@ -216,39 +216,6 @@
      2.444
     ]
    ]
-  },
-  {
-   "id": "fight",
-   "pos": [
-    0.15,
-    2.55,
-    0.05
-   ],
-   "look": [
-    -0.073,
-    0.117,
-    -5.522
-   ],
-   "fov": 42.9,
-   "zone": [
-    [
-     -1.6,
-     -2.8
-    ],
-    [
-     1.6,
-     -2.8
-    ],
-    [
-     1.6,
-     -8.25
-    ],
-    [
-     -1.6,
-     -8.25
-    ]
-   ],
-   "combat": true
   }
  ],
  "doors": [
@@ -274,7 +241,10 @@
    ],
    "to": "lz_security",
    "spawn": "from_lz_east_b3",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "sign": "SECURITY",
+   "violet": true
   },
   {
    "id": "to_lz_checkpoint",
@@ -297,7 +267,10 @@
     ]
    ],
    "to": "lz_checkpoint",
-   "spawn": "from_lz_east_b3"
+   "spawn": "from_lz_east_b3",
+   "passage": "split",
+   "sign": "CHECKPOINT",
+   "violet": true
   },
   {
    "id": "to_lz_maintenance",
@@ -320,7 +293,10 @@
     ]
    ],
    "to": "lz_maintenance",
-   "spawn": "from_lz_east_b3"
+   "spawn": "from_lz_east_b3",
+   "passage": "split",
+   "sign": "MAINTENANCE",
+   "violet": true
   }
  ],
  "enemies": [
@@ -352,6 +328,7 @@
   },
   {
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     -0.55,
     4.35

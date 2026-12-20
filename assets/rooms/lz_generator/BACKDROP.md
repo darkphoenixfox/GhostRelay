@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `barrel`, `fu
 
 ## Camera a
 
-From (1.3, 3.17, 3.42) looking at (0.237, 0.096, -2.294), field of view 62 degrees vertical, 1920x1080.
+From (1.3, 3.17, 3.42) looking at (0.237, 0.096, -2.294), field of view 62 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Read the north generator and the fuse-box approach in the same shot. Keep the wall behind the live controls plain.
 
@@ -32,7 +32,7 @@ In view, nearest first
 
 ## Camera b
 
-From (1.3, 3.17, -3.42) looking at (0.237, 0.096, 2.294), field of view 62 degrees vertical, 1920x1080.
+From (1.3, 3.17, -3.42) looking at (0.237, 0.096, 2.294), field of view 62 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the south housing and the supply area beyond the entrance. Preserve the route between the two machines.
 

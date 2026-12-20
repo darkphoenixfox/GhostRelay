@@ -1,0 +1,196 @@
+{
+  "body": "assets/source/characters/capoeira/death_forward.fbx",
+  "materials": "assets/source/characters/capoeira/female1.glb",
+  "out": "assets/models/characters/capoeira/capoeira.glb",
+  "clips": {
+    "walk": {
+      "src": "assets/source/characters/capoeira/walk.fbx",
+      "inplace": true
+    },
+    "run": {
+      "src": "assets/source/characters/capoeira/run.fbx",
+      "inplace": true
+    },
+    "capoeira_combo": {
+      "src": "assets/source/characters/capoeira/p01_01_Capoeira.fbx",
+      "root": true
+    },
+    "capoeira_demo": {
+      "src": "assets/source/characters/capoeira/p01_02_Capoeira.fbx",
+      "root": true
+    },
+    "idle": {
+      "src": "assets/source/characters/capoeira/p01_03_Capoeira.fbx",
+      "inplace": true
+    },
+    "esquiva_2": {
+      "src": "assets/source/characters/capoeira/p01_04_Esquiva_2.fbx",
+      "root": true
+    },
+    "armada": {
+      "src": "assets/source/characters/capoeira/p01_05_Armada.fbx",
+      "root": true
+    },
+    "troca_1": {
+      "src": "assets/source/characters/capoeira/p01_06_Troca_1.fbx",
+      "root": true
+    },
+    "rasteira_2": {
+      "src": "assets/source/characters/capoeira/p01_07_Rasteira_2.fbx",
+      "root": true
+    },
+    "ginga_sideways_to_au": {
+      "src": "assets/source/characters/capoeira/p01_08_Ginga_Sideways_To_Au.fbx",
+      "root": true
+    },
+    "ginga_variation_1": {
+      "src": "assets/source/characters/capoeira/p01_09_Ginga_Variation_1.fbx",
+      "inplace": true
+    },
+    "ginga_sideways_1": {
+      "src": "assets/source/characters/capoeira/p01_10_Ginga_Sideways_1.fbx",
+      "root": true
+    },
+    "au_to_role": {
+      "src": "assets/source/characters/capoeira/p01_11_Au_To_Role.fbx",
+      "root": true
+    },
+    "esquiva_5": {
+      "src": "assets/source/characters/capoeira/p01_12_Esquiva_5.fbx",
+      "root": true
+    },
+    "chapa_2": {
+      "src": "assets/source/characters/capoeira/p01_13_Chapa_2.fbx",
+      "root": true
+    },
+    "rasteira_1": {
+      "src": "assets/source/characters/capoeira/p01_14_Rasteira_1.fbx",
+      "root": true
+    },
+    "ginga_variation_3": {
+      "src": "assets/source/characters/capoeira/p01_15_Ginga_Variation_3.fbx",
+      "inplace": true
+    },
+    "esquiva_3": {
+      "src": "assets/source/characters/capoeira/p01_16_Esquiva_3.fbx",
+      "root": true
+    },
+    "esquiva_4": {
+      "src": "assets/source/characters/capoeira/p01_17_Esquiva_4.fbx",
+      "root": true
+    },
+    "ginga_variation_2": {
+      "src": "assets/source/characters/capoeira/p01_18_Ginga_Variation_2.fbx",
+      "inplace": true
+    },
+    "chapa_giratoria": {
+      "src": "assets/source/characters/capoeira/p01_19_Chapa-Giratoria.fbx",
+      "root": true
+    },
+    "pontera": {
+      "src": "assets/source/characters/capoeira/p01_20_Pontera.fbx",
+      "root": true
+    },
+    "au": {
+      "src": "assets/source/characters/capoeira/p01_21_Au.fbx",
+      "root": true
+    },
+    "martelo_2": {
+      "src": "assets/source/characters/capoeira/p01_22_Martelo_2.fbx",
+      "root": true
+    },
+    "ginga_backward": {
+      "src": "assets/source/characters/capoeira/p01_23_Ginga_Backward.fbx",
+      "inplace": true
+    },
+    "bencao": {
+      "src": "assets/source/characters/capoeira/p01_25_Bencao.fbx",
+      "root": true
+    },
+    "meia_lua_de_frente": {
+      "src": "assets/source/characters/capoeira/p01_26_Meia_Lua_De_Frente.fbx",
+      "root": true
+    },
+    "esquiva_1": {
+      "src": "assets/source/characters/capoeira/p01_27_Esquiva_1.fbx",
+      "root": true
+    },
+    "armada_to_esquiva": {
+      "src": "assets/source/characters/capoeira/p01_28_Armada_To_Esquiva.fbx",
+      "root": true
+    },
+    "ginga_sideways_2": {
+      "src": "assets/source/characters/capoeira/p01_29_Ginga_Sideways_2.fbx",
+      "root": true
+    },
+    "martelo_do_chau": {
+      "src": "assets/source/characters/capoeira/p01_30_Martelo_Do_Chau.fbx",
+      "root": true
+    },
+    "chapa_giratoria_2": {
+      "src": "assets/source/characters/capoeira/p01_31_Chapa_Giratoria_2.fbx",
+      "root": true
+    },
+    "meia_lua_de_compasso": {
+      "src": "assets/source/characters/capoeira/p01_32_Meia_Lua_De_Compasso.fbx",
+      "root": true
+    },
+    "martelo_do_chau_sem_mao": {
+      "src": "assets/source/characters/capoeira/p01_33_Martelo_Do_Chau_Sem_Mao.fbx",
+      "root": true
+    },
+    "martelo_3": {
+      "src": "assets/source/characters/capoeira/p01_34_Martelo_3.fbx",
+      "root": true
+    },
+    "meia_lua_de_compasso_back": {
+      "src": "assets/source/characters/capoeira/p01_35_Meia_Lua_De_Compasso_Back.fbx",
+      "root": true
+    },
+    "macaco_side": {
+      "src": "assets/source/characters/capoeira/p01_36_Macaco_Side.fbx",
+      "root": true
+    },
+    "queshada_2": {
+      "src": "assets/source/characters/capoeira/p01_37_Queshada_2.fbx",
+      "root": true
+    },
+    "chapaeu_de_couro": {
+      "src": "assets/source/characters/capoeira/p01_38_Chapaeu_De_Couro.fbx",
+      "root": true
+    },
+    "queshada_1": {
+      "src": "assets/source/characters/capoeira/p01_39_Queshada_1.fbx",
+      "root": true
+    },
+    "death": {
+      "src": "assets/source/characters/capoeira/death_forward.fbx",
+      "drift": [
+        0,
+        -0.7
+      ]
+    },
+    "stand": {
+      "src": "assets/source/characters/capoeira/stand_up.fbx",
+      "drift": [
+        0.82,
+        0
+      ]
+    },
+    "kick_fall": {
+      "src": "assets/source/characters/capoeira/big_hit.fbx",
+      "drift": [
+        0,
+        0.82
+      ]
+    },
+    "hit": {
+      "src": "assets/source/characters/capoeira/hit_to_body.fbx",
+      "inplace": true
+    },
+    "ginga_forward": {
+      "src": "assets/source/characters/capoeira/p01_24_Ginga_Forward.fbx",
+      "inplace": true
+    }
+  }
+}

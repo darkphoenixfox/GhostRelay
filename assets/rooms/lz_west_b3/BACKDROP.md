@@ -21,7 +21,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Read the north junction at the end of the run with the laboratory branch nearby.
 
@@ -32,7 +32,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.48, 2.53, 2.85) looking at (0.155, 0.286, -2.08), field of view 43.2 degrees vertical, 1920x1080.
+From (-0.48, 2.53, 2.85) looking at (0.155, 0.286, -2.08), field of view 43.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the lab threshold on the west wall from beneath the intact ceiling.
 
@@ -43,7 +43,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the damaged overhead panel as a landmark on the way to the dorms.
 
@@ -55,7 +55,7 @@ In view, nearest first
 
 ## Camera d
 
-From (-0.38, 2.5, 1.35) looking at (0.122, 0.304, 6.288), field of view 42.7 degrees vertical, 1920x1080.
+From (-0.38, 2.5, 1.35) looking at (0.122, 0.304, 6.288), field of view 42.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the dorm and server entrances opposite each other before the sealed records door.
 

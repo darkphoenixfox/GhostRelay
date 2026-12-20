@@ -15,7 +15,7 @@ const MAG_BASE := Vector3(-0.032, -0.034, 0.095)
 const WAIST := Vector3(0.38, 0.30, 0.42)
 
 const STOCK_GRIP := Vector3(-0.033, -0.061, -0.071)
-const FORE_END := Vector3(0.008, -0.070, 0.245)
+const FORE_END := Vector3(0.068, -0.059, 0.312)
 const SHELL_OFFSET := Vector3(-0.038, 0.036, 0.073)
 var shotgun := false
 var pump_offset := 0.0
@@ -66,6 +66,11 @@ static func pump_travel(cooldown: int) -> float:
 	return -0.066 * (smoothstep(0.15, 0.42, cycle) - smoothstep(0.42, 0.66, cycle))
 
 
+# Wrist roll, finger curl and forearm twist release together for shell loading.
+static func pump_hold(progress: float) -> float:
+	return 1.0 - smoothstep(0.0, 0.34, progress) + smoothstep(0.78, 1.0, progress)
+
+
 func _shotgun_support(gun: Vector3, axes: Basis, waist: Vector3) -> Vector3:
 	var grip := gun + axes * (FORE_END + Vector3.BACK * pump_offset)
 	var port := gun + axes * (Vector3(0, -0.032, 0.078) - SHELL_OFFSET)
@@ -100,10 +105,10 @@ func _process_modification() -> void:
 		support = _support_target(primary - axes * PRIMARY, axes, waist)
 	var pole := Vector3(-0.65, -1, -0.15) if shotgun else Vector3(-1, -0.42, 0)
 	_solve(sk, _right, primary, axes * pole)
-	_solve(sk, _left, support, axes * Vector3(0.18, -1, -0.55))
+	_solve(sk, _left, support, axes * Vector3(0.18, -1, -0.55), shotgun)
 
 
-func _solve(sk: Skeleton3D, chain: Array[int], target: Vector3, pole: Vector3) -> void:
+func _solve(sk: Skeleton3D, chain: Array[int], target: Vector3, pole: Vector3, wrap := false) -> void:
 	var arm := sk.get_bone_global_pose(chain[0])
 	var fore := sk.get_bone_global_pose(chain[1])
 	var hand := sk.get_bone_global_pose(chain[2])
@@ -122,6 +127,17 @@ func _solve(sk: Skeleton3D, chain: Array[int], target: Vector3, pole: Vector3) -
 	var tip := arm.origin + dir * d
 	var elbow_turn := Basis(Quaternion(shoulder_turn * lower.normalized(), (tip - elbow).normalized()))
 	sk.set_bone_global_pose(chain[0], Transform3D(shoulder_turn * arm.basis, arm.origin))
-	sk.set_bone_global_pose(chain[1], Transform3D(elbow_turn * shoulder_turn * fore.basis, elbow))
+	var fore_basis := elbow_turn * shoulder_turn * fore.basis
+	if wrap:
+		# The rifle clip leaves about 120 degrees of forearm twist. Bend
+		# from the upper arm's bind frame so the sleeve keeps its volume.
+		var rest := sk.get_bone_global_rest(chain[1])
+		var bind_lower := sk.get_bone_global_rest(chain[2]).origin - rest.origin
+		var carry := shoulder_turn * arm.basis * sk.get_bone_global_rest(chain[0]).basis.inverse()
+		var bend_only := Basis(Quaternion((carry * bind_lower).normalized(), (tip - elbow).normalized()))
+		# Keep some palm-up rotation in the forearm to spare the wrist.
+		var roll := Basis((tip - elbow).normalized(), deg_to_rad(-36))
+		fore_basis = fore_basis.slerp(roll * bend_only * carry * rest.basis, amount * pump_hold(at))
+	sk.set_bone_global_pose(chain[1], Transform3D(fore_basis, elbow))
 	# Keep the wrist rotation from GunGrip as the elbow changes direction.
 	sk.set_bone_global_pose(chain[2], Transform3D(hand.basis, tip))

@@ -49,6 +49,7 @@ void fragment() {
 
 var _root: Control
 var _black: ColorRect
+var _curtain: ColorRect
 var _pic: TextureRect
 var _video: VideoStreamPlayer
 var _blur: ColorRect          # over the picture while it changes (D-226)
@@ -96,6 +97,11 @@ func _ready() -> void:
 	hints.setup([[["interact"], ""]], 1)
 	_hint = hints
 	_root.add_child(hints)
+	_curtain = ColorRect.new()
+	_curtain.color = Color(0, 0, 0, 0)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_curtain)
 	visible = false
 
 
@@ -169,10 +175,17 @@ func covers() -> bool:
 
 
 ## `t` of `total` ticks into it.
-func show_at(t: int, total: int, dt: float) -> void:
+func show_at(t: int, total: int, dt: float, blackout: float = 0.0) -> void:
+	if blackout > 0.0:
+		visible = true
+		_curtain.color.a = smoothstep(0.0, 0.8, blackout)
+	else:
+		if _curtain.color.a >= 1.0 and _open:
+			snap()
+		_curtain.color.a = move_toward(_curtain.color.a, 0.0, dt / FADE)
 	_a = move_toward(_a, 1.0 if _open else 0.0, dt / FADE)
 	_root.modulate.a = _a
-	if not _open and _a <= 0.0:
+	if not _open and _a <= 0.0 and _curtain.color.a <= 0.0:
 		visible = false
 	var screen := get_viewport().get_visible_rect().size   # (wider or taller than 1920 x 1080 on other shapes)
 	var kind: String = _def.get("kind", "scroll")

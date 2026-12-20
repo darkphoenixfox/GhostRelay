@@ -481,6 +481,18 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.0, 4, 12), flat(is("enemy", i) ? HELPER.sel : HELPER.enemy, 0.8));
     body.position.y = 0.78;
     g.add(body, arrow(HELPER.enemy, 0.4));
+    const c = spec.containment;
+    const pair = c && [c, ...c.linked ?? []].find(p => p.enemy === e.id);
+    if (pair && e.off) {
+      const vessel = spec.props?.find(p => p.vessel && p.name === pair.subject);
+      if (vessel) {
+        const start = new THREE.Vector3(...vessel.pos);
+        start.y += vessel.size[1] + 1.5;
+        const delta = g.position.clone().sub(start);
+        const length = delta.length();
+        if (length > 0.01) group.add(new THREE.ArrowHelper(delta.normalize(), start, length, 0x5eead4, 0.3, 0.14));
+      }
+    }
     g.userData.sel = { k: "enemy", i };
     group.add(g);
     picks.push(g);

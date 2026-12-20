@@ -2,7 +2,7 @@
 
 Act I, The Lazaret. Painted room.
 
-**In play**  The equipment bench holds the handgun. The shotgun and slugs are temporary test placements. The campaign shotgun unlocks later. This room also holds the phone clue for the armor case and the training chair. The office keycard opens decontamination.
+**In play**  The equipment bench holds the handgun. Leave the rest of the bench free. The shotgun is in the armory. This room also holds the phone clue for the armor case and the training chair. The office keycard opens decontamination.
 
 ## The room
 
@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `armor_case`,
 
 ## Camera a
 
-From (-4.8, 2.85, 1.8) looking at (1, 0.6, -1), field of view 55 degrees vertical, 1920x1080.
+From (-4.8, 2.85, 1.8) looking at (1, 0.6, -1), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the desk between the two distinct exits. The north door has a card reader and the east door has a keypad.
 
@@ -38,7 +38,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.6, 2.8, -0.6) looking at (-2.6, 0.8, -4.3), field of view 55 degrees vertical, 1920x1080.
+From (0.6, 2.8, -0.6) looking at (-2.6, 0.8, -4.3), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Leave the two damaged tanks to the engine. Match the cable runs and two-tone wall visible in the intro. Leave the west end clear for the opening tank door.
 
@@ -54,7 +54,7 @@ In view, nearest first
 
 ## Camera c
 
-From (2.45, 2.5, -1.8) looking at (-3.676, 0.6, 0.549), field of view 55 degrees vertical, 1920x1080.
+From (2.45, 2.5, -1.8) looking at (-3.676, 0.6, 0.549), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the west equipment bench and suit station beyond the desk. Leave the neural link bay open for the live training chair.
 
@@ -72,3 +72,7 @@ In view, nearest first
 - Keep the render and its depth map aligned. Preserve the floor and walls. Check raised details against walkable space from every camera with the clearance overlay.
 - Show functional doors closed and keep their thresholds clear.
 - Keep transparent surfaces on the glass layer and preserve the matching depth behind them.
+
+The live armor locker offers two suits. Keep its opening and interaction space clear. The engine draws the locker and previews.
+
+Leave an open knee well between the desk pedestals so a seated operator can reach the console.

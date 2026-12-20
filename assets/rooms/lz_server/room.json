@@ -130,7 +130,9 @@
     ]
    ],
    "to": "lz_west_b3",
-   "spawn": "from_lz_server"
+   "spawn": "from_lz_server",
+   "passage": "split",
+   "sign": "WEST B3"
   }
  ],
  "enemies": [],

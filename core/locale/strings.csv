@@ -21,6 +21,9 @@ GR_GAME_OVER_SUB,NO BODY LEFT TO RELAY INTO
 GR_ENEMY_PUNK,GUTTER PUNK
 # --- Items ---
 PICKUP_FOUND,Found a %s. Pick it up?
+OUTFIT_SELECT,Choose your armor
+OUTFIT_FIRST,SUIT I
+OUTFIT_SECOND,SUIT II
 PICKUP_YES,YES
 PICKUP_NO,NO
 ITEM_BLODEX,BLOOD/EX Injector
@@ -41,13 +44,14 @@ LOCK_NEEDS,The door is locked. It needs a %s.
 LOCK_USED,You use the %s. The door is unlocked.
 LOCK_OPEN,The lock clicks open.
 LOCK_SHUT,It's locked.
-INV_NO_ROOM,My belt is full. I'll need to make some space before picking this up.
+INV_NO_ROOM,My belt is full. I'll have to drop something in Inventory first.
 INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
 READ_EXIT,Exit
 INV_HEADER,%s // TERMINAL LINK_v4.2
 INV_TAB_MAP,[ MAP ]
 INV_TAB_NOTES,[ NOTES ]
 INV_TAB_INVENTORY,[ INVENTORY ]
+INV_TAB_SETTINGS,[ SETTINGS ]
 INV_STATUS,STATUS: %s
 INV_STATUS_FINE,FINE
 INV_STATUS_CAUTION,CAUTION
@@ -72,10 +76,13 @@ ITEM_SLUGS,Shotgun slugs
 DESC_SLUGS,Ammunition for the shotgun. Each shell fires a single heavy slug.
 PICKUP_SLUGS,Found shotgun slugs. Pick them up?
 INV_BELT,BELT SLOTS (%d / 5)
+INV_KEY_STACKS,KEY ITEMS (%d)
+INV_BELT_PAGE,‹  %d / %d  ›
 INV_EMPTY,EMPTY
 INV_IN_HAND,[ EQUIPPED ]
 INV_HINT_USE,EQUIP / USE
-INV_HINT_COMBINE,COMBINE
+INV_HINT_DROP,DROP
+INV_DROP_CONFIRM,Drop %s here?
 INV_HINT_EXAMINE,EXAMINE
 INV_HINT_EXIT,EXIT
 INV_HINT_BACK,BACK
@@ -99,6 +106,9 @@ BTN_DPAD_D,D-pad down
 INV_NO_COMBINE,There is nothing to combine the %s with.
 INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP
+INV_MAP_FLOORS,Left / Right   Change floor
+INV_MAP_EXITS,UNEXPLORED EXITS
+INV_MAP_PUZZLE,Unresolved puzzle
 DESC_BLODEX,A BLOOD/EX Injector: a single dose of fast-acting blood regenerator.
 DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
 DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. {aim} Aim (hold)."
@@ -121,6 +131,7 @@ SET_SHINE,CLOTHES REFLECTION
 SET_PICK_WAIT,PICKUP WAIT
 SET_ON,ON
 SET_OFF,OFF
+SET_RESOLUTION,RENDER SIZE
 SET_AA,ANTIALIASING
 SET_AA_OFF,OFF
 SET_AA_FXAA,FXAA
@@ -142,7 +153,7 @@ BTN_ACT_EVADE,EVADE
 BTN_ACT_MOVE,MOVE
 BTN_ACT_TARGET,NEXT TARGET
 BTN_ACT_SHORTCUTS,SHORTCUTS
-BTN_ACT_SETTINGS,SETTINGS
+BTN_ACT_MAP,MAP
 BTN_ACT_INVENTORY,INVENTORY
 BTN_NONE,—
 BTN_RESET,RESET TO DEFAULTS
@@ -161,6 +172,7 @@ MESH_VR_CHAIR,neural training terminal
 DESC_VR_CHAIR,A reclined chair with a neural headset: a combat training terminal.
 ENEMY_VR_ZOMBIE,Training hologram
 ENEMY_VR_NINJA,Training hologram (Hollow)
+ENEMY_CAPOEIRA,Capoeira
 ENEMY_ALTER_EGO,AlterEgo
 ENEMY_UBER_EGO,UberEgo
 TRAINING_ASK,This is a neural training terminal. I can use it to refine my combat skills.
@@ -170,6 +182,7 @@ PROGRAM_WARMUP,Warm up
 PROGRAM_COMBAT,Combat
 PROGRAM_THE_ONE,The One
 PROGRAM_GLITCH,∆Ł̃¥Œ̈R̊ ẞ̌ĢØ¦
+PROGRAM_OPPONENT,Opponent
 PROGRAM_QUIT,Quit simulation
 PROGRAM_DIED,Simulation failed
 PROGRAM_NEXT_WAVE,NEXT WAVE IN %d
@@ -233,6 +246,7 @@ DESC_RELAY_TANK,"A tall steel tank with a curved glass front, cabled to the rela
 DESC_RELAY_TANK_OPEN,"A tall steel tank with its glass door hanging open. The straps inside are still wet."
 RELAY_NODE_LOOK,"A cradle of cables round a glowing core. It hums, low, as if it knows you."
 RELAY_CHAIR_REST,"You lie back. The node's hum fills your head, and the pain drains out of you."
+DECON_ALREADY_RUN,The decontamination cycle has already run.
 RELAY_WAKE_FIRST,I have a feeling I've been here before.
 MESH_LEVER,lever
 DESC_LEVER,A heavy lever.

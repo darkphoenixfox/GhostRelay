@@ -1,4 +1,4 @@
-## The loading screen (D-148): before the game starts, everything it would
+## The loading screen (D-148): before the game starts, shared assets it would
 ## otherwise load or compile in the middle of play is loaded here, a little
 ## each frame, behind a progress bar. That is the models, the sounds, the
 ## effect textures and the first room's pictures; then each model and effect
@@ -88,12 +88,25 @@ static func _test_run() -> bool:
 	return (Config.flag("press") or Config.flag("screenshot")) and not Config.flag("gr-title")
 
 
-## What to load: every model and sound, the effect and scene pictures, and the
-## pictures of the room the game opens in.
+## Desktop keeps opening models resident and streams later rooms at doors.
+## Web preloads every model to avoid blocking its single-threaded loader.
 func _paths() -> Array:
 	var out := []
 	for d in DIRS:
 		_walk(d, d in IMAGES, out)
+	if not OS.has_feature("web"):
+		# Door streaming supplies later outfits and props. Pinning the entire
+		# cast and every room's furniture here starves UHD render targets.
+		var start := RoomData.load_room(RoomData.start_room())
+		var initial := {}
+		for obj in start.get("meshes", []):
+			initial[ItemKinds.model(obj.type)] = true
+		out = out.filter(func(path: String):
+			if path.begins_with("res://assets/models/props/"):
+				return initial.has(path)
+			if path.begins_with("res://assets/models/characters/"):
+				return path.get_slice("/", 5) in ["kuno_bare", "kunoichi", "cyberzombie"]
+			return true)
 	out.append_array(RoomData.room_images(RoomData.start_room()))
 	return out
 
@@ -148,7 +161,7 @@ func _warm_scene() -> SubViewport:
 	var x := -1.2
 	for kind in Library.ids("items") + Library.ids("meshes"):
 		var path: String = ItemKinds.model(kind)
-		if path != "" and ResourceLoader.exists(path):
+		if path != "" and ResourceLoader.exists(path) and (OS.has_feature("web") or ResourceLoader.has_cached(path)):
 			var m: Node3D = load(path).instantiate()
 			m.position = Vector3(x, 0.5, 1.0)
 			vp.add_child(m)

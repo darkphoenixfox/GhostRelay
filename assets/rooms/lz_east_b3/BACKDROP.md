@@ -20,7 +20,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-0.82, 2.78, -9.368) looking at (0.338, 0.099, -14.586), field of view 45.7 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -9.368) looking at (0.338, 0.099, -14.586), field of view 45.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the checkpoint end and the nearby maintenance turn.
 
@@ -31,7 +31,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.58, 2.55, -4.481) looking at (-0.239, 0.14, -9.737), field of view 44.1 degrees vertical, 1920x1080.
+From (0.58, 2.55, -4.481) looking at (-0.239, 0.14, -9.737), field of view 44.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the maintenance threshold as a landmark on the long northern stretch.
 
@@ -43,7 +43,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-0.38, 2.78, 0.406) looking at (0.157, 0.172, -4.872), field of view 44.4 degrees vertical, 1920x1080.
+From (-0.38, 2.78, 0.406) looking at (0.157, 0.172, -4.872), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Pick out the security reader against the west wall.
 
@@ -55,7 +55,7 @@ In view, nearest first
 
 ## Camera d
 
-From (0.88, 2.55, -5.294) looking at (-0.363, 0.096, -0.087), field of view 44.9 degrees vertical, 1920x1080.
+From (0.88, 2.55, -5.294) looking at (-0.363, 0.096, -0.087), field of view 44.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the collapse beyond the barricade and keep the office doors visible.
 
@@ -67,7 +67,7 @@ In view, nearest first
 
 ## Camera e
 
-From (-0.75, 2.78, -0.406) looking at (0.31, 0.109, 4.825), field of view 45.5 degrees vertical, 1920x1080.
+From (-0.75, 2.78, -0.406) looking at (0.31, 0.109, 4.825), field of view 45.5 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the rubble across the full width of the passage and the space to turn back.
 
@@ -75,18 +75,6 @@ In view, nearest first
 
 - barricade (center, 3.3 m)
 - collapsed passage (center, 6.4 m to the front edge)
-
-## Camera fight
-
-From (0.15, 2.55, 0.05) looking at (-0.073, 0.117, -5.522), field of view 42.9 degrees vertical, 1920x1080. Combat view.
-
-Keep the fight at the security door close enough to read both combatants.
-
-In view, nearest first
-
-- Security wing door (left, 6.3 m)
-- Maintenance passage door (center, 14.4 m)
-- Orison checkpoint door (center, 17.2 m)
 
 ## Paint notes
 

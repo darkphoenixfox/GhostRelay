@@ -21,7 +21,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (-2.307, 2.78, -0.82) looking at (-7.655, 0.045, 0.367), field of view 45.9 degrees vertical, 1920x1080.
+From (-2.307, 2.78, -0.82) looking at (-7.655, 0.045, 0.367), field of view 45.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep the stairwell and clinical corridor approaches distinct at the west end.
 
@@ -33,7 +33,7 @@ In view, nearest first
 
 ## Camera b
 
-From (4.65, 2.55, 0.58) looking at (-1.617, -0.257, -0.397), field of view 45.3 degrees vertical, 1920x1080.
+From (4.65, 2.55, 0.58) looking at (-1.617, -0.257, -0.397), field of view 45.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Let the sealed shaft panels contrast with the working junctions at either end.
 
@@ -47,7 +47,7 @@ In view, nearest first
 
 ## Camera d
 
-From (-1.092, 2.78, -0.38) looking at (6.002, -0.565, 0.341), field of view 46.7 degrees vertical, 1920x1080.
+From (-1.092, 2.78, -0.38) looking at (6.002, -0.565, 0.341), field of view 46.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the pharmacy threshold clear of the trolley and the turn into the service corridor beyond it.
 

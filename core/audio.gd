@@ -134,6 +134,12 @@ func play_pool(pool: String, volume_db: float = 0.0, pitch: float = 1.0) -> int:
 	return i
 
 
+## A positional player uses the same no-repeat selection as the main mix.
+func pool_stream(pool: String) -> AudioStream:
+	var i := _pick(pool)
+	return _pools[pool][i] if i >= 0 else null
+
+
 func _pick(pool: String) -> int:
 	var n: int = _pools.get(pool, []).size()
 	if n == 0:

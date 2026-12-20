@@ -49,7 +49,8 @@
     0.6,
     0.15
    ],
-   "block": true
+   "block": true,
+   "relief": "motor"
   },
   {
    "name": "gen_2",
@@ -68,7 +69,8 @@
     0.6,
     0.15
    ],
-   "block": true
+   "block": true,
+   "relief": "motor"
   },
   {
    "name": "catwalk",
@@ -104,7 +106,8 @@
     0.1,
     0.1,
     0.12
-   ]
+   ],
+   "relief": "vent"
   },
   {
    "name": "drain",
@@ -312,7 +315,9 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_generator"
+   "spawn": "from_lz_generator",
+   "passage": "split",
+   "sign": "EAST B4"
   }
  ],
  "spawns": {
@@ -325,6 +330,7 @@
  "enemies": [
   {
    "kind": "grey_guard",
+   "body": "decontamination_worker",
    "pos": [
     1.668,
     1
@@ -771,5 +777,18 @@
     }
    ]
   }
- ]
+ ],
+ "map_goals": [
+  "flag:power"
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "motor",
+  "pos": [
+   -2.44,
+   -3.18
+  ],
+  "db": -15
+ },
+ "services": "power"
 }

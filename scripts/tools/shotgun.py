@@ -67,7 +67,7 @@ def split_pump(gun):
 root = Path.cwd()
 out = root / "assets/models/items"
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(root / "temp/shotgun.glb"))
+bpy.ops.import_scene.gltf(filepath=str(root / "assets/source/items/shotgun.glb"))
 gun = next(o for o in bpy.context.scene.objects if o.type == "MESH")
 # 86 cm overall. Grip origin, muzzle toward Godot +Z.
 gun.data.transform(Matrix.Scale(0.45, 4) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation((-0.37, 0, -0.01)) @ gun.matrix_world)

@@ -49,7 +49,8 @@
     0.85,
     0.95
    ],
-   "glass": true
+   "glass": true,
+   "relief": "window"
   },
   {
    "name": "desk",
@@ -68,7 +69,8 @@
     0.1,
     0.12
    ],
-   "block": true
+   "block": true,
+   "relief": "console"
   },
   {
    "name": "diagram",
@@ -264,7 +266,9 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_observation"
+   "spawn": "from_lz_observation",
+   "passage": "split",
+   "sign": "NORTH B3"
   }
  ],
  "spawns": {
@@ -325,6 +329,16 @@
     0,
     1.05
    ]
+  },
+  {
+   "id": "specimen_carrier_abandoned",
+   "type": "specimen_carrier",
+   "pos": [
+    0.27,
+    0.917,
+    -2.245
+   ],
+   "yaw": 4
   }
  ],
  "events": [
@@ -357,6 +371,28 @@
      "preview": "screen"
     }
    ]
+  }
+ ],
+ "foot_surface": "rubber",
+ "ambience": {
+  "sound": "server",
+  "pos": [
+   0.0,
+   -2.19
+  ],
+  "db": -20
+ },
+ "services": "clinic",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.26,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

@@ -39,6 +39,7 @@ export const TRIGGERS: Kind[] = [
   { v: "leave_room", label: "Player leaves the room", group: "Places", fields: [{ ...room, tip: "Empty = this room (any room, for a Library event)" }] },
   { v: "enter_area", label: "Player walks into an area", group: "Places", fields: [{ k: "area", label: "Area", t: "id", ref: "area" }] },
   { v: "leave_area", label: "Player walks out of an area", group: "Places", fields: [{ k: "area", label: "Area", t: "id", ref: "area" }] },
+  { v: "spawn_in_view", label: "Camera reveals an enemy spawn", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }], tip: "On room entry or a camera cut, when the spawn position comes into frame. Works with switched-off spawns. Ignores walls." },
   { v: "enemy_sees", label: "An enemy sees the player", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", optional: true, ref: "enemy", tip: "Empty = any" }] },
   { v: "enemy_dead", label: "An enemy dies", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", optional: true, ref: "enemy", tip: "Empty = any" }] },
   { v: "room_clear", label: "The last enemy in the room dies", group: "Enemies", fields: [] },
@@ -50,6 +51,7 @@ export const TRIGGERS: Kind[] = [
   { v: "var", label: "A variable changes", group: "State", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }] },
   { v: "hp_below", label: "Player's life falls below…", group: "State", fields: [{ k: "hp", label: "Life points", t: "int", def: 25, min: 1, max: 100 }] },
   { v: "death", label: "Player dies", group: "State", fields: [] },
+  { v: "signal_lost", label: "Death fade reaches black", group: "State", fields: [], tip: "After the fall, before waking at a relay. Excludes training programs." },
   { v: "relay", label: "Player wakes in a new body", group: "State", fields: [], tip: "After a death: at the relay node last synced (D-288)" },
   { v: "start", label: "A new game starts", group: "State", fields: [] },
 ];
@@ -73,14 +75,18 @@ export const ACTIONS: Kind[] = [
     { k: "note", label: "Keep it in NOTES", t: "bool", def: true },
     { k: "preview", label: "Preview", t: "id", optional: true, tip: "Item or mesh ID, PNG name in assets/scenes without extension, or paper, sticky, card, clipboard, screen, diagram, map, plaque. Leave blank for the original object." },
   ], tip: "Show the subject of a clue beside its text" },
-  { v: "cinematic", label: "Play a cinematic", group: "Show", fields: [{ k: "cinematic", label: "Cinematic", t: "id", ref: "cinematic" }] },
+  { v: "fade_out", label: "Fade to black", group: "Show", fields: [], tip: "Freeze the room and fade to black for 0.4 seconds. The following actions start under black, then fade into view." },
+  { v: "cinematic", label: "Play a cinematic", group: "Show", fields: [{ k: "cinematic", label: "Cinematic", t: "id", ref: "cinematic" }, { k: "default_only", label: "Only in original outfit", t: "bool", def: false }] },
   { v: "panel", label: "Open a panel", group: "Show", fields: [{ k: "panel", label: "Panel", t: "id", ref: "panel" }] },
   { v: "sound", label: "Play a sound", group: "Show", fields: [{ k: "file", label: "Sound", t: "file", ref: "sound" }] },
   { v: "music", label: "Change the music", group: "Show", fields: [{ k: "track", label: "Track", t: "file", optional: true, ref: "music", tip: "Empty = back to the usual music" }] },
   { v: "camera", label: "Hold the picture on a camera", group: "Show", fields: [{ k: "cam", label: "Camera", t: "id", optional: true, ref: "camera", tip: "Empty = let go. It also lets go when the player leaves the room" }] },
   { v: "backdrop", label: "Switch the room's paintings", group: "Show", fields: [{ k: "set", label: "Painting set", t: "id", optional: true, tip: "Its pictures are cam_<camera>_paint_<set>.png. Empty = the usual paintings" }] },
   { v: "ask", label: "Ask a question (YES / NO)", group: "Show", fields: [{ k: "text", label: "Question", t: "long", tip: "_between underscores_ = in cyan" }, { k: "no_var", label: "NO sets variable", t: "id", optional: true, ref: "var", tip: "Set to 1 when the player answers NO (empty = none)" }], tip: "YES goes on with this event's next actions; NO ends the event there. The thing it is about turns beside the question" },
-  { v: "offer", label: "Offer an item (YES / NO)", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }], tip: "NO ends the event there: what follows only happens if the player takes it" },
+  { v: "offer", label: "Offer an item", group: "Items", fields: [
+    { k: "item", label: "Item", t: "id", ref: "item" },
+    { k: "alternate", label: "Alternate armor folder", t: "id", optional: true, tip: "For armor, offer two suits. Use a compatible character folder with full.gltf, e.g. noor_field. Empty keeps YES / NO." }
+  ], tip: "Declining ends the event. On an armor choice, Cancel leaves both in the locker." },
   { v: "give", label: "Give an item", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
   { v: "take", label: "Take an item away", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
   { v: "unlock", label: "Unlock a door", group: "World", fields: [{ k: "door", label: "Door", t: "id", ref: "door" }, room] },
@@ -89,14 +95,16 @@ export const ACTIONS: Kind[] = [
   { v: "emitter_off", label: "Switch a particle emitter off", group: "World", fields: [{ k: "emitter", label: "Emitter", t: "id", ref: "emitter" }, room], tip: "The particles in the air finish their lives" },
   { v: "state", label: "Put a mesh in a state", group: "World", fields: [{ k: "mesh", label: "Mesh", t: "id", ref: "mesh" }, { k: "state", label: "State", t: "id", ref: "state" }, room] },
   { v: "spawn", label: "Switch an enemy spawn on", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }] },
-  { v: "wake", label: "Wake an enemy lying in wait", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy", tip: "One whose spawn starts lying down: it gets up and hunts" }] },
+  { v: "wake", label: "Wake an enemy lying in wait", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy", tip: "One whose spawn starts lying down: it gets up and hunts" }, { k: "rise_skip", label: "Skip rise (%)", t: "int", min: 0, max: 99, def: 0, tip: "For zombies after a cinematic. Zero plays the full rise." }] },
   { v: "remove", label: "Switch an enemy spawn off", group: "World", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }] },
   { v: "move", label: "Move the player to a room", group: "Player", fields: [{ k: "room", label: "Room", t: "id", ref: "room" }, { k: "spawn", label: "Spawn", t: "id", ref: "spawn" }] },
   { v: "heal", label: "Give the player life", group: "Player", fields: [value(25, "Life points")] },
+  { v: "place_player", label: "Position the player in this room", group: "Player", fields: [{ k: "spawn", label: "Position and facing", t: "id", ref: "spawn" }], tip: "Place the player at a local spawn without reloading the room. Use after a cinematic or under a fade." },
   { v: "turn_away", label: "Turn the player's back to it", group: "Player", fields: [], tip: "The player faces away from what the event is about: the thing used (D-339)" },
   { v: "hurt", label: "Take life from the player", group: "Player", fields: [value(10, "Life points")] },
   { v: "sync", label: "Sync with a relay node (save)", group: "Player", fields: [{ k: "spawn", label: "Wake at spawn", t: "id", ref: "spawn" }], tip: "From now on a new body wakes at this spawn of this room, and the game is saved (D-288). Not in a training program" },
   { v: "programs", label: "Open the training programs", group: "Player", fields: [], tip: "The neural training's menu (D-257): the Library's programs, then Quit simulation. A program moves the player into its room with only what it gives; dying there shows the menu again, and Quit brings the player back where they were, as they were" },
+  { v: "costume", label: "Change armored outfit", group: "Player", fields: [{ k: "body", label: "Character folder", t: "id", optional: true, tip: "Six compatible parts in assets/models/characters, e.g. kunoichi_blue. Empty restores the original suit." }] },
   { v: "control", label: "Take or give back the pad", group: "Player", fields: [{ k: "on", label: "Player can move", t: "bool", def: false }], tip: "Give it back with a timer or after a wait, or the player is stuck" },
   { v: "set", label: "Set a variable", group: "Flow", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }, value(1)] },
   { v: "add", label: "Add to a variable", group: "Flow", fields: [{ k: "var", label: "Variable", t: "id", ref: "var" }, value(1, "Add")] },
@@ -163,7 +171,9 @@ function entry<T>(table: Kind[], key: "on" | "is" | "do", raw: unknown, path: st
   const out: Record<string, unknown> = { [key]: kind.v };
   for (const f of kind.fields) {
     const v = o[f.k];
-    if (f.k === "preview" && (v == null || v === "")) continue;
+    if (f.k === "rise_skip" && v == null) continue;
+    if (f.k === "default_only" && (v == null || v === false)) continue;
+    if ((f.k === "preview" || f.k === "alternate") && (v == null || v === "")) continue;
     if (many(f, key) && Array.isArray(v)) {
       if (v.length > 32) fail(`${path}.${f.k}`, "at most 32 names");
       const list = [...new Set(v.map((x, i) => field({ ...f, optional: false }, x, `${path}.${f.k}[${i}]`) as string))];

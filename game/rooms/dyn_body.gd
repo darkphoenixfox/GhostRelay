@@ -328,19 +328,53 @@ static func collide(a, b) -> float:
 	return met
 
 
-## A standing body (`rad` round at (cx, cz), not moved by it) in its way: it is
-## put clear and bounces off. Returns how fast it came at it.
-func meet_round(cx: float, cz: float, rad: float) -> float:
-	var pl := pill()
-	var c := Vector2(p.x, p.z)
-	var d := Vector2(pl[0], pl[1])
-	var near: Array = Geom.segments_nearest(c - d, c + d, Vector2(cx, cz), Vector2(cx, cz))
-	var gap: Vector2 = near[0] - Vector2(cx, cz)
+## Use the projected model outline for a fallen or rotated prop. Reuse its
+## local hull while it translates, including for sleeping props.
+var _plan_basis := Basis.IDENTITY
+var _plan: Array = []
+
+
+func footprint() -> Array:
+	if _plan.is_empty() or q != _plan_basis:
+		_plan_basis = q
+		var points := PackedVector2Array()
+		if shape == "ball":
+			for i in 12:
+				points.append(Vector2.from_angle(i * TAU / 12.0) * radius)
+		else:
+			for corner in _hull():
+				points.append(Vector2(corner.x, corner.z))
+		var hull := Geometry2D.convex_hull(points)
+		_plan = []
+		for i in hull.size() - 1:   # closed ring
+			_plan.append(hull[i])
+	var poly: Array = []
+	for v2 in _plan:
+		poly.append([p.x + v2.x, p.z + v2.y])
+	return poly
+
+
+func penetration(at: Vector2, rad: float) -> Vector2:
+	var delta := Vector2(p.x, p.z) - at
+	if delta.length_squared() > pow(he.length() + rad, 2) or p.y - reach_y() - ground > 1.6:
+		return Vector2.ZERO
+	var poly := footprint()
+	var near := Geom.nearest_edge(poly, at.x, at.y)
+	var gap := Vector2(near[0], near[1]) - at
 	var dist := gap.length()
-	var depth: float = pl[2] + rad - dist
-	if depth <= 0.0 or p.y - reach_y() - ground > 1.6:
+	if dist < 0.00001:
+		return delta.normalized() * rad
+	if Geom.inside(poly, at.x, at.y):
+		return -gap * ((rad + dist) / dist)
+	return gap * (maxf(rad - dist, 0.0) / dist)
+
+
+func meet_round(cx: float, cz: float, rad: float) -> float:
+	var pen := penetration(Vector2(cx, cz), rad)
+	if pen == Vector2.ZERO:
 		return 0.0
-	var n2 := gap / dist if dist > 0.0001 else Vector2.RIGHT
+	var depth := pen.length()
+	var n2 := pen / depth
 	var n := Vector3(n2.x, 0.0, n2.y)
 	p += n * depth
 	var at := Vector3(cx + n2.x * rad, clampf(p.y, ground + 0.2, ground + 1.4), cz + n2.y * rad)

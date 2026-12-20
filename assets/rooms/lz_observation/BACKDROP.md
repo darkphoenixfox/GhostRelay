@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `office_chair
 
 ## Camera a
 
-From (0.18, 2.72, 2.58) looking at (0.041, 0.614, -1.324), field of view 61.3 degrees vertical, 1920x1080.
+From (0.18, 2.72, 2.58) looking at (0.041, 0.614, -1.324), field of view 61.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the diagram and pad against the glow of the vats beyond the glass.
 
@@ -32,7 +32,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.43, 2.53, -2.53) looking at (-0.084, 0.556, 1.33), field of view 62 degrees vertical, 1920x1080.
+From (-0.43, 2.53, -2.53) looking at (-0.084, 0.556, 1.33), field of view 62 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look back over the desk edge toward the east exit from inside the booth. The window stays behind the lens. Keep the floor clear for the two loose chairs.
 

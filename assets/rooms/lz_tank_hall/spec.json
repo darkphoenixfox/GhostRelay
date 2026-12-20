@@ -49,7 +49,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "vat_01_base",
@@ -68,7 +70,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "vat_02_base",
@@ -87,7 +91,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "vat_10_base",
@@ -106,7 +112,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "vat_11_base",
@@ -125,7 +133,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "vat_12_base",
@@ -144,7 +154,9 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "vat",
+   "vessel": true
   },
   {
    "name": "glass_floor",
@@ -180,7 +192,8 @@
     0.04,
     0.04,
     0.05
-   ]
+   ],
+   "relief": "pipes"
   },
   {
    "name": "obs_window",
@@ -198,7 +211,8 @@
     0.6,
     0.85,
     0.95
-   ]
+   ],
+   "relief": "window"
   },
   {
    "name": "door_lz_research",
@@ -531,7 +545,9 @@
     ]
    ],
    "to": "lz_research",
-   "spawn": "from_lz_tank_hall"
+   "spawn": "from_lz_tank_hall",
+   "passage": "split",
+   "sign": "RESEARCH"
   }
  ],
  "spawns": {
@@ -550,6 +566,18 @@
     1.52
    ],
    "yaw": 180,
+   "hp_scale": 2,
+   "off": true
+  },
+  {
+   "id": "relapse_2",
+   "kind": "relapse",
+   "pos": [
+    1.08,
+    1.52
+   ],
+   "yaw": 180,
+   "hp_scale": 2,
    "off": true
   }
  ],
@@ -670,7 +698,10 @@
    "when": {
     "on": "interact",
     "what": "prop",
-    "id": "vat_01_base"
+    "id": [
+     "vat_01_base",
+     "vat_11_base"
+    ]
    },
    "if": [
     {
@@ -697,12 +728,16 @@
   {
    "when": {
     "on": "enemy_dead",
-    "enemy": "relapse_1"
+    "enemy": ""
    },
    "do": [
     {
+     "do": "music",
+     "track": ""
+    },
+    {
      "do": "message",
-     "text": "Under the grey wire, its face is yours.",
+     "text": "Under the grey wire, they both have your face.",
      "arg": ""
     },
     {
@@ -711,13 +746,29 @@
      "value": 1
     }
    ],
-   "once": true
+   "once": true,
+   "if": [
+    {
+     "is": "enemies",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "is": "var",
+     "var": "hall_breach",
+     "op": "==",
+     "value": 2
+    }
+   ]
   },
   {
    "when": {
     "on": "hit",
     "what": "prop",
-    "id": "vat_01_base"
+    "id": [
+     "vat_01_base",
+     "vat_11_base"
+    ]
    },
    "if": [
     {
@@ -769,7 +820,7 @@
    ]
   },
   {
-   "name": "Relapse breaks containment",
+   "name": "Both Relapses break containment",
    "when": {
     "on": "var",
     "var": "hall_breach"
@@ -788,13 +839,24 @@
      "on": false
     },
     {
-     "do": "camera",
-     "cam": "breach"
-    },
-    {
      "do": "timer",
      "timer": "hall_release",
      "seconds": 2.4
+    },
+    {
+     "do": "fade_out"
+    },
+    {
+     "do": "music",
+     "track": "boss_1.ogg"
+    },
+    {
+     "do": "cinematic",
+     "cinematic": "relapse_wake"
+    },
+    {
+     "do": "camera",
+     "cam": "breach"
     },
     {
      "do": "sound",
@@ -802,7 +864,7 @@
     },
     {
      "do": "wait",
-     "seconds": 1.45
+     "seconds": 0.75
     },
     {
      "do": "camera",
@@ -811,7 +873,7 @@
    ]
   },
   {
-   "name": "Relapse lands in the aisle",
+   "name": "Both Relapses land in the aisle",
    "when": {
     "on": "timer",
     "timer": "hall_release"
@@ -824,7 +886,10 @@
     },
     {
      "do": "spawn",
-     "enemy": "relapse_1"
+     "enemy": [
+      "relapse_1",
+      "relapse_2"
+     ]
     },
     {
      "do": "camera",
@@ -835,6 +900,73 @@
      "on": true
     }
    ]
+  },
+  {
+   "name": "Resume the Tank Hall fight",
+   "when": {
+    "on": "enter_room",
+    "room": ""
+   },
+   "if": [
+    {
+     "is": "enemies",
+     "op": ">",
+     "value": 0
+    }
+   ],
+   "do": [
+    {
+     "do": "music",
+     "track": "boss_1.ogg"
+    }
+   ]
+  },
+  {
+   "name": "Leave Tank Hall",
+   "when": {
+    "on": "leave_room",
+    "room": ""
+   },
+   "do": [
+    {
+     "do": "music",
+     "track": ""
+    }
+   ]
+  }
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "fluid",
+  "pos": [
+   -4.09,
+   -1.13
+  ],
+  "db": -15
+ },
+ "containment": {
+  "subject": "vat_01_base",
+  "enemy": "relapse_1",
+  "state": "hall_breach",
+  "timer": "hall_release",
+  "linked": [
+   {
+    "subject": "vat_11_base",
+    "enemy": "relapse_2"
+   }
+  ]
+ },
+ "services": "clinic",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.26,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

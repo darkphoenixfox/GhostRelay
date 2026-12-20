@@ -267,7 +267,9 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lz_cafeteria"
+   "spawn": "from_lz_cafeteria",
+   "passage": "split",
+   "sign": "CORRIDOR"
   },
   {
    "id": "to_lz_kitchen",
@@ -290,7 +292,9 @@
     ]
    ],
    "to": "lz_kitchen",
-   "spawn": "from_lz_cafeteria"
+   "spawn": "from_lz_cafeteria",
+   "passage": "split",
+   "sign": "KITCHEN"
   }
  ],
  "enemies": [
@@ -307,6 +311,7 @@
   },
   {
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     -3.028,
     -2.2
@@ -333,6 +338,7 @@
   },
   {
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     3.028,
     0.8
@@ -419,7 +425,7 @@
    "pos": [
     1.84,
     0,
-    -0.56
+    -0.5
    ],
    "yaw": -30,
    "dynamic": true,

@@ -6,7 +6,7 @@ import { ClipboardPaste, DoorClosed, Film, Frame, Move, Scaling, Upload } from "
 import { api, assetUrl, pastedImage, type Files } from "../api";
 import { keyWhite } from "./keyWhite";
 import { DOOR_TYPES, doorImages, type DoorLook, type DoorType, type Vec2 } from "../../../shared/schema.ts";
-import { Hint, Label, Scrub, Section, Segmented, Select, Slider } from "../ui";
+import { Hint, Label, Scrub, Section, Segmented, Select, Slider, Toggle } from "../ui";
 
 interface Props {
   room: string;
@@ -68,6 +68,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
   const set = (patch: Partial<DoorLook>, preview = false) => {
     const n: DoorLook = { ...L, ...patch };
     if (n.offset && !n.offset[0] && !n.offset[1]) delete n.offset;
+    if (n.type !== "swing" || !n.push) delete n.push;
     if (n.type !== "swing" || !n.hinge) delete n.hinge;
     if (n.scale === undefined || Math.abs(n.scale - 1) < 1e-4) delete n.scale;
     setLook(n, preview);
@@ -161,7 +162,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
     hingeLeft = ((off[0] + hinge * sc) / fs.w) * 100;
     const right = hinge > ds.w / 2;
     let transform = "";
-    if (L.type === "swing") transform = `rotateY(${(right ? 1 : -1) * OPEN_DEG * open}deg)`;
+    if (L.type === "swing") transform = `rotateY(${(right ? 1 : -1) * (L.push ? -1 : 1) * OPEN_DEG * open}deg)`;
     else if (L.type !== "video") {
       const d = { slide_up: [0, -1], slide_down: [0, 1], slide_left: [-1, 0], slide_right: [1, 0] }[L.type as Exclude<DoorType, "swing" | "video">];
       transform = `translate(${d[0] * 102 * open}%, ${d[1] * 102 * open}%)`;
@@ -178,6 +179,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
     <Section icon={Film} title="Door sequence">
       <Select icon={DoorClosed} label="How it opens" value={L.type} options={DOOR_TYPES.map((t) => ({ v: t.v, label: t.label }))}
         onChange={(v) => set({ type: v as DoorType })} />
+      {L.type === "swing" && <Toggle label="Push away from camera" tip="On the return side, reverse the hinge side and switch between push and pull." value={L.push} onChange={(push) => set({ push })} />}
       {L.type === "video" && <VideoDoor room={room} name={names.video} has={names.video in files} length={L.length} onFiles={setFiles} onStatus={onStatus}
         onLength={(length) => set({ length })} />}
       {L.type !== "video" && <>
@@ -226,7 +228,7 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
           </div>
           <Hint>
             {useOld ? `Showing the older paintings ${src.door} and ${src.frame}; uploads are saved as ${names.door} and ${names.frame}. ` : ""}
-            X and Y are in the frame painting's pixels, the hinge in the door painting's. {L.type === "swing" ? `Hinged ${hinge > ds.w / 2 ? "right" : "left"}: it swings toward the camera.` : "It slides behind the frame and out of sight."}
+            X and Y are in the frame painting's pixels, the hinge in the door painting's. {L.type === "swing" ? `Hinged ${hinge > ds.w / 2 ? "right" : "left"}: it swings ${L.push ? "away from" : "toward"} the camera.` : "It slides behind the frame and out of sight."}
           </Hint>
         </>
       ) : (

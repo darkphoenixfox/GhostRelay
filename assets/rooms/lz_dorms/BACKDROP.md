@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `ca
 
 ## Camera a
 
-From (2.3, 2.83, -0.65) looking at (-5.034, 0.335, -0.167), field of view 64.7 degrees vertical, 1920x1080.
+From (2.3, 2.83, -0.65) looking at (-5.034, 0.335, -0.167), field of view 64.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the west bunks and lockers together. Reserve the low bunk surface for a pickup.
 
@@ -31,7 +31,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-7.3, 2.83, 0.1) looking at (0, 0.425, 0.026), field of view 65.1 degrees vertical, 1920x1080.
+From (-7.3, 2.83, 0.1) looking at (0, 0.425, 0.026), field of view 65.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look across the dormitory to the entrance. Leave space to walk around the kettle table.
 
@@ -48,7 +48,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-2.28, 2.8, 0.48) looking at (5.03, 0.363, 0.125), field of view 65.1 degrees vertical, 1920x1080.
+From (-2.28, 2.8, 0.48) looking at (5.03, 0.363, 0.125), field of view 65.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Make the gap in the east bunks read as a doorway. The photograph belongs at the southern end of this row.
 
@@ -63,7 +63,7 @@ In view, nearest first
 
 ## Camera fight
 
-From (-0.9, 2.6, 0.6) looking at (4.202, 0.022, -3.71), field of view 37.3 degrees vertical, 1920x1080. Combat view.
+From (-0.9, 2.6, 0.6) looking at (4.202, 0.022, -3.71), field of view 37.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
 
 Hold a closer view of the northeast entrance and the open floor where the runner closes in.
 

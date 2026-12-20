@@ -33,7 +33,10 @@ Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#comba
 | Dodge sideways or back | Direction + B or Backspace | Direction + RB / R1 |
 | Item shortcuts | 1, 2, 3 | D-pad |
 | Inventory | Enter or Space | Menu / Options |
-| Settings | Esc | Back / Share |
+| Map | M | Back / Share |
+| Settings | Esc | Inventory → R1 / RB → Confirm |
+| Examine item | J or Z | Square / X |
+| Drop selected stack | L or C | Triangle / Y |
 
 The pad's buttons can be changed in Settings > Controls (D-351). In menus, LB / RB (L1 / R1) also switch tabs.
 

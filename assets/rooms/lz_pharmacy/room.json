@@ -145,7 +145,10 @@
    ],
    "to": "lz_north_b4",
    "spawn": "from_lz_pharmacy",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "bolt": "release",
+   "sign": "NORTH B4"
   },
   {
    "id": "to_lz_maintenance",
@@ -168,12 +171,14 @@
     ]
    ],
    "to": "lz_maintenance",
-   "spawn": "from_lz_pharmacy"
+   "spawn": "from_lz_pharmacy",
+   "passage": "ladder_up"
   }
  ],
  "enemies": [
   {
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     1.106,
     1
@@ -185,9 +190,9 @@
   {
    "kind": "blodex",
    "pos": [
-    2.212,
-    0,
-    -2.6
+    1.42,
+    1.22,
+    -0.55
    ],
    "yaw": 40
   },
@@ -195,8 +200,8 @@
    "kind": "blodex",
    "pos": [
     -1.005,
-    0,
-    2.9
+    1.22,
+    1.72
    ],
    "yaw": -20
   }
@@ -394,5 +399,17 @@
  "size": [
   1920,
   1080
+ ],
+ "meshes": [
+  {
+   "id": "trauma_pack_abandoned",
+   "type": "trauma_pack",
+   "pos": [
+    -0.38,
+    1.235,
+    -0.492
+   ],
+   "yaw": -6
+  }
  ]
 }

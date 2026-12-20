@@ -6,7 +6,7 @@
 const d=/*DATA*/,view=document.querySelector('#view'),plan=document.querySelector('#plan')
 document.querySelector('h2').textContent=d.room+' / '+d.camera
 view.width=d.w;view.height=d.h;plan.width=d.shape[1];plan.height=d.shape[0]
-view.style.backgroundImage='url('+d.camera+'_paint.png)'
+view.style.backgroundImage='url('+d.guide+')'
 function paint(canvas,list,color){
  const ctx=canvas.getContext('2d'),img=ctx.getImageData(0,0,canvas.width,canvas.height)
  let n=0

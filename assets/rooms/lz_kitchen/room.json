@@ -171,13 +171,16 @@
     ]
    ],
    "to": "lz_cafeteria",
-   "spawn": "from_lz_kitchen"
+   "spawn": "from_lz_kitchen",
+   "passage": "split",
+   "sign": "CAFETERIA"
   }
  ],
  "enemies": [
   {
    "id": "cook",
    "kind": "grey_brute",
+   "body": "decontamination_worker",
    "pos": [
     1,
     1.164

@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-0.5, 2.82, 3) looking at (-0.026, 0.174, -2.377), field of view 59.4 degrees vertical, 1920x1080.
+From (-0.5, 2.82, 3) looking at (-0.026, 0.174, -2.377), field of view 59.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the north exit past the end of the tool racks. Leave the strip beside the racks clear for supplies.
 
@@ -32,7 +32,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.71, 2.73, -3.16) looking at (0.015, 0.153, 2.377), field of view 57 degrees vertical, 1920x1080.
+From (0.71, 2.73, -3.16) looking at (0.015, 0.153, 2.377), field of view 57 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the parked cart beyond the west fire door and keep its approach clear.
 

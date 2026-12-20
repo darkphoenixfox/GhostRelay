@@ -6,7 +6,9 @@ Act I, The Lazaret. Painted room.
 
 ## The room
 
-The operator desk faces the equipment racks. A translucent display lights the keyboard and papers. Teal cushions, file binders and a pink Orison sign flank the desk. Leave the south half of the third shelf open for Blodex.
+The operator sits on the north side facing south toward the Hall door. Centre the desk at (0, -1.15) with two drawer pedestals flanking an open knee well. Leave room for the live rolling chair at (0.12, -2.14). The keyboard and translucent cyan display face the operator. Keep the card spot at (-0.6, -1.52) clear and stack paperwork at the other end.
+
+The teal couch sits against the southwest corner facing north. Show patched rack cables, drive lights, worn steel and uneven archive files. Leave space on the third shelf for Blodex. The Hall door has an amber tube, steel lever on the left, concealed hinges and no bolt on this face.
 
 The floor spans 8 m east to west and 6 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -18,36 +20,15 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-3.5, 2.7, -2.7) looking at (1, 0.6, 1.4), field of view 55 degrees vertical, 1920x1080.
+From (-3.5, 2.7, -2.7) looking at (1, 0.6, 1.4), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look past the monitor toward the return door. Leave a readable lane between the desk and the couch.
 
-In view, nearest first
-
-- equipment racks (right, 2.8 m)
-- monitor (left, 4.0 m)
-- desk (left, 4.4 m)
-- couch (right, 5.0 m)
-- door frame (right, 6.6 m)
-- hall door (right, 6.8 m)
-- shelf (left, 7.8 m)
-
 ## Camera b
 
-From (3.6, 2.7, 2.6) looking at (-1, 0.6, -1.4), field of view 55 degrees vertical, 1920x1080.
+From (3.6, 2.7, 2.6) looking at (-1, 0.6, -1.4), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the desk surface and the approach beside the server racks. Keep the keycard area free of painted clutter.
-
-In view, nearest first
-
-- shelf (right, 3.1 m)
-- hall door (left, 4.0 m)
-- monitor (center, 5.8 m)
-- desk (center, 5.9 m)
-- neon sign (right, 5.9 m)
-- couch (left, 6.9 m)
-- rack leds (left, 7.6 m)
-- equipment racks (left, 8.0 m)
 
 ## Paint notes
 

@@ -48,7 +48,8 @@
     0.7,
     0.62,
     0.4
-   ]
+   ],
+   "relief": "vent"
   },
   {
    "name": "door_lz_north_b3",
@@ -362,7 +363,10 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "NORTH B3",
+   "violet": true
   },
   {
    "id": "to_lz_research",
@@ -385,7 +389,10 @@
     ]
    ],
    "to": "lz_research",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "RESEARCH",
+   "violet": true
   },
   {
    "id": "to_lz_dorms",
@@ -408,7 +415,10 @@
     ]
    ],
    "to": "lz_dorms",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "DORMS",
+   "violet": true
   },
   {
    "id": "to_lz_server",
@@ -431,7 +441,10 @@
     ]
    ],
    "to": "lz_server",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "SERVER",
+   "violet": true
   }
  ],
  "spawns": {
@@ -456,9 +469,21 @@
    -90
   ]
  },
+ "items": [
+  {
+   "kind": "magazine",
+   "pos": [
+    -1.11,
+    0,
+    -4.35
+   ],
+   "yaw": 35
+  }
+ ],
  "enemies": [
   {
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     0,
     -2
@@ -481,6 +506,28 @@
      "arg": ""
     }
    ]
+  }
+ ],
+ "foot_surface": "concrete",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   1.14,
+   2.0
+  ],
+  "db": -20
+ },
+ "services": "security",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

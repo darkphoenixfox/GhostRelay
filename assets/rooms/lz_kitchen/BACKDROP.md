@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `ca
 
 ## Camera a
 
-From (-0.5, 2.8, 3.06) looking at (-0.075, 0.326, -2.006), field of view 61.2 degrees vertical, 1920x1080.
+From (-0.5, 2.8, 3.06) looking at (-0.075, 0.326, -2.006), field of view 61.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the cooker and freezer across the end of the island, keeping the cafeteria approach clear.
 
@@ -32,7 +32,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.5, 2.7, -2.99) looking at (0.081, 0.316, 2.007), field of view 62.8 degrees vertical, 1920x1080.
+From (0.5, 2.7, -2.99) looking at (0.081, 0.316, 2.007), field of view 62.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the open lane around the foot of the counter and leave space on its top for supplies.
 

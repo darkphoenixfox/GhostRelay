@@ -136,7 +136,7 @@ def runs(mask):
     return np.flatnonzero(np.diff(np.r_[False,mask.ravel(),False])).tolist()
 
 
-def audit(folder, target, camera, plan):
+def audit(folder, target, camera, plan, powered=False):
     """Compare opaque scenic detail to the runtime map. Keep glass panes at
     their registered front face and review glass and behind masks separately."""
     import bpy
@@ -183,6 +183,6 @@ def audit(folder, target, camera, plan):
         print('Check these surfaces', flagged.most_common(12), flush=True)
     stats = {'w':w,'h':h,'changed':runs(changed),'risk':runs(risk),'core':runs(core),
              'plan':runs(plan.centres),'body':runs(plan.body),'shape':plan.body.shape,
-             'camera':cid,'room':folder.name}
+             'camera':cid,'room':folder.name,'guide':cid+('_guide_powered.png' if powered else '_guide.png')}
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf8')
-    (target/(cid+'_review.html')).write_text(template.replace('/*DATA*/',json.dumps(stats)),encoding='utf8')
+    (target/(cid+('_review_powered.html' if powered else '_review.html'))).write_text(template.replace('/*DATA*/',json.dumps(stats)),encoding='utf8')

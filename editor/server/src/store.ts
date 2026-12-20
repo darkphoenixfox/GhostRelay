@@ -43,7 +43,7 @@ export class Store {
   constructor(readonly root: string, readonly backup: string) {}
 
   combat(raw?: unknown) {
-    const file = path.join(this.root, "temp", "combat.json");
+    const file = path.join(this.root, "assets", "training", "combat.json");
     if (raw === undefined) return tuning(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
     const data = tuning(raw);
     fs.mkdirSync(path.dirname(file), { recursive: true });

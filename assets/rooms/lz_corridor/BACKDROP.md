@@ -22,7 +22,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `ca
 
 ## Camera a
 
-From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical, 1920x1080.
+From (-0.82, 2.78, -1.35) looking at (0.266, 0.235, -6.241), field of view 45.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the north junction past the trolley with the morgue approach on the left.
 
@@ -36,7 +36,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.58, 2.55, 2.85) looking at (-0.187, 0.27, -2.071), field of view 43.6 degrees vertical, 1920x1080.
+From (0.58, 2.55, 2.85) looking at (-0.187, 0.27, -2.071), field of view 43.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the cartons and the sealed lab door to distinguish the morgue end from the dining end.
 
@@ -52,7 +52,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical, 1920x1080.
+From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Follow the floor smear toward the parked gurney, with open space on its east side.
 
@@ -66,7 +66,7 @@ In view, nearest first
 
 ## Camera d
 
-From (0.88, 2.55, 1.35) looking at (-0.285, 0.226, 6.232), field of view 44.4 degrees vertical, 1920x1080.
+From (0.88, 2.55, 1.35) looking at (-0.285, 0.226, 6.232), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep both side doors in view on the approach to decontamination.
 
@@ -82,3 +82,5 @@ In view, nearest first
 - Show the sealed Lab 4B entrance as solid double doors with a red reader and a matching red light above.
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+Match the dark steel split slider seen from lz_cafeteria. Use twin recessed grips, a cyan header and CAFETERIA on this face.

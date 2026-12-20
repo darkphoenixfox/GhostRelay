@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `me
 
 ## Camera a
 
-From (0.83, 2.7, 3.16) looking at (0.075, 0.191, -2.211), field of view 59.4 degrees vertical, 1920x1080.
+From (0.83, 2.7, 3.16) looking at (0.075, 0.191, -2.211), field of view 59.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the numbered lower drawers beside the northern table and the clipboard opposite.
 
@@ -39,7 +39,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.72, 2.84, -3.16) looking at (0.068, 0.214, 2.208), field of view 59.1 degrees vertical, 1920x1080.
+From (0.72, 2.84, -3.16) looking at (0.068, 0.214, 2.208), field of view 59.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look past the southern table toward the clear return lane by the entrance.
 

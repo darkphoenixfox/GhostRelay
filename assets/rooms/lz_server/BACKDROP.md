@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (0.22, 2.86, 6.69) looking at (0.01, -0.146, 0), field of view 66.9 degrees vertical, 1920x1080.
+From (0.22, 2.86, 6.69) looking at (0.01, -0.146, 0), field of view 66.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep a clear sightline across the raised floor to the terminal. Keep the west exit visible from the full floor. The relay tank, node and chair stand along the east wall, in that order from north to south. Leave the space west of the tank free for its door and the waking character.
 

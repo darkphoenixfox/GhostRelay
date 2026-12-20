@@ -2,18 +2,18 @@
 
 Act I, The Lazaret
 
-**In play**  V / 02 holds the Relapse. Inspecting or striking its plinth starts the breakout. Taking the Orison card at the north end also releases it if the tank is intact.
+**In play**  V / 02 and V / 05 each hold a suspended Relapse with 20 HP. Inspecting or hitting either plinth or taking the Orison card releases both together.
 
 ## The room
 
-Two banks of steel plinths flank a dark strip of glass flooring. The window high above the south door looks into Observation. Cold green spill runs along both walls. The floor spans 10 m east to west and 11.29 m north to south, with a 5 m ceiling. North is negative z.
+Two banks of steel plinths flank a dark strip of glass flooring. The high south window shows a dark scientific viewing booth above Research. Behind smoked glass, unlit monitors and a microscope frame a faint bloodied scientist slumped against the back wall just right of centre. This is painted scenery only, separate from the playable Observation room. Cold green spill runs along both walls. The floor spans 10 m east to west and 11.29 m north to south, with a 5 m ceiling. North is negative z.
 
 The only exit is the B3 research lab at (0, 5.37).
 
 ## Paint notes
 
-- The six `vat_*_base` props anchor live tanks. Paint the plinths, cable run and room shell. Leave all cylinders, labels, fluid, broken glass, spill and the occupant to Godot. No baked vat masks.
-- Keep the west middle plinth clear. The Relapse lands at (-1.08, 1.52). Keep the aisle and the card at (2.09, -4.5) clear of painted obstructions.
+- The six `vat_*_base` props anchor live tanks. Paint the plinths, cable run and room shell. Leave all cylinders, labels, fluid, broken glass, spill and both occupants to Godot. No baked vat masks.
+- Keep both middle plinths clear. The Relapses land at (-1.08, 1.52) and (1.08, 1.52). Keep the aisle and the card at (2.09, -4.5) clear of painted obstructions.
 - The gas canisters, med cart, IV stand, vapour, pickups and characters are live.
 
 ## Camera a
@@ -38,4 +38,4 @@ Look south toward the research entrance and the observation window.
 
 From (0.3, 2.15, 3.25) looking at (-3.45, 1.66, -0.91), vertical field of view 41 degrees.
 
-Hold on V / 02 for the first 1.45 seconds. Its camera zone lies inside the blocked plinth so only the event calls it. All four paintings and their depth maps are 1920 by 1080.
+Hold on V / 02 for the first 0.75 seconds, then cut wide before both tanks break. Its camera zone lies inside the blocked plinth so only the event calls it. All four paintings are 2560 by 1440. Their depth maps remain 1920 by 1080.

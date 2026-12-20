@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `iv_stand`, `
 
 ## Camera a
 
-From (-0.36, 2.85, 3.38) looking at (-0.095, 0.478, -1.755), field of view 64.3 degrees vertical, 1920x1080.
+From (-0.36, 2.85, 3.38) looking at (-0.095, 0.478, -1.755), field of view 64.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep the three bed ends distinct and the aisle across them open. The drug cabinet is on the right.
 
@@ -35,7 +35,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.36, 2.52, -3.37) looking at (0.096, 0.471, 1.755), field of view 65.8 degrees vertical, 1920x1080.
+From (0.36, 2.52, -3.37) looking at (0.096, 0.471, 1.755), field of view 65.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look between the rails toward the nursing counter and the note board beside the exit. Reserve the counter for Blodex.
 

@@ -194,7 +194,7 @@ class PadDrawing extends Control:
 		JOY_BUTTON_LEFT_STICK: [Vector2(-95, 70), -1, 560], JOY_BUTTON_RIGHT_STICK: [Vector2(95, 70), 1, 560],
 	}
 	## The fixed ones: [where, side, label y (0: a caption under it), what it does (a key)]
-	const FIXED := [[Vector2(-185, -26), -1, 304, "BTN_ACT_SHORTCUTS"], [Vector2(-105, -105), 0, 0, "BTN_ACT_SETTINGS"],
+	const FIXED := [[Vector2(-185, -26), -1, 304, "BTN_ACT_SHORTCUTS"], [Vector2(-105, -105), 0, 0, "BTN_ACT_MAP"],
 		[Vector2(105, -105), 0, 0, "BTN_ACT_INVENTORY"]]
 	const LABEL_W := 230.0
 

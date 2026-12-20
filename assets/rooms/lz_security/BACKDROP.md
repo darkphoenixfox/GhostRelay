@@ -15,11 +15,11 @@ The floor spans 7.23 m east to west and 11 m north to south. The walls are 3 m h
 - **B3 east corridor** at (3.34, 0)
 - **Armory** at (-3.34, -3.5) (initially locked)
 
-Leave enemies and pickups out of the painting. The game also draws `office_chair`, `trash_can`.
+Leave enemies and pickups out of the painting. The game also draws `dispatch_desk`, `booking_desk`, `office_chair`, `trash_can`.
 
 ## Camera a
 
-From (0.64, 2.86, 3.49) looking at (0.083, 0.081, -2.757), field of view 64 degrees vertical, 1920x1080.
+From (0.64, 2.86, 3.49) looking at (0.083, 0.081, -2.757), field of view 64 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Give the console and armory approach separate silhouettes under the CCTV glow.
 
@@ -34,7 +34,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.7, 2.73, -3.56) looking at (0.082, 0.087, 2.758), field of view 63.4 degrees vertical, 1920x1080.
+From (0.7, 2.73, -3.56) looking at (0.082, 0.087, 2.758), field of view 63.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look south between the wall safe and the holding cell. Leave the center open for the guard encounter.
 
@@ -46,7 +46,7 @@ In view, nearest first
 
 ## Camera fight
 
-From (1, 2.83, 6.2) looking at (0.267, -0.293, 0.009), field of view 53.9 degrees vertical, 1920x1080. Combat view.
+From (1, 2.83, 6.2) looking at (0.267, -0.293, 0.009), field of view 53.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
 
 Show the approaches from the office entrance to the console and both sides of the central floor.
 

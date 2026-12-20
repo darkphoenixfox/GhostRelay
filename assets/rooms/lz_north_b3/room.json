@@ -140,7 +140,8 @@
    ],
    "to": "lz_stairwell",
    "spawn": "from_lz_north_b3",
-   "locked": true
+   "locked": true,
+   "passage": "lift_down"
   },
   {
    "id": "to_lz_observation",
@@ -163,7 +164,9 @@
     ]
    ],
    "to": "lz_observation",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "OBSERVATION"
   },
   {
    "id": "to_lz_west_b3",
@@ -186,7 +189,9 @@
     ]
    ],
    "to": "lz_west_b3",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "WEST B3"
   },
   {
    "id": "to_lz_checkpoint",
@@ -209,7 +214,9 @@
     ]
    ],
    "to": "lz_checkpoint",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "CHECKPOINT"
   },
   {
    "id": "to_lz_maintenance",
@@ -232,13 +239,16 @@
     ]
    ],
    "to": "lz_maintenance",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "MAINTENANCE"
   }
  ],
  "enemies": [
   {
    "id": "nb3_down",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     3,
     0.2

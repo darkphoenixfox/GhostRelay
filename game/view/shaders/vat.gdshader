@@ -7,6 +7,7 @@ uniform float charge = 0.0;
 uniform float opening = 0.0;
 uniform float level = 1.0;
 uniform bool occupied = false;
+uniform float breach_angle = 0.0;
 varying vec3 local;
 
 float hash(vec2 p) {
@@ -51,7 +52,7 @@ void fragment() {
 	col += vec3(.52,.9,1.)*stripe;
 	float alpha = .12 + wet*(occupied ? .11 : .32)+edge*.45+stripe+air*wet*.5+line*.35;
 	if (occupied) {
-		vec2 p = vec2(atan(sin(a-.67),cos(a-.67))*.68,local.y-.21);
+		vec2 p = vec2(atan(sin(a-breach_angle),cos(a-breach_angle))*.68,local.y-.21);
 		float angle = atan(p.y,p.x);
 		float d = length(p);
 		float rough = .07*sin(angle*13.)+.04*sin(angle*31.)+.02*sin(angle*57.);

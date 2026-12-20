@@ -69,11 +69,32 @@ def main():
     with open(spec_path, encoding="utf-8") as fh:
         spec = json.load(fh)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, spec["body"]))
+    source = os.path.join(ROOT, spec["body"])
+    if source.lower().endswith(".fbx"):
+        bpy.ops.import_scene.fbx(filepath=source, use_anim=False)
+    else:
+        bpy.ops.import_scene.gltf(filepath=source)
     body = armatures()[0]
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and (o.parent == body or any(m.type == "ARMATURE" for m in o.modifiers))]
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and o not in meshes]:
         bpy.data.objects.remove(o)
+    if "materials" in spec:
+        keep = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, spec["materials"]))
+        donors = set(bpy.context.scene.objects) - keep
+        donor, = [o.data for o in donors if o.type == "MESH"]
+        target, = [o.data for o in meshes]
+        def layout(mesh):
+            mesh.calc_loop_triangles()
+            uv = mesh.uv_layers.active.data
+            return sorted(sorted(tuple(round(x, 4) for x in uv[i].uv) for i in t.loops)
+                          for t in mesh.loop_triangles)
+        if len(donor.materials) != 1 or layout(donor) != layout(target):
+            raise ValueError("Expected one material with matching UV triangles")
+        target.materials.clear()
+        target.materials.append(donor.materials[0])
+        for obj in donors:
+            bpy.data.objects.remove(obj, do_unlink=True)
     if body.animation_data:
         body.animation_data.action = None
         for t in list(body.animation_data.nla_tracks):
@@ -175,7 +196,11 @@ def main():
                 rot = s_pose[n] @ s_rest[n].inverted() @ t_rest[n]   # world rotation for ours
                 if n == "Hips":
                     pos = hips_w[f - f0].copy()
-                    if c.get("inplace"):
+                    if "drift" in c:
+                        start, end = c["drift"]
+                        pos.y = start + (end - start) * (pos.y - hips_w[0].y) / travel.y
+                        pos.x -= hips_w[0].x + travel.x * (f - f0) / (f1 - f0)
+                    elif c.get("inplace"):
                         pos -= travel * ((f - f0) / max(f1 - f0, 1))
                     elif c.get("root"):   # its travel on the floor, as it goes
                         pos -= Vector((hips_w[f - f0].x - hips_w[0].x, hips_w[f - f0].y - hips_w[0].y, 0.0))

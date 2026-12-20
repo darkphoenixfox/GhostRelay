@@ -49,7 +49,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "bunk_e0",
@@ -68,7 +69,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "bunk_w1",
@@ -87,7 +89,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "bunk_e1",
@@ -106,7 +109,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "bunk_w2",
@@ -125,7 +129,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "bunk_e2",
@@ -144,7 +149,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "lockers",
@@ -163,7 +169,8 @@
     0.35,
     0.4
    ],
-   "block": true
+   "block": true,
+   "relief": "case"
   },
   {
    "name": "table",
@@ -182,7 +189,8 @@
     0.22,
     0.14
    ],
-   "block": true
+   "block": true,
+   "relief": "bench"
   },
   {
    "name": "photo_bunk",
@@ -201,7 +209,8 @@
     0.77,
     0.78
    ],
-   "block": true
+   "block": true,
+   "relief": "bunk"
   },
   {
    "name": "door_lz_west_b3",
@@ -587,7 +596,9 @@
     ]
    ],
    "to": "lz_west_b3",
-   "spawn": "from_lz_dorms"
+   "spawn": "from_lz_dorms",
+   "passage": "split",
+   "sign": "WEST B3"
   }
  ],
  "spawns": {
@@ -601,6 +612,7 @@
   {
    "id": "dm_bunk",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     -4.63,
     -3.462
@@ -611,6 +623,7 @@
   },
   {
    "kind": "grey_runner",
+   "body": "decontamination_worker",
    "pos": [
     3.157,
     -3.957
@@ -842,5 +855,15 @@
     }
    ]
   }
- ]
+ ],
+ "foot_surface": "rubber",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   6.0,
+   -4.0
+  ],
+  "db": -20
+ },
+ "services": "clinic"
 }

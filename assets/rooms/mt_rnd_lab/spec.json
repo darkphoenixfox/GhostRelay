@@ -440,7 +440,8 @@
    ],
    "to": "mt_atrium",
    "spawn": "from_mt_rnd_lab",
-   "locked": true
+   "locked": true,
+   "bolt": "release"
   },
   {
    "id": "to_mt_elevator_hall",

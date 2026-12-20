@@ -20,7 +20,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `ga
 
 ## Camera a
 
-From (0.38, 2.85, 3.75) looking at (0.11, 0.556, -1.366), field of view 63.4 degrees vertical, 1920x1080.
+From (0.38, 2.85, 3.75) looking at (0.11, 0.556, -1.366), field of view 63.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Distinguish the two north accesses. The western one descends to the pharmacy, the other returns to the north corridor.
 
@@ -37,7 +37,7 @@ In view, nearest first
 
 ## Camera b
 
-From (0.75, 2.84, -3.42) looking at (0.227, 0.549, 1.564), field of view 62.6 degrees vertical, 1920x1080.
+From (0.75, 2.84, -3.42) looking at (0.227, 0.549, 1.564), field of view 62.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look over the grate to the chair and tank area. Keep the route to the east corridor clear.
 

@@ -145,7 +145,15 @@
    ],
    "to": "lz_hall",
    "spawn": "from_lz_service",
-   "locked": true
+   "locked": true,
+   "bolt": "release",
+   "sign": "HALL",
+   "hatch": "warm",
+   "look": {
+    "type": "swing",
+    "hinge": 625,
+    "push": true
+   }
   },
   {
    "id": "to_lz_east_b4",
@@ -168,13 +176,16 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_service"
+   "spawn": "from_lz_service",
+   "passage": "split",
+   "sign": "EAST B4"
   }
  ],
  "enemies": [
   {
    "id": "sb_down",
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     1,
     -3

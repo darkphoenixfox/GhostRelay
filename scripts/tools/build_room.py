@@ -47,6 +47,14 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
 W, H = 1920, 1080
+
+
+def paint_resolution(scene):
+    """Higher resolution colour only. Keep the editor's registered depth grid."""
+    scene.render.resolution_x = 2560
+    scene.render.resolution_y = 1440
+    scene.render.resolution_percentage = 100
+
 DEPTH_FAR = 64.0
 
 
@@ -471,7 +479,7 @@ def main():
         "items": spec.get("items", []),   # pickups (D-057): kind, pos [x, y, z], yaw
         # D-152: 3D meshes, areas, events and the room's own panels, as the editor wrote them;
         # D-202: particle emitters
-        **{k: spec[k] for k in ("meshes", "areas", "emitters", "events", "panels") if spec.get(k)},
+        **{k: spec[k] for k in ("meshes", "areas", "emitters", "events", "panels", "containment", "return_kind", "return_chance") if spec.get(k) or (k == "return_chance" and k in spec)},
         "spawns": spec.get("spawns", {}),
         "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
@@ -481,7 +489,7 @@ def main():
         # Character shadows' strength here (D-263), only when not full.
         **({"shadow": spec["shadow"]} if spec.get("shadow", 1) != 1 else {}),
         "props": [dict({"name": pr.get("name", "prop%d" % i), "pos": pr["pos"], "size": pr["size"]},
-                       **{k: pr[k] for k in ("shape", "rot", "model", "parts")
+                       **{k: pr[k] for k in ("shape", "rot", "model", "parts", "vessel")
                           if pr.get(k) and pr.get(k) != "box"})
                   for i, pr in enumerate(spec.get("props", []))],
         "size": [W, H],

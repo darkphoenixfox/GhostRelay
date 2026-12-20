@@ -48,7 +48,8 @@
     0.32,
     0.34,
     0.37
-   ]
+   ],
+   "relief": "switch"
   },
   {
    "name": "grille",
@@ -66,7 +67,8 @@
     0.1,
     0.1,
     0.12
-   ]
+   ],
+   "relief": "grille"
   },
   {
    "name": "shut_north_b4",
@@ -104,7 +106,8 @@
     0.1,
     0.12
    ],
-   "rot": 0
+   "rot": 0,
+   "relief": "elevator"
   }
  ],
  "lights": [
@@ -180,7 +183,8 @@
     ]
    ],
    "to": "lz_lift_lobby",
-   "spawn": "from_lz_exit_shaft"
+   "spawn": "from_lz_exit_shaft",
+   "passage": "lift_down"
   }
  ],
  "spawns": {
@@ -233,6 +237,28 @@
      "arg": ""
     }
    ]
+  }
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "motor",
+  "pos": [
+   1.9,
+   -1.0
+  ],
+  "db": -20
+ },
+ "services": "power",
+ "meshes": [
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    -1.36,
+    0.008,
+    1.35
+   ],
+   "yaw": 25
   }
  ]
 }

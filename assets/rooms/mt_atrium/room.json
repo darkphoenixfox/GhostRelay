@@ -424,7 +424,8 @@
    ],
    "to": "mt_rnd_lab",
    "spawn": "from_mt_atrium",
-   "locked": true
+   "locked": true,
+   "bolt": "plate"
   }
  ],
  "enemies": [

@@ -5,10 +5,8 @@ extends Node3D
 
 const ItemKinds = preload("res://game/rooms/item_kinds.gd")
 const FIGHTER_LAYER := 2      # lit by the room lights and the studio rig
-## Things that stand still and block (D-123). The room lights that light the
-## characters are aimed at her, so anything they light changes as she walks,
-## and its shadow swings round. A fixed thing has its own layer: fixed lights
-## at the room lights' places light it, and it casts no moving shadow.
+## Upright props get a separate light layer and a soft floor contact patch.
+const ContactShadow = preload("res://game/view/contact_shadow.gd")
 const FIXED_LAYER := 1024
 const SHADE_SOFT := 0.3       # m its ground shadow reaches past its footprint
 const SHADE_DARK := 0.55      # how dark that shadow is at its foot
@@ -136,7 +134,7 @@ void fragment() {
 
 ## A fixed thing's shadow on the floor (D-123): a soft dark patch under and
 ## around its footprint, the same wherever she stands.
-var _shade: Node3D   # the floor shadow, when it has one
+var _shade: MeshInstance3D   # the floor shadow, when it has one
 
 
 func _ground_shade(b: Array) -> void:
@@ -178,7 +176,19 @@ func cast_shadows(on: bool) -> void:
 var _casting := false
 
 
-## Its floor shadow on or off: off while a dynamic mesh lies on its side (D-271).
+## Offset the soft patch a little away from the lamps. Transform the offset
+## back to prop space so a turned or scaled prop still follows the room.
+func ground_light(strength: float) -> void:
+	if _shade == null or not _shade.visible:
+		return
+	var lean := ContactShadow.lean_at(position) * 0.075
+	var local := transform.basis.inverse() * Vector3(lean.x, 0, lean.y)
+	_shade.position = Vector3(local.x, 0.012, local.z)
+	var mat := _shade.material_override as StandardMaterial3D
+	mat.albedo_color.a = strength
+
+
+## Hide the contact patch while a fallen mesh casts its own shadow (D-271).
 func show_shade(on: bool) -> void:
 	if _shade != null:
 		_shade.visible = on

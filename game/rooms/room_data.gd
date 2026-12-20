@@ -2,6 +2,23 @@
 ## with a background and a depth image per camera beside it. Loaded once.
 extends RefCounted
 
+
+## A pickup moved out of a room closes the gap in its old item indices.
+## The destination appended it, so no existing destination index changes.
+static func migrate_pickups(taken: Dictionary) -> void:
+	var moves: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/rooms/pickup_moves_v2.json"))
+	for entry in moves:
+		var old: Array = taken.get(entry.from, [])
+		var index := int(entry.index)
+		if old.has(index):
+			old.erase(index)
+			if not taken.has(entry.to):
+				taken[entry.to] = []
+			taken[entry.to].append(int(entry.new_index))
+		for i in old.size():
+			if old[i] > index:
+				old[i] -= 1
+
 const DIR := "res://assets/rooms/%s/"
 
 static var _cache := {}
@@ -173,7 +190,8 @@ static func door_back(id: String, door: Dictionary) -> String:
 			best_d = dist
 			best = d
 			best_n = n
-	if best.is_empty():
+	# Don't flash the other room's bolt as the obstructed leaf passes edge-on.
+	if best.is_empty() or best.get("bolt", "") == "release":
 		return ""
 	var imgs := door_images(to, best_n, best)
 	return imgs[0] if not imgs.is_empty() else ""
@@ -205,7 +223,7 @@ const REFLECT_MAX := 4
 
 ## A camera's reflective surfaces (D-104), up to REFLECT_MAX: those of the
 ## room's spec ("reflect": [{id, strength, blur, ...}]; "floor" is always one)
-## that have a mask for this camera. The floor's mask is cam_<cam>_reflect.png,
+## with a mask or explicit depthFloor coverage. The floor mask is cam_<cam>_reflect.png,
 ## any other's cam_<cam>_reflect_<id>.png. Each: {id, mask, a, b}, with a and b
 ## the values as backdrop.gdshader takes them.
 static func reflect_layers(id: String, cam: String) -> Array:
@@ -216,7 +234,11 @@ static func reflect_layers(id: String, cam: String) -> Array:
 	for s in surfaces:
 		var sid := str(s.get("id", ""))
 		var m := DIR % id + ("cam_%s_reflect.png" % cam if sid == "floor" else "cam_%s_reflect_%s.png" % [cam, sid])
-		if out.size() >= REFLECT_MAX or not ResourceLoader.exists(m):
+		if not ResourceLoader.exists(m):
+			if sid != "floor" or not s.get("depthFloor", false):
+				continue
+			m = ""   # Explicit floor plane, coverage from the camera depth.
+		if out.size() >= REFLECT_MAX or float(s.get("strength", 0.5)) <= 0.0:
 			continue
 		var v := func(k: String) -> float: return float(s.get(k, REFLECT_DEFAULTS[k]))
 		out.append({"id": sid, "mask": m,

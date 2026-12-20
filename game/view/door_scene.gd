@@ -1,6 +1,6 @@
 ## The door sequence between rooms (D-053), as in the classic survival horror
 ## games: the room fades to black, the door she is going through stands in its
-## frame on black, swings open toward the camera on its hinges while the camera
+## frame on black, swings open toward or away from the camera on its hinges while the camera
 ## pushes through the doorway into the dark, and the next room fades in.
 ## The director's paintings: door_<id>.png and door_<id>_frame.png (or the
 ## older <room>_door_<n>.png), the same size, door and frame in register. The
@@ -30,7 +30,7 @@ const OUT := [166, 196]       # the scene fades back to black
 
 var _vp: SubViewport
 var _type := "swing"
-var _hinge_sign := 1.0          # -1: hinged on the right
+var _hinge_sign := 1.0          # right hinge and pushing each reverse rotation
 var _door_quad: MeshInstance3D
 var _door_size := Vector2.ONE
 var _cam: Camera3D
@@ -41,7 +41,14 @@ var _cover: ColorRect
 var _view: TextureRect
 
 
+func _refresh_graphics() -> void:
+	if _vp != null:
+		_vp.size = Settings.render_size(true)
+		Settings.apply_aa(_vp)
+
+
 func _init() -> void:
+	Settings.graphics_changed.connect(_refresh_graphics)
 	layer = 5
 	_view = TextureRect.new()
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -58,10 +65,43 @@ func _init() -> void:
 
 
 var _video: VideoStreamPlayer
+var _passage: Control
+
+func sound_tick(t: int) -> void:
+	if not _passage:
+		return
+	if _passage.kind.begins_with("ladder"):
+		if t in [54,76,96,116,136,158]:
+			Audio.play_pool("step", -6, .78 if t%4 == 0 else .86)
+	elif _passage.kind.begins_with("lift"):
+		if t == 40:
+			Audio.play("door_1", -10, .78)
+		if t == 100:
+			Audio.play_pool("beep", -9, 1.18)
+		if t == 105:
+			Audio.play("door_0", -7, 1.32)
+	elif t == 52:
+		Audio.play("door_1", -6, 1.24)
+
+func clear_passage() -> void:
+	if _passage:
+		_passage.hide()
+		_passage.queue_free()
+		_passage = null
+
+func prepare_passage(door: Dictionary) -> void:
+	prepare([])
+	_type = "passage"
+	_view.hide()
+	_passage = preload("res://game/view/passage.gd").new(door)
+	add_child(_passage)
+	move_child(_passage, _cover.get_index())
+
 
 
 ## Loads a filmed door (RoomData.door_video); false if there is none.
 func prepare_video(path: String) -> bool:
+	clear_passage()
 	if path == "":
 		return false
 	var res = load(path)
@@ -87,6 +127,8 @@ func prepare_video(path: String) -> bool:
 
 ## Loads the door (paths from RoomData.door_images); false if there is none.
 func prepare(paths: Array, back := "") -> bool:
+	clear_passage()
+	_type = "swing"
 	if _video != null:
 		_video.stop()
 		_video.visible = false
@@ -99,7 +141,8 @@ func prepare(paths: Array, back := "") -> bool:
 	var door_tex: Texture2D = load(paths[0])
 	var frame_tex: Texture2D = load(paths[1])
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1920, 1080)
+	# The source is a narrow 1240-line painting occupying part of the screen.
+	_vp.size = Settings.render_size(true)
 	_vp.own_world_3d = true
 	Settings.apply_aa(_vp)   # the player's antialiasing (D-342)
 	add_child(_vp)
@@ -129,6 +172,8 @@ func prepare(paths: Array, back := "") -> bool:
 	var top_left := Vector2(-size.x / 2.0 + off[0] * px, size.y - off[1] * px)
 	_type = str(fit.get("type", "swing"))
 	_hinge_sign = -1.0 if hinge_px > door_tex.get_width() * dscale / 2.0 else 1.0
+	if fit.get("push", false):
+		_hinge_sign *= -1.0
 	# A swinging door sits just in front of the frame; a sliding one just
 	# behind it, so it slides away behind the wall.
 	_hinge = Node3D.new()
@@ -183,6 +228,12 @@ func _quad(tex: Texture2D, size: Vector2, at: Vector3, mat: StandardMaterial3D) 
 
 ## Poses the sequence `t` ticks after the press (or hides it, t < 0).
 func show_door(t: float, end := 200.0) -> void:
+	if _passage:
+		visible = t >= 0.0
+		if visible:
+			_passage.pose(t)
+			_cover.color.a = 1.0 - _span(t, IN) + _span(t, OUT)
+		return
 	if _type == "video":
 		visible = t >= 0.0
 		if not visible:
@@ -195,6 +246,11 @@ func show_door(t: float, end := 200.0) -> void:
 		return
 	visible = t >= 0.0 and _vp != null
 	if not visible:
+		if _vp != null:
+			_view.texture = null
+			_door_mat = null
+			_vp.queue_free()
+			_vp = null
 		return
 	var swing := _ease(_span(t, SWING))
 	var lit := 1.0
@@ -205,7 +261,7 @@ func show_door(t: float, end := 200.0) -> void:
 			var run := _door_size.y if dir.y != 0.0 else _door_size.x
 			_door_quad.position = _door_rest + dir * run * 1.02 * swing
 		_:
-			# Opens toward the camera: the free edge swings out to +z.
+			# Pull exposes the hinge barrels. From the other room the same leaf recedes.
 			_hinge.rotation.y = -deg_to_rad(OPEN_DEG) * swing * _hinge_sign
 			# Turning away from the light, the door darkens (its face goes edge-on).
 			lit = lerpf(1.0, 0.35, swing)

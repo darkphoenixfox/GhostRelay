@@ -48,7 +48,8 @@
     0.4,
     0.2,
     0.1
-   ]
+   ],
+   "relief": "pipes"
   },
   {
    "name": "puddle",
@@ -425,7 +426,9 @@
     ]
    ],
    "to": "lz_north_b4",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "NORTH B4"
   },
   {
    "id": "to_lz_generator",
@@ -448,7 +451,9 @@
     ]
    ],
    "to": "lz_generator",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "GENERATOR"
   },
   {
    "id": "to_lz_service",
@@ -471,7 +476,9 @@
     ]
    ],
    "to": "lz_service",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "SERVICE"
   }
  ],
  "spawns": {
@@ -494,6 +501,7 @@
  "enemies": [
   {
    "kind": "grey_runner",
+   "body": "decontamination_worker",
    "pos": [
     0,
     -4.002
@@ -523,6 +531,16 @@
     0.35
    ],
    "round": true
+  },
+  {
+   "id": "specimen_carrier_abandoned",
+   "type": "specimen_carrier",
+   "pos": [
+    1.28,
+    0.008,
+    -6.23
+   ],
+   "yaw": 74
   }
  ],
  "events": [
@@ -540,6 +558,28 @@
      "arg": ""
     }
    ]
+  }
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "fluid",
+  "pos": [
+   1.4,
+   0.0
+  ],
+  "db": -20
+ },
+ "services": "power",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

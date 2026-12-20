@@ -1,16 +1,15 @@
-// Greywire (D-289): a body the plague has taken. Its own texture drained to a
-// cold grey, dark veins of fused wire crawling over it in a slow pattern, and
+// Greywire (D-289): a body the plague has taken. Its original colors show through, with
+// dark veins of fused wire crawling over it in a slow pattern, and
 // here and there a vein lit from inside, flickering where the hardware under
 // the skin misfires. Lit as a body (not a hologram): it casts its shadow.
 shader_type spatial;
 render_mode cull_back;
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap;
 uniform bool has_normal = false;
-uniform vec3 grey = vec3(0.46, 0.47, 0.5);
 uniform vec3 vein_light : source_color = vec3(0.55, 0.85, 1.0);
-uniform float drain : hint_range(0.0, 1.0) = 0.8;   // how much of its colour is gone
 instance uniform float seed = 0.0;
 
 float hash(vec2 p) {
@@ -31,9 +30,7 @@ float veins(vec2 p) {
 }
 
 void fragment() {
-	vec3 src = texture(albedo_tex, UV).rgb;
-	float lum = dot(src, vec3(0.299, 0.587, 0.114));
-	vec3 base = mix(src, grey * (0.45 + lum), drain);
+	vec3 base = texture(albedo_tex, UV).rgb * tint.rgb;
 	vec2 p = UV * 14.0 + vec2(seed * 13.0, seed * 7.0);
 	float v = veins(p);
 	base = mix(base, base * 0.25, v * 0.85);   // the veins, dark

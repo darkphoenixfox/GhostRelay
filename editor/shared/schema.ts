@@ -22,7 +22,13 @@ export const isRound = (shape?: string) => shape === "cylinder" || shape === "sp
 /** One primitive of a joined prop (D-188): its base centre and yaw in the prop's own frame. */
 export interface Part { shape?: Shape; pos: Vec3; size: Vec3; rot?: number }
 
+export const RELIEF = ["bench","bunk","cart","case","cell","cold","console","elevator","grille","lab","monitor","motor","pipes","plant","rack","sandbags","switch","vat","vent","window"] as const;
+export const PASSAGES = ["split","lift_up","lift_down","ladder_up","ladder_down"] as const;
+export const HATCHES = ["ice","warm","red","pink"] as const;
+export const BOLTS = ["release","plate"] as const;
 export interface Prop {
+  relief?: typeof RELIEF[number];
+  vessel?: boolean;
   name: string;
   pos: Vec3;            // centre of the base
   size: Vec3;           // w, h, d (a round shape: w = diameter, d ignored); with parts, their bounds
@@ -62,7 +68,7 @@ export interface Camera {
 }
 
 /** A door (D-052). `locked`: it starts locked; events unlock it (D-152). */
-export interface Door { id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; locked?: boolean }
+export interface Door { hatch?: typeof HATCHES[number]; passage?: typeof PASSAGES[number]; bolt?: typeof BOLTS[number]; sign?: string; violet?: boolean; id: string; zone: Poly; to: string; spawn: string; look?: DoorLook; locked?: boolean }
 
 /** How a door's sequence (D-053) opens (D-075). New kinds of doorway go here. */
 export const DOOR_TYPES = [
@@ -81,6 +87,7 @@ export type DoorType = (typeof DOOR_TYPES)[number]["v"];
 export interface DoorLook {
   type: DoorType;
   offset?: Vec2;   // where the door painting sits on the frame, in pixels
+  push?: boolean;  // opposite face of a pull door, with concealed hinges
   hinge?: number;  // swing: the hinge barrel's x in the door painting; right of its middle = hinged on the right
   scale?: number;  // the door's size over the frame (D-080): 1 = as painted, pixel for pixel
   length?: number; // video (D-300): the video's seconds; the transition lasts as long, set on upload
@@ -91,7 +98,15 @@ export interface DoorLook {
  *  (0 or absent: the dead stay dead). `off`: it waits for an event to switch it on.
  *  `down` (D-197): it starts lying on the floor until woken (an event, a blow, or with
  *  `wake_sees` the moment it sees her), then gets up. */
-export interface Enemy { id?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; respawn?: number; off?: boolean; down?: boolean; wake_sees?: boolean }
+export const ENEMY_BODIES = [
+  { base: "alter_ego", v: "kunoichi_blue", label: "Alter Ego · Original" },
+  { base: "alter_ego", v: "kunoichi_white", label: "Alter Ego · White and blue" },
+  { base: "alter_ego", v: "kunoichi_uber", label: "Uber Ego · Gold" },
+  { base: "zombie", v: "mortuary_staff", label: "Mortuary staff" },
+  { base: "zombie", v: "clinical_staff", label: "Clinical staff" },
+  { base: "zombie", v: "decontamination_worker", label: "Decontamination worker" },
+] as const;
+export interface Enemy { id?: string; body?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; hp_scale?: number; slug_step?: boolean; respawn?: number; off?: boolean; down?: boolean; wake_sees?: boolean }
 /** An item lying in the room, to pick up (D-057): a Library item type. */
 export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
 /** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
@@ -119,6 +134,13 @@ export interface Emitter { id?: string; preset: string; pos: Vec3; normal: Vec3;
 export interface Area { id: string; poly: Poly }
 
 export interface RoomSpec {
+  services?: "clinic" | "power" | "security";
+  map_goals?: string[];
+  foot_surface?: "concrete" | "steel" | "tile" | "rubber";
+  ambience?: { sound: "vent" | "server" | "motor" | "fluid"; pos: Vec2; db: number };
+  return_chance?: number;
+  return_kind?: string;
+  containment?: { subject: string; enemy: string; state: string; timer: string; linked?: { subject: string; enemy: string }[] };
   id: string;
   floor: Poly;
   wall_h?: number;
@@ -147,6 +169,7 @@ export interface RoomSpec {
  * mask per surface: reflectFile(). Values left out are REFLECT_FIELDS' defaults.
  */
 export interface ReflectSurface {
+  depthFloor?: boolean;
   id: string;
   strength?: number; blur?: number; rise?: number; fade?: number;
   grime?: number; bend?: number; tint?: number; cover?: number;
@@ -190,13 +213,37 @@ export const CYL_SIDES = 12;
 // --- sanitising: every write passes through here ------------------------
 
 const SPEC_KEYS = ["id", "floor", "wall_h", "shadow", "colors", "props", "lights", "cameras", "doors", "spawns",
-  "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "reflect"];
+  "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "map_goals", "foot_surface", "ambience", "reflect", "containment", "return_kind", "return_chance", "services"];
 
 const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
 /** Checks a room's spec. One saved before D-152 is brought to the new structure first (migrate.ts). */
 export function sanitizeSpec(raw: unknown): RoomSpec {
   const s = obj(migrateSpec(raw), "spec");
   const out: RoomSpec = { id: str(s.id, "id", ID_RE), floor: poly(s.floor, "floor"), cameras: [] };
+  opt(out, s, "services", v=>oneOf(v, "services", ["clinic","power","security"] as const));
+  opt(out, s, "map_goals", v => [...new Set(arr(v, "map_goals").map(g =>
+    str(g, "map_goals", /^(flag|door|item):[a-z][a-z0-9_]{0,31}$/)))]);
+  opt(out, s, "foot_surface", v => oneOf(v, "foot_surface", ["concrete","steel","tile","rubber"] as const));
+  opt(out, s, "ambience", v => {
+    const a = obj(v, "ambience");
+    return { sound: oneOf(a.sound, "ambience.sound", ["vent","server","motor","fluid"] as const),
+      pos: vec(a.pos, 2, "ambience.pos") as Vec2, db: num(a.db, "ambience.db", -48, -6) };
+  });
+  opt(out, s, "return_chance", v => int(v, "return_chance", 0, 24));
+  opt(out, s, "return_kind", v => str(v, "return_kind", ID_RE));
+  opt(out, s, "containment", v => {
+    const c = obj(v, "containment");
+    const id = (k: string) => str(c[k], "containment." + k, ID_RE);
+    const main = { subject: str(c.subject,"containment.subject",/^.{1,64}$/), enemy: id("enemy"), state: id("state"), timer: id("timer") };
+    const linked = arr(c.linked ?? [], "containment.linked").map((v, i) => {
+      const key = `containment.linked[${i}]`;
+      const pair = obj(v, key);
+      return { subject: str(pair.subject, key + ".subject", /^.{1,64}$/), enemy: str(pair.enemy, key + ".enemy", ID_RE) };
+    });
+    for (const k of ["subject", "enemy"] as const)
+      if (new Set([main, ...linked].map(p => p[k])).size !== linked.length + 1) fail("containment", "Use each vessel and landing enemy only once");
+    return linked.length ? { ...main, linked } : main;
+  });
   opt(out, s, "wall_h", (v) => num(v, "wall_h", 0.5, 50));
   opt(out, s, "shadow", (v) => num(v, "shadow", 0, 1));
   opt(out, s, "colors", (v) => {
@@ -216,6 +263,8 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, p, "color", color(`${path}.color`));
     opt(o, p, "emit", (x) => num(x, `${path}.emit`, 0, 1000));
     opt(o, p, "rough", (x) => num(x, `${path}.rough`, 0, 1));
+    opt(o, p, "relief", x => oneOf(x, path + ".relief", RELIEF));
+    opt(o, p, "vessel", bool(path + ".vessel"));
     opt(o, p, "block", bool(`${path}.block`));
     opt(o, p, "glass", bool(`${path}.glass`));
     opt(o, p, "shape", (x) => oneOf(x, `${path}.shape`, SHAPES));
@@ -282,6 +331,11 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       to: str(d.to, `${path}.to`, ID_RE),
       spawn: str(d.spawn, `${path}.spawn`, ID_RE),
       ...(d.look !== undefined ? { look: doorLook(d.look, `${path}.look`) } : {}),
+      ...(d.hatch !== undefined ? { hatch: oneOf(d.hatch, path + ".hatch", HATCHES) } : {}),
+      ...(d.passage !== undefined ? { passage: oneOf(d.passage, path + ".passage", PASSAGES) } : {}),
+      ...(d.bolt !== undefined ? { bolt: oneOf(d.bolt, path + ".bolt", BOLTS) } : {}),
+      ...(d.sign !== undefined ? { sign: str(d.sign, path + ".sign", /^[ A-Za-z0-9_\/-]{1,22}$/) } : {}),
+      ...(d.violet === true ? { violet: true } : {}),
       ...(d.locked === true ? { locked: true } : {}),
     };
   });
@@ -299,14 +353,17 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       const e = obj(v, `enemies[${i}]`);
       const o: Enemy = { kind: str(e.kind, `enemies[${i}].kind`, ID_RE), pos: vec(e.pos, 2, `enemies[${i}].pos`) };
       if (typeof e.id === "string" && e.id !== "") o.id = str(e.id, `enemies[${i}].id`, ID_RE);
+      if (e.body !== undefined) o.body = oneOf(e.body, `enemies[${i}].body`, ENEMY_BODIES.map(b => b.v));
       opt(o, e, "yaw", (x) => num(x, `enemies[${i}].yaw`, -360, 360));
       opt(o, e, "patrol", (x) => poly(x, `enemies[${i}].patrol`));
+      if (e.slug_step === true) o.slug_step = true;
+      if (e.hp_scale !== undefined && e.hp_scale !== 1) o.hp_scale = num(e.hp_scale, `enemies[${i}].hp_scale`, 0.1, 10);
       if (e.respawn !== undefined && e.respawn !== 0) o.respawn = int(e.respawn, `enemies[${i}].respawn`, 0, 99);
       if (e.off === true) o.off = true;
       if (e.down === true) o.down = true;
       if (o.down && e.wake_sees === true) o.wake_sees = true;
-      // key order: id, kind, pos, yaw, patrol, respawn, off, down, wake_sees
-      return { ...(o.id ? { id: o.id } : {}), kind: o.kind, pos: o.pos, ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), ...(o.patrol ? { patrol: o.patrol } : {}), ...(o.respawn ? { respawn: o.respawn } : {}), ...(o.off ? { off: true } : {}), ...(o.down ? { down: true } : {}), ...(o.wake_sees ? { wake_sees: true } : {}) };
+      // key order: id, kind, body, pos, yaw, patrol, hp_scale, slug_step, respawn, off, down, wake_sees
+      return { ...(o.id ? { id: o.id } : {}), kind: o.kind, ...(o.body ? { body: o.body } : {}), pos: o.pos, ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), ...(o.patrol ? { patrol: o.patrol } : {}), ...(o.hp_scale ? { hp_scale: o.hp_scale } : {}), ...(o.slug_step ? { slug_step: true } : {}), ...(o.respawn ? { respawn: o.respawn } : {}), ...(o.off ? { off: true } : {}), ...(o.down ? { down: true } : {}), ...(o.wake_sees ? { wake_sees: true } : {}) };
     });
     unique(out.enemies, "enemies");
   }
@@ -394,6 +451,10 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     out.reflect = list.map((v, i) => {
       const r = obj(v, `reflect[${i}]`);
       const o: ReflectSurface = { id: str(r.id, `reflect[${i}].id`, REFLECT_ID_RE) };
+      if (r.depthFloor !== undefined) {
+        if (o.id !== "floor") fail("reflect", "only the floor can use depth coverage");
+        opt(o, r, "depthFloor", bool(`reflect[${i}].depthFloor`));
+      }
       for (const f of REFLECT_FIELDS) opt(o, r, f.k, (x) => num(x, `reflect[${i}].${f.k}`, f.min, f.max));
       return o;
     });
@@ -511,6 +572,9 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
     ...(spec.emitters ? { emitters: spec.emitters } : {}),
     ...(spec.events ? { events: spec.events } : {}),
     ...(spec.panels ? { panels: spec.panels } : {}),
+    ...(spec.containment ? { containment: spec.containment } : {}),
+    ...(spec.return_kind ? { return_kind: spec.return_kind } : {}),
+    ...(spec.return_chance !== undefined ? { return_chance: spec.return_chance } : {}),
     spawns: spec.spawns ?? {},
     lights: (spec.lights ?? []).map((l) => ({
       pos: l.pos, color: l.color ?? [1, 1, 1], energy: l.energy ?? 1.0, range: l.range ?? 8.0,
@@ -524,6 +588,7 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
       ...(p.rot ? { rot: p.rot } : {}),
       ...(p.model ? { model: p.model } : {}),
       ...(p.parts ? { parts: p.parts } : {}),
+      ...(p.vessel ? { vessel: true } : {}),
     })),
     size: [W, H],
   };
@@ -726,12 +791,19 @@ export function harshCuts(spec: Pick<RoomSpec, "cameras">): { a: number; b: numb
  *  lights and glass, and the camera itself. Two specs with the same
  *  fingerprint render the same picture and depth for that camera. null when
  *  the room has no such camera. */
-export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas">, camId: string): string | null {
+export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">, camId: string): string | null {
   const c = (spec.cameras ?? []).find((q) => q.id === camId);
   if (!c) return null;
   const props = (spec.props ?? []).filter((p) => !p.model).map((p) => [p.pos, p.size, p.color, p.emit, p.rough, p.glass, p.shape, p.rot, p.parts]);
   const lights = (spec.lights ?? []).map((l) => [l.pos, l.color, l.power, l.range]);
-  const key = JSON.stringify([spec.floor, spec.wall_h, spec.colors, props, lights, spec.glass_areas ?? [], c.pos, c.look, c.fov]);
+  const layout: unknown[] = [spec.floor, spec.wall_h, spec.colors, props, lights, spec.glass_areas ?? [], c.pos, c.look, c.fov];
+  // The offline painter reads scenic details and the hardware visible in
+  // the room. Keep older fingerprints intact where none are authored.
+  const relief = (spec.props ?? []).filter(p => !p.model).map(p => p.relief);
+  const hatches = (spec.doors ?? []).filter(d => d.hatch).map(d =>
+    [d.zone, d.hatch, d.sign ?? "", (d.look?.hinge ?? 0) > 360, !!d.look?.push]);
+  if (spec.services || relief.some(Boolean) || hatches.length) layout.push(spec.services, relief, hatches);
+  const key = JSON.stringify(layout);
   // cyrb53: a 53-bit string hash, the same on the server and in the browser.
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < key.length; i++) {
@@ -745,7 +817,7 @@ export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" 
 }
 
 /** Painted cameras whose layout changed since the render they were painted over (D-310). */
-export function staleCameras(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas">,
+export function staleCameras(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">,
   renders: Record<string, string>, files: Record<string, unknown>): string[] {
   return (spec.cameras ?? []).filter((c) => files[`cam_${c.id}_paint.png`] !== undefined && renders[c.id] !== undefined && renders[c.id] !== cameraLayout(spec, c.id)).map((c) => c.id);
 }
@@ -925,6 +997,7 @@ function doorLook(v: unknown, path: string): DoorLook {
   if (!DOOR_TYPES.some((t) => t.v === type)) fail(`${path}.type`, `expected one of ${DOOR_TYPES.map((t) => t.v).join(", ")}`);
   const out: DoorLook = { type };
   opt(out, o, "offset", (x) => vec(x, 2, `${path}.offset`, -8192, 8192));
+  if (type === "swing") opt(out, o, "push", bool(path + ".push"));
   opt(out, o, "hinge", (x) => num(x, `${path}.hinge`, -8192, 8192));
   opt(out, o, "scale", (x) => num(x, `${path}.scale`, 0.1, 10));
   opt(out, o, "length", (x) => num(x, `${path}.length`, 0.1, 600));

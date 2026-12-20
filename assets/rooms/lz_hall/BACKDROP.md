@@ -20,7 +20,7 @@ Leave enemies and pickups out of the painting. The game draws three freight case
 
 ## Camera a
 
-From (-5.75, 3, 1.35) looking at (0.5, 0.4, -0.3), field of view 56 degrees vertical, 1920x1080.
+From (-5.75, 3, 1.35) looking at (0.5, 0.4, -0.3), field of view 56 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Follow the floor past the cargo and vending machine. Keep the thin route past the pillar visible. The lit service door peeks past the far corner.
 
@@ -37,7 +37,7 @@ In view, nearest first
 
 ## Camera b
 
-From (5.7, 2.9, 1.3) looking at (2, 0.6, -2.6), field of view 55 degrees vertical, 1920x1080.
+From (5.7, 2.9, 1.3) looking at (2, 0.6, -2.6), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show both arms of the bend. Keep the striped foot of the service door visible at the right edge before the terminal. Keep the corner clear for the live freight crates.
 
@@ -58,7 +58,7 @@ In view, nearest first
 
 ## Camera c
 
-From (4.5, 2.9, -2) looking at (4.5, 0.8, -8), field of view 55 degrees vertical, 1920x1080.
+From (4.5, 2.9, -2) looking at (4.5, 0.8, -8), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the bright office lamp as the destination beyond the terminal. The pipe run stays tight to the opposite wall.
 
@@ -72,7 +72,7 @@ In view, nearest first
 
 ## Camera d
 
-From (-2.8, 2.05, 0.95) looking at (-5, 1.45, 0), field of view 55 degrees vertical, 1920x1080.
+From (-2.8, 2.05, 0.95) looking at (-5, 1.45, 0), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the tank room return door and reader in the spill from the pink tube.
 
@@ -84,7 +84,7 @@ In view, nearest first
 
 ## Camera e
 
-From (3.01, 2.8, -2.6) looking at (6, 0.94, -2.6), field of view 68 degrees vertical, 1920x1080.
+From (3.01, 2.8, -2.6) looking at (6, 0.94, -2.6), field of view 68 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the terminal on the left and the closed SERVICE BAY door straight ahead. The door is painted flush on the east wall at x = 6, from z = -3.2 to -2 and from floor level to 2.2 m. Keep the lamp, stencil and striped kick plate aligned in cameras a and b.
 
@@ -92,3 +92,5 @@ Frame the terminal on the left and the closed SERVICE BAY door straight ahead. T
 
 - Keep the render and its depth map aligned. Preserve the floor and walls. Check raised details against walkable space from every camera with the clearance overlay.
 - Show functional doors closed and keep their thresholds clear.
+
+The Office swing door matches the reverse view in lz_office. Use pale steel, an amber header, OFFICE lettering, handle on the right and exposed hinges on the left.

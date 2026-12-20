@@ -158,7 +158,9 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "CORRIDOR"
   },
   {
    "id": "to_lz_stairwell",
@@ -181,7 +183,9 @@
     ]
    ],
    "to": "lz_stairwell",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "STAIRWELL"
   },
   {
    "id": "to_lz_east_b4",
@@ -204,7 +208,9 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "EAST B4"
   },
   {
    "id": "to_lz_pharmacy",
@@ -228,7 +234,10 @@
    ],
    "to": "lz_pharmacy",
    "spawn": "from_lz_north_b4",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "bolt": "plate",
+   "sign": "PHARMACY"
   }
  ],
  "enemies": [
@@ -280,6 +289,16 @@
     0,
     0.4
    ]
+  },
+  {
+   "id": "trauma_pack_abandoned",
+   "type": "trauma_pack",
+   "pos": [
+    5.08,
+    0.008,
+    1.03
+   ],
+   "yaw": 37
   }
  ],
  "events": [

@@ -320,7 +320,9 @@
     ]
    ],
    "to": "lz_cafeteria",
-   "spawn": "from_lz_kitchen"
+   "spawn": "from_lz_kitchen",
+   "passage": "split",
+   "sign": "CAFETERIA"
   }
  ],
  "spawns": {
@@ -334,6 +336,7 @@
   {
    "id": "cook",
    "kind": "grey_brute",
+   "body": "decontamination_worker",
    "pos": [
     1,
     1.164
@@ -471,6 +474,27 @@
     }
    ],
    "once": true
+  }
+ ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   0.3,
+   -3.55
+  ],
+  "db": -20
+ },
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

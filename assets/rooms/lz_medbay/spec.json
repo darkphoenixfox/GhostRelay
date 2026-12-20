@@ -356,7 +356,9 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lz_medbay"
+   "spawn": "from_lz_medbay",
+   "passage": "split",
+   "sign": "CORRIDOR"
   }
  ],
  "spawns": {
@@ -370,6 +372,7 @@
   {
    "id": "med_bed",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     2.2,
     -1.01
@@ -469,6 +472,16 @@
     0,
     0.66
    ]
+  },
+  {
+   "id": "trauma_pack_abandoned",
+   "type": "trauma_pack",
+   "pos": [
+    2.38,
+    1.065,
+    3.012
+   ],
+   "yaw": -8
   }
  ],
  "areas": [
@@ -616,7 +629,7 @@
    "do": [
     {
      "do": "read",
-     "text": "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_",
+     "text": "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - Ines\"_",
      "note": true,
      "preview": "sticky"
     }
@@ -628,5 +641,29 @@
    "type": "keypad",
    "code": "0417"
   }
- }
+ },
+ "map_goals": [
+  "flag:med_fuse"
+ ],
+ "foot_surface": "rubber",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   -2.7,
+   -2.4
+  ],
+  "db": -20
+ },
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.26,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
+  }
+ ]
 }

@@ -150,7 +150,7 @@ def backdrop_md(room, rooms_by_id, act_name):
         extra = cam[4] if len(cam) > 4 else {}
         fov = extra.get("fov", room.fov)
         lines += [f"## Camera {cid}", "",
-                  f"From ({pos[0]}, {pos[1]}, {pos[2]}) looking at ({look[0]}, {look[1]}, {look[2]}), field of view {fov} degrees vertical, 1920x1080."
+                  f"From ({pos[0]}, {pos[1]}, {pos[2]}) looking at ({look[0]}, {look[1]}, {look[2]}), field of view {fov} degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid."
                   + (" A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up." if extra.get("combat") else ""), ""]
         if room.see.get(cid):
             lines += [placed(room, pos, look, room.see[cid], extra.get("combat", False)), ""]
@@ -456,7 +456,7 @@ def write_todo_backdrops(acts):
                     f"What each camera sees: [`assets/rooms/{room.id}/BACKDROP.md`](../../assets/rooms/{room.id}/BACKDROP.md).", "",
                     "To make:"]
             for c in cams:
-                text.append(f"- `cam_{c}_paint.png` (1920x1080) over `cam_{c}.png`, keeping its framing and depth")
+                text.append(f"- `cam_{c}_paint.png` (2560x1440) over `cam_{c}.png`, keeping its framing and depth")
             variants = sorted({a["set"] for e in room.events for a in e.get("do", []) if a.get("do") == "backdrop" and a.get("set")})
             for v in variants:
                 for c in cams:

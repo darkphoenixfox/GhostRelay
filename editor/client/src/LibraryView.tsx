@@ -14,7 +14,7 @@ import { ColorField, Hint, Section, Select, Slider, TextField, Toggle, type Icon
 
 type Tab = "items" | "meshes" | "enemies" | "cinematics" | "panels" | "programs" | "particles" | "events";
 const TABS: { k: Tab; label: string; icon: Icon; one: string; about: string }[] = [
-  { k: "items", label: "Items", icon: Gem, one: "item type", about: "What the player can pick up. An item's type says what it is for: a weapon goes in its slot, a single-use or key item on the player's belt, armor is worn, ammo adds spare rounds, a document goes to NOTES. A key is anything that is a precondition for something: events ask whether the player has it." },
+  { k: "items", label: "Items", icon: Gem, one: "item type", about: "What the player can pick up. An item's type says what it is for: a weapon goes in its slot, a single-use item on the player's belt, armor is worn, ammo adds spare rounds, a document goes to NOTES. Keys take up belt space. Events can check whether the player carries them." },
   { k: "meshes", label: "3D meshes", icon: Boxes, one: "mesh type", about: "Models that stand in a room and are drawn live: containers, machines, screens. A type can have states (closed, open, empty…), each with a look and an animation; events change the state and ask about it." },
   { k: "enemies", label: "Enemies", icon: Skull, one: "enemy type", about: "A type is a body with its behaviour (its base, which is code) and its own numbers. Rooms place enemy spawns of a type." },
   { k: "cinematics", label: "Cinematics", icon: Clapperboard, one: "cinematic", about: "A picture or a video an event shows over the room, while the room waits: a tall picture that scrolls, a still, or a video." },
@@ -298,6 +298,11 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <TextField label="Name" tip="Shown when the player looks at it: a translation key, or the name itself" value={m.name} onChange={P((d, v) => (d.name = v))} />
             <TextField label="Description" value={m.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
             {modelField(m.model, false, P((d, v) => (d.model = v)))}
+            <Select label="Loose prop impact" value={m.impact_sound ?? ""} options={[
+              { v: "", label: "Use physical material" }, { v: "office_chair", label: "Padded chair with casters" },
+              { v: "plastic_chair", label: "Plastic chair" },
+              { v: "range_target", label: "Practice target" },
+            ]} onChange={P((d, v) => { if (v) d.impact_sound = v as MeshDef["impact_sound"]; else delete d.impact_sound; })} />
             <Toggle label="Blocks the floor it stands on" value={!!m.block} onChange={(v) => put<MeshDef>((d) => (v ? (d.block = [1, 1]) : delete d.block))} />
             {m.block && num<MeshDef>("Blocks: width", m.block[0], 1, 0.05, 10, 0.01, (d, v) => (d.block = [v, d.block![1]]), undefined, " m")}
             {m.block && num<MeshDef>("Blocks: depth", m.block[1], 1, 0.05, 10, 0.01, (d, v) => (d.block = [d.block![0], v]), undefined, " m")}
@@ -389,10 +394,13 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <TextField label="Name" value={e.name} onChange={(v) => put<EnemyDef>((d) => (d.name = v))} />
           {num<EnemyDef>("Blows to drop it", e.hp, 7, 1, 60, 1, (d, v) => (d.hp = v), "A handgun shot counts as its damage in blows")}
           {num<EnemyDef>("Times it gets back up", e.getups, 1, 0, 10, 1, (d, v) => (d.getups = v))}
-          {num<EnemyDef>("Leg sweeps that finish it on the floor", e.ground_hp, 3, 1, 20, 1, (d, v) => (d.ground_hp = v))}
+          <Toggle label="First grounded hit is fatal" value={e.ground_hp === 1} onChange={(v) => put<EnemyDef>((d) => (d.ground_hp = v ? 1 : 3))} />
+          <Hint>A surviving enemy starts rising on the first ground hit. Only two hits can land before it stands.</Hint>
           {num<EnemyDef>("Life one of its blows takes", e.damage, 20, 0, 100, 1, (d, v) => (d.damage = v), "Of the player's 100")}
+          {e.base === "capoeira" && num<EnemyDef>("Dodge chance", e.evade, 0.35, 0, 1, 0.05, (d, v) => (d.evade = v))}
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
-          {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.1, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
+          {num<EnemyDef>("First alert pause", e.alert_pause, 0.45, 0, 3, 0.01, (d, v) => (d.alert_pause = v), "Time spent turning or calling out before pursuit after seeing the player or hearing combat", " s")}
+          {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.01, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}
           {num<EnemyDef>("Chance it swipes at once", e.eager, 0.4, 0, 1, 0.05, (d, v) => (d.eager = v), "How often it strikes the moment the player is in reach, with no hesitation. 0.4 = two times in five")}
           {num<EnemyDef>("Sees the player from", e.sight, aw.sight, 0, 40, 0.5, (d, v) => (d.sight = v), "Before it has noticed the player, it sees no further than this. Once it has, it hunts by line of sight alone", " m")}
           {num<EnemyDef>("Field of view", e.view, aw.view, 0, 360, 5, (d, v) => (d.view = v), "Degrees across, round the way it faces: coming in behind it, it doesn't see the player", "°")}
@@ -517,6 +525,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <TextField label="Name" tip="Shown in the menu: a translation key or plain text" value={g.name} onChange={(v) => put<ProgramDef>((d) => (d.name = v))} />
           <Select label="Room" value={g.room} options={(rooms.includes(g.room) ? rooms : [g.room, ...rooms]).map((r) => ({ v: r }))} onChange={(v) => put<ProgramDef>((d) => (d.room = v))} />
           <Select label="Spawn" value={g.spawn} options={[...new Set([g.spawn, ...Object.keys(specs.find((s) => s.id === g.room)?.spawns ?? {})])].map((v) => ({ v }))} onChange={(v) => put<ProgramDef>((d) => (d.spawn = v))} />
+          <label><input type="checkbox" checked={!!g.choose_enemy} onChange={(ev) => { const checked = ev.target.checked; put<ProgramDef>((d) => { d.choose_enemy = checked; }); }} /> Let the player choose the opponent (single enemy only)</label>
           <Select label="Fight music" value={g.music ?? ""} options={[{ v: "", label: "The combat themes" }, ...(g.music && !media.music.includes(g.music) ? [{ v: g.music, label: `${g.music} (missing)` }] : []), ...media.music.map((f) => ({ v: f }))]} onChange={(v) => put<ProgramDef>((d) => { if (v) d.music = v; else delete d.music; })} />
           <Select label="Offered" tip="Shown in the menu from the start, or only once another program has been beaten: its first wave cleared (D-347)" value={g.after ?? ""}
             options={[{ v: "", label: "From the start" }, ...Object.keys(lib.programs).filter((k) => k !== cur).map((k) => ({ v: k, label: `After ${k} is beaten` })), ...(g.after && !lib.programs[g.after] ? [{ v: g.after, label: `After ${g.after} (missing)` }] : [])]}

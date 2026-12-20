@@ -171,7 +171,10 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "NORTH B3",
+   "violet": true
   },
   {
    "id": "to_lz_research",
@@ -194,7 +197,10 @@
     ]
    ],
    "to": "lz_research",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "RESEARCH",
+   "violet": true
   },
   {
    "id": "to_lz_dorms",
@@ -217,7 +223,10 @@
     ]
    ],
    "to": "lz_dorms",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "DORMS",
+   "violet": true
   },
   {
    "id": "to_lz_server",
@@ -240,12 +249,16 @@
     ]
    ],
    "to": "lz_server",
-   "spawn": "from_lz_west_b3"
+   "spawn": "from_lz_west_b3",
+   "passage": "split",
+   "sign": "SERVER",
+   "violet": true
   }
  ],
  "enemies": [
   {
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     0,
     -2
@@ -253,7 +266,17 @@
    "yaw": 0
   }
  ],
- "items": [],
+ "items": [
+  {
+   "kind": "magazine",
+   "pos": [
+    -1.11,
+    0,
+    -4.35
+   ],
+   "yaw": 35
+  }
+ ],
  "events": [
   {
    "name": "The way to the records and conference is shut",

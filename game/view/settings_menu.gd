@@ -1,4 +1,4 @@
-## The settings menu (D-154), opened with BACK (Esc / the pad's Back button):
+## The settings menu (D-154), opened from the terminal or with Esc:
 ## sound effects and music volume, how much your clothes reflect, the
 ## antialiasing (D-342), the pad's buttons (D-351:
 ## its own page, ButtonsPage),
@@ -14,20 +14,22 @@ const ButtonHints = preload("res://game/view/button_hints.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 const ButtonsPage = preload("res://game/view/buttons_page.gd")
 
+signal closed
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_RESOLUTION", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
 const AA := 3
-const BUTTONS := 4
-const PICK_WAIT := 5
-const RESTART := 6
-const EXIT := 7
+const RESOLUTION := 4
+const BUTTONS := 5
+const PICK_WAIT := 6
+const RESTART := 7
+const EXIT := 8
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.064      # (eight rows between the title and the hints)
+const ROW_STEP := 0.061      # (nine rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -37,6 +39,7 @@ const OFF := Color(0.55, 0.95, 1.0, 0.16)
 var at := 0
 var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
+var _resolution: Label
 var _aa: Label
 var _pick_wait: Label
 var _buttons: Label
@@ -76,13 +79,15 @@ func _init() -> void:
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == AA or i == PICK_WAIT or i == BUTTONS:
+		elif i == RESOLUTION or i == AA or i == PICK_WAIT or i == BUTTONS:
 			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_anchor(v, 0.45 if i == AA else 0.5, 0.88, top, top + ROW_STEP)
 			box.add_child(v)
 			if i == AA:
 				_aa = v
+			elif i == RESOLUTION:
+				_resolution = v
 			elif i == BUTTONS:
 				_buttons = v
 			else:
@@ -128,6 +133,7 @@ func close() -> void:
 	visible = false
 	Settings.save()
 	get_tree().paused = false
+	closed.emit()
 
 
 func _process(delta: float) -> void:
@@ -145,7 +151,7 @@ func _process(delta: float) -> void:
 	var pressed := m & ~_prev
 	_prev = m
 	var dirs := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
-	if m & dirs and pressed & dirs == 0:   # a held direction repeats
+	if m & dirs and pressed & dirs == 0 and not (at == RESOLUTION and m & (Buttons.LEFT | Buttons.RIGHT)):   # a held direction repeats
 		_held += delta
 		if _held >= REPEAT_AFTER:
 			_held -= REPEAT_EVERY
@@ -167,6 +173,8 @@ func _process(delta: float) -> void:
 				Settings.music = clampi(Settings.music + step, 0, Settings.STEPS)
 			SHINE:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
+			RESOLUTION:
+				_step_resolution(step)
 			AA:
 				Settings.aa = posmod(Settings.aa + step, Settings.AA_MODES.size())
 			PICK_WAIT:
@@ -176,6 +184,10 @@ func _process(delta: float) -> void:
 			Audio.play_pool("beep", BEEP_DB)   # (at the new level, when it is the sound effects')
 	if pressed & Buttons.JUMP:
 		match at:
+			RESOLUTION:
+				_step_resolution(1)
+				Settings.apply()
+				Audio.play_pool("beep", BEEP_DB)
 			AA:
 				Settings.aa = posmod(Settings.aa + 1, Settings.AA_MODES.size())
 				Settings.apply()
@@ -200,7 +212,15 @@ func _process(delta: float) -> void:
 	_show()
 
 
+func _step_resolution(step: int) -> void:
+	var index := Settings.HEIGHTS.find(Settings.render_height)
+	Settings.render_height = Settings.HEIGHTS[posmod(index + step, Settings.HEIGHTS.size())]
+
+
 func _show() -> void:
+	var pixels := Settings.render_size()
+	_resolution.text = "<  %d × %d  >" % [pixels.x, pixels.y]
+	_resolution.modulate.a = 1.0 if at == RESOLUTION else 0.6
 	for i in _names.size():
 		UI.set_color(_names[i], ON if i == at else Color.WHITE)
 		_names[i].modulate.a = 1.0 if i == at else 0.6

@@ -8,6 +8,7 @@ const Buttons = preload("res://game/sim/buttons.gd")
 const DEADZONE := 0.35
 
 const KEYS := {
+	"map": [KEY_M],
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_J, KEY_Z], "jump": [KEY_K, KEY_X], "special": [KEY_L, KEY_C], "start": [KEY_ENTER, KEY_SPACE],
 	"run": [KEY_SHIFT], "aim": [KEY_Q],   # held: aim (D-166); Q also turns the menu's tabs
@@ -22,6 +23,7 @@ const KEYS := {
 ## directions (menu_mask). L1 / R1 also turn a menu's tabs, whatever else
 ## they do. The rest are the player's to choose: `pad`.
 const PAD_BUTTONS := {
+	"map": [JOY_BUTTON_BACK],
 	"up": [], "down": [], "left": [], "right": [],
 	"quick_u": [JOY_BUTTON_DPAD_UP], "quick_d": [JOY_BUTTON_DPAD_DOWN], "quick_l": [JOY_BUTTON_DPAD_LEFT], "quick_r": [JOY_BUTTON_DPAD_RIGHT],
 	"start": [JOY_BUTTON_START], "tab_l": [JOY_BUTTON_LEFT_SHOULDER], "tab_r": [JOY_BUTTON_RIGHT_SHOULDER],
@@ -91,11 +93,11 @@ func _ready() -> void:
 	InputMap.action_add_event("back", pad_back)
 
 
-func back_pressed() -> bool:
+func back_pressed(include_pad := true) -> bool:
 	if forced_back:
 		forced_back = false
 		return true
-	return Input.is_action_just_pressed("back")
+	return Input.is_action_just_pressed("back") and (include_pad or not Input.is_action_just_pressed(_action(0, "map")))
 
 
 func _action(player: int, button: String) -> String:

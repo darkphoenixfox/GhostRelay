@@ -335,13 +335,16 @@
     ]
    ],
    "to": "lz_west_b3",
-   "spawn": "from_lz_dorms"
+   "spawn": "from_lz_dorms",
+   "passage": "split",
+   "sign": "WEST B3"
   }
  ],
  "enemies": [
   {
    "id": "dm_bunk",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     -4.63,
     -3.462
@@ -352,6 +355,7 @@
   },
   {
    "kind": "grey_runner",
+   "body": "decontamination_worker",
    "pos": [
     3.157,
     -3.957

@@ -227,13 +227,10 @@
    "spawn": "from_start",
    "look": {
     "type": "swing",
-    "offset": [
-     43,
-     69
-    ],
-    "hinge": 1246,
-    "scale": 0.777
-   }
+    "hinge": 95
+   },
+   "hatch": "ice",
+   "sign": "HALL"
   },
   {
    "id": "to_storage",
@@ -259,14 +256,11 @@
    "spawn": "from_lab",
    "look": {
     "type": "swing",
-    "offset": [
-     39,
-     72
-    ],
-    "hinge": 1257,
-    "scale": 0.778
+    "hinge": 95
    },
-   "locked": true
+   "locked": true,
+   "hatch": "red",
+   "sign": "PURGE  /  04"
   }
  ],
  "enemies": [],
@@ -279,24 +273,6 @@
     -1.28
    ],
    "yaw": -15
-  },
-  {
-   "kind": "shotgun",
-   "pos": [
-    -4.59,
-    0.75,
-    -2.25
-   ],
-   "yaw": 180
-  },
-  {
-   "kind": "slugs",
-   "pos": [
-    -4.42,
-    0.75,
-    -1.7
-   ],
-   "yaw": 102
   }
  ],
  "meshes": [
@@ -636,7 +612,8 @@
     },
     {
      "do": "offer",
-     "item": "armor"
+     "item": "armor",
+     "alternate": "noor_field"
     },
     {
      "do": "state",
@@ -646,7 +623,8 @@
     },
     {
      "do": "cinematic",
-     "cinematic": "armor_on"
+     "cinematic": "armor_on",
+     "default_only": true
     }
    ]
   },
@@ -667,7 +645,8 @@
    "do": [
     {
      "do": "offer",
-     "item": "armor"
+     "item": "armor",
+     "alternate": "noor_field"
     },
     {
      "do": "state",
@@ -677,7 +656,8 @@
     },
     {
      "do": "cinematic",
-     "cinematic": "armor_on"
+     "cinematic": "armor_on",
+     "default_only": true
     }
    ]
   },

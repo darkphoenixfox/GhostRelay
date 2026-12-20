@@ -385,7 +385,8 @@
    ],
    "to": "lt_orison_post",
    "spawn": "from_lt_server_cafe",
-   "locked": true
+   "locked": true,
+   "bolt": "plate"
   },
   {
    "id": "to_lt_cable_yard",

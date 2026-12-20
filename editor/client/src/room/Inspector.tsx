@@ -5,6 +5,9 @@ import {
   Flame, Swords, Timer,
 } from "lucide-react";
 import { api, type Files } from "../api";
+import { releaseEvents, setOccupants } from "../../../shared/containment.ts";
+import PassagePreview, { missingTransitions } from "./PassagePreview";
+import { ENEMY_BODIES, PASSAGES, RELIEF, BOLTS, HATCHES } from "../../../shared/schema.ts";
 import DoorFitter from "./DoorFitter";
 import { harshCuts, unreachableUsables, ID_RE, isRound, MESH_MATERIALS, MESH_SHAPES, type MeshMaterial, type MeshShape, type Part, type Shape, REFLECT_FIELDS, REFLECT_ID_RE, REFLECT_MAX, reflectFile, reflectSurfaces, type RoomSpec, type Vec3 } from "../../../shared/schema.ts";
 import { clone, fitParts, floorSize, joinProps, joinRefusal, polyOf, r3, resizeProp, splitProp, stretchFloor, toParts, type Sel } from "./model";
@@ -66,12 +69,17 @@ function setShape(q: { shape?: MeshShape; round?: boolean }, v: MeshShape) {
 }
 
 export default function Inspector({ stale = [], spec, sel, commit, preview, rooms, models, files, setFiles, onStatus, lib, refs, setSel, dropMesh, footOf }: Props) {
-  const [targetSpawns, setTargetSpawns] = useState<string[]>([]);
+  const [target, setTarget] = useState<RoomSpec>();
   const door = sel?.k === "door" ? spec.doors?.[sel.i] : undefined;
   useEffect(() => {
-    if (!door?.to) return setTargetSpawns([]);
-    api.room(door.to).then((r) => setTargetSpawns(Object.keys(r.spec.spawns ?? {}))).catch(() => setTargetSpawns([]));
+    setTarget(undefined);
+    if (!door?.to) return;
+    let active = true;
+    api.room(door.to).then(r => { if (active) setTarget(r.spec); }).catch(() => {});
+    return () => { active = false; };
   }, [door?.to]);
+  const destination = target?.id === door?.to ? target : undefined;
+  const targetSpawns = Object.keys(destination?.spawns ?? {});
 
   /** A field's pair of callbacks: f edits a copy of the spec; onChange commits, onPreview only shows. */
   function bind<T>(f: (s: RoomSpec, v: T) => void) {
@@ -111,6 +119,12 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
     if (taken.includes(to)) return onStatus(`There is already a ${kind} called ${to}.`);
     const s = clone(spec);
     put(s);
+    if (s.containment && from) {
+      for (const pair of [s.containment, ...s.containment.linked ?? []]) {
+        if (kind === "enemy" && pair.enemy === from) pair.enemy = to;
+        if (kind === "prop" && pair.subject === from) pair.subject = to;
+      }
+    }
     if (from && s.events) s.events = renameInEvents(s.events, kind, from, to);
     commit(s);
   };
@@ -123,6 +137,26 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
 
   if (!sel) {
     // Reflective surfaces (D-104): the floor, and up to three more, each with its own look.
+    const missing = missingTransitions(spec.id, spec.doors ?? [], files);
+    const vessels = (spec.props ?? []).filter(p => p.vessel && p.name);
+    const subjects = (spec.enemies ?? []).filter(e => e.id && e.off);
+    const c = spec.containment;
+    const pairs = c ? [c, ...c.linked ?? []].map(({subject, enemy}) => ({subject, enemy})) : [];
+    const freeVessels = vessels.filter(p => !pairs.some(q => q.subject === p.name));
+    const freeEnemies = subjects.filter(e => !pairs.some(q => q.enemy === e.id));
+    const updatePairs = (next: typeof pairs) => {
+      const s = clone(spec);
+      setOccupants(s, next);
+      commit(s);
+    };
+    const goals = new Set(spec.map_goals ?? []);
+    for (const door of spec.doors ?? []) if (door.locked) goals.add("door:" + door.id);
+    for (const a of events.flatMap(e => e.do)) {
+      if ((a.do === "set" || a.do === "add") && a.var) goals.add("flag:" + a.var);
+      if ((a.do === "offer" || a.do === "give") && a.item && lib.items[String(a.item)]?.type === "key")
+        goals.add("item:" + a.item);
+    }
+    const release = releaseEvents(spec);
     const surfaces = reflectSurfaces(spec);
     const R = (i: number, f: (q: NonNullable<RoomSpec["reflect"]>[number], v: any) => void) =>
       bind<any>((s, v) => {
@@ -149,9 +183,53 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
           {...bind<number>((s, v) => (s.shadow = v))} />
         <ColorField icon={Palette} label="Floor colour" value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
         <ColorField icon={Palette} label="Wall colour" value={spec.colors?.wall} {...bind<Vec3>((s, v) => ((s.colors ??= {}).wall = v))} />
+        <Select icon={Lightbulb} label="Overhead services" value={spec.services??""} options={[{v:"",label:"Bare"},{v:"clinic",label:"Clinic · cold strip"},{v:"security",label:"Security · violet"},{v:"power",label:"Service · amber"}]}
+          onChange={bind<string>((s,v)=>{if(v)s.services=v as RoomSpec["services"];else delete s.services}).onChange}/>
         <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />
         <Hint>Click something in the view or the outliner to edit it. Select the floor to move its corners; reshape the whole room on the map.</Hint>
       </Section>
+      <Section icon={DoorOpen} title="Travel and encounters" count={missing.length} open={!!missing.length}>
+        <Hint>{missing.length ? "No transition assigned" : "Every exit has a transition."}</Hint>
+        {missing.map(d => <button key={d.id} className="btn text-amber-300" onClick={()=>setSel({ k:"door", i:spec.doors!.indexOf(d) })}>{d.id} → {d.to}</button>)}
+        <Slider icon={Users} label="Cleared room return" min={0} max={24} unit="%" step={1} value={spec.return_chance ?? 20}
+          {...bind<number>((s,v)=>{s.return_chance=v})}/>
+        <Select icon={Skull} label="Visitor pool" value={spec.return_kind ?? ""}
+          options={[{v:"",label:"All eligible local zombies"}, ...Array.from(new Set((spec.enemies??[]).filter(e=>!e.off && (lib.enemies[e.kind]?.base??"zombie")==="zombie").map(e=>e.kind))).map(v=>({v}))]}
+          onChange={bind<string>((s,v)=>{if(v) s.return_kind=v; else delete s.return_kind}).onChange}/>
+        <Hint>Zero disables new visitors. Safe rooms, scripted returns and uncleared rooms remain protected.</Hint>
+      </Section>
+      {!!(vessels.length || c) && <Section icon={Droplets} title="Containment">
+        <Select label="Occupied vessel" value={c?.subject??""} options={[{v:"",label:"Empty tanks"},...vessels.filter(p=>!c?.linked?.some(q=>q.subject===p.name)).map(p=>({v:p.name!}))]}
+          onChange={v=>{
+            if (v && c) return updatePairs([{ ...pairs[0], subject:v }, ...pairs.slice(1)]);
+            if(v && !subjects.length) return onStatus("Add a named inactive enemy at its landing point first.");
+            bind<string>((s,name)=>{if(!name) delete s.containment; else s.containment={enemy:subjects[0].id!,state:s.id.slice(0,24)+"_breach",timer:s.id.slice(0,24)+"_release",...s.containment,subject:name}}).onChange(v);
+          }}/>
+        {c && <>
+          {pairs.map((pair, i) => <div key={i} className="space-y-1">
+            {i > 0 && <Select label="Linked vessel" value={pair.subject}
+              options={vessels.filter(p=>p.name===pair.subject || freeVessels.includes(p)).map(p=>({v:p.name!}))}
+              onChange={v=>updatePairs(pairs.map((q,j)=>j===i?{...q,subject:v}:q))}/>}
+            <Select label="Landing enemy" value={pair.enemy}
+              options={subjects.filter(e=>e.id===pair.enemy || freeEnemies.includes(e)).map(e=>({v:e.id!}))}
+              onChange={v=>updatePairs(pairs.map((q,j)=>j===i?{...q,enemy:v}:q))}/>
+            {i > 0 && <button className="btn" onClick={()=>updatePairs(pairs.filter((_,j)=>j!==i))}>Unlink vessel</button>}
+          </div>)}
+          <button className="btn" disabled={!freeVessels.length || !freeEnemies.length}
+            onClick={()=>updatePairs([...pairs,{subject:freeVessels[0].name!,enemy:freeEnemies[0].id!}])}>
+            <Plus size={12}/> Link another vessel
+          </button>
+          <Hint>Each linked vessel needs its own named inactive enemy. All break on the same timer.</Hint>
+          {(["state","timer"] as const).map(key=><TextField key={key} label={key==="state"?"Breach variable":"Release timer"} value={c[key]}
+            onChange={v=>ID_RE.test(v)? bind<string>((s,x)=>{s.containment![key]=x}).onChange(v):onStatus("Use a lowercase event identifier.")}/>)}
+          <Hint>Move the inactive enemy to aim the glass burst. Its arrow sets the facing after landing.</Hint>
+          {!!release.length && <button className="btn" onClick={() => bind<void>(s => {
+            (s.events ??= []).push(...release);
+          }).onChange()}><Plus size={12}/> Add inspect and shoot release events</button>}
+          <Hint>Set the variable to 1 and start the timer for 2.4 seconds. On expiry set it to 2 and spawn every linked enemy.</Hint>
+          {(pairs.some(q=>!subjects.some(e=>e.id===q.enemy)|| !vessels.some(p=>p.name===q.subject)) || !events.some(e=>e.when.on==="timer" && e.when.timer===c.timer)) && <p className="text-xs text-amber-300">Check the tank, inactive enemy and release event.</p>}
+        </>}
+      </Section>}
       <Section key="room-events" icon={Zap} title="Events" count={events.length}>
         <EventsEditor value={events} refs={refs} onChange={(v) => bind<void>((s) => setEvents(s, v)).onChange()} />
         <Hint>What happens in this room: WHEN something happens, IF conditions hold, DO actions. They are tried in order; an event that ends with “Stop” keeps the later ones, and the usual thing (going through the door, picking the item up), from happening. Events for the whole game are in the Library.</Hint>
@@ -178,6 +256,9 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
             <TextField icon={Hash} label="Name" tip="Lower-case letters and digits. Its masks are cam_<camera>_reflect_<name>.png: renaming it does not rename them" value={r.id}
               {...R(i, (q, v) => REFLECT_ID_RE.test(v) && v !== "floor" && !surfaces.some((o, j) => j !== i && o.id === v) && (q.id = v))} />
           )}
+          {r.id === "floor" && <Toggle icon={Waves} label="Reflect on visible floor" value={!!r.depthFloor}
+            tip="Use the camera depth map wherever a floor mask has not been painted. An uploaded mask takes priority."
+            onChange={R(i, (q, v) => { if (v) q.depthFloor = true; else delete q.depthFloor; }).onChange} />}
           {REFLECT_FIELDS.map((f) => (
             <Slider key={f.k} icon={Waves} label={f.label} tip={f.tip} min={f.min} max={f.max} step={f.step} unit={f.unit}
               value={r[f.k] ?? f.def} {...R(i, (q, v) => (q[f.k] = v))} />
@@ -191,6 +272,30 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
           <Hint>For surfaces with a different look, such as a puddle, a metal plate or a mirror on a wall: it gets its own sliders and its own mask per camera.</Hint>
         </div>
       )}
+      <Section key="map-sound" icon={MapPin} title="Map and sound" open={false}>
+        <Select icon={Footprints} label="Footsteps" value={spec.foot_surface ?? ""}
+          options={["","concrete","steel","tile","rubber"].map(v=>({v,label:v || "Original"}))}
+          onChange={bind<string>((s,v)=>{if(v) s.foot_surface=v as RoomSpec["foot_surface"]; else delete s.foot_surface}).onChange}/>
+        <Select icon={MapPin} label="Ambient source" value={spec.ambience?.sound ?? ""}
+          options={["","vent","server","motor","fluid"].map(v=>({v,label:v || "Off"}))}
+          onChange={bind<string>((s,v)=>{
+            if (!v) delete s.ambience;
+            else s.ambience={sound:v as NonNullable<RoomSpec["ambience"]>["sound"],pos:s.ambience?.pos ?? [0,0],db:s.ambience?.db ?? -18};
+          }).onChange}/>
+        {spec.ambience && <>
+          <VecField icon={MapPin} label="Source position" axes={["x","z"]} value={spec.ambience.pos}
+            {...bind<number[]>((s,v)=>{s.ambience!.pos=[v[0],v[1]]})}/>
+          <Slider icon={Ruler} label="Source volume" min={-48} max={-6} unit=" dB" step={1} value={spec.ambience.db}
+            {...bind<number>((s,v)=>{s.ambience!.db=v})}/>
+        </>}
+        <Hint>Show a puzzle marker until every selected door opens, flag is set or key item is held. Options come from locked doors and room events.</Hint>
+        {Array.from(goals).map(goal=><Toggle key={goal} label={goal.replace(":", " / ")} value={spec.map_goals?.includes(goal)}
+          onChange={bind<boolean>((s,v)=>{
+            const next = (s.map_goals ?? []).filter(g=>g!==goal);
+            if(v) next.push(goal);
+            if(next.length) s.map_goals=next; else delete s.map_goals;
+          }).onChange}/>)}
+      </Section>
       </>
     );
   }
@@ -342,6 +447,14 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               {!p.model && <Toggle icon={Glasses} label="See-through glass" tip="Characters behind it show through" value={p.glass}
                 onChange={(v) => P((q) => (v ? (q.glass = true) : delete q.glass)).onChange(v)} />}
             </div>
+            {!p.model && !p.parts && <>
+              <Select label="Backdrop detailing" icon={Palette} value={p.relief??""} options={[{v:"",label:"Base surface"}, ...RELIEF.map(v=>({v}))]}
+                onChange={P((q,v)=>{if(v) q.relief=v; else delete q.relief}).onChange}/>
+              {p.relief && <Hint>Repaint with lazaret.py to bake details and review walkable clearance.</Hint>}
+              <Toggle label="Live glass vessel" icon={Droplets} value={p.vessel}
+                onChange={P((q,v)=>{if(v) q.vessel=true; else delete q.vessel}).onChange}/>
+              {p.vessel && <Hint>Allow 1.6 m width and 3 m overhead. Deselect to assign an occupant.</Hint>}
+            </>}
             <Select icon={Package} label="3D model" tip="Drawn live in the game, not painted into the backdrop" value={p.model ?? ""}
               options={[{ v: "", label: "none: a painted shape" }, ...models.map((m) => ({ v: m, label: m.replace("assets/models/", "") }))]}
               onChange={(v) => P((q) => {
@@ -369,7 +482,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
             <ColorField icon={Palette} label="Colour" value={l.color ?? [1, 1, 1]} {...L((q, v) => (q.color = v))} />
           </Section>
           </Frozen>
-          <Section icon={Sun} title="Strength">
+          <Section key="light-strength" icon={Sun} title="Strength">
             <Frozen on={l.locked}>
             <Slider icon={Zap} label="Power (greybox)" tip="Blender watts: how bright the exported greybox is" min={0} max={2000} step={25} unit=" W"
               value={l.power ?? 300} {...L((q, v) => (q.power = v))} />
@@ -441,6 +554,12 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
     }
     case "door": {
       const d = spec.doors![sel.i];
+      const returns = destination?.doors?.filter(q => q.to === spec.id) ?? [];
+      const back = returns.length === 1 ? returns[0] : undefined;
+      const opposite = back?.hatch && back.look?.type === "swing" ? back.look : undefined;
+      const expectedHinge = (opposite?.hinge ?? 0) > 360 ? 95 : 625;
+      const mismatch = ((d.look?.hinge ?? 0) > 360) !== (expectedHinge > 360)
+        || !!d.look?.push === !!opposite?.push;
       const D = (f: (q: NonNullable<RoomSpec["doors"]>[number], v: any) => void) => bind<any>((s, v) => f(s.doors![sel.i], v));
       return (
         <>
@@ -485,12 +604,43 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
           </Section>
           {eventsOf("door", d.id, () => ({ when: { on: "interact", what: "door", id: d.id }, do: [{ do: "message", text: "", arg: "" }, { do: "stop" }] }),
             "Tried in order when the player presses X at the door. One that ends with “Stop” keeps the player from going through.")}
-          <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
+          <Section title="Travel" icon={DoorOpen}>
+            <Select label="Transition" value={d.passage??""} options={[{v:"",label:"Fitted art or video"}, ...PASSAGES.map(v=>({v,label:v==="split"?"Split sliding door":v.replace("_"," ")}))]}
+              onChange={D((q,v)=>{if(v){q.passage=v;delete q.look;delete q.hatch} else delete q.passage}).onChange}/>
+            <Select label="Bolt hardware" value={d.bolt??""} options={[{v:"",label:"None"},...BOLTS.map(v=>({v,label:v==="release"?"Visible bolt · release here":"Bolted from other side · hidden"}))]} onChange={D((q,v)=>{if(v)q.bolt=v;else delete q.bolt}).onChange}/>
+            {d.bolt && <Hint>{d.bolt==="release" ? "This face has the working bolt. Set the opposite face to hidden." : "This face shows no hardware. The other side has the working bolt."} Use door events to release both sides.</Hint>}
+            {d.bolt && back && back.bolt !== (d.bolt==="release" ? "plate" : "release") &&
+              <p className="text-xs text-amber-300">Check the bolt on {back.id}. Only the release side should display hardware.</p>}
+            {!d.passage && <>
+              <Select label="Hatch render kit" value={d.hatch??""} options={[{v:"",label:"Custom art"}, ...HATCHES.map(v=>({v}))]}
+                onChange={D((q,v)=>{if(v){q.hatch=v;if(q.look?.type!=="swing")q.look={type:"swing",hinge:95}}else delete q.hatch}).onChange}/>
+              {d.hatch && <>
+                <Select label="Handle side" value={(d.look?.hinge??0)>360?"left":"right"} options={[{v:"left",label:"Left · hinges right"},{v:"right",label:"Right · hinges left"}]}
+                  onChange={D((q,v)=>{q.look={...q.look,type:"swing",hinge:v==="left"?625:95}}).onChange}/>
+                {opposite ? <>
+                  <Hint>Return face · {back!.id} · {expectedHinge === 95 ? "left" : "right"} handle · {opposite.push ? "push" : "pull"}</Hint>
+                  {mismatch ? <button className="btn text-amber-300" onClick={() => D(q => {
+                    q.look = { ...q.look, type: "swing", hinge: expectedHinge };
+                    if (!opposite.push) q.look.push = true;
+                    else delete q.look.push;
+                  }).onChange(null)}>Match this face to the return door</button> :
+                    <p className="text-xs text-teal-300">Handle and hinges match the return door.</p>}
+                </> : destination && <Hint>{returns.length > 1 ? "Multiple return doors. Check each face manually." : "No fitted swing on the return side."}</Hint>}
+                <Hint>Rebuild both rooms with lazaret.py and the frame and leaf with hatches.py.</Hint>
+              </>}
+            </>}
+            {(d.passage==="split" || d.hatch) && <>
+              <TextField label="Door stencil" value={d.sign} onChange={D((q,v)=>{const name=v.toUpperCase().replace(/[^ A-Z0-9_\/-]/g,"").slice(0,22); if(name) q.sign=name;else delete q.sign}).onChange}/>
+              {!d.hatch && <Toggle label="Violet light" icon={Lightbulb} value={d.violet} onChange={D((q,v)=>{if(v)q.violet=true;else delete q.violet}).onChange}/>}
+            </>}
+            {d.passage && <PassagePreview door={d}/>}
+          </Section>
+          {!d.passage && <DoorFitter room={spec.id} index={sel.i} doorId={d.id} look={d.look} files={files} setFiles={setFiles} onStatus={onStatus}
             setLook={(look, only) => {
               const s = clone(spec);
               s.doors![sel.i].look = look;
               (only ? preview : commit)(s);
-            }} />
+            }} />}
           {vertex}
         </>
       );
@@ -517,6 +667,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
       const e = spec.enemies![sel.i];
       const E = (f: (q: NonNullable<RoomSpec["enemies"]>[number], v: any) => void) => bind<any>((s, v) => f(s.enemies![sel.i], v));
       const types = Object.keys(lib.enemies);
+      const bodies = ENEMY_BODIES.filter(b => b.base === lib.enemies[e.kind]?.base);
       return (
         <>
           <Section icon={Skull} title="Enemy spawn">
@@ -524,7 +675,16 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               onChange={(v) => (v === "" ? E((q) => delete q.id).onChange(v) : reId("enemy", spec.enemies!.map((q) => q.id ?? ""), e.id, v, (s) => (s.enemies![sel.i].id = v)))} />
             <Select icon={Skull} label="Type" tip="Enemy types and their numbers are in the Library" value={e.kind}
               options={[...(!types.includes(e.kind) ? [{ v: e.kind, label: `${e.kind} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.enemies[k].name) }))]}
-              onChange={E((q, v) => (q.kind = v)).onChange} />
+              onChange={E((q, v) => { q.kind = v; delete q.body; delete q.slug_step; }).onChange} />
+            {lib.enemies[e.kind]?.base === "alter_ego" && (
+              <Toggle label="Shadow step after a slug" tip="After a ranged shotgun hit, roll toward the shooter and jab if close. Recharges in 2.5 seconds." value={e.slug_step}
+                onChange={(v) => E((q) => (v ? (q.slug_step = true) : delete q.slug_step)).onChange(v)} />
+            )}
+            {bodies.length > 0 && (
+              <Select icon={Palette} label="Appearance" tip="Changes this spawn’s suit. Health, attacks and speed still come from the enemy type." value={e.body ?? ""}
+                options={[{ v: "", label: "Type default" }, ...bodies]}
+                onChange={E((q, v) => { if (v) q.body = v; else delete q.body; }).onChange} />
+            )}
             <VecField icon={MapPin} label="Starts at" axes={["x", "z"]} value={e.pos} {...E((q, v) => (q.pos = [v[0], v[1]]))} />
             <Slider icon={Compass} label="Facing" {...YAW} value={normYaw(e.yaw ?? 0)} {...yaw((s) => s.enemies![sel.i], "yaw")} />
           </Section>
@@ -539,6 +699,8 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
                 setSel(on ? { k: "enemy", i: sel.i, part: "zone" } : { k: "enemy", i: sel.i });
               }} />
             {e.patrol && <Hint>Click the red area to move its corners; “+ point” adds one. It starts at its spot, facing its way, and walks from point to point inside the area, pausing at each.</Hint>}
+            <Slider icon={Users} label="Health multiplier" tip="Scales starting and maximum health for this enemy only. Set to 1 to use the Library value."
+              min={0.1} max={10} step={0.1} unit="×" value={e.hp_scale ?? 1} {...E((q, v) => (v === 1 ? delete q.hp_scale : (q.hp_scale = v)))} />
             <Slider icon={Users} label="Comes back after the player leaves" tip="Killed, it is back the next time the player comes in, once the player has left the room this many times. 0 = the dead stay dead"
               min={0} max={10} step={1} lo="never" unit="×" value={e.respawn ?? 0} {...E((q, v) => (v ? (q.respawn = Math.round(v)) : delete q.respawn))} />
             <Toggle icon={Eye} label="Starts switched off" tip="It is not there until an event switches this spawn on (it needs an id)" value={e.off}

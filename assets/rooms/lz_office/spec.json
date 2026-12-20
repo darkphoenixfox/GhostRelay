@@ -37,7 +37,7 @@
    "pos": [
     0,
     0,
-    -1.4
+    -1.15
    ],
    "size": [
     2,
@@ -49,14 +49,15 @@
     0.2,
     0.22
    ],
-   "block": true
+   "block": true,
+   "rot": 180
   },
   {
    "name": "monitor",
    "pos": [
     0,
     0.75,
-    -1.65
+    -0.9
    ],
    "size": [
     0.9,
@@ -69,7 +70,8 @@
     1
    ],
    "emit": 3,
-   "glass": true
+   "glass": true,
+   "rot": 180
   },
   {
    "name": "racks",
@@ -131,9 +133,9 @@
   {
    "name": "couch",
    "pos": [
-    -2.8,
+    -3.04,
     0,
-    1.6
+    2.54
    ],
    "size": [
     1.8,
@@ -145,7 +147,8 @@
     0.08,
     0.12
    ],
-   "block": true
+   "block": true,
+   "rot": 180
   },
   {
    "name": "neon_sign",
@@ -345,12 +348,11 @@
    "spawn": "from_office",
    "look": {
     "type": "swing",
-    "offset": [
-     41,
-     0
-    ],
-    "hinge": 1157
-   }
+    "push": true,
+    "hinge": 625
+   },
+   "hatch": "warm",
+   "sign": "HALL"
   }
  ],
  "spawns": {
@@ -364,6 +366,7 @@
   {
    "id": "zombie_laying",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     -1.9,
     -2.55
@@ -394,11 +397,11 @@
   {
    "kind": "keycard",
    "pos": [
-    0.6,
+    -0.6,
     0.757,
-    -1.03
+    -1.52
    ],
-   "yaw": 25
+   "yaw": 205
   },
   {
    "kind": "magazine",
@@ -408,6 +411,28 @@
     0.9
    ],
    "yaw": 35
+  }
+ ],
+ "meshes": [
+  {
+   "id": "desk_chair",
+   "type": "office_chair",
+   "pos": [
+    0.12,
+    0,
+    -2.14
+   ],
+   "yaw": 350,
+   "dynamic": true,
+   "weight": 16,
+   "foot": [
+    0.6,
+    0.6
+   ],
+   "rise": [
+    0,
+    1.05
+   ]
   }
  ],
  "emitters": [
@@ -440,9 +465,25 @@
    ]
   }
  ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "server",
+  "pos": [
+   -3.65,
+   -0.4
+  ],
+  "db": -20
+ },
  "reflect": [
   {
-   "id": "floor"
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.26,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   },
   {
    "id": "desk",

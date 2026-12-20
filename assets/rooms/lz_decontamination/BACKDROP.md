@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `data_case`.
 
 ## Camera a
 
-From (-0.05, 2.05, -5.85) looking at (-0.1, 0.45, -0.5), field of view 55 degrees vertical, 1920x1080.
+From (-0.05, 2.05, -5.85) looking at (-0.1, 0.45, -0.5), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look south toward door 04. Show the back of the pedestal and the open strip beside it.
 
@@ -31,7 +31,7 @@ In view, nearest first
 
 ## Camera b
 
-From (1.35, 1.05, -0.6) looking at (0.05, 0.9, -4.4), field of view 55 degrees vertical, 1920x1080.
+From (1.35, 1.05, -0.6) looking at (0.05, 0.9, -4.4), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 The low reverse view faces door 03. The active face of the control panel is on the left. Leave space by the far door for the case.
 

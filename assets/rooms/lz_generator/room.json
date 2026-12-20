@@ -144,12 +144,15 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_generator"
+   "spawn": "from_lz_generator",
+   "passage": "split",
+   "sign": "EAST B4"
   }
  ],
  "enemies": [
   {
    "kind": "grey_guard",
+   "body": "decontamination_worker",
    "pos": [
     1.668,
     1

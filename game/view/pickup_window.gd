@@ -32,6 +32,8 @@ var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of t
 var _close: Control          # reading: "(glyph) Exit", the device's own button (D-120, D-207)
 var _kind := ""
 const FLAT := 0.5             # a model this much thinner top to bottom than its other sides is a flat thing lying down
+var _outfits: Array[Node3D] = []
+var _outfit_hints: CenterContainer
 var _yaw := 0.0
 var _pitch := 0.0
 var _side := 0.0              # the turn that shows the item's long side
@@ -145,6 +147,16 @@ func _init() -> void:
 	_close.anchor_top = 0.84
 	_close.anchor_bottom = 0.9
 	add_child(_close)
+	_outfit_hints = CenterContainer.new()
+	var hints := ButtonHints.new()
+	hints.setup([[["interact"], tr("SET_HINT_SELECT")], [["cancel"], tr("INV_HINT_BACK")]], 2, 30)
+	_outfit_hints.add_child(hints)
+	_outfit_hints.anchor_left = 0
+	_outfit_hints.anchor_right = 1
+	_outfit_hints.anchor_top = .875
+	_outfit_hints.anchor_bottom = .93
+	_outfit_hints.hide()
+	add_child(_outfit_hints)
 	visible = false
 
 
@@ -159,6 +171,9 @@ func _light(rot_deg: Vector3, energy: float) -> void:
 ## the thing looks in the room just now (item_view.gd, D-124), so an emptied
 ## case is not shown with its armor still inside (D-149).
 func open(kind: String, look: String = "same", anim: String = "") -> void:
+	_outfit_hints.hide()
+	_outfits.clear()
+	_pivot.rotation = Vector3.ZERO
 	_kind = kind
 	_document.hide()
 	for c in _pivot.get_children():
@@ -205,6 +220,37 @@ func open(kind: String, look: String = "same", anim: String = "") -> void:
 	visible = true
 
 
+## Show both suits at equal scale. Each turns about its own centre.
+func open_outfits(alternate: String) -> void:
+	open("")
+	_text.text = tr("OUTFIT_SELECT")
+	_text.anchor_top = .075
+	_text.anchor_bottom = .14
+	_view.anchor_top = .15
+	_view.anchor_bottom = .78
+	_view.texture = _vp.get_texture()
+	_outfit_hints.show()
+	for folder in ["kunoichi", alternate]:
+		var stand := Node3D.new()
+		_pivot.add_child(stand)
+		stand.position.x = -.286 if _outfits.is_empty() else .286
+		_outfits.append(stand)
+		var path := "res://assets/models/characters/%s/full.gltf" % folder
+		if not folder.is_valid_identifier() or not ResourceLoader.exists(path):
+			continue
+		var model: Node3D = load(path).instantiate()
+		stand.add_child(model)
+		model.scale = Vector3.ONE * .60
+		model.position.y = -.51
+	_yaw = 0
+	_pitch = 0
+	for pair in [[_yes, .412], [_no, .588]]:
+		pair[0].anchor_left = pair[1] - .086
+		pair[0].anchor_right = pair[1] + .086
+		pair[0].anchor_top = .795
+		pair[0].anchor_bottom = .87
+
+
 ## Opens on something to read where it lies (D-085): the device turns above
 ## what it shows; INTERACT closes it.
 func open_read(kind: String, text: String, look: String = "same", anim: String = "") -> void:
@@ -249,6 +295,13 @@ static func markup(text: String) -> String:
 
 
 func _mode(read: bool) -> void:
+	_text.anchor_top = .75
+	_text.anchor_bottom = .82
+	for pair in [[_yes, .30], [_no, .52]]:
+		pair[0].anchor_left = pair[1]
+		pair[0].anchor_right = pair[1] + .18
+		pair[0].anchor_top = .85
+		pair[0].anchor_bottom = .92
 	_view.visible = true
 	_read.anchor_left = 0.5
 	_read.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -264,6 +317,10 @@ func _mode(read: bool) -> void:
 
 
 func close() -> void:
+	if not _outfits.is_empty():
+		for stand in _outfits:
+			stand.queue_free()
+		_outfits.clear()
 	visible = false
 
 
@@ -290,8 +347,8 @@ func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
 	_no.modulate.a = _yes.modulate.a
 	UI.set_color(_yes, CHOSEN if yes else SOFT)
 	UI.set_color(_no, SOFT if yes else CHOSEN)
-	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES")
-	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO")
+	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES" if _outfits.is_empty() else "OUTFIT_FIRST")
+	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO" if _outfits.is_empty() else "OUTFIT_SECOND")
 	var sx := 0.0
 	var sy := 0.0
 	for d in Input.get_connected_joypads():
@@ -301,12 +358,16 @@ func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
 			sx = ax
 		if absf(ay) > 0.2:
 			sy = ay
-	var want_y := sx * TURN_SPEED if sx != 0.0 or sy != 0.0 else SPIN
+	var want_y := sx * TURN_SPEED if sx != 0.0 or sy != 0.0 else (SPIN if _outfits.is_empty() else 0.0)
 	_yaw_v = lerpf(_yaw_v, want_y, minf(1.0, dt * 8.0))
 	_pitch_v = lerpf(_pitch_v, sy * TURN_SPEED, minf(1.0, dt * 8.0))
 	_yaw += _yaw_v * dt
 	_pitch = clampf(_pitch + _pitch_v * dt, -1.3, 1.3)
-	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	if _outfits.is_empty():
+		_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	else:
+		for stand in _outfits:
+			stand.rotation = Vector3(_pitch, _yaw, 0.0)
 
 
 static func _bounds(n: Node3D) -> AABB:

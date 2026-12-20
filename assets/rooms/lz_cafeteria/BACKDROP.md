@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `cafeteria_ch
 
 ## Camera a
 
-From (3.96, 2.76, 0.36) looking at (-2.271, 0.368, 0.079), field of view 63.7 degrees vertical, 1920x1080.
+From (3.96, 2.76, 0.36) looking at (-2.271, 0.368, 0.079), field of view 63.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look toward the kitchen door and the cards pinned beside it. Keep the middle aisle uninterrupted.
 
@@ -35,7 +35,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-4.05, 2.85, 0.22) looking at (2.269, 0.402, 0.046), field of view 62.4 degrees vertical, 1920x1080.
+From (-4.05, 2.85, 0.22) looking at (2.269, 0.402, 0.046), field of view 62.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Lead back to the corridor entrance past the vending machine, with the barricade offset from the door.
 
@@ -52,7 +52,7 @@ In view, nearest first
 
 ## Camera fight
 
-From (0.25, 2.9, 6.45) looking at (0.022, 0.078, -0.001), field of view 63.5 degrees vertical, 1920x1080. Combat view.
+From (0.25, 2.9, 6.45) looking at (0.022, 0.078, -0.001), field of view 63.5 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
 
 Show both rows and the lateral escape lanes around the table ends. Leave the chairs to the game.
 
@@ -75,3 +75,5 @@ The four tables have thin brushed steel tops, corner legs, recessed panels and l
 
 - Test each raised tray and cup against the opposite aisle and the combat view. Keep the magazine position clear on the northeast table. Leave room to pass both ends of the serving canopy.
 - Show functional doors closed and keep their thresholds clear.
+
+Match the dark steel split slider in lz_corridor, including the center seam and recessed grips.

@@ -2,7 +2,7 @@
 ## from the Library (D-152, res://assets/library.json), set in the editor;
 ## nothing about a kind is written here.
 ## Where she carries an item (D-086) follows its type: the belt (5 units, "size"
-## units each, "stack" a stack), the handgun or melee slot, or nowhere.
+## units per stack), including keys, weapon slots, or nowhere.
 extends RefCounted
 
 const Library = preload("res://game/rooms/library.gd")

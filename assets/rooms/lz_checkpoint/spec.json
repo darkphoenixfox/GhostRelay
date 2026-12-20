@@ -49,7 +49,8 @@
     0.4,
     0.3
    ],
-   "block": true
+   "block": true,
+   "relief": "sandbags"
   },
   {
    "name": "sandbags_e",
@@ -68,7 +69,8 @@
     0.4,
     0.3
    ],
-   "block": true
+   "block": true,
+   "relief": "sandbags"
   },
   {
    "name": "gate_controls",
@@ -87,7 +89,8 @@
     0.1,
     0.12
    ],
-   "block": true
+   "block": true,
+   "relief": "switch"
   },
   {
    "name": "booth",
@@ -106,7 +109,8 @@
     0.32,
     0.35
    ],
-   "block": true
+   "block": true,
+   "relief": "case"
   },
   {
    "name": "flood_1",
@@ -160,7 +164,8 @@
     0.1,
     0.08,
     0.07
-   ]
+   ],
+   "block": true
   },
   {
    "name": "banner",
@@ -554,7 +559,9 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_checkpoint"
+   "spawn": "from_lz_checkpoint",
+   "passage": "split",
+   "sign": "NORTH B3"
   },
   {
    "id": "to_lz_east_b3",
@@ -577,7 +584,9 @@
     ]
    ],
    "to": "lz_east_b3",
-   "spawn": "from_lz_checkpoint"
+   "spawn": "from_lz_checkpoint",
+   "passage": "split",
+   "sign": "EAST B3"
   },
   {
    "id": "to_lz_lift_lobby",
@@ -601,7 +610,9 @@
    ],
    "to": "lz_lift_lobby",
    "spawn": "from_lz_checkpoint",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "sign": "LIFT LOBBY"
   }
  ],
  "spawns": {
@@ -624,28 +635,16 @@
  "enemies": [
   {
    "id": "first_hollow_meet",
-   "kind": "termininja",
+   "kind": "alter_ego",
+   "body": "kunoichi_white",
    "pos": [
     0,
     -2.307
    ],
-   "yaw": 180
-  },
-  {
-   "kind": "grey_guard",
-   "pos": [
-    -1.745,
-    0.577
-   ],
-   "yaw": 90
-  },
-  {
-   "kind": "grey_guard",
-   "pos": [
-    2.182,
-    -1.154
-   ],
-   "yaw": -90
+   "yaw": 0,
+   "hp_scale": 2,
+   "slug_step": true,
+   "off": true
   }
  ],
  "meshes": [
@@ -752,6 +751,16 @@
     0,
     0.6
    ]
+  },
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    2.62,
+    0.008,
+    -4.32
+   ],
+   "yaw": 14
   }
  ],
  "emitters": [
@@ -789,18 +798,24 @@
  ],
  "events": [
   {
+   "name": "Resume the checkpoint duel",
    "when": {
-    "on": "enemy_sees",
-    "enemy": "first_hollow_meet"
+    "on": "enter_room",
+    "room": ""
    },
-   "do": [
+   "if": [
     {
-     "do": "message",
-     "text": "A figure in black, blades on both arms. It doesn't breathe.",
-     "arg": ""
+     "is": "enemies",
+     "op": ">",
+     "value": 0
     }
    ],
-   "once": true
+   "do": [
+    {
+     "do": "music",
+     "track": "boss_1.ogg"
+    }
+   ]
   },
   {
    "when": {
@@ -923,6 +938,81 @@
      "arg": ""
     }
    ]
+  },
+  {
+   "name": "Reveal the white Alter Ego",
+   "when": {
+    "on": "spawn_in_view",
+    "enemy": "first_hollow_meet"
+   },
+   "do": [
+    {
+     "do": "fade_out"
+    },
+    {
+     "do": "music",
+     "track": "boss_1.ogg"
+    },
+    {
+     "do": "cinematic",
+     "cinematic": "alter_ego_checkpoint"
+    },
+    {
+     "do": "spawn",
+     "enemy": "first_hollow_meet"
+    }
+   ],
+   "once": true
+  },
+  {
+   "name": "Duel won",
+   "when": {
+    "on": "enemy_dead",
+    "enemy": "first_hollow_meet"
+   },
+   "do": [
+    {
+     "do": "music",
+     "track": ""
+    }
+   ]
+  },
+  {
+   "name": "Leave the checkpoint",
+   "when": {
+    "on": "leave_room",
+    "room": ""
+   },
+   "do": [
+    {
+     "do": "music",
+     "track": ""
+    }
+   ]
   }
- ]
+ ],
+ "items": [
+  {
+   "kind": "slugs",
+   "pos": [
+    -2.62,
+    1.25,
+    1.34
+   ],
+   "yaw": 20
+  }
+ ],
+ "map_goals": [
+  "door:to_lz_lift_lobby"
+ ],
+ "foot_surface": "concrete",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   0.87,
+   1.73
+  ],
+  "db": -20
+ },
+ "services": "security"
 }

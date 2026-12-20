@@ -86,14 +86,20 @@ func close() -> void:
 
 ## Each frame while open: the chosen line, and (ready < 1) the lines hidden
 ## while the sim does not yet take an answer.
-func show_choice(at: int, ready: float) -> void:
+func show_choice(at: int, ready: float, opponent := "") -> void:
 	if not visible:
 		return
 	for i in _rows.size():
 		var l := _rows[i]
 		l.modulate.a = 1.0 if ready >= 1.0 else 0.25   # (alpha, so nothing in the layout jumps)
 		UI.set_color(l, CHOSEN if i == at else SOFT)
-		l.text = ("> %s <" if i == at else "%s") % _names[i]
+		var choosing := i == at and opponent != ""
+		l.add_theme_font_size_override("font_size", 29 if choosing else 40)
+		if choosing:
+			var name_key: String = Library.enemy(opponent).get("name", opponent)
+			l.text = "%s  ·  %s\n<  %s  >" % [_names[i], tr("PROGRAM_OPPONENT"), tr(name_key)]
+		else:
+			l.text = ("> %s <" if i == at else "%s") % _names[i]
 
 
 static func _anchor(c: Control, l: float, r: float, t: float, b: float) -> void:

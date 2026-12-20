@@ -1,6 +1,6 @@
 """Blender background renderer for the Lazaret. Run from repo root:
 blender -b -P scripts/tools/lazaret.py -- medbay generator
-Outputs to temp/act for review. Never writes to rooms or modifies the depth pass.
+Outputs 2560×1440 lighting and placement guides to temp/act for AI painting. Never ship these as final colour plates. Never writes to rooms or modifies the depth pass.
 """
 import json
 import math
@@ -363,6 +363,26 @@ def finish(spec,powered):
             label(name.split('_')[-1].zfill(2),pos+Vector((w/2+.002,.23,.68)),Vector((1,0,0)),.11,white)
         if rid in ('tank_room','decontamination','hall','office'):
             continue  # These doors have their own frames, lamps and stencils.
+        if name.startswith('door_'):
+            # Registered wall prop at a hatch zone, facing into the room.
+            for door in spec['doors']:
+                if not door.get('hatch'): continue
+                zone=door['zone']
+                cx,cz=(sum(axis)/len(zone) for axis in zip(*zone))
+                inward=Vector((cx-pos.x,-cz-pos.y,0))
+                if inward.length > .48: continue
+                import intake
+                from scenic import Set, palette, finish as material
+                bpy.data.objects[name].hide_render=True
+                angle=math.radians(p.get('rot',0))
+                normal=Vector((math.sin(angle),-math.cos(angle),0))
+                if inward.dot(normal)<0:
+                    normal.negate()
+                    angle+=math.pi
+                colors={'red':(1,.045,.009),'warm':(1,.5,.16),'pink':(1,.095,.47),'ice':(.66,.95,1)}
+                intake.hatch(Set(pos+normal*(d/2),angle),palette(),door,material('Lamp',colors[door['hatch']],glow=5),w)
+                break
+            if bpy.data.objects[name].hide_render: continue
         if name.startswith(('door_','shut_')) or name in ('lift_doors','banner','logo','mark_b4','sign_b4'):
             title=name.removeprefix('door_').removeprefix('lz_').replace('_',' ').upper()
             if name.startswith('shut_'): title=''
@@ -455,6 +475,8 @@ def render(rid, powered):
     for dev in pref.devices: dev.use=dev.type=='OPTIX'
     plan=Clearance(json.loads((folder/'room.json').read_text(encoding='utf8')))
     finish(spec,powered)
+    import relief
+    relief.dress(spec,plan)
     if rid=='armory':
         import armory
         armory.dress(spec,light)
@@ -475,12 +497,13 @@ def render(rid, powered):
     sc=bpy.context.scene
     target=OUT/spec['id']
     target.mkdir(exist_ok=True,parents=True)
+    room.paint_resolution(sc)
     for c in spec['cameras']:
         sc.camera=room.camera(c)
-        path=target/('cam_'+c['id']+'_paint'+('_powered' if powered else '')+'.png')
+        path=target/('cam_'+c['id']+'_guide'+('_powered' if powered else '')+'.png')
         sc.render.filepath=str(path)
         bpy.ops.render.render(write_still=True)
-        audit(folder,target,c,plan)
+        audit(folder,target,c,plan, powered=powered)
         print('DONE',path,flush=True)
 
 

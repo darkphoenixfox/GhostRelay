@@ -494,6 +494,7 @@ def kitchen(spec,plan,m):
 def render_food(rid,root,target):
     import json
     from clearance import Clearance,audit
+    from build_room import paint_resolution
     folder=root/'assets/rooms'/('lz_'+rid)
     scene_file='Kitchen.blend' if rid=='kitchen' else 'CafeteriaNeon.blend'
     bpy.ops.wm.open_mainfile(filepath=str(root/'assets/source/rooms'/folder.name/scene_file))
@@ -518,7 +519,8 @@ def render_food(rid,root,target):
     sc.render.use_persistent_data=True
     for i,c in enumerate(spec['cameras']):
         sc.frame_set(i+1)
+        paint_resolution(sc)
         assert sc.camera.data.name==c['id']
-        sc.render.filepath=str(target/('cam_'+c['id']+'_paint.png'))
+        sc.render.filepath=str(target/('cam_'+c['id']+'_guide.png'))
         bpy.ops.render.render(write_still=True)
         audit(folder,target,c,plan)

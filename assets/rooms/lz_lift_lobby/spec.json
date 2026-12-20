@@ -66,7 +66,8 @@
     1,
     0.6,
     0.15
-   ]
+   ],
+   "relief": "switch"
   },
   {
    "name": "benches",
@@ -85,7 +86,8 @@
     0.22,
     0.14
    ],
-   "block": true
+   "block": true,
+   "relief": "bench"
   },
   {
    "name": "plant",
@@ -105,7 +107,8 @@
     0.15
    ],
    "block": true,
-   "shape": "cylinder"
+   "shape": "cylinder",
+   "relief": "plant"
   },
   {
    "name": "map",
@@ -161,7 +164,8 @@
     0.1,
     0.12
    ],
-   "rot": 0
+   "rot": 0,
+   "relief": "elevator"
   }
  ],
  "lights": [
@@ -333,7 +337,10 @@
     ]
    ],
    "to": "lz_checkpoint",
-   "spawn": "from_lz_lift_lobby"
+   "spawn": "from_lz_lift_lobby",
+   "passage": "split",
+   "sign": "CHECKPOINT",
+   "violet": true
   },
   {
    "id": "to_lz_exit_shaft",
@@ -357,7 +364,8 @@
    ],
    "to": "lz_exit_shaft",
    "spawn": "from_lz_lift_lobby",
-   "locked": true
+   "locked": true,
+   "passage": "lift_up"
   }
  ],
  "spawns": {
@@ -374,7 +382,7 @@
  },
  "enemies": [
   {
-   "kind": "zombie",
+   "kind": "termininja",
    "pos": [
     -1.5,
     -0.849
@@ -384,6 +392,7 @@
   {
    "id": "ll_down",
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     2,
     0.283
@@ -398,9 +407,9 @@
    "id": "box_1",
    "type": "cardboard_box",
    "pos": [
-    -3.2,
+    -1.35,
     0,
-    -1.132
+    -1.64
    ],
    "yaw": 0,
    "dynamic": true,
@@ -434,6 +443,16 @@
     0.75
    ],
    "round": true
+  },
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    -2.62,
+    0.008,
+    0.78
+   ],
+   "yaw": 54
   }
  ],
  "events": [
@@ -531,11 +550,47 @@
    "do": [
     {
      "do": "read",
-     "text": "An evacuation map of the Lazaret: B4 labs and storage, B3 research and vats, B2 security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_",
+     "text": "An evacuation map of the Lazaret: B4 labs and storage, B3 research, containment and security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_",
      "note": true,
      "preview": "map"
     }
    ]
+  }
+ ],
+ "items": [
+  {
+   "kind": "slugs",
+   "pos": [
+    -3.48,
+    0.45,
+    0.16
+   ],
+   "yaw": 20
+  }
+ ],
+ "map_goals": [
+  "door:to_lz_exit_shaft"
+ ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "motor",
+  "pos": [
+   -2.0,
+   2.0
+  ],
+  "db": -20
+ },
+ "services": "security",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

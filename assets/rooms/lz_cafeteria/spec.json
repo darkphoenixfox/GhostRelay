@@ -456,7 +456,9 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lz_cafeteria"
+   "spawn": "from_lz_cafeteria",
+   "passage": "split",
+   "sign": "CORRIDOR"
   },
   {
    "id": "to_lz_kitchen",
@@ -479,7 +481,9 @@
     ]
    ],
    "to": "lz_kitchen",
-   "spawn": "from_lz_cafeteria"
+   "spawn": "from_lz_cafeteria",
+   "passage": "split",
+   "sign": "KITCHEN"
   }
  ],
  "spawns": {
@@ -508,6 +512,7 @@
   },
   {
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     -3.028,
     -2.2
@@ -534,6 +539,7 @@
   },
   {
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     3.028,
     0.8
@@ -620,7 +626,7 @@
    "pos": [
     1.84,
     0,
-    -0.56
+    -0.5
    ],
    "yaw": -30,
    "dynamic": true,
@@ -671,6 +677,27 @@
      "preview": "card"
     }
    ]
+  }
+ ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   3.8,
+   2.0
+  ],
+  "db": -20
+ },
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

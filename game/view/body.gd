@@ -12,10 +12,15 @@ const BONE_PREFIX := "mixamorig_"
 ## The room's fake reflection on her black latex (D-160): one material for
 ## every body, so the room sets its environment map once (set_env).
 const LATEX_ENV = preload("res://game/view/shaders/latex_env.gdshader")
+const CHROME_ENV = preload("res://game/view/shaders/chrome_env.gdshader")
+enum Finish { LATEX, CHROME, GOLD }
+var finish := Finish.LATEX
+var hero_latex := false   # Player outfits share the Ego armor scenery override in VR.
+static var _materials := {Finish.LATEX: {}, Finish.CHROME: {}, Finish.GOLD: {}}
 const NO_LATEX := ["head"]   # her hair is black too, and is not latex
-static var _latex := {}      # the base material -> the same with the reflection pass
-static var _latex_passes: Array = []
+static var _reflection_passes: Dictionary[ShaderMaterial, bool] = {} # true uses the scenery override
 static var _env: Texture2D
+static var _scenery_env: Texture2D
 static var _shine_level := 0.6      # the reflection's strength (the settings menu)
 
 var skeleton: Skeleton3D
@@ -37,8 +42,11 @@ const COLLIDERS := [
 ]
 
 
-## `from`: part -> character folder, e.g. {"torso": "kunoichi", "arm_r": "brute"}.
-## Missing parts come from `default`.
+static func has_outfit(folder: String) -> bool:
+	return folder.is_valid_identifier() and PARTS.all(func(p): return ResourceLoader.exists(PATH % [folder, p]))
+
+
+## Missing parts come from the default character folder.
 func build(from: Dictionary, default: String = "kunoichi") -> void:
 	var base: Node = load(PATH % [from.get("torso", default), "torso"]).instantiate()
 	add_child(base)
@@ -127,46 +135,67 @@ func swap(part: String, who: String) -> void:
 	_shine(part)
 
 
-## Gives a part's material the latex reflection pass.
+## Cache each finish independently, even when two outfits share a mesh.
 func _shine(part: String) -> void:
-	if part in NO_LATEX:
+	if part in NO_LATEX and finish == Finish.LATEX:
 		return
 	var mesh: MeshInstance3D = parts[part]
 	var base := mesh.get_active_material(0)
 	if not (base is BaseMaterial3D):
 		return
-	if not _latex.has(base):
-		_latex[base] = with_latex(base)
-	mesh.set_surface_override_material(0, _latex[base])
+	var cache: Dictionary = _materials[finish]
+	var keep_latex := finish == Finish.GOLD and part not in NO_LATEX
+	var key := [base, keep_latex, hero_latex]
+	if not cache.has(key):
+		var material: BaseMaterial3D = base.duplicate()
+		material.next_pass = _reflection(base, finish, hero_latex)
+		if keep_latex:
+			material.next_pass.next_pass = _reflection(base, Finish.LATEX)
+		cache[key] = material
+	mesh.set_surface_override_material(0, cache[key])
 
 
 ## A copy of a body material with the latex reflection pass over it (her other
 ## body uses it too, D-164).
 static func with_latex(base: BaseMaterial3D) -> BaseMaterial3D:
+	var material: BaseMaterial3D = base.duplicate()
+	material.next_pass = _reflection(base, Finish.LATEX)
+	return material
+
+
+static func _reflection(base: BaseMaterial3D, mode: Finish, hero := false) -> ShaderMaterial:
 	var top := ShaderMaterial.new()
-	top.shader = LATEX_ENV
+	top.shader = LATEX_ENV if mode == Finish.LATEX else CHROME_ENV
+	if mode != Finish.LATEX:
+		top.set_shader_parameter("gold", mode == Finish.GOLD)
 	top.set_shader_parameter("albedo_tex", base.albedo_texture)
 	top.set_shader_parameter("metal_tex", base.metallic_texture)
-	top.set_shader_parameter("env", _env)
+	_reflection_passes[top] = hero or mode != Finish.LATEX
+	_bind_env(top)
 	top.set_shader_parameter("strength", _shine_level)
-	_latex_passes.append(top)
-	var with: BaseMaterial3D = base.duplicate()
-	with.next_pass = top
-	return with
+	return top
 
 
 ## How strongly her clothes reflect the room, 0 (not at all) to 1.
 static func set_shine(level: float) -> void:
 	_shine_level = level
-	for m in _latex_passes:
+	for m in _reflection_passes:
 		(m as ShaderMaterial).set_shader_parameter("strength", level)
 
 
-## The room's environment map (null for none): what the latex reflects.
-static func set_env(tex: Texture2D) -> void:
+## Update cached passes and use the same maps for enemies spawned later.
+static func set_env(tex: Texture2D, scenery_override: Texture2D = null) -> void:
 	_env = tex
-	for m in _latex_passes:
-		(m as ShaderMaterial).set_shader_parameter("env", tex)
+	_scenery_env = scenery_override if scenery_override != null else tex
+	for m in _reflection_passes:
+		_bind_env(m)
+
+
+static func _bind_env(m: ShaderMaterial) -> void:
+	var tex := _scenery_env if _reflection_passes[m] else _env
+	if m.shader == CHROME_ENV:
+		m.set_shader_parameter("has_room", tex != null)
+	m.set_shader_parameter("env", tex)
 
 
 func bone(short_name: String) -> int:

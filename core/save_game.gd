@@ -27,7 +27,11 @@ static func exists() -> bool:
 static func write(state: Dictionary) -> void:
 	if not allowed():
 		return
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	_write_file(PATH, state)
+
+
+static func _write_file(path: String, state: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(state))
 		f.close()
@@ -36,5 +40,9 @@ static func write(state: Dictionary) -> void:
 static func read() -> Dictionary:
 	if not exists():
 		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	return _read_file(PATH)
+
+
+static func _read_file(path: String) -> Dictionary:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}

@@ -49,7 +49,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "rack"
   },
   {
    "name": "cart",
@@ -68,7 +69,8 @@
     0.6,
     0.15
    ],
-   "block": true
+   "block": true,
+   "relief": "cart"
   },
   {
    "name": "door_hall",
@@ -298,7 +300,15 @@
    ],
    "to": "lz_hall",
    "spawn": "from_lz_service",
-   "locked": true
+   "locked": true,
+   "bolt": "release",
+   "sign": "HALL",
+   "hatch": "warm",
+   "look": {
+    "type": "swing",
+    "hinge": 625,
+    "push": true
+   }
   },
   {
    "id": "to_lz_east_b4",
@@ -321,7 +331,9 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_service"
+   "spawn": "from_lz_service",
+   "passage": "split",
+   "sign": "EAST B4"
   }
  ],
  "spawns": {
@@ -340,6 +352,7 @@
   {
    "id": "sb_down",
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     1,
     -3
@@ -411,5 +424,15 @@
     }
    ]
   }
- ]
+ ],
+ "foot_surface": "concrete",
+ "ambience": {
+  "sound": "motor",
+  "pos": [
+   2.48,
+   -2.59
+  ],
+  "db": -20
+ },
+ "services": "power"
 }

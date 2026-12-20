@@ -118,12 +118,23 @@ static func _pursuit_moves(player: AnimationPlayer) -> AnimationLibrary:
 	return _pursuit
 
 
+static func zombie_scene(appearance: String) -> String:
+	if appearance in Zombie.STAFF_BODIES:
+		return "res://assets/models/characters/%s/%s.glb" % [appearance, appearance]
+	return SCENE
+
+
 func _ready() -> void:
 	var ninja := base == "ninja"
 	var body: Node3D
 	if base == "tenant" or base == "alter_ego":   # her own body (D-289), or in blue (D-325)
 		var her := Body.new()
 		add_child(her)
+		if base == "alter_ego" and look == "":
+			if model == "kunoichi_uber":
+				her.finish = Body.Finish.GOLD
+			elif model in ["", ALTER_BODY, "kunoichi_white"]:
+				her.finish = Body.Finish.CHROME
 		her.build({}, model if model != "" else (ALTER_BODY if base == "alter_ego" else "kunoichi"))
 		_player = AnimationPlayer.new()
 		her.get_child(0).add_child(_player)
@@ -134,48 +145,44 @@ func _ready() -> void:
 				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		body = her
 	else:
-		body = load(NINJA_SCENE if ninja else SCENE).instantiate()
-		body.scale = Vector3.ONE * (Zombie.NINJA_SCALE if ninja else Zombie.SCALE)
+		var scene := NINJA_SCENE if ninja else zombie_scene(model)
+		if base == "capoeira":
+			scene = "res://assets/models/characters/capoeira/capoeira.glb"
+		body = load(scene).instantiate()
+		body.scale = Vector3.ONE * (Zombie.NINJA_SCALE if ninja else (1.0 if base == "capoeira" else Zombie.SCALE))
 		add_child(body)
 		_player = body.find_child("AnimationPlayer", true, false)
-		for n in ["idle", "walk", "run", "crawl", "running_crawl"]:
+		for n in ["idle", "walk", "run", "crawl", "running_crawl", "ginga_forward", "ginga_variation_1", "ginga_variation_2", "ginga_variation_3", "capoeira_demo"]:
 			if _player.has_animation(n):   # (the ninja has no crawls)
 				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		if base == "zombie":
 			_player.add_animation_library("pursuit",_pursuit_moves(_player))
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).layers = 1 | FIGHTER_LAYER
-		if look == "greywire":   # Greywire has it (D-289): its own texture drained grey and veined
-			var src := (m as MeshInstance3D).get_active_material(0)
-			var gw := ShaderMaterial.new()
-			gw.shader = GREYWIRE
-			if src is BaseMaterial3D:
-				gw.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
-				if (src as BaseMaterial3D).normal_texture != null:
-					gw.set_shader_parameter("normal_tex", (src as BaseMaterial3D).normal_texture)
-					gw.set_shader_parameter("has_normal", true)
-			(m as MeshInstance3D).material_override = gw
-			(m as MeshInstance3D).set_instance_shader_parameter("seed", randf())
-			continue
-		if look == "hologram":   # light, not a body: no shadow, its texture as blue light and shade (D-257)
-			var src := (m as MeshInstance3D).get_active_material(0)
-			var holo := ShaderMaterial.new()
-			holo.shader = HOLOGRAM
-			if src is BaseMaterial3D:
-				holo.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
-			(m as MeshInstance3D).material_override = holo
-			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(m as MeshInstance3D).set_instance_shader_parameter("seed", randf())
-			continue
-		if base == "alter_ego":   # her own materials, her latex's shine and all (D-325)
-			continue
-		# Its generated metal map marks skin as metal too: under the room lights
-		# it read as chrome. Damped, it reads as flesh with metal parts (D-046).
-		var mat := (m as MeshInstance3D).get_active_material(0)
-		if mat is BaseMaterial3D:
-			mat = mat.duplicate()
-			mat.metallic = METAL
-			(m as MeshInstance3D).material_override = mat
+		# A staff badge can use a separate UV atlas. Keep each surface's texture.
+		var mesh := m as MeshInstance3D
+		for surface in mesh.get_surface_override_material_count():
+			var src := mesh.get_active_material(surface) as BaseMaterial3D
+			if look in ["greywire", "hologram"]:
+				var fx := ShaderMaterial.new()
+				fx.shader = GREYWIRE if look == "greywire" else HOLOGRAM
+				if src:
+					fx.set_shader_parameter("albedo_tex", src.albedo_texture)
+					if look == "greywire":
+						fx.set_shader_parameter("tint", src.albedo_color)
+					if look == "greywire" and src.normal_texture != null:
+						fx.set_shader_parameter("normal_tex", src.normal_texture)
+						fx.set_shader_parameter("has_normal", true)
+				mesh.set_surface_override_material(surface, fx)
+			elif base not in ["alter_ego", "capoeira"] and src and (surface == 0 or src.metallic_texture != null):
+				# D-046: damp the generated metal map on skin.
+				var mat := src.duplicate() as BaseMaterial3D
+				mat.metallic = METAL
+				mesh.set_surface_override_material(surface, mat)
+		if look in ["greywire", "hologram"]:
+			mesh.set_instance_shader_parameter("seed", randf())
+			if look == "hologram":
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sk: Skeleton3D = (body as Body).skeleton if body is Body else body.find_child("Skeleton3D", true, false)
 	_skel = sk
 	if ninja:
@@ -203,9 +210,39 @@ const SLOWED_EASE := 30.0
 const KICK_FROM := 20.0 / 30.0   # s into the kick fall clip: the fling under way, so the blow reads at once (D-248, D-250)
 
 
+## Aim a limb from the bind pose, retaining the rig's own twist and lengths.
+func _suspend_limb(side: String, joint: String, tip: String, axis: Vector3) -> void:
+	var bone := _skel.find_bone("mixamorig_" + side + joint)
+	var end := _skel.find_bone("mixamorig_" + side + tip)
+	if bone < 0 or end < 0:
+		return
+	var frame := _skel.get_bone_global_pose(bone)
+	var dir := _skel.get_bone_global_pose(end).origin - frame.origin
+	if not dir.is_zero_approx():
+		frame.basis = Basis(Quaternion(dir.normalized(), axis.normalized())) * frame.basis
+		_skel.set_bone_global_pose(bone, frame)
+
+
+func _suspend(phase: float) -> void:
+	_skel.reset_bone_poses()
+	for side in ["Left", "Right"]:
+		var sign_x := 1.0 if side == "Left" else -1.0
+		var drift := .045 * sin(phase + sign_x)
+		_suspend_limb(side, "UpLeg", "Leg", Vector3(.02 * sign_x, -1, .035))
+		_suspend_limb(side, "Leg", "Foot", Vector3(.015 * sign_x, -1, -.045))
+		_suspend_limb(side, "Foot", "ToeBase", Vector3(.09 * sign_x, -1, .23))
+		_suspend_limb(side, "Arm", "ForeArm", Vector3((.46 + drift) * sign_x, -1, -.07))
+		_suspend_limb(side, "ForeArm", "Hand", Vector3((.33 + drift) * sign_x, -1, .11))
+
+
 ## A suspended Relapse strikes the pane twice, then springs through it.
 ## Sample the same rig and move library as the live combatant.
-func show_contained(t: float) -> void:
+func show_contained(t: float, phase: float) -> void:
+	_sway.active = false
+	if t < 0:
+		_player.pause()
+		_suspend(phase)
+		return
 	var clip := "idle"
 	var at := .4
 	if t >= 2.08:
@@ -220,10 +257,22 @@ func show_contained(t: float) -> void:
 	elif t >= .21:
 		clip = "punch1"
 		at = (t-.21)*.46
-	if _player.current_animation != clip:
+	# Other editor-selected occupants use their own attack library.
+	if not _player.has_animation(clip):
+		clip = "attack" if t >= .21 and t < 2.08 and _player.has_animation("attack") else "idle"
+	if not _player.is_playing() or _player.current_animation != clip:
 		_player.play(clip,.07 if t >= 0 else 0.0)
 	_player.speed_scale = 1.0
 	_player.seek(at,true)
+	# Ease from suspension into the windup before the first blow.
+	if t < .21:
+		_player.pause()
+		var pose: Array[Transform3D] = []
+		for i in _skel.get_bone_count():
+			pose.append(_skel.get_bone_pose(i))
+		_suspend(phase)
+		for i in pose.size():
+			_skel.set_bone_pose(i, _skel.get_bone_pose(i).interpolate_with(pose[i], smoothstep(0, .21, t)))
 
 
 func show_enemy(e) -> void:
@@ -265,6 +314,10 @@ func _show_enemy(e) -> void:
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
+	if e.rising() and base == "capoeira":
+		if _anim != "stand":
+			_play("stand", 0.15, 292.0 / e.rise_t)
+		return
 	if e.rising() and e.her_body():   # her fall played back, from where it lies (D-330)
 		if _anim != "stand":
 			_player.play("fall", 0.1, -Zombie.ALTER_RISE_SPEED, true)
@@ -272,21 +325,22 @@ func _show_enemy(e) -> void:
 		return
 	if e.rising():   # gets up where the body lies (D-040)
 		if _anim != "stand":
-			_play("stand", Zombie.RISE_BLEND / 60.0, Zombie.STAND_SPEED)
-			_player.seek(Zombie.STAND_FROM, true)
+			var elapsed: int = maxi(0, e.rise_t - e.floor_t)
+			_play("stand", 0.0 if elapsed > 0 else Zombie.RISE_BLEND / 60.0, Zombie.STAND_SPEED)
+			_player.seek(Zombie.STAND_FROM + elapsed * Zombie.STAND_SPEED / 60.0, true)
 		return
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
 		if _anim != e.fell:
-			_play(e.fell, 0.0 if e.asleep else 0.06)
-			if e.fell == "kick_fall" and not e.her_body():   # from where the blow lands (D-248)
+			_play(e.fell, 0.0 if e.asleep else 0.06, 2.0 if base == "capoeira" and e.fell == "kick_fall" else 1.0)
+			if e.fell == "kick_fall" and not e.her_body() and base != "capoeira":   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
 		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
-		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, 1.0 if e.her_body() else Zombie.HIT_SPEED)
+		_play("hit", RISE_HIT_BLEND if _anim == "stand" else 0.04, 1.0 if e.her_body() else (2.0 if base == "capoeira" else Zombie.HIT_SPEED))
 		_player.seek(0.0, true)
 		# The harder the blow (the longer its stagger), the bigger the jolt; it twists a different way each time.
 		_flinch.jolt(clampf(e.stun / 36.0, 0.7, 1.7), 1.0 if _hits % 2 == 0 else -1.0)
@@ -304,13 +358,22 @@ func _show_enemy(e) -> void:
 			if absf(_player.current_animation_position - at) > DRIFT:
 				_player.seek(at, true)
 		return
+	if base == "capoeira" and (e.roar > 0 or not e.moving):
+		var stance: String = Zombie.Capoeira.STANCES[e.attacks % Zombie.Capoeira.STANCES.size()] if e.aggro else "capoeira_demo"
+		if _anim != stance:
+			_play(stance, BLEND)
+		return
 	if e.roar > 0:   # its first scream on spotting her (D-049)
 		if _anim != "scream":
 			_play("scream", 0.25, Zombie.NINJA_ROAR_SPEED if base == "ninja" else Zombie.ROAR_SPEED)
 			_player.seek(0.0, true)
 		return
 	if e.moving:
-		if _anim != "walk":
+		if base == "capoeira":
+			if _anim != e.gait:
+				_play(e.gait, 0.14, e.speed)
+				_step_at = -1.0
+		elif _anim != "walk":
 			if base == "zombie":
 				_player.play("pursuit/walk",.18,Zombie.WALK_PLAY*e.speed)
 				_anim = "walk"

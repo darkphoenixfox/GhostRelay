@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 
 # Rotation from the glove rest axes into the pistol frame. The gun and
 # spare magazine use the inverse rotations for their bone attachments.
+const ReloadReach = preload("res://game/view/reload_reach.gd")
 const RIGHT := Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
 const LEFT := Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT)
 
@@ -25,6 +26,13 @@ const MAG_CURL := {
 	"LeftHandMiddle": [31, 51, 30],
 	"LeftHandRing": [32, 49, 31],
 	"LeftHandPinky": [33, 48, 31],
+}
+
+const PUMP_CURL := {
+	"LeftHandPointer": [14, 38, 17],
+	"LeftHandMiddle": [30, 30, 16],
+	"LeftHandRing": [37, 26, 16],
+	"LeftHandPinky": [42, 24, 16],
 }
 
 var amount := 0.0
@@ -64,7 +72,8 @@ func setup(prefix: String) -> void:
 			if i >= 0:
 				var pull := float([24, 34, 11][j]) if digit == "RightHandPointer" else 0.0
 				var spare := float(MAG_CURL[digit][j]) if digit in MAG_CURL else 0.0
-				_bones.append([i, deg_to_rad(CURL[digit][j]), deg_to_rad(pull), deg_to_rad(spare)])
+				var pump := float(PUMP_CURL[digit][j]) if digit in PUMP_CURL else 0.0
+				_bones.append([i, deg_to_rad(CURL[digit][j]), deg_to_rad(pull), deg_to_rad(spare), deg_to_rad(pump)])
 
 
 func _wrist(sk: Skeleton3D, i: int, target: Basis) -> void:
@@ -81,9 +90,12 @@ func _process_modification() -> void:
 	var local := sk.global_basis.orthonormalized().inverse() * frame
 	_wrist(sk, _right, local * right_wrist())
 	var support_basis := left_wrist()
+	var pump := 0.0
 	if shotgun:
-		# Palm up under the fore-end, then turn the hand to fetch a shell.
-		support_basis = Basis(Vector3.BACK, deg_to_rad(-72.0) * (1.0 - smoothstep(0.0, 0.34, reload_at) + smoothstep(0.78, 1.0, reload_at))) * support_basis
+		# Lay the knuckles along the pump and unwind on the way to the shell.
+		pump = ReloadReach.pump_hold(reload_at)
+		var wrap := Basis(Vector3.UP, deg_to_rad(-60)) * Basis(Vector3.BACK, deg_to_rad(-84))
+		support_basis = Basis.IDENTITY.slerp(wrap, pump) * support_basis
 	_wrist(sk, _left, local * support_basis)
 	# Open to release the grip, close on the spare, release it after seating.
 	var support := 1.0 - 0.78 * smoothstep(0.0, 0.14, reload_at) + 0.78 * smoothstep(0.90, 1.0, reload_at)
@@ -99,5 +111,5 @@ func _process_modification() -> void:
 	for b in _bones:
 		var curl: float = b[1] + b[2] * trigger
 		if b[3] > 0.0:
-			curl = lerpf(curl * support, b[3], spare)
+			curl = lerpf(lerpf(curl, b[4], pump) * support, b[3], spare)
 		sk.set_bone_pose_rotation(b[0], sk.get_bone_pose_rotation(b[0]) * Quaternion(Vector3.RIGHT, curl * amount))

@@ -48,7 +48,8 @@
     0.4,
     0.2,
     0.1
-   ]
+   ],
+   "relief": "pipes"
   },
   {
    "name": "trolley",
@@ -67,7 +68,8 @@
     0.34,
     0.37
    ],
-   "block": true
+   "block": true,
+   "relief": "cart"
   },
   {
    "name": "door_lz_corridor",
@@ -400,7 +402,9 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "CORRIDOR"
   },
   {
    "id": "to_lz_stairwell",
@@ -423,7 +427,9 @@
     ]
    ],
    "to": "lz_stairwell",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "STAIRWELL"
   },
   {
    "id": "to_lz_east_b4",
@@ -446,7 +452,9 @@
     ]
    ],
    "to": "lz_east_b4",
-   "spawn": "from_lz_north_b4"
+   "spawn": "from_lz_north_b4",
+   "passage": "split",
+   "sign": "EAST B4"
   },
   {
    "id": "to_lz_pharmacy",
@@ -470,7 +478,10 @@
    ],
    "to": "lz_pharmacy",
    "spawn": "from_lz_north_b4",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "bolt": "plate",
+   "sign": "PHARMACY"
   }
  ],
  "spawns": {
@@ -543,6 +554,16 @@
     0,
     0.4
    ]
+  },
+  {
+   "id": "trauma_pack_abandoned",
+   "type": "trauma_pack",
+   "pos": [
+    5.08,
+    0.008,
+    1.03
+   ],
+   "yaw": 37
   }
  ],
  "events": [
@@ -600,6 +621,28 @@
      "do": "stop"
     }
    ]
+  }
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   0.0,
+   -1.4
+  ],
+  "db": -20
+ },
+ "services": "power",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

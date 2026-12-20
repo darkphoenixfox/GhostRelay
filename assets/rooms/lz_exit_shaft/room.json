@@ -75,7 +75,8 @@
     ]
    ],
    "to": "lz_lift_lobby",
-   "spawn": "from_lz_exit_shaft"
+   "spawn": "from_lz_exit_shaft",
+   "passage": "lift_down"
   }
  ],
  "enemies": [],
@@ -207,5 +208,17 @@
  "size": [
   1920,
   1080
+ ],
+ "meshes": [
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    -1.36,
+    0.008,
+    1.35
+   ],
+   "yaw": 25
+  }
  ]
 }

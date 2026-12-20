@@ -6,6 +6,8 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 input[type="number"] { -moz-appearance: textfield; }
 .field { @apply bg-zinc-900 border border-zinc-700 rounded px-1.5 py-0.5 text-xs text-zinc-100 w-full focus:outline-none focus:border-cyan-500; }
 .btn { @apply inline-flex items-center gap-1 rounded px-2 py-1 text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed; }
+header nav .btn { @apply h-9 px-3 shrink-0 cursor-pointer select-none active:bg-cyan-800; }
+header nav .btn svg { pointer-events: none; }
 .btn-on { @apply bg-cyan-700 hover:bg-cyan-600; }
 .btn-warn { @apply bg-rose-800 hover:bg-rose-700; }
 .panel-title { @apply text-[10px] uppercase tracking-wider text-zinc-500 mt-3 mb-1; }

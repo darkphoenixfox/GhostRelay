@@ -50,7 +50,8 @@
     0.37
    ],
    "block": true,
-   "rot": 0
+   "rot": 0,
+   "relief": "cart"
   },
   {
    "name": "pipes_e",
@@ -68,7 +69,8 @@
     0.4,
     0.2,
     0.1
-   ]
+   ],
+   "relief": "pipes"
   },
   {
    "name": "pipes_w",
@@ -86,7 +88,8 @@
     0.4,
     0.2,
     0.1
-   ]
+   ],
+   "relief": "pipes"
   },
   {
    "name": "crates",
@@ -105,7 +108,8 @@
     0.22,
     0.14
    ],
-   "block": true
+   "block": true,
+   "relief": "case"
   },
   {
    "name": "cart",
@@ -124,7 +128,8 @@
     0.77,
     0.78
    ],
-   "block": true
+   "block": true,
+   "relief": "cart"
   },
   {
    "name": "smear",
@@ -508,7 +513,14 @@
     ]
    ],
    "to": "lz_decontamination",
-   "spawn": "from_lz_corridor"
+   "spawn": "from_lz_corridor",
+   "sign": "DECONTAMINATION",
+   "hatch": "red",
+   "look": {
+    "type": "swing",
+    "hinge": 625,
+    "push": true
+   }
   },
   {
    "id": "to_lz_cafeteria",
@@ -531,7 +543,9 @@
     ]
    ],
    "to": "lz_cafeteria",
-   "spawn": "from_lz_corridor"
+   "spawn": "from_lz_corridor",
+   "passage": "split",
+   "sign": "CAFETERIA"
   },
   {
    "id": "to_lz_morgue",
@@ -554,7 +568,9 @@
     ]
    ],
    "to": "lz_morgue",
-   "spawn": "from_lz_corridor"
+   "spawn": "from_lz_corridor",
+   "passage": "split",
+   "sign": "MORGUE"
   },
   {
    "id": "to_lz_medbay",
@@ -577,7 +593,9 @@
     ]
    ],
    "to": "lz_medbay",
-   "spawn": "from_lz_corridor"
+   "spawn": "from_lz_corridor",
+   "passage": "split",
+   "sign": "MEDBAY"
   },
   {
    "id": "to_lz_north_b4",
@@ -600,7 +618,9 @@
     ]
    ],
    "to": "lz_north_b4",
-   "spawn": "from_lz_corridor"
+   "spawn": "from_lz_corridor",
+   "passage": "split",
+   "sign": "NORTH B4"
   }
  ],
  "spawns": {
@@ -644,6 +664,7 @@
   },
   {
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     0,
     -4.222
@@ -681,6 +702,7 @@
   {
    "id": "corr_runner2",
    "kind": "grey_runner",
+   "body": "clinical_staff",
    "pos": [
     0.5,
     6.333
@@ -831,6 +853,28 @@
      "arg": ""
     }
    ]
+  }
+ ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   1.5,
+   0.0
+  ],
+  "db": -20
+ },
+ "services": "clinic",
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

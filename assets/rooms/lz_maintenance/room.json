@@ -126,7 +126,9 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_maintenance"
+   "spawn": "from_lz_maintenance",
+   "passage": "split",
+   "sign": "NORTH B3"
   },
   {
    "id": "to_lz_east_b3",
@@ -149,7 +151,9 @@
     ]
    ],
    "to": "lz_east_b3",
-   "spawn": "from_lz_maintenance"
+   "spawn": "from_lz_maintenance",
+   "passage": "split",
+   "sign": "EAST B3"
   },
   {
    "id": "to_lz_pharmacy",
@@ -172,7 +176,8 @@
     ]
    ],
    "to": "lz_pharmacy",
-   "spawn": "from_lz_maintenance"
+   "spawn": "from_lz_maintenance",
+   "passage": "ladder_down"
   }
  ],
  "enemies": [],

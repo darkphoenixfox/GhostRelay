@@ -2,6 +2,8 @@
 
 GHOST RELAY is a standalone single-player cyberpunk action game with fixed cameras and connected rooms (D-021, D-213). Develop the design editor and gameplay mechanics in parallel. Prioritise gameplay feel. Body transfer is undecided and story work is deferred.
 
+Review rooms as an interior designer first. Use generative AI for every final backdrop at realistic PS3–PS4 fidelity. Blender provides props, layout, lighting and depth guides. Follow `docs/BACKDROP_PAINTING.md`.
+
 ## Before you do anything
 1. Read `docs/DECISIONS.md`. It is the source of truth for every past decision.
 2. Read the relevant parts of `docs/GDD.md`.
@@ -25,7 +27,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 ## Combat and training
 
 - Read [melee routes and timing](docs/GDD.md#melee-routes) and D-215 through D-223. Keep default timings in `game/rooms/room_sim.gd`, the Combat panel in `editor/shared/combat.ts` and the GDD table in sync. The actor view follows the simulation's clip position, including the contact hold. Check both running kick windows when changing startup.
-- Only debug launches with both `--gr-room=training` and `--gr-training` load `temp/combat.json`. Use [Apply and F10](editor/README.md#combat-training) for tuning and room layout changes. Restart for script or shader changes. Check for local overrides before comparing defaults.
+- Only debug launches with both `--gr-room=training` and `--gr-training` load `assets/training/combat.json`. Use [Apply and F10](editor/README.md#combat-training) for tuning and room layout changes. Restart for script or shader changes. Check the saved training preset before comparing defaults.
 - Preserve the disconnected training room's `practice` spawn and the camera alignment with the painted grid and depth. In `game/view/shaders/backdrop.gdshader`, packed depth is axial distance. Keep camera ray reconstruction confined to reflections (D-223).
 
 ## Commands
@@ -33,6 +35,7 @@ GHOST RELAY is a standalone single-player cyberpunk action game with fixed camer
 scripts\training.ps1                  # Combat panel settings, debug only. F10 reloads the encounter (D-215)
 scripts\test.ps1                      # import + headless tests (must pass before commit)
 scripts\run.ps1 [--gr-god] [--gr-wave=N] [--seed=N]
+scripts\build_mac.ps1                 # Intel Mac tester ZIP, requires Python 3.9+ and the Godot macOS export template on Windows
 scripts\build_pc.ps1                  # the Windows build: builds\windows\GhostRelay.exe + .pck, and builds\GhostRelay-windows-<yyyyMMdd-HHmm>.zip for testers (D-170, D-354)
 scripts\deploy_web.ps1                # browser build to the NAS: https://ghost.phoenixfox.net/ (public, D-151) and https://web.phoenixfox.net/ghostrelay/ (LAN/Tailscale, D-146)
 cd editor; npm run dev                # the design editor (D-058) at http://localhost:5173, no sign-in on this PC

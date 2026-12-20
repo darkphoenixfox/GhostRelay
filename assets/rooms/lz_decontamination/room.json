@@ -210,7 +210,14 @@
     ]
    ],
    "to": "lz_tank_room",
-   "spawn": "from_storage"
+   "spawn": "from_storage",
+   "sign": "04  /  LAB",
+   "hatch": "red",
+   "look": {
+    "type": "swing",
+    "hinge": 625,
+    "push": true
+   }
   },
   {
    "id": "to_lz_corridor",
@@ -233,13 +240,20 @@
     ]
    ],
    "to": "lz_corridor",
-   "spawn": "from_lab_storage"
+   "spawn": "from_lab_storage",
+   "sign": "03  /  B4",
+   "hatch": "red",
+   "look": {
+    "type": "swing",
+    "hinge": 95
+   }
   }
  ],
  "enemies": [
   {
    "id": "zombi_decont",
    "kind": "zombie",
+   "body": "decontamination_worker",
    "pos": [
     0,
     -2.05
@@ -400,8 +414,16 @@
    "do": [
     {
      "do": "message",
-     "text": "",
+     "text": "DECON_ALREADY_RUN",
      "arg": ""
+    }
+   ],
+   "if": [
+    {
+     "is": "var",
+     "var": "decontamination_activated",
+     "op": "==",
+     "value": 1
     }
    ]
   },
@@ -416,11 +438,6 @@
      "do": "ask",
      "text": "Start the decontamination process?",
      "no_var": ""
-    },
-    {
-     "do": "unlock",
-     "door": "to_lab",
-     "room": ""
     },
     {
      "do": "set",
@@ -444,7 +461,14 @@
      "room": ""
     }
    ],
-   "once": true
+   "if": [
+    {
+     "is": "var",
+     "var": "decontamination_activated",
+     "op": "==",
+     "value": 0
+    }
+   ]
   },
   {
    "name": "The data core",

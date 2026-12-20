@@ -126,7 +126,9 @@
     ]
    ],
    "to": "lz_north_b3",
-   "spawn": "from_lz_observation"
+   "spawn": "from_lz_observation",
+   "passage": "split",
+   "sign": "NORTH B3"
   }
  ],
  "enemies": [],
@@ -181,6 +183,16 @@
     0,
     1.05
    ]
+  },
+  {
+   "id": "specimen_carrier_abandoned",
+   "type": "specimen_carrier",
+   "pos": [
+    0.27,
+    0.917,
+    -2.245
+   ],
+   "yaw": 4
   }
  ],
  "events": [

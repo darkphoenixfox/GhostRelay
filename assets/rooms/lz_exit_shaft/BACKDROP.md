@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (-3.75, 2.72, 0.24) looking at (0.001, 0.223, 0.016), field of view 66.2 degrees vertical, 1920x1080.
+From (-3.75, 2.72, 0.24) looking at (0.001, 0.223, 0.016), field of view 66.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look across the car at the control plate, with both door frames bracketing the passenger.
 

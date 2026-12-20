@@ -14,6 +14,7 @@ import Inspector from "./Inspector";
 import { alignMany, asItem, boundsOf, duplicateMany, fitParts, joinMany, joinRefusal, removeMany, sameItem, splitProp, toParts, type Align } from "./model";
 import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
 import { renderBackdrops } from "./exportBackdrops";
+import AlignPainting from "./AlignPainting";
 import type { GuardRef } from "../nav";
 import { Divider, Hint, MenuPanel, Section, Segmented, Slider, ToolButton, ToolMenu, Toggle, type Icon, type MenuItem } from "../ui";
 import { SHOW_ALL, SHOW_KINDS, previewState, type Shading, type Show, type ShowKind } from "./scene";
@@ -117,6 +118,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [busy, setBusy] = useState(false);
   // The Backdrops window (D-076), placed under its toolbar button.
   const [backdrops, setBackdrops] = useState<{ top: number; left: number } | null>(null);
+  const [alignCamera, setAlignCamera] = useState("");
   const backdropsButton = useRef<HTMLSpanElement>(null);
   const backdropsPanel = useRef<HTMLDivElement>(null);
   const toggleBackdrops = () => {
@@ -391,6 +393,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   // with nothing else selected, that camera's. A door's paste is handled by its
   // Door sequence section.
   pasteRef.current = (e) => {
+    if (alignCamera) return;
     const hovered = spec.cameras.find((c) => c.id === hoverPaint.current);
     const target = hovered ?? (sel?.k === "camera" ? spec.cameras[sel.i] : !sel && view === "cam" ? cam : null);
     if (!target || busy) return;
@@ -410,35 +413,37 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       tip: "black is matt, lighter reflects the characters more, on flat surfaces (floor, walls, tabletops); its sliders are in the room's panel",
     })),
   ];
-  const uploadPaint = async (f: File, kind: MaskKind = "paint") => {
+  const uploadPaint = async (f: File, kind: MaskKind = "paint", cameraId?: string) => {
     setBusy(true);
     try {
-      // The game reads cam_<id>_paint.png at 1920x1080 (D-073): JPG/JPEG and
-      // other sizes are converted here, in the browser.
+      // Colour can exceed the depth grid. Masks stay at depth resolution.
+      // Keep native 1080p paintings intact instead of inventing detail.
       const img = await createImageBitmap(f);
       let note = "";
       let blob: Blob = f;
-      if (f.type !== "image/png" || img.width !== 1920 || img.height !== 1080) {
+      const hd = kind === "paint" && img.width > 1920 && img.height > 1080;
+      const width = hd ? 2560 : 1920;
+      const height = hd ? 1440 : 1080;
+      if (f.type !== "image/png" || img.width !== width || img.height !== height) {
         const c = document.createElement("canvas");
-        c.width = 1920;
-        c.height = 1080;
+        c.width = width;
+        c.height = height;
         const g = c.getContext("2d")!;
         g.imageSmoothingEnabled = true;
         g.imageSmoothingQuality = "high";   // big 16:9 paintings (Gemini's) scale down cleanly
-        g.drawImage(img, 0, 0, 1920, 1080);
+        g.drawImage(img, 0, 0, width, height);
         blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("PNG failed"))), "image/png"));
         if (f.type !== "image/png") note += ` Converted from ${f.type === "image/jpeg" ? "JPG" : f.type || "its format"} to PNG.`;
-        if (img.width !== 1920 || img.height !== 1080) note += ` Scaled from ${img.width}×${img.height} to 1920×1080.`;
+        if (img.width !== width || img.height !== height) note += ` Scaled from ${img.width}×${img.height} to ${width}×${height}.`;
         if (Math.abs(img.width / img.height - 16 / 9) > 0.01) note += " Its shape isn't 16:9, so it is stretched: check it lines up in the Camera view.";
       }
       img.close();
-      const cid = paintFor.current || cam.id;
+      const cid = cameraId || paintFor.current || cam.id;
       setFiles((await api.putFile(id, `cam_${cid}_${kind}.png`, blob)).files);
       if (kind !== "paint") {   // a hand-painted mask (D-100, D-101): nothing else changes
         const what = masks.find((k) => k.kind === kind)?.name ?? "mask";
         setStatus(`${what[0].toUpperCase()}${what.slice(1)} for camera ${cid} uploaded.${note}`);
         onSaved();
-        setBusy(false);
         return;
       }
       // A painted camera locks (D-097): moving or re-aiming it would leave the
@@ -450,10 +455,13 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       }
       setStatus(`Painting for camera ${cid} uploaded.${note}`);
       onSaved();
+      return true;
     } catch (e) {
       setStatus((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
   const uploadModel = async (f: File) => {
     const name = f.name.toLowerCase().replace(/[^a-z0-9_.]/g, "_");
@@ -837,6 +845,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
       </div>
       {ctx && <MenuPanel items={contextItems(ctx.floor, ctx.surface)} at={ctx} onClose={() => setCtx(null)} label="Context menu" cols={sel ? 1 : 2} />}
       {/* Backdrops (D-076): a floating window under its toolbar button. */}
+      {alignCamera && <AlignPainting key={id + "/" + alignCamera} camera={alignCamera}
+        greybox={assetUrl(`assets/rooms/${id}/cam_${alignCamera}.png`, files[`cam_${alignCamera}.png`])}
+        onClose={() => setAlignCamera("")}
+        onConfirm={async file => !!(await uploadPaint(file, "paint", alignCamera))} />}
       {backdrops && (
         <div ref={backdropsPanel} className="fixed z-40 w-[34rem] max-w-[95vw] max-h-[85vh] overflow-auto rounded-md border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/60 text-xs"
           style={{ top: backdrops.top, left: backdrops.left }} role="dialog" aria-label="Backdrops">
@@ -871,6 +883,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                           uploadPaint(f);
                         }} aria-label={`Upload painting for camera ${c.id}`}
                         onClick={() => { paintFor.current = c.id; paintKind.current = "paint"; paintInput.current?.click(); }}><Upload size={12} /> Paint</button>
+                      <button className="btn h-6 px-1.5 ml-1" disabled={busy || !(`cam_${c.id}.png` in files)}
+                        aria-label={`Align painting for camera ${c.id}`}
+                        title="Match an AI painting to this camera's exported greybox"
+                        onClick={() => { setBackdrops(null); setAlignCamera(c.id); }}>Align</button>
                       {/* The director's own masks: glass (D-100) and reflections (D-101), greyscale pictures over the painting. */}
                       {masks.map((k) => (
                         <span key={k.kind}>
@@ -894,7 +910,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
                 ))}
               </tbody>
             </table>
-            <Hint>Paintings: PNG or JPG, keeping the greybox framing (16:9; saved as a 1920×1080 PNG, larger ones scaled down).</Hint>
+            <Hint>Use a 2560×1440 PNG or JPG with the greybox framing. Larger paintings scale to 1440p. Existing 1080p paintings and masks stay at 1080p.</Hint>
             <Hint>Glass: a greyscale picture over the painting. Black is solid; the lighter, the more a character behind that spot shows through. It adds to the glass props and see-through areas.</Hint>
             <Hint>Reflect: a greyscale picture over the painting. Black is matt; the lighter, the more that spot mirrors the characters. It works on flat surfaces: the floor, walls, tabletops. Its sliders, and more surfaces with their own look, are in the room's panel (click empty space).</Hint>
             {exported && (

@@ -418,7 +418,9 @@
     ]
    ],
    "to": "lz_north_b4",
-   "spawn": "from_lz_stairwell"
+   "spawn": "from_lz_stairwell",
+   "passage": "split",
+   "sign": "NORTH B4"
   },
   {
    "id": "to_lz_north_b3",
@@ -442,7 +444,8 @@
    ],
    "to": "lz_north_b3",
    "spawn": "from_lz_stairwell",
-   "locked": true
+   "locked": true,
+   "passage": "lift_up"
   }
  ],
  "spawns": {
@@ -575,5 +578,14 @@
     }
    ]
   }
- ]
+ ],
+ "foot_surface": "steel",
+ "ambience": {
+  "sound": "motor",
+  "pos": [
+   -2.0,
+   -3.14
+  ],
+  "db": -20
+ }
 }

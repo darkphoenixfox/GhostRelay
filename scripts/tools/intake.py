@@ -16,7 +16,34 @@ def remove(*names):
         bpy.data.objects[name].hide_render = True
 
 
-def hatch(s, m, title, hue, width=1.1):
+def opening_hatch(s, m, doors, width=1.1):
+    # The opening is part of the authored shell. Match the editor zone in
+    # floor coordinates so renaming a door never changes the rendered face.
+    def distance(door):
+        zone = door['zone']
+        x, z = (sum(v[i] for v in zone) / len(zone) for i in (0, 1))
+        return (x - s.pos.x)**2 + (z + s.pos.y)**2
+
+    matches = [d for d in doors if distance(d) <= .48**2]
+    if len(matches) != 1 or not matches[0].get('hatch'):
+        raise ValueError(f'Expected one fitted hatch at {s.pos.x}, {-s.pos.y}')
+    door = matches[0]
+    hue = {'red': m.hot, 'warm': m.warm, 'pink': m.pink, 'ice': m.ice}[door['hatch']]
+    hatch(s, m, door, hue, width)
+
+
+def hatch(s, m, door, hue, width=1.1):
+    title = door.get('sign', '')
+    fit = door.get('look', {})
+    latch = -1 if fit.get('hinge', 0) > 360 else 1
+    # A single physical hinge line. Only the pull face exposes knuckles.
+    if not fit.get('push'):
+        x = -latch * (width/2 - .02)
+        for z in (.24, 1.1, 1.96):
+            s.box(x + latch*.042, -.03, z, .093, .032, .156, m.dark)
+            s.rod((x,-.049,z-.09), (x,-.049,z+.09), .023, m.steel)
+            for dz in (-.05,.05):
+                s.rod((x,-.049,z+dz), (x,-.049,z+dz+.012), .026, m.dark)
     b = s.box
     b(0, .025, 1.1, width, .05, 2.2, m.dark)
     b(0, -.006, 1.09, width-.085, .022, 2.14, m.slate, .014)
@@ -32,12 +59,12 @@ def hatch(s, m, title, hue, width=1.1):
     b(0, -.054, 1.53, .565, .01, .256, m.blue)
     for i in range(6):
         b(0, -.062, 1.44+i*.036, .58, .01, .014, m.slate)
-    b(.4, -.05, 1.05, .155, .065, .285, m.dark)
-    b(.4, -.085, 1.13, .106, .012, .04, hue)
-    b(.28, -.092, 1.016, .27, .046, .044, m.steel)
+    b(latch*.4, -.05, 1.05, .155, .065, .285, m.dark)
+    b(latch*.4, -.085, 1.13, .106, .012, .04, hue)
+    b(latch*.28, -.092, 1.016, .27, .046, .044, m.steel)
     for i in range(11):
         b((i-5)*.069, -.025, .153, .037, .008, .099, m.amber).rotation_euler.y = .45
-    s.stamp(title, 0, -.036, 1.218, .103, m.bone)
+    s.stamp(title, 0, -.036, 1.218, min(.103, 1.18/max(1,len(title))), m.bone)
     b(0, -.017, 2.24, width+.24, .12, .14, m.slate)
     b(0, -.084, 2.24, width*.84, .023, .06, hue)
     s.lamp(0, -.16, 2.27, .87, .1, hue.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value[:3], 12)
@@ -176,12 +203,12 @@ def plant_room(m):
     m.holo.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value=.68
 
 
-def lab(m, lights):
+def lab(m, lights, doors):
     plant_room(m)
     remove('equipment_back','equipment_hood')
     remove('desk','equipment_bench','phone_desk','bank_screens','pin_door','card_door')
-    hatch(Set((2.93, -.5, 0), -pi/2), m, 'HALL', m.ice)
-    hatch(Set((1.7, 5.62, 0), 0), m, 'PURGE  /  04', m.hot)
+    opening_hatch(Set((2.93, -.5, 0), -pi/2), m, doors)
+    opening_hatch(Set((1.7, 5.62, 0), 0), m, doors)
     swap('pin_keypad',m.cyan)
     swap('card_reader',m.hot)
     desk = Set((-1.05,1.23,0),0)
@@ -266,9 +293,10 @@ def lab(m, lights):
 
 
 def purge(m,spec):
+    doors = spec['doors']
     remove('door_to_lab','door_to_lab_2','decontamination_control_panel')
-    hatch(Set((0,-1.92,0),pi),m,'04  /  LAB',m.hot)
-    hatch(Set((0,7.71,0),0),m,'03  /  B4',m.hot)
+    opening_hatch(Set((0,-1.92,0),pi), m, doors)
+    opening_hatch(Set((0,7.71,0),0), m, doors)
     swap('cyl1',m.slate)
     swap('box1',m.steel)
     for x,angle in [(-1.3,pi/2),(1.45,-pi/2)]:
@@ -323,11 +351,11 @@ def purge(m,spec):
         s.lamp(.075,y,2.76,1.51,.12,(1,.085,.027),32)
 
 
-def hall(m,lights):
+def hall(m,lights,doors):
     remove('door','door_frame','door_2','neon_back','neon_front','vending_panel','terminal_screen')
-    hatch(Set((4.5,7.9,0),0),m,'OFFICE',m.warm,1.2)
-    hatch(Set((-5.92,-.05,0),pi/2),m,'RELAY  /  LAB',m.pink,1.2)
-    hatch(Set((5.995,2.6,0),-pi/2),m,'SERVICE BAY',m.warm,1.2)
+    opening_hatch(Set((4.5,7.9,0),0), m, doors,1.2)
+    opening_hatch(Set((-5.92,-.05,0),pi/2), m, doors,1.2)
+    opening_hatch(Set((5.995,2.6,0),-pi/2), m, doors,1.2)
     swap('terminal',m.slate)
     term=Set((5.15,4.5,0),-pi/2)
     term.box(0,-.018,.95,.9,.03,.5,m.dark)
@@ -407,19 +435,21 @@ def hall(m,lights):
 
 
 def office(m,lights,spec,plan):
+    doors = spec['doors']
     remove('door','door_frame','desk','couch','shelf','rack_leds','neon_sign')
-    hatch(Set((0,-2.9,0),pi),m,'HALL',m.warm,1.2)
-    console(Set((0,1.4,0),0),m,2,.9,.75,3)
-    screen('monitor',Set((0,1.65,.75),0),m,.9,.55)
-    s=Set((0,1.4,0),0)
+    opening_hatch(Set((0,-2.9,0),pi), m, doors,1.2)
+    # Guides for the AI painter follow the designer's furniture transforms.
+    def placement(name):
+        p = next(p for p in spec['props'] if p['name']==name)
+        x, y, z = p['pos']
+        return Set((x,-z,y),p.get('rot',0)*pi/180)
+    s=placement('desk')
+    console(s,m,2,.9,.75,3)
+    screen('monitor',placement('monitor'),m,.9,.55)
     keys(s,m,-.089,-.19)
     for i in range(3):
         s.box(-.65,-.06,.754+i*.005,.208,.291,.004,m.bone).rotation_euler.z=i*.19
-    limit=plan.headroom(spec['cameras'],(.77,-1.61),(.09,.09),.75,.14)
-    if limit>.07:
-        disc(s,.77,.21,.75,.054,limit,m.teal)
-        disc(s,.77,.21,.75+limit,.05,.002,m.dark)
-    couch=Set((-2.8,-1.6,0),pi)
+    couch=placement('couch')
     couch.box(0,0,.166,1.796,.796,.332,m.slate,.03)
     couch.box(0,.279,.473,1.8,.242,.454,m.teal,.053)
     for sign in (-1,1):
@@ -461,9 +491,10 @@ def office(m,lights,spec,plan):
     sign.box(0,0,0,1.6,.04,.35,m.dark)
     sign.stamp('ORISON    /    B4',0,-.026,0,.147,m.pink)
     lights((1.6,2.69,2.33),(1,.072,.44),33)
-    lights((0,1.29,1.3),(.06,.72,1),19)
+    lights((0,1.07,1.3),(.06,.72,1),19)
 
 def dress(spec, plan, lights):
+    doors = spec['doors']
     m=palette()
     m.hot=finish('Alert',(1,.045,.009),glow=5)
     m.warm=finish('Task',(1,.5,.16),glow=5)
@@ -472,9 +503,9 @@ def dress(spec, plan, lights):
     m.holo.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.48
     rid=spec['id'][3:]
     if rid=='tank_room':
-        lab(m,lights)
+        lab(m,lights,doors)
     elif rid=='hall':
-        hall(m,lights)
+        hall(m,lights,doors)
     elif rid=='office':
         office(m,lights,spec,plan)
     elif rid=='decontamination':

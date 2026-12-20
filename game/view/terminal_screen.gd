@@ -1,10 +1,12 @@
 ## The terminal screen (D-089), after the director's mockup: START opens it on
-## the inventory; LB / RB switch MAP, NOTES, INVENTORY. Laid out in a
+## the inventory; LB / RB switch MAP, NOTES, INVENTORY, SETTINGS. Laid out in a
 ## 1920 x 1080 frame scaled to fit the window. Everything shown comes from the
 ## sim (RoomSim: belt, gear, equipped, notes, visits, the cursors); the
 ## portrait is her own model, live; the maps are the rooms' floors placed as
 ## the editor's world map puts them; the item icons are their models.
 extends CanvasLayer
+
+signal settings_requested
 
 const UI = preload("res://core/ui/ui.gd")
 const ButtonHints = preload("res://game/view/button_hints.gd")
@@ -26,6 +28,8 @@ const TEXT := Color(0.85, 0.95, 1.0)
 const SAY_TIME := 2.5
 
 var _frame: Control
+var _pages_controls: Control
+var _settings_summary: Label
 var _tabs: Array[Label] = []
 var _pages: Array[Control] = []
 var _header: Label
@@ -37,6 +41,7 @@ var _gear_tags: Array[Label] = []
 var _gear_ammo: Array[Label] = []   # a gun's rounds: in it | spare (D-175)
 var _belt_box: Control
 var _belt_label: Label
+var _belt_page: Label
 var _belt_cells: Array = []    # [{box, icon, name, count}]
 var _gear_quick: Array = []    # per gear slot: its D-pad badge (D-346)
 var _quick_hint: Control
@@ -78,7 +83,8 @@ func _init() -> void:
 	var map_page := Control.new()
 	var notes_page := Control.new()
 	var inv_page := Control.new()
-	for p in [map_page, notes_page, inv_page]:
+	var settings_page := Control.new()
+	for p in [map_page, notes_page, inv_page, settings_page]:
 		p.size = Vector2(W, H)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_frame.add_child(p)
@@ -86,6 +92,7 @@ func _init() -> void:
 	_build_map(map_page)
 	_build_notes(notes_page)
 	_build_inventory(inv_page)
+	_build_settings(settings_page)
 	visible = false
 
 
@@ -123,26 +130,49 @@ func _build_chrome() -> void:
 	rule.position = Vector2(76, 136)
 	rule.size = Vector2(W - 152, 2)
 	_frame.add_child(rule)
-	var tabs := [["INV_TAB_MAP", 1006, 216], ["INV_TAB_NOTES", 1240, 240], ["INV_TAB_INVENTORY", 1498, 286]]
+	var tabs := [["INV_TAB_MAP", 882, 176], ["INV_TAB_NOTES", 1074, 192], ["INV_TAB_INVENTORY", 1282, 252], ["INV_TAB_SETTINGS", 1550, 234]]
 	for t in tabs:
 		var l := _label(tr(t[0]), 24, TEXT, Vector2(t[1], 56), Vector2(t[2], 60))
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_frame.add_child(l)
 		_tabs.append(l)
+		if t[0] == "INV_TAB_SETTINGS":
+			l.mouse_filter = Control.MOUSE_FILTER_STOP
+			l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			l.gui_input.connect(_settings_click)
 	# The tab buttons sit either side of the tabs they switch (D-120).
-	for side in [["tab_l", 936], ["tab_r", 1796]]:
+	for side in [["tab_l", 812], ["tab_r", 1796]]:
 		var g := ButtonHints.new()
 		g.setup([[[side[0]], ""]], 1)
 		g.position = Vector2(side[1], 71)
 		_frame.add_child(g)
 	# What the buttons do: a panel of its own under her status, in the window's style.
 	var controls := _panel(Vector2(400, 452), Vector2(386, 82))
+	_pages_controls = controls
 	_frame.add_child(controls)
 	var hints := ButtonHints.new()
-	hints.setup([[["interact"], tr("INV_HINT_USE")], [["attack"], tr("INV_HINT_COMBINE")],
-		[["special"], tr("INV_HINT_EXAMINE")], [["cancel"], tr("INV_HINT_EXIT")]], 2)
+	hints.setup([[["interact"], tr("INV_HINT_USE")], [["attack"], tr("INV_HINT_EXAMINE")],
+		[["special"], tr("INV_HINT_DROP")], [["cancel"], tr("INV_HINT_EXIT")]], 2)
 	hints.position = Vector2(26, 7)
 	controls.add_child(hints)
+
+
+func _settings_click(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		settings_requested.emit()
+
+
+func _build_settings(page: Control) -> void:
+	var box := _panel(Vector2(843, 182), Vector2(997, 820))
+	page.add_child(box)
+	box.add_child(_label(tr("SET_TITLE"), 36, TEXT, Vector2(60, 70), Vector2(877, 60)))
+	_settings_summary = _label("", 28, TEXT, Vector2(60, 226), Vector2(877, 310))
+	_settings_summary.add_theme_constant_override("line_spacing", 24)
+	box.add_child(_settings_summary)
+	var hint := ButtonHints.new()
+	hint.setup([[["interact"], tr("SET_HINT_SELECT")]], 1, 26)
+	hint.position = Vector2(415, 650)
+	box.add_child(hint)
 
 
 func _build_status() -> void:
@@ -264,6 +294,8 @@ func _build_inventory(page: Control) -> void:
 		_gear_quick.append(qb)
 	_belt_label = _label("", 24, TEXT, Vector2(26, 262), Vector2(600, 36), HORIZONTAL_ALIGNMENT_LEFT)
 	slots.add_child(_belt_label)
+	_belt_page = _label("", 23, LINE, Vector2(554, 262), Vector2(170, 36))
+	slots.add_child(_belt_page)
 	# The D-pad's shortcuts (D-346): how to set one, at the right of the belt's heading.
 	_quick_hint = ButtonHints.new()
 	_quick_hint.setup([[["quick"], tr("INV_HINT_QUICK")]], 1, 24)
@@ -305,14 +337,15 @@ func open(sim) -> void:
 ## names from the data. A room without one shows its id made readable: the
 ## act's prefix dropped, words apart (lt_noodle_bar: "noodle bar").
 func _room_name() -> String:
-	var id := str(_sim.room_id)
-	var w: Dictionary = (_minimap.get("_world") as Dictionary).get(id, {})
-	var name := str(w.get("name", ""))
-	if not name.strip_edges().is_empty():
-		return tr(name)
-	if id.length() > 3 and id[2] == "_":
-		id = id.substr(3)
-	return id.replace("_", " ")
+	return _minimap.room_label(str(_sim.room_id))
+
+
+func change_floor(direction: int) -> bool:
+	if _bigmap.levels.size() < 2:
+		return false
+	var index: int = _bigmap.levels.find(_bigmap.floor_name)
+	_bigmap.load_world(_sim, _bigmap.levels[posmod(index + direction, _bigmap.levels.size())])
+	return true
 
 
 func close() -> void:
@@ -337,6 +370,7 @@ func _process(dt: float) -> void:
 	var here := _room_name().to_upper()   # its name from world.json, not its id (D-316)
 	_header.text = tr("INV_HEADER") % here
 	_minimap_title.text = tr("INV_MINIMAP") % here
+	_pages_controls.visible = _sim.menu_tab == 2
 	for i in _tabs.size():
 		UI.set_color(_tabs[i], UI.WHITE if i == _sim.menu_tab else Color(0.7, 0.82, 0.88))
 		_tabs[i].add_theme_stylebox_override("normal", _box(CELL_ON if i == _sim.menu_tab else CELL, LINE if i == _sim.menu_tab else LINE_DIM, 2, 10))
@@ -359,6 +393,13 @@ func _process(dt: float) -> void:
 			_show_notes()
 		2:
 			_show_inventory(dt)
+		3:
+			var pixels := Settings.render_size()
+			_settings_summary.text = "%s   %d × %d\n%s   %d%%\n%s   %d%%\n%s   %s" % [
+				tr("SET_RESOLUTION"), pixels.x, pixels.y,
+				tr("SET_SFX"), roundi(100.0 * Settings.sfx / Settings.STEPS),
+				tr("SET_MUSIC"), roundi(100.0 * Settings.music / Settings.STEPS),
+				tr("SET_PICK_WAIT"), tr("SET_ON" if Settings.pick_wait else "SET_OFF")]
 
 
 func _show_inventory(dt: float) -> void:
@@ -370,7 +411,13 @@ func _show_inventory(dt: float) -> void:
 	for i in n_gear:
 		_gear_cells[i].add_theme_stylebox_override("panel", _box(CELL_ON if _sim.menu_at == i else CELL, LINE if _sim.menu_at == i else LINE_DIM, 3 if _sim.menu_at == i else 2, 8))
 		_spin(_gear_icons[i], _sim.menu_at == i, dt)
+	var page: int = _belt_cells[clampi(_sim.menu_at - n_gear, 0, _belt_cells.size() - 1)].page
+	var pages: int = _belt_cells.back().page + 1
+	_belt_page.text = tr("INV_BELT_PAGE") % [page + 1, pages] if pages > 1 else ""
 	for j in _belt_cells.size():
+		_belt_cells[j].box.visible = _belt_cells[j].page == page
+		if not _belt_cells[j].box.visible:
+			continue
 		var on: bool = _sim.menu_at == n_gear + j
 		_belt_cells[j].box.add_theme_stylebox_override("panel", _box(CELL_ON if on else CELL, LINE if on else LINE_DIM, 3 if on else 2, 8))
 		_spin(_belt_cells[j].icon, on, dt)
@@ -405,9 +452,17 @@ func _lay_out() -> void:
 		c.queue_free()
 	_belt_cells.clear()
 	_belt_label.text = tr("INV_BELT") % _sim.belt_used()
-	var unit := (945.0 - 4 * 14.0) / 5.0
+	var keys := 0
+	var page := 0
+	var used := 0
+	var unit: float = (945.0 + 14.0) / _sim.BELT_UNITS - 14.0
 	var x := 0.0
 	for c in _sim.belt_cells():
+		if used + c.units > _sim.BELT_UNITS:
+			page += 1
+			x = 0.0
+			used = 0
+		used += c.units
 		var w: float = unit * c.units + 14.0 * (c.units - 1)
 		var box := _cell(Vector2(x, 0), Vector2(w, 184))
 		_belt_box.add_child(box)
@@ -423,8 +478,13 @@ func _lay_out() -> void:
 		qb.position = Vector2(w - 44, 8)
 		box.add_child(qb)
 		_quick_badge(qb, kind)
-		_belt_cells.append({"box": box, "icon": icon})
+		if kind != "" and ItemKinds.type(kind) == "key":
+			keys += 1
+			name.add_theme_color_override("font_color", LINE)
+		_belt_cells.append({"box": box, "icon": icon, "page": page})
 		x += w + 14.0
+	if keys > 0:
+		_belt_label.text += "     " + tr("INV_KEY_STACKS") % keys
 
 
 func _show_notes() -> void:
@@ -442,8 +502,9 @@ func _show_notes() -> void:
 		for i in _sim.notes.size():
 			var n: Dictionary = _sim.notes[i]
 			var title := tr(ItemKinds.name_key(n.get("title", ""))).replace("_", " ").to_upper()
-			var l := UI.label("%s // %s" % [title, str(n.room).to_upper()], 24,
+			var l := UI.label("%s // %s" % [title, _minimap.room_label(str(n.room)).to_upper()], 24,
 				UI.WHITE if i == _sim.note_at else LINE_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_note_list.add_child(l)
 		_note_text.text = PickupWindow.markup(tr(str(_sim.notes[_sim.note_at].get("text", ""))))
 
@@ -624,7 +685,14 @@ class _MapView extends Control:
 	var here := ""
 	var _world := {}
 
-	func load_world(sim) -> void:
+	var levels: Array[String] = []
+	var puzzles := {}
+	var exits: Array[String] = []
+
+	func load_world(sim, selected = null) -> void:
+		levels.clear()
+		puzzles.clear()
+		exits.clear()
 		rooms.clear()
 		doors.clear()
 		var f := FileAccess.open("res://assets/rooms/world.json", FileAccess.READ)
@@ -635,23 +703,53 @@ class _MapView extends Control:
 		# One floor of one act at a time (D-311): the floors of a building, and the
 		# acts' buildings, share map space, so the others would lie on top of it.
 		var mine: Dictionary = _world.get(sim.room_id, {})
-		floor_name = str(mine.get("level", ""))
+		for id in seen:
+			var entry: Dictionary = _world.get(id, {})
+			if entry.get("act") == mine.get("act"):
+				var level := str(entry.get("level", ""))
+				if not levels.has(level):
+					levels.append(level)
+		levels.sort()
+		floor_name = selected if selected != null and levels.has(selected) else str(mine.get("level", ""))
 		for id in seen:
 			if not _world.has(id):
 				continue
 			var w: Dictionary = _world[id]
-			if w.get("act", null) != mine.get("act", null) or w.get("level", null) != mine.get("level", null):
+			if w.get("act", null) != mine.get("act", null) or str(w.get("level", "")) != floor_name:
 				continue
 			var room := RoomData.load_room(id)
 			var poly := PackedVector2Array()
 			for p in room.get("floor", []):
 				poly.append(_to_map(id, Vector2(p[0], p[1])))
 			rooms[id] = poly
+			var spec := RoomData.spec(id)
+			for goal in spec.get("map_goals", []):
+				var key := str(goal).get_slice(":", 1)
+				match str(goal).get_slice(":", 0):
+					"flag":
+						if not sim.vars.get(key, 0):
+							puzzles[id] = true
+					"item":
+						if not sim.carries(key):
+							puzzles[id] = true
+					"door":
+						for door in room.get("doors", []):
+							if door.id == key and sim.door_state(id, door) == "locked":
+								puzzles[id] = true
 			for d in room.get("doors", []):   # each door: a stretch of its wall, as wide as the doorway
 				var dest: Dictionary = _world.get(d.get("to", ""), {})
 				var changes: bool = dest.has("level") and dest.get("level") != w.get("level")
-				_mark(id, room.floor, _middle(d.zone), _along(d.zone), sim.door_state(id, d), changes)
-			for pr in RoomData.spec(id).get("props", []):   # a sealed way through is a prop (D-299)
+				var state: String = sim.door_state(id, d)
+				var number := 0
+				if legend and state != "shut" and not dest.is_empty() and not seen.has(d.to) and dest.get("act") == mine.get("act"):
+					var label := room_label(d.to).get_slice(" (", 0)
+					if changes:
+						label += "  /  " + str(dest.level)
+					if not exits.has(label):
+						exits.append(label)
+					number = exits.find(label) + 1
+				_mark(id, room.floor, _middle(d.zone), _along(d.zone), state, changes, number)
+			for pr in spec.get("props", []):   # a sealed way through is a prop (D-299)
 				if str(pr.get("name", "")).begins_with("shut_"):
 					_mark(id, room.floor, Vector2(pr.pos[0], pr.pos[2]), float(pr.size[0]), "shut")
 		queue_redraw()
@@ -672,7 +770,7 @@ class _MapView extends Control:
 		return maxf(hi.x - lo.x, hi.y - lo.y)
 
 	## A door at `at` (room space), `width` wide, on the nearest wall of the floor.
-	func _mark(id: String, floor: Array, at: Vector2, width: float, state: String, changes := false) -> void:
+	func _mark(id: String, floor: Array, at: Vector2, width: float, state: String, changes := false, number := 0) -> void:
 		var best := INF
 		var a := Vector2.ZERO
 		var b := Vector2.ZERO
@@ -686,7 +784,128 @@ class _MapView extends Control:
 				a = on - dir * width / 2.0
 				b = on + dir * width / 2.0
 		if best < INF:
-			doors.append([_to_map(id, a), _to_map(id, b), state, changes])
+			doors.append([_to_map(id, a), _to_map(id, b), state, changes, number])
+
+	func room_label(id: String) -> String:
+		var title := str(_world.get(id, {}).get("name", "")).strip_edges()
+		if not title.is_empty():
+			return tr(title)
+		return (id.substr(3) if id.length() > 3 and id[2] == "_" else id).replace("_", " ").capitalize()
+
+	# Find a clear patch inside the floor, including either arm of an L-shaped hall.
+	# Try the centre first and keep text clear of the player and ladder icons.
+	func _place(poly: PackedVector2Array, bounds: Rect2, extent: Vector2, blocked: Array) -> Rect2:
+		if extent.x > bounds.size.x or extent.y > bounds.size.y:
+			return Rect2()
+		var best := Rect2()
+		var score := INF
+		const ORDER := [4, 3, 5, 2, 6, 1, 7, 0, 8]
+		for i in ORDER:
+			for j in ORDER:
+				var offset := (Vector2(i, j) / 8.0 - Vector2(0.5, 0.5)) * (bounds.size - extent)
+				if offset.length_squared() >= score:
+					continue
+				var box := Rect2(bounds.get_center() + offset - extent / 2, extent)
+				var clear := true
+				for obstacle in blocked:
+					if box.intersects(obstacle):
+						clear = false
+						break
+				if not clear:
+					continue
+				for pt in [box.position, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y), box.get_center()]:
+					if not Geometry2D.is_point_in_polygon(pt, poly):
+						clear = false
+						break
+				if clear:
+					score = offset.length_squared()
+					best = box
+					if score == 0:
+						return best
+		return best
+
+	func _room_labels(k: float, off: Vector2) -> void:
+		var font := ThemeDB.fallback_font
+		var blocked := []
+		if rooms.has(here):
+			blocked.append(Rect2(her * k + off - Vector2(17, 17), Vector2(34, 34)))
+		for dr in doors:
+			if dr[4]:
+				blocked.append(Rect2(_exit_pos(dr, k, off) - Vector2(14, 14), Vector2(28, 28)))
+			if dr[3]:
+				blocked.append(Rect2((dr[0] + dr[1]) * (k * .5) + off - Vector2(13, 13), Vector2(26, 26)))
+		var index := 0
+		for id in rooms:
+			var poly := PackedVector2Array()
+			for p in rooms[id]:
+				poly.append(p * k + off)
+			if poly.is_empty():
+				continue
+			var bounds := Rect2(poly[0], Vector2.ZERO)
+			for p in poly:
+				bounds = bounds.expand(p)
+			if puzzles.has(id):
+				var badge := _place(poly, bounds, Vector2(24, 24), blocked)
+				var point := badge.get_center() if badge.has_area() else bounds.position + Vector2(12, 12)
+				_badge(point, "!", Color("ffb64f"))
+				blocked.append(Rect2(point - Vector2(14, 14), Vector2(28, 28)))
+			var title := room_label(id)
+			var tint := Color("96faff") if id == here else Color("daedf5")
+			var placed := false
+			var words := title.split(" ", false)
+			for turn in 2:
+				var available := (bounds.size.y if turn else bounds.size.x) - 14.0
+				for ps in [22, 19, 16]:
+					var lines := PackedStringArray()
+					var line := ""
+					for word in words:
+						var candidate := word if line.is_empty() else line + " " + word
+						if not line.is_empty() and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, ps).x > available:
+							lines.append(line)
+							line = word
+						else:
+							line = candidate
+					lines.append(line)
+					if lines.size() > 4:
+						continue
+					var width := 0.0
+					for row in lines:
+						width = maxf(width, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, ps).x)
+					var extent := Vector2(width + 8, (ps + 2) * lines.size() + 6)
+					var box := _place(poly, bounds.grow(-3), extent if turn == 0 else Vector2(extent.y, extent.x), blocked)
+					if not box.has_area():
+						continue
+					draw_set_transform(box.get_center(), -PI / 2 if turn else 0.0)
+					var y: float = -extent.y / 2 + ps + 2
+					for row in lines:
+						draw_string(font, Vector2(-width / 2, y), row, HORIZONTAL_ALIGNMENT_CENTER, width, ps, tint)
+						y += ps + 2
+					draw_set_transform(Vector2.ZERO)
+					placed = true
+					break
+				if placed:
+					break
+			if placed:
+				continue
+			# Narrow rooms use a numbered key in the margin.
+			index += 1
+			var pin := _place(poly, bounds, Vector2(22, 22), blocked)
+			var marker := str(index)
+			if not pin.has_area() and id == here:
+				marker = "▶"
+			else:
+				var center := pin.get_center() if pin.has_area() else bounds.get_center()
+				draw_circle(center, 11, Color("083350"))
+				draw_string(font, center + Vector2(-12, 6), marker, HORIZONTAL_ALIGNMENT_CENTER, 24, 16, tint)
+			draw_string(font, Vector2(14, 66 + 32 * index), marker + "   " + title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, tint)
+
+	func _exit_pos(dr: Array, k: float, off: Vector2) -> Vector2:
+		return (dr[0] + dr[1]) * (k * .5) + off + (Vector2(26, 0) if dr[3] else Vector2.ZERO)
+
+	func _badge(p: Vector2, text: String, tint: Color) -> void:
+		draw_circle(p, 13, Color("051729"))
+		draw_arc(p, 12, 0, TAU, 28, tint, 2, true)
+		draw_string(ThemeDB.fallback_font, p + Vector2(-13, 6), text, HORIZONTAL_ALIGNMENT_CENTER, 26, 17, tint)
 
 	func _floor_icon(p: Vector2, color: Color) -> void:
 		draw_circle(p, 12, Color("071828"))
@@ -727,7 +946,7 @@ class _MapView extends Control:
 				hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 		var span := (hi - lo).max(Vector2(1, 1))
 		# Keep both the floor label and the legend clear of edge doors.
-		var k := minf((size.x - 60) / span.x, (size.y - (120 if legend else 60)) / span.y)
+		var k := minf((size.x - (660 if legend else 60)) / span.x, (size.y - (120 if legend else 60)) / span.y)
 		var off := (size - span * k) / 2.0 - lo * k
 		for id in rooms:
 			var pts := PackedVector2Array()
@@ -737,6 +956,8 @@ class _MapView extends Control:
 			draw_colored_polygon(pts, fill)
 			pts.append(pts[0])
 			draw_polyline(pts, Color(0.36, 0.78, 0.92), 3.0 if id == here else 2.0)
+		if legend:
+			_room_labels(k, off)
 		for dr in doors:
 			draw_line(dr[0] * k + off, dr[1] * k + off, DOOR_COLORS[dr[2]], maxf(4.0, 0.35 * k))
 		var has_levels := false
@@ -744,6 +965,23 @@ class _MapView extends Control:
 			if dr[3]:
 				has_levels = true
 				_floor_icon((dr[0] + dr[1]) * (k * .5) + off, DOOR_COLORS[dr[2]])
+		if legend:
+			var white := Color("cef4ff")
+			var font := ThemeDB.fallback_font
+			if levels.size() > 1:
+				draw_string(font, Vector2(14, 34), tr("INV_MAP_FLOORS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, white)
+			if not exits.is_empty():
+				var x := size.x - 308
+				draw_string(font, Vector2(x, 83), tr("INV_MAP_EXITS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
+				for i in exits.size():
+					var p := Vector2(x + 13, 118 + i * 36)
+					_badge(p, String.chr(65 + i), white)
+					draw_string(font, p + Vector2(23, 6), exits[i], HORIZONTAL_ALIGNMENT_LEFT, 273, 18, white)
+				for dr in doors:
+					if dr[4]:
+						_badge(_exit_pos(dr, k, off), String.chr(64 + dr[4]), DOOR_COLORS[dr[2]])
+			_badge(Vector2(size.x - 265, size.y - 21), "!", Color("ffb64f"))
+			draw_string(font, Vector2(size.x - 242, size.y - 14), tr("INV_MAP_PUZZLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
 		if legend and floor_name != "":
 			var ff := ThemeDB.fallback_font
 			var fw := ff.get_string_size(floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
@@ -761,6 +999,8 @@ class _MapView extends Control:
 				var tint := Color(0.75, 0.88, 0.95)
 				_floor_icon(Vector2(x + 12, y - 7), tint)
 				draw_string(font, Vector2(x + 34, y), tr("INV_MAP_LEVEL"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, tint)
+		if not rooms.has(here):
+			return
 		var at := her * k + off
 		var d := her_dir.normalized() if her_dir.length() > 0.001 else Vector2.DOWN
 		var side := Vector2(-d.y, d.x)

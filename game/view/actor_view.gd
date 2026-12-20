@@ -110,8 +110,13 @@ var _reload: SkeletonModifier3D   # her left hand to her waist and back (D-166)
 var _low: SkeletonModifier3D      # her aim bent down to a body on the floor (D-265)
 
 
+var _default_body := ""
+var _outfit := ""
+
 func setup(who: String) -> void:
+	_default_body = who
 	body = Body.new()
+	body.hero_latex = true
 	add_child(body)
 	body.build({}, who)
 	_player = AnimationPlayer.new()
@@ -181,7 +186,19 @@ func setup(who: String) -> void:
 ## move under way (an attack, else run, walk or an idle: idle0 after any
 ## move, idle once she has stood still IDLE_RELAX ticks with room round her:
 ## it sways, and near scenery it would clip, D-051).
+func _dress(id: String) -> void:
+	_outfit = id
+	var folder := _default_body if id.is_empty() else id
+	if not Body.has_outfit(folder):
+		push_warning("Missing outfit parts in " + folder)
+		folder = _default_body
+	for part in Body.PARTS:
+		body.swap(part,folder)
+		body.parts[part].layers = 1 | FIGHTER_LAYER
+
 func show_sim(sim) -> void:
+	if sim.costume != _outfit:
+		_dress(sim.costume)
 	position = Vector3(sim.x, 0.0, sim.z)
 	if sim.focus_t > 0 and body.visible and sim.tick - _ghost_tick >= GHOST_EVERY:
 		if sim.action != "" or position.distance_to(_ghost_at) > GHOST_MOVE:

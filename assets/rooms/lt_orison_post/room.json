@@ -360,7 +360,8 @@
    ],
    "to": "lt_server_cafe",
    "spawn": "from_lt_orison_post",
-   "locked": true
+   "locked": true,
+   "bolt": "release"
   }
  ],
  "enemies": [

@@ -599,12 +599,10 @@
    "spawn": "from_hall",
    "look": {
     "type": "swing",
-    "offset": [
-     -38,
-     0
-    ],
-    "hinge": 20
-   }
+    "hinge": 95
+   },
+   "hatch": "warm",
+   "sign": "OFFICE"
   },
   {
    "id": "to_start",
@@ -630,12 +628,11 @@
    "spawn": "from_hall",
    "look": {
     "type": "swing",
-    "offset": [
-     101,
-     149
-    ],
-    "scale": 1.102
-   }
+    "hinge": 625,
+    "push": true
+   },
+   "hatch": "pink",
+   "sign": "RELAY  /  LAB"
   },
   {
    "id": "to_lz_stairwell",
@@ -659,7 +656,14 @@
    ],
    "to": "lz_service",
    "spawn": "from_hall",
-   "locked": true
+   "locked": true,
+   "bolt": "plate",
+   "sign": "SERVICE BAY",
+   "hatch": "warm",
+   "look": {
+    "type": "swing",
+    "hinge": 95
+   }
   }
  ],
  "spawns": {
@@ -787,6 +791,15 @@
    ]
   }
  ],
+ "foot_surface": "tile",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   -2.2,
+   -1.0
+  ],
+  "db": -20
+ },
  "reflect": [
   {
    "id": "floor",

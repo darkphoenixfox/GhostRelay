@@ -1,7 +1,7 @@
 ## GHOST RELAY as a fixed-camera game (D-021): rooms seen from pre-rendered
 ## camera angles, the kunoichi walking through them in 3D. Steps the room rules
 ## at a fixed 60 a second and draws them: the 3D scene renders into a 16:9
-## SubViewport the size of the backgrounds, shown letterboxed in the window.
+## SubViewport at the selected resolution, shown letterboxed in the window.
 ## Each camera's background is a full-screen quad that writes the room's depth
 ## (backdrop.gdshader), so she goes behind the furniture in the picture.
 extends Node
@@ -66,7 +66,7 @@ const VOICE_VARY := 0.08          # up to 8 % either way (about 1.4 semitones)
 const SCREAM_FILE := "res://assets/sfx/zombie/scream.wav"   # its long grunt on first seeing her (D-135)
 const SCREAM_DB := -4.9       # (20 % quieter than its first -3 dB, D-153)
 const ENEMY_STEP_DB := -2.0   # an enemy's step against one of hers at the same distance (D-153)
-const ENEMY_STEP_PITCH := [0.78, 0.9]   # the same steps, lower: a heavier, dragging tread
+const ENEMY_STEP_PITCH := [0.815, 0.865]   # the same steps, lower: a heavier, dragging tread
 const GRUNT_HIT_DB := -7.0
 ## Her grunts (D-134): a pool of three. She grunts when a blow lands on her,
 ## and with the effort of her finishers (kick3, the running kick).
@@ -198,7 +198,7 @@ var _dev_ammo := false        # dev, F6: infinite ammo
 var _dev_label: Label         # says which of the two are on
 var _cursor := []             # where the keypad's and the terminal's cursors were last tick, for the beeps (D-130)
 var _warp_a := 0.0            # how black the picture is for an event's move to another room
-var _enemies_shown := -1      # how many enemies the views were made for
+var _enemies_shown: Array = []  # ordered snapshot of the instances bound to the views
 var _swap_t := -1.0          # s into the fade around a change of looks, -1 when none (D-124)
 var _door_scene: CanvasLayer   # the door opening between rooms (D-053)
 var _acc := 0.0
@@ -216,6 +216,12 @@ var _fx: Node3D               # hit sparks (from the street slice), for machines
 var _blood: Node3D            # hit blood, for organic enemies (D-039)
 var _casings: Node3D          # spent casings on the floor (D-141)
 var _muzzle: Node3D           # gunshots' muzzle flashes (D-315)
+var _incoming_images: Array[String] = []  # requests outstanding during the door animation
+var _incoming_paths: Array = []
+var _entry_resources: Array[Resource] = []
+var _entry_cameras: Array = []
+var _entry_id := ""
+var _pending_parts := {}     # threaded body loads, path -> requesting room
 var _room_res: Array = []     # this room's pictures, all held loaded while she is in it (D-148)
 var _settings: CanvasLayer    # the settings menu (D-154)
 var _ammo: Control              # rounds in the gun / spare, while it is equipped
@@ -235,10 +241,14 @@ var _keypad: CanvasLayer      # a PIN lock's keypad (D-085)
 var _cinematic: CanvasLayer   # a cinematic (D-125, D-152)
 var _message: CanvasLayer     # short messages: locks (D-085)
 var _terminal: CanvasLayer    # the terminal screen: map, notes, inventory (D-089)
+const RoomAudio = preload("res://game/view/room_audio.gd")
+var _acoustics: RoomAudio
 var _room_lights: Array = [] # [OmniLight3D, the room light's dictionary] (D-034, D-314)
 
 
 func _ready() -> void:
+	_acoustics = RoomAudio.new()
+	add_child(_acoustics)
 	for s in Sounds.SOUNDS:
 		Audio.register_sfx(s, Synth.make(Sounds.SOUNDS[s]))
 	_build_view()
@@ -259,7 +269,7 @@ func _start_sim() -> void:
 	if _training():
 		RoomData.invalidate(rid)
 		training = {}
-		const FILE := "res://temp/combat.json"
+		const FILE := "res://assets/training/combat.json"
 		if FileAccess.file_exists(FILE):
 			var data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 			if data is Dictionary:
@@ -320,16 +330,18 @@ func _start_sim() -> void:
 		_cinematic.snap()   # the game opens on it: no glimpse of the room first
 
 
-## The settings menu changed the antialiasing (D-342): the room's views take it now.
-func _take_aa() -> void:
+## Keep all active views in sync when the player changes graphics settings.
+func _take_graphics() -> void:
+	_vp.size = Settings.render_size()
 	Settings.apply_aa(_vp)
 	for m in _mirrors:
+		m[0].size = Settings.render_size(true)
 		Settings.apply_aa(m[0], Viewport.MSAA_2X, false)
 
 
 func _build_view() -> void:
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1920, 1080)
+	_vp.size = Settings.render_size()
 	_vp.own_world_3d = true
 	Settings.apply_aa(_vp)   # the player's antialiasing (D-342), MSAA 4x by default
 	_vp.positional_shadow_atlas_size = 4096   # the room lights' shadows (D-314)
@@ -342,7 +354,7 @@ func _build_view() -> void:
 	# picture is reflective. Each only runs while a camera needs it.
 	for i in MIRRORS:
 		var mv := SubViewport.new()
-		mv.size = _vp.size
+		mv.size = Settings.render_size(true)
 		mv.world_3d = _vp.find_world_3d()
 		mv.transparent_bg = true
 		Settings.apply_aa(mv, Viewport.MSAA_2X, false)
@@ -350,7 +362,7 @@ func _build_view() -> void:
 		add_child(mv)
 		move_child(mv, _vp.get_index())   # drawn before the room, so it is never a frame behind
 		var mc := Camera3D.new()
-		mc.cull_mask = FIGHTER_LAYER | LIGHT_LAYER | (MIRROR_LAYER << i)
+		mc.cull_mask = FIGHTER_LAYER | ItemView.FIXED_LAYER | LIGHT_LAYER | (MIRROR_LAYER << i)
 		mv.add_child(mc)
 		# Over each view, a sheet that clears what lies behind its mirror.
 		var clip := MeshInstance3D.new()
@@ -364,7 +376,7 @@ func _build_view() -> void:
 		clip.material_override = cm
 		mc.add_child(clip)
 		_mirrors.append([mv, mc, cm])
-	Settings.graphics_changed.connect(_take_aa)
+	Settings.graphics_changed.connect(_take_graphics)
 	_world = Node3D.new()
 	_vp.add_child(_world)
 	var we := WorldEnvironment.new()
@@ -470,11 +482,11 @@ func _build_view() -> void:
 	for i in DOOR_PEAK.size():
 		Audio.register_sfx("door_%d" % i, load(DOOR_FILES % (i + 1)))
 	_actor.stepped.connect(func(running: bool):
-		Audio.play_pool("step", step_db(_cam.global_position.distance_to(Vector3(sim.x, 0.0, sim.z)), running), randf_range(0.94, 1.06)))
+		_acoustics.step(Vector2(sim.x, sim.z), step_db(_cam.global_position.distance_to(Vector3(sim.x, 0.0, sim.z)), running), randf_range(0.98, 1.02)))
 	_actor.landed.connect(func():   # the running kick's flip comes down (D-230): both feet, and her weight
 		var near := _cam.global_position.distance_to(Vector3(sim.x, 0.0, sim.z))
-		Audio.play_pool("step", step_db(near, true) + LAND_DB, randf_range(0.82, 0.9))
-		Audio.play_pool("floor", step_db(near, true) - STEP_RUN_DB - STEP_DB + FLOOR_DB + LAND_FLOOR_DB, randf_range(1.15, 1.25)))
+		_acoustics.step(Vector2(sim.x, sim.z), step_db(near, true) + LAND_DB, randf_range(0.845, 0.875))
+		Audio.play_pool("floor", step_db(near, true) - STEP_RUN_DB - STEP_DB + FLOOR_DB + LAND_FLOOR_DB, randf_range(1.18, 1.22)))
 	_actor.coughed.connect(func(at: Vector3, dir: Vector2): _blood.cough(at, dir, _floor_ok, _blood.NEON))   # D-115
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -526,8 +538,10 @@ func _build_view() -> void:
 	add_child(_message)
 	_terminal = TerminalScreen.new()
 	add_child(_terminal)
-	_settings = SettingsMenu.new()   # BACK opens it and pauses the game (D-154)
+	_settings = SettingsMenu.new()   # Esc or the terminal pauses the game
 	add_child(_settings)
+	_terminal.settings_requested.connect(_settings.open)
+	_settings.closed.connect(func(): sim.prev_mask = PlayerInput.mask(0))
 	_settings.restart.connect(_reload_room)
 	_settings.exit.connect(func(): get_tree().quit())
 	_dev_label = Label.new()   # (D-302)
@@ -623,12 +637,76 @@ func _time_scale() -> void:
 	Engine.time_scale = scale
 
 
+func _prepare_entry(id: String) -> void:
+	if OS.has_feature("web"):
+		return
+	_incoming_paths = RoomData.room_images(id)
+	var destination := RoomData.load_room(id)
+	_entry_id = id
+	_entry_cameras = destination.cameras.duplicate()
+	if not destination.get("emitters", []).is_empty():
+		for sprite in EmitterView.SPRITES.values():
+			_queue_model(sprite)
+	for spec in destination.get("enemies", []):
+		var definition := Library.enemy(spec.get("kind", ""))
+		var base: String = definition.get("base", "zombie")
+		var model: String = spec.get("body", definition.get("body", ""))
+		if base in ["alter_ego", "tenant"]:
+			if model == "":
+				model = ZombieView.ALTER_BODY if base == "alter_ego" else "kunoichi"
+			for part in Body.PARTS:
+				_queue_model(Body.PATH % [model, part])
+		elif base == "ninja":
+			_queue_model(ZombieView.NINJA_SCENE)
+		elif base == "zombie":
+			_queue_model(ZombieView.zombie_scene(model))
+	for obj in destination.get("meshes", []) + destination.get("items", []):
+		_queue_model(ItemKinds.model(obj.get("type", obj.get("kind", ""))))
+
+
+func _queue_model(path: String) -> void:
+	if path != "" and not _incoming_paths.has(path) and ResourceLoader.exists(path):
+		_incoming_paths.append(path)
+
+
+func _warm_entry() -> void:
+	# Spread requests across frames. The room still loads normally on short cuts.
+	for n in mini(2, _incoming_paths.size()):
+		var path: String = _incoming_paths.pop_back()
+		if ResourceLoader.load_threaded_request(path) == OK:
+			_incoming_images.append(path)
+	for i in range(_incoming_images.size() - 1, -1, -1):
+		var path := _incoming_images[i]
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			# PackedScene needs a strong reference through the last instantiate().
+			_entry_resources.append(ResourceLoader.load_threaded_get(path))
+			_incoming_images.remove_at(i)
+	# Reading back the reflection masks synchronizes with the GPU. Do one
+	# camera per frame under the door, after the uploads have completed.
+	if _incoming_images.is_empty() and _incoming_paths.is_empty() and not _entry_cameras.is_empty() and sim.door_t > RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER:
+		var cam: Dictionary = _entry_cameras.pop_front()
+		if RoomData.painted(_entry_id, cam.id):
+			_find_planes(cam, RoomData.reflect_layers(_entry_id, cam.id), _entry_id)
+
+
+func _finish_entry() -> void:
+	_entry_cameras.clear()
+	_incoming_paths.clear()
+	for path in _incoming_images:
+		_entry_resources.append(ResourceLoader.load_threaded_get(path))
+	_incoming_images.clear()
+
+
 func _exit_tree() -> void:
+	_finish_entry()
+	for path in _pending_parts:
+		ResourceLoader.load_threaded_get(path)
 	_stop_room_sounds()
 	Engine.time_scale = 1.0
 
 
 func _stop_room_sounds() -> void:
+	_acoustics.clear()
 	for file in _sfx:
 		Audio.stop("ev:" + file)
 	_sfx.clear()
@@ -659,20 +737,26 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if PlayerInput.back_pressed():
+	if PlayerInput.back_pressed(false):
 		_settings.open()
 		return
 	# The editor's reflection sliders show here when the room is saved (D-104).
 	if OS.is_debug_build() and Engine.get_process_frames() % 30 == 0 and _shown != "" and RoomData.spec_changed(sim.room_id):
 		_show_reflections()
+		_load_acoustics()
 	if _focus_on:   # (dev: --gr-focus holds focus on, D-243)
 		sim.focus_t = maxi(sim.focus_t, 2)
 	_time_scale()
 	_acc += minf(delta, 0.1)
 	while _acc >= RoomSim.DT:
 		_acc -= RoomSim.DT
+		var previous_door: int = sim.door_t
 		sim.step([PlayerInput.mask(0)])
+		if sim.door_t > 0 and sim.door_t != previous_door:
+			_door_scene.sound_tick(sim.door_len - sim.door_t)
 		_on_events()
+		if _settings.visible:
+			return
 		# The datapad beeps as its cursor moves (D-130): the keypad's keys, the terminal's slots and notes.
 		var cursor := [sim.panel != "", sim.pad_at, sim.menu, sim.menu_at, sim.note_at]
 		if cursor != _cursor:
@@ -682,6 +766,8 @@ func _process(delta: float) -> void:
 	if _focus_on:
 		sim.focus_t = maxi(sim.focus_t, 2)
 	_draw()
+	var right := _cam.global_basis.x
+	_acoustics.listen(Vector2(sim.x, sim.z), Vector2(right.x, right.z), sim.cinematic != "" or sim.door_t > 0, delta)
 	# The jolt of a blow (D-127): the whole picture kicks and settles.
 	_shake = maxf(_shake - (SHAKE_FADE * _shake + 2.0) * delta, 0.0)
 	var jolt := _shake * _screen.size.y / 1080.0
@@ -764,7 +850,20 @@ func _on_events() -> void:
 				_stop_room_sounds()
 				_combat_bridge = 0.35 if _fighting_music else 0.0
 			"pickup_open":
-				_pickup.open(ev.kind)
+				if ev.get("alternate", "") != "":
+					_pickup.open_outfits(ev.alternate)
+				else:
+					_pickup.open(ev.kind)
+			"drop_prompt":
+				var title := tr(ItemKinds.name_key(ev.kind))
+				if ev.amount > 1:
+					title += " ×%d" % ev.amount
+				_pickup.open_ask(ev.kind, tr("INV_DROP_CONFIRM") % title)
+			"item_dropped":
+				var iv := ItemView.new()
+				_world.add_child(iv)
+				iv.setup(ev.item)
+				_item_views.append(iv)
 			"ask_open":   # an event's YES / NO question (D-201)
 				_pickup.open_ask(ev.kind, tr(ev.text), ev.get("look", "same"), ev.get("anim", ""))
 			"pickup_take", "pickup_leave", "read_close", "ask_close":
@@ -795,14 +894,22 @@ func _on_events() -> void:
 					Audio.register_sfx("ev:" + file, load(file))
 				if _sfx.has(file):
 					Audio.play("ev:" + file)
-			"backdrop", "enemies":   # the paintings or the enemies changed: the room's views are made again
-				_shown = "" if ev.type == "backdrop" else _shown
-				_enemies_shown = -1
+			"backdrop":
+				# Rebind the camera without tearing down live props and enemies.
+				if _shown.begins_with(sim.room_id + ":"):
+					_shown = sim.room_id + ":refresh"
+			"enemies":
+				_enemies_shown.clear()
 			"game_end":   # an event ends the game: back to the title
 				get_tree().reload_current_scene()
 				return
 			"keypad_key":   # a key pressed (D-130)
 				Audio.play_pool("beep", BEEP_DB)
+			"map_floor":
+				if _terminal.change_floor(ev.direction):
+					Audio.play_pool("beep", BEEP_MOVE_DB, 0.9)
+			"open_settings":
+				_settings.open()
 			"menu_tab":
 				Audio.play_pool("beep", BEEP_DB, 1.12)
 			"keypad_open":
@@ -838,6 +945,10 @@ func _on_events() -> void:
 				_pickup.close()
 			"door":   # the room she leaves is still sim.room_id here
 				var dr: Dictionary = sim.room.doors[ev.index - 1]
+				_prepare_entry(ev.to)
+				if dr.has("passage"):
+					_door_scene.prepare_passage(dr)
+					continue
 				if _door_scene.prepare_video(RoomData.door_video(sim.room_id, dr)):   # a filmed transition (D-300), sound and all
 					continue
 				_door_scene.prepare(RoomData.door_images(sim.room_id, ev.index, dr), RoomData.door_back(sim.room_id, dr))
@@ -849,21 +960,21 @@ func _on_events() -> void:
 					_voice("ninja_laugh", NINJA_LAUGH_DB, 1.0)
 				elif ev.get("base", "") == "tenant":   # her own voice, wrong: low and slow (D-289)
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.66)
-				elif ev.get("base", "") == "alter_ego":   # it takes its stance without a sound (D-325)
+				elif ev.get("base", "") in ["alter_ego", "capoeira"]:   # it takes its stance without a sound (D-325)
 					pass
 				else:
-					_voice("zombie_scream", SCREAM_DB, 0.96, false)
+					_voice("zombie_scream", SCREAM_DB, 0.96, false, float(ev.get("voice", 1.0)))
 			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
 				if ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
 					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
-				elif ev.get("base", "") == "alter_ego":   # her own swing and effort, a shade lower (D-325)
+				elif ev.get("base", "") in ["alter_ego", "capoeira"]:   # her own swing and effort, a shade lower (D-325)
 					if not str(ev.get("move", "")).begins_with("dodge") and ev.get("move", "") != "crouch":   # (a dodge, a shadow step or its crouch is silent)
 						_voice("gr_swing_heavy", -8.0, float(ev.get("voice", 1.0)), false)   # each swing and grunt its own speed and pitch, round its type's (D-335)
 						_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.92 * float(ev.get("voice", 1.0)))
 				elif ev.get("base", "") != "ninja":
 					Audio.play("gr_swing_heavy", -8.0, 0.8)
-					_voice("grunt", GRUNT_SWING_DB, 0.85)
+					_voice("grunt", GRUNT_SWING_DB, 0.85, true, float(ev.get("voice", 1.0)))
 			"enemy_whoosh":   # the termininja's blades only; a zombie's blow lands as a punch, in "hurt" (D-282)
 				if ev.get("base", "") == "ninja":
 					Audio.play("ninja_sword_miss", NINJA_BLADE_DB, randf_range(0.92, 1.08))
@@ -960,15 +1071,10 @@ func _on_events() -> void:
 				_casings.eject(_actor.port(), Vector2(-ev.fz, ev.fx), ev.shotgun)
 				if not _off("particles"):
 					_muzzle.fire(_actor.muzzle(), Vector3(ev.fx, 0.0, ev.fz).normalized())   # its flash, along the shot (D-315): the gun has already kicked up
-			"mesh_knock":   # a loose thing meets the floor, a wall or another (D-341): louder the faster and heavier, lower the heavier
-				var loud := clampf(ev.speed / 4.0, 0.0, 1.0)
-				var big := clampf(ev.weight / 60.0, 0.0, 1.0)
-				Audio.play_pool("hit_ender" if big > 0.5 else "hit_light", lerpf(-16.0, -5.0, loud) + big * 3.0, lerpf(1.15, 0.7, big) * _material_pitch(ev.material) * randf_range(0.94, 1.06))
-			"mesh_bump":   # a loose thing meets a body hard (D-341)
-				Audio.play_pool("hit_light", -6.0, 0.8 * randf_range(0.94, 1.06))
-			"mesh_hit":   # a blow or a bullet knocks a dynamic mesh (D-268, D-341)
-				var snd: Array = HIT_SOUND.get(ev.move, [-3.0, 1.0])
-				Audio.play_pool("hit_light", snd[0] - 2.0, snd[1] * _material_pitch(ev.get("material", "")) * randf_range(0.8, 0.9))
+			"mesh_knock", "mesh_bump":
+				_acoustics.impact(ev)
+			"mesh_hit":
+				_acoustics.impact(ev)
 				if ev.move != "shot" and ev.move != "enemy":
 					_shake = maxf(_shake, SHAKE_HEAVY if ev.heavy else SHAKE_LIGHT)
 			"hit":
@@ -1000,10 +1106,10 @@ func _on_events() -> void:
 					_shake = maxf(_shake, SHAKE_KICK if str(ev.move).begins_with("kick") else SHAKE_LIGHT)
 				if ninja and (ev.ko or ev.dead):   # it zaps as it goes down (D-274, D-275)
 					Audio.play("ninja_zap", NINJA_DOWN_DB, randf_range(0.95, 1.05))
-				elif ev.organic and ev.get("base", "") in ["tenant", "alter_ego"]:
+				elif ev.organic and ev.get("base", "") in ["tenant", "alter_ego", "capoeira"]:
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.75 * float(ev.get("voice", 1.0)))
 				elif ev.organic and not ninja:   # it grunts at the blow (D-133)
-					_voice("grunt", GRUNT_HIT_DB, 0.93)
+					_voice("grunt", GRUNT_HIT_DB, 0.93, true, float(ev.get("voice", 1.0)))
 				if ev.ko and not ev.get("blast", false):   # blasts signal the actual landing tick
 					var land := ZOMBIE_LAND
 					if ev.get("fell", "") == "kick_fall":
@@ -1055,8 +1161,19 @@ func _land(after: float) -> void:
 
 
 func _draw() -> void:
+	if not _incoming_paths.is_empty() or not _incoming_images.is_empty() or not _entry_cameras.is_empty():
+		_warm_entry()
+	if not _pending_parts.is_empty():
+		for path in _pending_parts.keys():
+			if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				var part := ResourceLoader.load_threaded_get(path)
+				if part != null and _pending_parts[path] == sim.room_id:
+					_room_res.append(part)
+				_pending_parts.erase(path)
 	var key := "%s:%d" % [sim.room_id, sim.cam]
-	if key != _shown:
+	# Fade the outgoing angle before revealing a new shot with a dormant spawn.
+	var hold_cut: bool = sim.fade_out_t > 0 and _shown.begins_with(sim.room_id + ":")
+	if key != _shown and not hold_cut:
 		_show_camera()
 		_shown = key
 	_aim_mirrors()
@@ -1082,8 +1199,7 @@ func _draw() -> void:
 		counts[d] = sim.count_of(sim.quick[d]) if sim.quick[d] != "" else 0
 	_quick.show_quick(sim.quick, counts, sim.gear.get(sim.equipped, "") if sim.equipped != "" else "",
 		sim.menu or sim.cinematic != "" or sim.dead_t > 0, get_process_delta_time())
-	if _enemies_shown != sim.enemies.size() or _enemy_views.size() != sim.enemies.size():   # an event added or removed one
-		_make_enemy_views()
+	_sync_enemy_views()
 	for i in _enemy_views.size():
 		_enemy_views[i].show_enemy(sim.enemies[i])
 	for e in _emitters:   # switched on or off by events (D-202)
@@ -1102,6 +1218,7 @@ func _draw() -> void:
 			var up: bool = sim.mesh_upright(dm)
 			v.show_shade(up)   # on its side: its own shadow instead of the soft patch
 			v.cast_shadows(not up)
+			v.ground_light(ContactShadow.strength)
 	for v in _mesh_views:
 		var st: String = sim.mesh_state(sim.meshes[v.index])
 		if st != v.shown_state():
@@ -1111,9 +1228,19 @@ func _draw() -> void:
 				v.show_state(st)
 	# A cinematic (D-125) hides the room better than black does: under it the change is
 	# made as soon as it covers the screen, and there is no fade.
-	_cinematic.show_at(-1 if sim.cine_line else sim.cine_t, sim.cinematic_ticks() if sim.cinematic != "" else 1, get_process_delta_time())
+	var blackout := 1.0 - float(sim.fade_out_t - 1) / RoomSim.FADE_OUT_TICKS if sim.fade_out_t > 0 else 0.0
+	_cinematic.show_at(-1 if sim.cine_line else sim.cine_t, sim.cinematic_ticks() if sim.cinematic != "" else 1, get_process_delta_time(), blackout)
+	# Stop drawing the 3D room and mirrors only while fully obscured.
+	var covered: bool = _cinematic.covers()
+	# Only suspend the hidden room between the two door fades. Render the
+	# incoming room on its first black frame before the fade-in starts.
+	var behind_door: bool = sim.door_t > RoomSim.DOOR_TICKS - RoomSim.DOOR_ENTER and sim.door_len - sim.door_t >= 18
+	var mode := SubViewport.UPDATE_DISABLED if covered or behind_door else SubViewport.UPDATE_ALWAYS
+	if _vp.render_target_update_mode != mode:
+		_vp.render_target_update_mode = mode
+		_update_mirror_modes()
 	if sim.cinematic != "":
-		if differs and _cinematic.covers():
+		if differs and covered:
 			_apply_looks()
 	elif _swap_t < 0.0 and differs:
 		_swap_t = 0.0
@@ -1127,7 +1254,8 @@ func _draw() -> void:
 	# A window that waits for the player holds the whole room still (D-176): bodies, effects and glints stop mid-motion.
 	_world.process_mode = Node.PROCESS_MODE_DISABLED if sim.waiting() else Node.PROCESS_MODE_INHERIT
 	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), _waited(sim.pick_t))
-	_programs.show_choice(sim.prog_at, _waited(sim.prog_t))
+	if sim.programs:
+		_programs.show_choice(sim.prog_at, _waited(sim.prog_t), sim.program_enemy(sim.prog_options()[sim.prog_at]))
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())
 	if sim.warp_t > 0:   # an event moves her to another room (D-152): to black and back
 		_warp_a = 1.0 - absf(sim.warp_t - RoomSim.WARP_TICKS / 2.0) / (RoomSim.WARP_TICKS / 2.0)
@@ -1144,8 +1272,8 @@ func _draw() -> void:
 		a = minf(out, back)
 	# Her life ran out (D-109): once she is down the room fades out under SIGNAL LOST.
 	if sim.dead_t > 0:
-		a = clampf((sim.dead_t - 150) / 60.0, 0.0, 1.0)
-		_lost.modulate.a = clampf((sim.dead_t - 170) / 40.0, 0.0, 1.0)
+		a = clampf((sim.dead_t - RoomSim.SIGNAL_LOST_TICK + 60) / 60.0, 0.0, 1.0)
+		_lost.modulate.a = clampf((sim.dead_t - RoomSim.SIGNAL_LOST_TICK) / 20.0, 0.0, 1.0)
 	_wave.modulate.a = 1.0 if sim.wave_t > 0 and sim.dead_t == 0 else 0.0   # (alpha, so nothing jumps)
 	if sim.wave_t > 0:
 		_wave.text = tr("PROGRAM_NEXT_WAVE").replace("%d", str(ceili(sim.wave_t / 60.0)))
@@ -1193,13 +1321,26 @@ func _aim_mirrors() -> void:
 
 ## The flat surfaces under a camera's reflection masks (D-105), found from its
 ## depth image the first time the camera is shown.
-func _find_planes(c: Dictionary, layers: Array) -> Array:
-	var key := "%s:%s" % [sim.room_id, c.id]
+func _find_planes(c: Dictionary, layers: Array, id: String) -> Array:
+	var masks_only := layers.filter(func(l): return l.mask != "")
+	var floor_plane := masks_only.size() < layers.size()
+	var key := "%s:%s:%s" % [id, c.id, str(layers.map(func(l): return l.mask))]
 	if not _plane_cache.has(key):
-		var depth: Image = (load(RoomData.image(sim.room_id, c.id, true)) as Texture2D).get_image()
-		var masks: Array = layers.map(func(l): return (load(l.mask) as Texture2D).get_image())
-		_plane_cache[key] = ReflectPlanes.find(depth, masks, c, sim.room.get("depth_far", 64.0), MIRRORS)
+		var planes := []
+		if floor_plane:
+			planes.append(Vector4(0, 1, 0, 0))
+		if not masks_only.is_empty():
+			var depth: Image = (load(RoomData.image(id, c.id, true)) as Texture2D).get_image()
+			var masks: Array = masks_only.map(func(l): return (load(l.mask) as Texture2D).get_image())
+			planes.append_array(ReflectPlanes.find(depth, masks, c, RoomData.load_room(id).get("depth_far", 64.0), MIRRORS - planes.size()))
+		_plane_cache[key] = planes
 	return _plane_cache[key]
+
+
+func _update_mirror_modes() -> void:
+	for i in _mirrors.size():
+		var active := i < _planes.size() and _vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+		(_mirrors[i][0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 
 
 ## The camera's reflective surfaces (D-101, D-104): their masks and values to
@@ -1209,13 +1350,12 @@ func _show_reflections() -> void:
 	var layers: Array = RoomData.reflect_layers(sim.room_id, c.id) if RoomData.painted(sim.room_id, c.id) else []
 	if _off("mirrors"):
 		layers = []
-	_planes = _find_planes(c, layers) if not layers.is_empty() else []
+	_planes = _find_planes(c, layers, sim.room_id) if not layers.is_empty() else []
 	if _planes.is_empty():
 		layers = []
 	_backdrop.set_shader_parameter("reflect_count", layers.size())
 	_backdrop.set_shader_parameter("mirror_count", _planes.size())
-	for i in MIRRORS:
-		(_mirrors[i][0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if i < _planes.size() else SubViewport.UPDATE_DISABLED
+	_update_mirror_modes()
 	if layers.is_empty():
 		return
 	var a: Array = []
@@ -1223,8 +1363,9 @@ func _show_reflections() -> void:
 	for i in RoomData.REFLECT_MAX:
 		a.append(layers[i].a if i < layers.size() else Vector4.ZERO)
 		b.append(layers[i].b if i < layers.size() else Vector4.ZERO)
-		if i < layers.size():
+		if i < layers.size() and layers[i].mask != "":
 			_backdrop.set_shader_parameter("reflect_mask%d" % i, load(layers[i].mask))
+	_backdrop.set_shader_parameter("depth_floor", layers.find_custom(func(l): return l.mask == ""))
 	_backdrop.set_shader_parameter("reflect_a", a)
 	_backdrop.set_shader_parameter("reflect_b", b)
 	var planes: Array = []
@@ -1238,6 +1379,11 @@ func _show_reflections() -> void:
 
 
 ## Cuts to the sim's camera: its position, lens, background and depth.
+func _load_acoustics() -> void:
+	var file := RoomData.DIR % sim.room_id + "spec.json"
+	_acoustics.enter(RoomData.spec(sim.room_id) if FileAccess.file_exists(file) else {})
+
+
 func _show_camera() -> void:
 	var room: Dictionary = sim.room
 	var c: Dictionary = room.cameras[sim.cam]
@@ -1249,15 +1395,19 @@ func _show_camera() -> void:
 	# room is drawn live (D-065).
 	var painted := RoomData.pictured(sim.room_id, c.id)
 	_backdrop_quad.visible = painted
-	if _greybox == null or _greybox.get_meta("room", "") != sim.room_id:
-		Body.set_env(RoomData.env(sim.room_id))   # what her latex reflects in this room (D-160)
-		ItemView.set_env(RoomData.env(sim.room_id))   # and the metal of what stands in it (D-323)
+	if not _shown.begins_with(sim.room_id + ":"):
+		var panorama := RoomData.env(sim.room_id)
+		var scenery := RoomData.env(RoomData.start_room()) if sim.room_id == "training" else null
+		Body.set_env(panorama, scenery)
+		ItemView.set_env(panorama)
 		if _greybox != null:
 			_greybox.queue_free()
+			_greybox = null
+	if not painted and _greybox == null:
 		_greybox = Greybox.build(room, RoomData.spec(sim.room_id))
-		_greybox.set_meta("room", sim.room_id)
 		_world.add_child(_greybox)
-	_greybox.visible = not painted
+	if _greybox != null:
+		_greybox.visible = not painted
 	if not painted:
 		Greybox.aim(_greybox, room, _cam.position)   # gradient shading from this camera (D-081)
 	if painted:
@@ -1287,11 +1437,12 @@ func _show_camera() -> void:
 	RoomData.spec_changed(sim.room_id)   # note the spec's time, for _process
 	_show_reflections()
 	if not _shown.begins_with(sim.room_id + ":"):
+		_load_acoustics()
 		for old in _bolts:
 			old.queue_free()
 		_bolts.clear()
 		for door in room.get("doors", []):
-			if DoorBolt.fits(sim.room_id, door):
+			if DoorBolt.fits(door):
 				var bolt := DoorBolt.new()
 				_world.add_child(bolt)
 				bolt.setup(sim, door)
@@ -1299,13 +1450,15 @@ func _show_camera() -> void:
 		if _vats:
 			_vats.queue_free()
 			_vats = null
-		if sim.room_id == "lz_tank_hall":
+		if room.has("containment") or room.get("props", []).any(func(p): return p.get("vessel", false)):
 			_vats = preload("res://game/view/tank_hall.gd").new()
 			_world.add_child(_vats)
 			_vats.setup(sim)
 		_blood.show_room(sim.room_id)
 		_casings.clear()
 		_room_res = RoomData.room_images(sim.room_id).map(func(p): return load(p))
+		_finish_entry()
+		_warm_dormant_bodies()
 		_make_enemy_views()
 		for v in _item_views + _mesh_views + _corpse_views:
 			v.queue_free()
@@ -1339,8 +1492,37 @@ func _show_camera() -> void:
 		_apply_looks(false)   # coming into a room nothing fades or plays: it is as she left it
 		_make_room_lights(room)
 		_build_catcher(room)
+		for v in _mesh_views:
+			v.ground_light(ContactShadow.strength)
+		# Dormant spawns can instantiate long after the reveal.
+		_room_res.append_array(_entry_resources.filter(func(res): return res is PackedScene))
+		_entry_resources.clear()
 	for bolt in _bolts:
 		bolt.visible = bolt.basis.z.dot(_cam.position - bolt.position) > 0
+
+
+## Stream dormant outfits during the approach so the first combat frame
+## doesn't have to read six meshes and their textures at once.
+func _warm_dormant_bodies() -> void:
+	var specs: Array = sim.room.get("enemies", [])
+	for i in specs.size():
+		var spec: Dictionary = specs[i]
+		if not spec.get("off", false) or sim.killed.get(sim.room_id, []).has(i):
+			continue
+		if Library.enemy(spec.get("kind", "")).get("base", "") != "alter_ego":
+			continue
+		var folder: String = spec.get("body", ZombieView.ALTER_BODY)
+		if not Body.has_outfit(folder):
+			continue
+		for p in Body.PARTS:
+			var path := Body.PATH % [folder, p]
+			if _pending_parts.has(path) or ResourceLoader.load_threaded_request(path) == OK:
+				_pending_parts[path] = sim.room_id
+
+
+func _sync_enemy_views() -> void:
+	if _enemy_views.size() != sim.enemies.size() or _enemies_shown != sim.enemies:   # a solo VR rematch can replace one enemy with another
+		_make_enemy_views()
 
 
 ## A view for each enemy in the room now (D-037), by its type's base (D-152).
@@ -1358,11 +1540,12 @@ func _make_enemy_views() -> void:
 		_enemy_views.append(v)
 		v.stepped.connect(func():   # its steps, by how far it is from the camera, as hers are (D-117, D-153); the termininja's ring metal (D-274)
 			var db := step_db(_cam.global_position.distance_to(v.global_position), false)
+			var at := Vector2(v.global_position.x, v.global_position.z)
 			if v.base == "ninja":
-				Audio.play("ninja_step", db + NINJA_STEP_DB, randf_range(0.9, 1.1))
+				_acoustics.step(at, db + NINJA_STEP_DB, randf_range(0.98, 1.02), true)
 			else:
-				Audio.play_pool("step", db + ENEMY_STEP_DB, randf_range(ENEMY_STEP_PITCH[0], ENEMY_STEP_PITCH[1])))
-	_enemies_shown = sim.enemies.size()
+				_acoustics.step(at, db + ENEMY_STEP_DB, randf_range(ENEMY_STEP_PITCH[0], ENEMY_STEP_PITCH[1])))
+	_enemies_shown = sim.enemies.duplicate()
 
 
 ## Dev: --gr-off=shadows,mirrors,catcher,glass,particles switches parts of the picture
@@ -1394,7 +1577,8 @@ func _make_room_lights(room: Dictionary) -> void:
 		l.queue_free()
 	_room_lights.clear()
 	var lean_lights: Array = []
-	for li in room.lights.slice(0, MAX_ROOM_LIGHTS):
+	for i in room.lights.size():
+		var li: Dictionary = room.lights[i]
 		var at := Vector3(li.pos[0], li.pos[1], li.pos[2])
 		var col := Color(li.color[0], li.color[1], li.color[2])
 		var rng := float(li.get("range", 8.0))
@@ -1408,6 +1592,14 @@ func _make_room_lights(room: Dictionary) -> void:
 		o.light_energy = float(li.get("energy", 1.0)) * ROOM_LIGHT * (0.5 + 0.053 * rng)
 		o.omni_range = rng
 		o.omni_attenuation = OMNI_DECAY
+		# Further fixtures provide local fill, without another shadow cube or catcher.
+		if i >= MAX_ROOM_LIGHTS:
+			o.light_energy *= 0.55
+			lean_lights.append([at, float(li.get("energy", 1.0)) * 0.55, rng])
+			o.light_cull_mask = FIGHTER_LAYER | ItemView.FIXED_LAYER
+			o.layers = 1 | LIGHT_LAYER
+			_lights.add_child(o)
+			continue
 		o.light_cull_mask = CATCHER_LAYER | FIGHTER_LAYER
 		o.layers = 1 | LIGHT_LAYER
 		o.shadow_enabled = not _off("shadows")
@@ -1430,17 +1622,13 @@ func _make_room_lights(room: Dictionary) -> void:
 		var f := OmniLight3D.new()
 		f.position = at
 		f.light_color = col
-		f.light_energy = float(li.get("energy", 1.0)) * FIXED_LIGHT
+		f.light_energy = o.light_energy * FIXED_LIGHT / ROOM_LIGHT
+		f.omni_attenuation = o.omni_attenuation
 		f.omni_range = rng
 		f.light_cull_mask = ItemView.FIXED_LAYER
 		f.layers = 1 | LIGHT_LAYER
 		_lights.add_child(f)
 	ContactShadow.lights = lean_lights
-
-
-## How a loose thing's material sounds when knocked (D-341): the pitch of the knock.
-func _material_pitch(material: String) -> float:
-	return float({"metal": 1.25, "plastic": 1.1, "wood": 0.95, "cardboard": 0.75, "rubber": 0.85}.get(material, 1.0))
 
 
 ## The room as boxes for the shadows (D-033): floor, a face up each wall,
@@ -1516,9 +1704,9 @@ static func _area(pts: PackedVector2Array) -> float:
 
 ## An enemy's voice: the pool's take (or the one sound) at `base` speed and
 ## pitch, each then varied by up to VOICE_VARY apart (D-294).
-func _voice(sfx: String, db: float, base: float, pool: bool = true) -> void:
+func _voice(sfx: String, db: float, base: float, pool: bool = true, pitch_scale := 1.0) -> void:
 	var speed := base * randf_range(1.0 - VOICE_VARY, 1.0 + VOICE_VARY)
-	var pitch := base * randf_range(1.0 - VOICE_VARY, 1.0 + VOICE_VARY)
+	var pitch := base * pitch_scale * randf_range(1.0 - VOICE_VARY, 1.0 + VOICE_VARY)
 	if pool:
 		Audio.play_pool_voice(sfx, db, speed, pitch)
 	else:

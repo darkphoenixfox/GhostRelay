@@ -39,6 +39,7 @@ const BLOCK := 1 << 27
 const EVADE := 1 << 28
 ## Held: she aims the gun in her hand (D-166). L2 on a pad (D-351), Q on the keyboard.
 const AIM := 1 << 29
+const MAP := 1 << 30
 
 
 ## The mask with the D-pad's buttons as directions too: for menus and windows.
@@ -68,4 +69,4 @@ static func stick_deg(m: int) -> float:
 const NAMES := {"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
 	"attack": ATTACK, "jump": JUMP, "special": SPECIAL, "start": START, "run": RUN,
 	"cancel": CANCEL, "tab_l": TAB_L, "tab_r": TAB_R, "aim_l": AIM_L, "aim_r": AIM_R,
-	"quick_u": QUICK_U, "quick_d": QUICK_D, "quick_l": QUICK_L, "quick_r": QUICK_R, "block": BLOCK, "evade": EVADE, "aim": AIM}
+	"quick_u": QUICK_U, "quick_d": QUICK_D, "quick_l": QUICK_L, "quick_r": QUICK_R, "block": BLOCK, "evade": EVADE, "aim": AIM, "map": MAP}

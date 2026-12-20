@@ -4,7 +4,7 @@
 ## plan: the room's walls and anything taller than SIGHT_H block it, low props
 ## (crates, benches) don't.
 ##
-## Pursuit (D-049): the first time it sees her it screams (ROAR ticks, turning
+## Pursuit (D-049): the first time it sees her it screams (roar_ticks, turning
 ## to her), then it is aggroed for good: when she slips out of sight it follows
 ## the trail of where she walked (a crumb every CRUMB metres), cutting to the
 ## newest crumb it can walk straight to. Rooms are joined by closed doors and
@@ -14,15 +14,8 @@
 ## the attacker and is pushed back; how long and how far is the blow's, D-127);
 ## the HP-th hit drops it.
 ##
-## Getting up (D-040): the first time it drops it lies DOWN ticks, then gets
-## up (RISE ticks, its stand clip) with full HP. The next time it stays down,
-## dead, and bleeds a pool under the body. Lying or rising it doesn't block.
-## From the moment it starts to rise a blow lands (D-304; halfway up before,
-## D-165): it is on its feet at once, to take it.
-##
-## On the floor (D-138): once its body has landed and until it starts to rise,
-## her leg sweep can hit it. Each sweep keeps it down a little longer, and the
-## GROUND_HP-th finishes it: it never gets up.
+## After landing, wait half the original rest period. A floor hit starts the
+## stand clip immediately. At most two hits can land from touchdown to standing.
 ##
 ## The swipe (D-109): at arm's length and facing her it swipes (its attack
 ## clip): a slow wind-up, a quick swing (ATTACK_SWING), then on tick ATTACK_HIT
@@ -59,7 +52,6 @@ const Library = preload("res://game/rooms/library.gd")
 const SCALE := 0.88         # the cyber zombie (D-046) at about the kunoichi's height: head 1.31 m standing
 const WALK_PLAY := 2.9      # cyber zombie pursuit, scaled by the variant's speed in both sim and view
 const WALK := 0.351 * SCALE * WALK_PLAY   # m/s: the clip's stride at that pace (build_enemy.py prints it), so feet don't slide
-const ROAR := 120           # ticks screaming when it first spots her: the scream clip (2.8 s) at ROAR_SPEED
 const ROAR_SPEED := 1.4
 const CRUMB := 0.35         # m between the crumbs of her trail it follows out of sight
 const CRUMBS := 64          # crumbs kept (the oldest drop off)
@@ -117,8 +109,9 @@ const BEAT_LEAST := 0.4
 const DAMAGE := 20           # life points a swipe takes (director: 100 in all)
 const GETUPS := 1           # times it gets back up (director)
 const FALL_TICKS := 100     # ticks from the blow that drops it until its body is on the floor (1.65 s into the death clip)
-const GROUND_HP := 3        # leg sweeps on the floor that finish it: it survives two (director, D-140)
-const GROUND_HOLD := 40     # ticks each one keeps it down longer
+const GROUND_HP := 3
+const MAX_FOLLOWUPS := 2
+const GROUND_NUDGE := 0.06   # metres of travel from a sweep or downward shot
 const BODY_HALF := 0.65 * SCALE   # half the lying body's length, along the way it fell
 const DOWN := 200           # ticks lying before it starts to rise (death clip 2.67 s, landed by 2.0, then a beat)
 const STAND_FROM := 1.2     # s into the stand clip it starts (it lies still until about 1.5 s)
@@ -144,7 +137,7 @@ const KICK_RISE_SHIFT := RISE_SHIFT + Vector2(0.0, KICK_BACK)
 
 ## The cyber zombie's one move: its swipe (D-109, D-127, D-210).
 const SWIPE := {"name": "swipe", "clip": "attack", "keys": [[0, 0.0], [ATTACK_SWING, 0.72], [ATTACK_HIT, 1.05], [ATTACK_TICKS, 2.3]],
-	"hits": [[ATTACK_HIT, ATTACK_REACH, ATTACK_CONE, 1.0]], "near": 0.0, "far": ATTACK_FROM, "face": ATTACK_FACE, "cool": ATTACK_COOL, "track": ATTACK_HIT}
+	"hits": [[ATTACK_HIT, ATTACK_REACH, ATTACK_CONE, 1.0]], "near": 0.0, "far": ATTACK_FROM, "face": ATTACK_FACE, "cool": ATTACK_COOL, "track": ATTACK_SWING}
 
 ## The termininja (D-272): its model, as tall as the zombie's (1.89 m), at
 ## NINJA_SCALE: a head taller than her. Its legs are NINJA_LEGS of the
@@ -155,7 +148,6 @@ const NINJA_LEGS := 0.967 / 1.036
 const NINJA_GEO := NINJA_SCALE * NINJA_LEGS / SCALE
 const NINJA_WALK_PLAY := 0.8     # a deliberate stalk: its walk at 0.8 of the clip's pace
 const NINJA_WALK := 1.286 * NINJA_SCALE * NINJA_WALK_PLAY
-const NINJA_ROAR := 130          # its roar (5.4 s) at NINJA_ROAR_SPEED, cut short as it sets off
 const NINJA_ROAR_SPEED := 1.6
 # Its own death clip: the body is down 2.1 s in, lying back from where it stood,
 # its middle 0.9 m back, head 1.8 m back (measured, D-272).
@@ -188,7 +180,6 @@ const NINJA_LEAP := {"name": "leap", "clip": "jump_attack", "keys": [[0, 0.0], [
 ## of her second punch and her first kick. Its numbers are her body's: her
 ## height, her injured walk (1.015 m/s at its clip's pace), her fall.
 const TENANT_WALK := 1.015
-const TENANT_ROAR := 60          # its twitch on seeing her
 const TENANT_FALL_TICKS := 70    # her fall clip: the body is down 1.15 s in
 const TENANT_FALL_LEN := 1.4
 const TENANT_BODY_AT := Vector2(0.0, -0.75)
@@ -206,7 +197,6 @@ const TENANT_KICK := {"name": "kick", "clip": "kick1", "keys": [[0, 0.0], [18, 0
 ## hook. It sometimes springs back from her first blow with her dodge.
 ## Timings are her ATTACKS' (room_sim.gd): keys [tick, s into the clip].
 const ALTER_WALK := 1.23         # her walk's stride (room_sim WALK)
-const ALTER_ROAR := 24           # it takes its stance on seeing her
 const ALTER_DODGE_CHANCE := 0.3  # it dodges her first blow this often
 const ALTER_DODGE_FROM := 1.6    # m: her blow must be this close to make it dodge
 ## Now and then its dodge is her shadow step instead (D-327): a long spring to a
@@ -219,7 +209,7 @@ const ALTER_RISE_FROM := 0.25    # s into her fall clip the rise ends (its first
 const ALTER_RISE_SPEED := 1.6    # the fall, played back this fast
 const ALTER_RISE_TICKS := 74     # (2.217 - ALTER_RISE_FROM) / ALTER_RISE_SPEED s
 const ALTER_JAB := {"name": "punch1", "clip": "punch1", "keys": [[0, 0.0], [14, 0.1], [18, 0.167], [28, 0.333]], "hits": [[14, 1.1, 0.5, 0.6]], "near": 0.0, "far": 1.1, "face": 0.7, "cool": 30, "track": 12, "then": [["punch2", 0.8]]}
-const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [30, 0.283], [35, 0.367], [56, 0.817]], "hits": [[30, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 24, "chance": 0.45, "then": [["kick2", 0.55]]}
+const ALTER_KICK := {"name": "kick1", "clip": "kick1", "keys": [[0, 0.0], [26, 0.283], [30, 0.367], [49, 0.817]], "hits": [[21, 1.3, 0.5, 1.0]], "near": 0.75, "far": 1.3, "face": 0.8, "cool": 40, "track": 17, "chance": 0.45, "then": [["kick2", 0.55]]}
 const ALTER_RUN_KICK := {"name": "run_kick", "clip": "run_kick", "keys": [[0, 0.083], [22, 0.6], [31, 0.75], [65, 1.45]], "hits": [[9, 1.0, 0.5, 0.4], [22, 1.35, 0.6, 1.5]], "near": 0.0, "far": 2.8, "face": 0.9, "cool": 90, "track": 9, "travel": [[0.0, 0.0], [0.067, 0.127], [0.133, 0.243], [0.2, 0.472], [0.267, 0.755], [0.333, 1.047], [0.4, 1.348], [0.467, 1.618], [0.533, 1.817], [0.6, 1.889], [0.667, 1.882], [0.733, 1.873], [0.8, 1.868], [0.867, 1.834], [0.933, 1.778], [1.0, 1.731], [1.067, 1.729], [1.133, 1.74], [1.2, 1.726], [1.267, 1.708], [1.333, 1.686], [1.4, 1.667], [1.45, 1.659]]}   # (D-336: from its crouch, 0.083 s into the clip, only after ALTER_CROUCH)
 const ALTER_CROUCH_FIRST := 90   # ticks into a fight before its first crouch (D-335)
 ## The flip is something it does often, not every time it can (D-348): when it
@@ -236,16 +226,25 @@ const ALTER_CROUCH_3 := {"name": "crouch", "clip": "run_kick", "keys": [[0, 0.0]
 const ALTER_CROUCHES := [ALTER_CROUCH_1, ALTER_CROUCH_2, ALTER_CROUCH_3]
 const ALTER_CROSS := {"name": "punch2", "clip": "punch2", "keys": [[0, 0.0], [10, 0.2], [14, 0.267], [27, 0.5]], "hits": [[10, 1.15, 0.5, 0.7]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 30, "track": 8, "then": [["punch3", 0.6], ["kick1_link", 0.5]]}
 const ALTER_HOOK := {"name": "punch3", "clip": "punch3", "keys": [[0, 0.0], [14, 0.283], [18, 0.35], [34, 0.617]], "hits": [[14, 1.15, 0.5, 1.0]], "near": 0.0, "far": 1.15, "face": 0.6, "cool": 45, "track": 10}
-const ALTER_KICK_LINK := {"name": "kick1_link", "clip": "kick1", "keys": [[0, 0.0], [13, 0.283], [18, 0.367], [39, 0.817]], "hits": [[13, 1.3, 0.5, 1.0]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 40, "track": 10, "then": [["kick2", 0.5]]}
+const ALTER_KICK_LINK := {"name": "kick1_link", "clip": "kick1", "keys": [[0, 0.0], [11, 0.283], [16, 0.367], [34, 0.817]], "hits": [[9, 1.3, 0.5, 1.0]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 40, "track": 7, "then": [["kick2", 0.5]]}
 const ALTER_KICK2 := {"name": "kick2", "clip": "kick2", "keys": [[0, 0.0], [16, 0.35], [28, 0.55], [51, 0.983]], "hits": [[16, 1.3, 0.5, 0.6], [25, 1.3, 0.5, 0.6]], "near": 0.0, "far": 1.3, "face": 0.6, "cool": 45, "track": 14, "then": [["kick3", 0.5], ["punch3", 0.4]]}
 const ALTER_KICK3 := {"name": "kick3", "clip": "kick3", "keys": [[0, 0.0], [19, 0.383], [23, 0.45], [48, 0.9]], "hits": [[19, 1.35, 0.6, 1.5]], "near": 0.0, "far": 1.35, "face": 0.6, "cool": 60, "track": 16}
+# Forward roll root samples (fighter_root.json), compressed to a 3.4 m shadow step.
+const SLUG_STEP := {"name": "slug_step", "clip": "roll", "keys": [[0, 0.0], [30, 0.867]],
+	"hits": [], "cool": 0, "track": 0, "shadow": true, "again": 150, "then": [["punch1", 1.0]],
+	"travel": [[0.0, 0.0], [0.1, 0.416], [0.2, 0.902], [0.3, 1.409], [0.4, 1.997],
+		[0.5, 2.431], [0.6, 2.645], [0.7, 2.921], [0.8, 3.201], [0.867, 3.4]]}
 const ALTER_DODGE := {"name": "dodge_back", "clip": "dodge_back", "keys": [[0, 0.0], [29, 0.483]], "hits": [], "near": 0.0, "far": 0.0, "face": 0.0, "cool": 24, "track": 0, "travel": [[0.0, 0.0], [0.05, -0.038], [0.1, -0.156], [0.15, -0.415], [0.2, -0.703], [0.25, -0.985], [0.3, -1.247], [0.35, -1.432], [0.4, -1.479], [0.45, -1.512], [0.483, -1.522]], "back": true}
 const ALTER_MOVES := {"punch1": ALTER_JAB, "punch2": ALTER_CROSS, "punch3": ALTER_HOOK, "kick1": ALTER_KICK, "kick1_link": ALTER_KICK_LINK,
 	"kick2": ALTER_KICK2, "kick3": ALTER_KICK3, "run_kick": ALTER_RUN_KICK, "crouch": ALTER_CROUCH_2, "dodge_back": ALTER_DODGE,
 	"dodge_left": ALTER_SHADOW_L, "dodge_right": ALTER_SHADOW_R}
+# A deflected flip keeps its clip and clock, with no more contact or forward travel.
+const ALTER_FLIP_RECOVERY := {"name": "flip_recovery", "clip": ALTER_RUN_KICK.clip,
+	"keys": ALTER_RUN_KICK.keys, "hits": [], "track": 0, "cool": ALTER_RUN_KICK.cool}
 const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 # Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
-const AWARE := {"zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
+const Capoeira = preload("res://game/rooms/capoeira.gd")
+const AWARE := {"capoeira": [10.0, 140.0, 5.0], "zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
 # slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
@@ -256,7 +255,7 @@ var base := "zombie"         # its body (D-272): "zombie" or "ninja"
 # Its body's numbers (D-272): the zombie's constants, or the ninja's.
 var size := SCALE
 var walk := WALK
-var roar_ticks := ROAR
+var roar_ticks: int
 var fall_len := FALL_LEN
 var death_ticks := FALL_TICKS
 var body_half := BODY_HALF
@@ -277,11 +276,12 @@ var max_hp := HP
 var damage := DAMAGE
 var ground_max := GROUND_HP
 var speed := 1.0             # times its walk's own pace
-var voice := 1.0             # its sounds' speed and pitch, times its base's (D-335)
+var voice := 1.0             # Zombie vocal pitch, or speed and pitch for Alter Ego (D-335).
 var tempo := 1.0             # times her pace it lives at, everything (D-333): it steps that many times a tick, on average
 var tempo_acc := 0.0         # steps owed
 var evade := 0.3             # her body's: the chance it dodges her first blow (D-325, D-333)
-var body := ""               # her body's model folder under models/characters, "" for the type's own (D-333)
+const STAFF_BODIES := ["clinical_staff", "mortuary_staff", "decontamination_worker"]
+var body := ""               # Optional appearance folder under models/characters.
 var shadow := Color(0.05, 0.55, 1.0)   # the tint of its shadow step's afterimages (D-333)
 var delay := 60              # ticks: the most it hesitates before an action (D-157)
 var eager := 0.4             # the chance a swipe comes with no hesitation, the moment she is in reach (D-158; 0.2 before D-210)
@@ -310,6 +310,7 @@ var x := 0.0
 var z := 0.0
 var fx := 0.0
 var fz := 1.0
+var gait := "walk"
 var moving := false
 var sees := false
 var hp := HP
@@ -322,6 +323,7 @@ var floor_t := 0             # ticks left down and getting up (0 when standing)
 var asleep := false
 var wake_sees := false
 var getups := GETUPS
+var recovery_hits := 0
 var ground_hp := GROUND_HP   # sweeps it can still take on the floor (D-138)
 var push := 0.0              # metres still to be pushed back
 var push_x := 0.0
@@ -331,6 +333,8 @@ var roar := 0                # ticks of its first scream left
 var blast_left := 0          # ticks until the airborne shotgun fall lands
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var fell := "death"          # the clip it fell with: "death" or "kick_fall" (D-248)
+var detour: Array[Vector2] = []
+var repath := 0
 var trail: Array = []        # Vector2: where she went since it last saw her (oldest first)
 var freeze := 0              # hit-stop ticks left (D-056): it holds, then reels
 var attack_t := 0            # ticks into a swipe, 0 when not swiping (D-109)
@@ -341,6 +345,8 @@ var flank_t := 0             # ticks until it shifts it
 var beat_n := 0              # blows in the beating it is taking (D-241)
 var pace := 1.0              # its share of her pace, for the view: less in focus (D-243)
 var beat_t := 0              # ticks since the last of them
+var slug_step := false
+var step_pending := false
 var her_blows := 0           # her attacks begun, as it last saw them (AlterEgo's dodge, D-325)
 var _fresh_blow := false     # she began one this tick
 
@@ -357,7 +363,6 @@ func _init(spec: Dictionary) -> void:
 	if base == "ninja":
 		size = NINJA_SCALE
 		walk = NINJA_WALK
-		roar_ticks = NINJA_ROAR
 		fall_len = NINJA_FALL_LEN
 		death_ticks = NINJA_FALL_TICKS
 		body_half = BODY_HALF * NINJA_SCALE / SCALE
@@ -367,10 +372,25 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = KICK_RISE_SHIFT * NINJA_GEO
 		moves = [NINJA_SLASH, NINJA_LEAP, NINJA_CHARGE]
 		move = NINJA_SLASH
+	elif base == "capoeira":
+		size = 1.0
+		walk = 1.095
+		fall_len = 0.82
+		death_ticks = 142
+		body_half = 0.7
+		death_body = Vector2(0, 0.7)
+		kick_body = Vector2(0, -0.82)
+		rise_shift = Vector2.ZERO
+		kick_rise_shift = Vector2.ZERO
+		kick_fall_t = 93
+		down_t = 120
+		rise_t = 115
+		rise_blend = 12
+		moves = Capoeira.strikes()
+		move = moves[0]
 	elif base == "tenant":
 		size = 1.0
 		walk = TENANT_WALK
-		roar_ticks = TENANT_ROAR
 		fall_len = TENANT_FALL_LEN
 		death_ticks = TENANT_FALL_TICKS
 		body_half = 0.7
@@ -383,7 +403,6 @@ func _init(spec: Dictionary) -> void:
 	elif base == "alter_ego":   # her body, her moves (D-325)
 		size = 1.0
 		walk = ALTER_WALK
-		roar_ticks = ALTER_ROAR
 		fall_len = TENANT_FALL_LEN
 		death_ticks = TENANT_FALL_TICKS
 		body_half = 0.7
@@ -401,7 +420,9 @@ func _init(spec: Dictionary) -> void:
 		down_t = ALTER_DOWN_TICKS
 		rise_t = ALTER_RISE_TICKS
 		rise_blend = 1
-	max_hp = maxi(int(def.get("hp", HP)), 1)
+	slug_step = base == "alter_ego" and spec.get("slug_step", false)
+	var hp_scale := clampf(float(spec.get("hp_scale", 1.0)), 0.1, 10.0)
+	max_hp = maxi(roundi(float(def.get("hp", HP)) * hp_scale), 1)
 	hp = max_hp
 	damage = int(def.get("damage", DAMAGE))
 	getups = int(def.get("getups", GETUPS))
@@ -412,12 +433,20 @@ func _init(spec: Dictionary) -> void:
 	voice = clampf(float(def.get("voice", 1.0)), 0.5, 2.0)
 	evade = clampf(float(def.get("evade", ALTER_DODGE_CHANCE)), 0.0, 1.0)
 	body = str(def.get("body", ""))
+	if base == "alter_ego" and spec.get("body", "") in ["kunoichi_blue", "kunoichi_white", "kunoichi_uber"]:
+		body = spec.body
+	elif base == "zombie" and spec.get("body", "") in STAFF_BODIES:
+		body = spec.body
+	if base == "zombie" and body in ["clinical_staff", "mortuary_staff"]:
+		voice *= 1.26   # Four semitones higher, with the original grunt and scream timing.
 	var sh: Array = def.get("shadow", [])
 	shadow = Color(float(sh[0]), float(sh[1]), float(sh[2])) if sh.size() >= 3 else Color(0.05, 0.55, 1.0)
 	look = str(def.get("look", ""))
 	organic = ORGANIC and look != "hologram"   # a training hologram sparks (D-257)
 	if her_body() and not def.has("getups"):   # her body has no clip to get up from her fall in (D-289)
 		getups = 0
+	# Authored pause on alert, shared by sight and combat noise.
+	roar_ticks = clampi(roundi(float(def.get("alert_pause", 0.45)) * 60.0), 0, 180)
 	delay = clampi(roundi(float(def.get("delay", 1.0)) * 60.0), 0, 600)
 	eager = clampf(float(def.get("eager", 0.4)), 0.0, 1.0)
 	var aware: Array = AWARE.get(base, AWARE.zombie)
@@ -436,7 +465,7 @@ func _init(spec: Dictionary) -> void:
 		asleep = true
 		wake_sees = bool(spec.get("wake_sees", false))
 		floor_t = rise_t + 1
-		if base == "ninja":   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
+		if base in ["ninja", "capoeira"]:   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
 			fell = "kick_fall"
 
 
@@ -506,9 +535,24 @@ static func attack_pos(t: float) -> float:
 	return ATTACK_CLIP[1] + (t - ATTACK_HIT) * (ATTACK_CLIP[2] - ATTACK_CLIP[1]) / (ATTACK_TICKS - ATTACK_HIT)
 
 
+func parried(from_x: float, from_z: float, push_m: float, stun_t: int) -> void:
+	braced = false
+	if base == "alter_ego" and attack_t > 0 and move.name == "run_kick":
+		move = ALTER_FLIP_RECOVERY
+		var away := Vector2(x - from_x, z - from_z).normalized()
+		if away.is_zero_approx():
+			away = -Vector2(fx, fz)
+		push = push_m
+		push_x = away.x
+		push_z = away.y
+		return
+	take_hit(from_x, from_z, push_m, stun_t, 0)
+
+
 ## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
 ## and `stun_t` ticks of stagger.
 func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1, ender := false) -> void:
+	step_pending = false
 	if asleep:   # a blow or shot at it as it lies wakes it (D-197)
 		wake()
 		return
@@ -519,11 +563,9 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 			hp -= damage
 			return
 		braced = false   # (the blow that ends it drops it as any other)
-	if floor_t > 0:   # caught getting up (D-165, D-304): it is on its feet at once, to take the blow
-		_finish_rise()
-		floor_t = 0
-		hp = max_hp
-		ground_hp = ground_max
+	if rising():
+		_hit_rising(damage)
+		return
 	aggro = true
 	roar = 0
 	attack_t = 0   # a swipe under way is knocked off
@@ -542,10 +584,10 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 	if hp <= 0:
 		stun = 0
 		push = 0.0
-		fell = "death"
+		fell = "kick_fall" if base == "capoeira" and getups > 0 else "death"
 		if getups > 0:
 			getups -= 1
-			floor_t = down_t + rise_t
+			floor_t = down_ticks() + rise_t
 		else:
 			dead = true
 		return
@@ -561,6 +603,12 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 	push_z = -fz
 
 
+func react_to_slug() -> void:
+	if slug_step and stun > 0 and not again.has("slug_step"):
+		step_pending = true
+		stun = mini(stun, 12)
+
+
 ## The share of a blow's stagger it takes, this far into a beating (D-241).
 func beat_share() -> float:
 	return maxf(1.0 - BEAT_DROP * maxi(beat_n - BEAT_FREE, 0), BEAT_LEAST)
@@ -569,16 +617,15 @@ func beat_share() -> float:
 ## The drop kick lands (D-248): `damage` life, and it is thrown back off its
 ## feet, to get up again unless that was the last of its life and its getups.
 func kick_down(from_x: float, from_z: float, damage: int) -> void:
+	step_pending = false
 	if asleep:
 		wake()
 		return
 	if not open():
 		return
-	if floor_t > 0:   # caught getting up
-		_finish_rise()
-		floor_t = 0
-		hp = max_hp
-		ground_hp = ground_max
+	if rising():
+		_hit_rising(damage)
+		return
 	aggro = true
 	roar = 0
 	attack_t = 0
@@ -600,7 +647,13 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 		return
 	if hp <= 0:
 		getups -= 1
-	floor_t = down_t + rise_t
+	floor_t = down_ticks() + rise_t
+
+
+## Preserve the complete fall, including the longer airborne clips.
+func down_ticks() -> int:
+	var fall := fall_ticks()
+	return fall + maxi(1, ceili((down_t - fall) * 0.5))
 
 
 ## Ticks from the blow that drops it until its body is on the floor.
@@ -608,7 +661,7 @@ func fall_ticks() -> int:
 	return kick_fall_t if fell == "kick_fall" else death_ticks
 
 
-## Down, getting up, or dead: not hittable and not in the way.
+## Down, getting up or dead. These bodies do not block movement.
 func lying() -> bool:
 	return dead or floor_t > 0
 
@@ -616,19 +669,22 @@ func lying() -> bool:
 ## Whether a blow or a shot can land on it: on its feet, or getting up, from
 ## the first tick of it (D-304; halfway up before, D-165).
 func open() -> bool:
-	return not dead and floor_t <= rise_t and not airborne() and not shadowing()   # (nothing reaches it in its shadow step either, D-327)
+	return not dead and recovery_hits < MAX_FOLLOWUPS and floor_t <= rise_t and not airborne() and not shadowing()   # (nothing reaches it in its shadow step either, D-327)
 
 
-## Caught at the start of getting up (D-304): the rest of the root's shift from
-## where the fall left it to where the stand clip starts, at once, so it takes
-## the blow standing where its body is.
-func _finish_rise() -> void:
-	var left := floor_t - (rise_t - rise_blend) - 1
-	if floor_t > rise_t or left <= 0:
+## An upright attack during the stand clip damages the new life, without
+## restarting the fall, stun or root motion. A lethal hit can still finish it.
+func _hit_rising(damage: int) -> void:
+	if damage <= 0:
 		return
-	var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) * float(left) / rise_blend)
-	x = p.x
-	z = p.y
+	recovery_hits += 1
+	hits += 1
+	if hp <= 0:
+		hp = max_hp
+	hp -= damage
+	if hp <= 0:
+		dead = true
+		floor_t = 0
 
 
 func rising() -> bool:
@@ -637,7 +693,7 @@ func rising() -> bool:
 
 ## Lying on the floor, landed and not yet getting up: her leg sweep can hit it (D-138).
 func grounded() -> bool:
-	return not dead and floor_t > rise_t and floor_t <= rise_t + down_t - fall_ticks()
+	return not dead and floor_t > rise_t and floor_t <= rise_t + down_ticks() - fall_ticks()
 
 
 ## The point of its lying body nearest to (px, pz): the body lies BODY_HALF
@@ -648,28 +704,53 @@ func body_near(px: float, pz: float) -> Vector2:
 	return c + Vector2(-fx, -fz) * along
 
 
-## A leg sweep lands on it as it lies (D-138): it stays down longer, or for good.
-func take_ground_hit() -> void:
+## A sweep or low shot consumes the first follow-up and starts the rise.
+func take_ground_hit(sim, direction: Vector2) -> void:
 	if not grounded():
 		return
+	# Check the prone body rather than the animation root. Never turn a
+	# pre-existing overlap into a large correction or a shove toward Noor.
+	var centre := body_at()
+	var axis := Vector2(fx, fz) * body_half
+	var dest := centre + direction * GROUND_NUDGE
+	var clear := Geom.push_pill(sim.room.floor, sim.room.obstacles, dest.x, dest.y,
+		-axis.x, -axis.y, axis.x, axis.y, FALL_R)
+	var impulse := (Vector2(clear[0], clear[1]) - centre).limit_length(GROUND_NUDGE)
+	if impulse.dot(direction) <= 0.0:
+		impulse = Vector2.ZERO
+	# Show contact even during hit-stop, then ease the rest out with the fall.
+	x += impulse.x * 0.5
+	z += impulse.y * 0.5
+	settle += impulse * 0.5
 	if asleep:   # a sweep counts, and wakes it (D-197)
 		asleep = false
 		aggro = true
+	recovery_hits += 1
 	ground_hp -= 1
 	if ground_hp <= 0:
 		dead = true
 		floor_t = 0
 	else:
-		floor_t = mini(floor_t + GROUND_HOLD, rise_t + down_t - fall_ticks())
+		floor_t = rise_t
+		_blend_rise()
+
+
+func _blend_rise() -> void:
+	if floor_t <= rise_t and floor_t > rise_t - rise_blend:
+		var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) / rise_blend)
+		x = p.x
+		z = p.y
 
 
 ## Gets up (D-197), if it lies asleep: from the next tick it rises, then hunts her.
-func wake() -> void:
+func wake(rise_skip := 0) -> void:
 	if not asleep:
 		return
 	asleep = false
 	aggro = true
-	floor_t = rise_t + 1
+	# Cinematic cuts can cover the first part of the standard stand clip.
+	var skip := clampi(rise_skip, 0, 99) if base == "zombie" else 0
+	floor_t = rise_t + 1 if skip == 0 else maxi(1, roundi(rise_t * (100 - skip) / 100.0))
 
 
 ## A point given in its own frame (model x, z ahead) on the floor.
@@ -714,14 +795,11 @@ func step(sim, dt: float) -> void:
 		return
 	if floor_t > 0:
 		floor_t -= 1
-		if floor_t <= rise_t and floor_t > rise_t - rise_blend:
-			# The two clips have different hip origins. Move the root by the
-			# same fraction as the animation blend instead of jumping to it.
-			var p := local_to_world((kick_rise_shift if fell == "kick_fall" else rise_shift) / rise_blend)
-			x = p.x
-			z = p.y
-		if floor_t == 0 and hp <= 0:   # (knocked down by a kick with life left, it keeps what it has, D-248)
-			hp = max_hp
+		_blend_rise()
+		if floor_t == 0:
+			if hp <= 0:
+				hp = max_hp
+			recovery_hits = 0
 			ground_hp = ground_max
 		return
 	if push > 0.0:
@@ -743,7 +821,7 @@ func step(sim, dt: float) -> void:
 			aggro = true
 			roar = roar_ticks
 			intent = ""
-			sim.events.append({"type": "enemy_roar", "base": base})
+			sim.events.append({"type": "enemy_roar", "base": base, "voice": voice})
 		trail = [her]   # where it last saw her
 	elif aggro and (trail.is_empty() or (trail[-1] as Vector2).distance_to(her) > CRUMB):
 		trail.append(her)
@@ -781,13 +859,15 @@ func step(sim, dt: float) -> void:
 			if attack_t == h[0]:
 				var to := her - Vector2(x, z)
 				var d := to.length()
-				var landed: bool = d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]) and not sim.guarded()   # (her guard after a stagger, D-348)
+				var landed: bool = sees and d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]) and not sim.guarded()   # (her guard after a stagger, D-348)
 				if landed:
 					# A heavy blow floors her only if the move's earlier blows landed too (D-337): the flip's both.
 					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1), float(h[3]) if landed_n == hi else minf(float(h[3]), 1.0))
 					landed_n += 1
 				sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
 				sim.enemy_blow(self, h)   # loose things in its reach are knocked too (D-341)
+				if move.hits.is_empty():   # A perfect block changed the flip to its recovery.
+					break
 		if attack_t < int(move.track):
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
 		if attack_t >= move_ticks():
@@ -798,17 +878,41 @@ func step(sim, dt: float) -> void:
 		return
 	if sim.hp <= 0:   # she is down: nothing left to chase
 		return
+	if step_pending:
+		step_pending = false
+		var here := Vector2(x, z)
+		if hit_back and sees and _has_turn(sim) and here.distance_to(her) > 1.8 and _walkable(sim, here, her):
+			_turn_to(sim.x, sim.z)
+			_begin(sim, SLUG_STEP)
+			return
 	if _dodges(sim, her):
 		return
 	if sees:
-		var gap := her.distance_to(Vector2(x, z))
+		var here := Vector2(x, z)
+		# A desk can be low enough to see across but still block a body.
+		# Keep sight for awareness. Follow a cached route until the lane opens.
+		if not _walkable(sim, here, her) or (not detour.is_empty() and not _lane_clear(sim, here, her)):
+			if repath <= 0 or (not detour.is_empty() and not _walkable(sim, here, detour[0])):
+				detour = _route(sim, here, her)
+				repath = 30
+			repath -= 1
+			while not detour.is_empty() and here.distance_to(detour[0]) < 0.18:
+				detour.pop_front()
+			if not detour.is_empty():
+				_walk(sim, detour[0].x, detour[0].y, 0.0, dt)
+			else:
+				_turn_to(sim.x, sim.z)
+			return
+		detour.clear()
+		repath = 0
+		var gap := her.distance_to(here)
 		var turn := _has_turn(sim)
 		if not turn:   # another enemy's swipe has the turn, or she can't see this one: it waits out of reach, round her (D-240)
 			var spot := _flank_spot(sim)
-			if spot.distance_to(Vector2(x, z)) > FLANK_NEAR and _walkable(sim, Vector2(x, z), spot):
+			if spot.distance_to(here) > FLANK_NEAR:
 				_walk(sim, spot.x, spot.y, 0.0, dt)
 			else:
-				_walk(sim, sim.x, sim.z, WAIT_GAP, dt)
+				_turn_to(sim.x, sim.z)
 			return
 		var m := _move_for(gap)
 		if not m.is_empty() and (cool == 0 or hit_back) and gap > 0.001 and (fx * (sim.x - x) + fz * (sim.z - z)) / gap >= float(m.face):
@@ -833,6 +937,8 @@ func step(sim, dt: float) -> void:
 			return
 		_walk(sim, sim.x, sim.z, REACH, dt)
 		return
+	detour.clear()
+	repath = 0
 	# Out of sight: cut to the newest crumb it can walk straight to.
 	var me := Vector2(x, z)
 	for i in range(trail.size() - 1, 0, -1):
@@ -848,6 +954,8 @@ func step(sim, dt: float) -> void:
 ## Down her string (D-325): at the end of a move, the first of its `then` that
 ## comes up (its chance) and whose reach holds her follows at once.
 func _go_on(sim, her: Vector2) -> void:
+	if not sees or not _has_turn(sim):
+		return
 	var gap := her.distance_to(Vector2(x, z))
 	for t in move.get("then", []):
 		var nxt: Dictionary = ALTER_MOVES.get(t[0], {})
@@ -874,7 +982,7 @@ func _begin(sim, m: Dictionary) -> void:
 ## AlterEgo springs back from her first blow, now and then, with her dodge (D-325):
 ## only between its own moves, and only from a blow begun close and facing it.
 func _dodges(sim, her: Vector2) -> bool:
-	if base != "alter_ego":
+	if base not in ["alter_ego", "capoeira"]:
 		return false
 	if not _fresh_blow or cool > 0:
 		return false
@@ -885,7 +993,9 @@ func _dodges(sim, her: Vector2) -> bool:
 	if rng.randf() >= evade:
 		return false
 	_turn_to(sim.x, sim.z)
-	if rng.randf() < ALTER_SHADOW_CHANCE:
+	if base == "capoeira":
+		_begin(sim, Capoeira.dodge(rng))
+	elif rng.randf() < ALTER_SHADOW_CHANCE:
 		_begin(sim, ALTER_SHADOW_L if rng.randf() < 0.5 else ALTER_SHADOW_R)
 	else:
 		_begin(sim, ALTER_DODGE)
@@ -905,6 +1015,9 @@ func _move_for(gap: float) -> Dictionary:
 ## The move it makes from `m`'s range: a move with a `chance` is made that
 ## often; otherwise the next move whose range holds `gap` too (D-272).
 func _pick(m: Dictionary, gap: float) -> Dictionary:
+	if base == "capoeira":
+		var index := rng.randi_range(0, moves.size() - 1)
+		return moves[(index + 1) % moves.size()] if moves[index] == move else moves[index]
 	if not m.has("chance") or rng.randf() < float(m.chance):
 		return m
 	var i := moves.find(m)
@@ -940,10 +1053,10 @@ func _flank_spot(sim) -> Vector2:
 		mine = Vector2(fx, fz)
 	var a := mine.angle() + flank
 	for o in sim.enemies:
-		if o == self or o.lying() or not o.aggro:
+		if o == self or o.lying() or not o.aggro or not o.sees:
 			continue
 		var theirs := Vector2(o.x, o.z) - her
-		if theirs.length() < 0.001:
+		if theirs.length() < 0.001 or theirs.length() > WAIT_GAP + APART * 2.0:
 			continue
 		var diff := angle_difference(theirs.angle(), a)
 		if absf(diff) < FLANK_APART:
@@ -955,9 +1068,13 @@ func _flank_spot(sim) -> Vector2:
 	var me := Vector2(x, z)
 	for k in [0, 1, -1, 2, -2, 3, -3]:
 		var p := her + Vector2.from_angle(a + k * deg_to_rad(20.0)) * WAIT_GAP
-		if Geom.inside(sim.room.floor, p.x, p.y) and _walkable(sim, me, p):
+		if Geom.inside_by(sim.room.floor, p.x, p.y) < RADIUS or not _walkable(sim, me, p):
+			continue
+		if sim.room.obstacles.any(func(poly): return Geom.outside_by(poly, p.x, p.y) < RADIUS):
+			continue
+		if not sim.enemies.any(func(other): return other != self and not other.lying() and p.distance_squared_to(Vector2(other.x, other.z)) < APART * APART):
 			return p
-	return her + Vector2.from_angle(a) * WAIT_GAP
+	return me
 
 
 ## Whether it may start a swipe (D-225): fewer than sim.max_attackers other
@@ -973,20 +1090,24 @@ func _has_turn(sim) -> bool:
 	return sim.offscreen_attacks or sim.in_view(x, 1.0 * size, z)
 
 
-## Whether it may do `what` now. The first time it wants to, it picks how long
-## it hesitates; it then says no until that has passed.
 ## A listener has no last visible position. Seed the usual pursuit trail with
 ## a short detour around cover once, without granting sight through the wall.
 func hear_fight(sim) -> void:
 	aggro = true
 	roar = roar_ticks
 	intent = ""
-	sim.events.append({"type": "enemy_roar", "base": base})
+	sim.events.append({"type": "enemy_roar", "base": base, "voice": voice})
 	var me := Vector2(x, z)
 	var target := Vector2(sim.x, sim.z)
-	trail = [target]
-	if _walkable(sim, me, target):
-		return
+	trail = _route(sim, me, target)
+	trail.append(target)
+
+
+## Intermediate waypoints only. Leave enough clearance to turn at a corner.
+func _route(sim, me: Vector2, target: Vector2) -> Array[Vector2]:
+	var route: Array[Vector2] = []
+	if _walkable(sim, me, target) and _lane_clear(sim, me, target):
+		return route
 	var pending: Array[Vector2i] = [Vector2i.ZERO]
 	var parent := {Vector2i.ZERO: Vector2i.ZERO}
 	var cursor := 0
@@ -994,11 +1115,11 @@ func hear_fight(sim) -> void:
 		var cell := pending[cursor]
 		cursor += 1
 		var p := me + Vector2(cell) * 0.5
-		if _walkable(sim, p, target):
+		if _walkable(sim, p, target) and _lane_clear(sim, p, target):
 			while cell != Vector2i.ZERO:
-				trail.push_front(me + Vector2(cell) * 0.5)
+				route.push_front(me + Vector2(cell) * 0.5)
 				cell = parent[cell]
-			return
+			return route
 		for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var next := cell + offset
 			if parent.has(next):
@@ -1010,6 +1131,12 @@ func hear_fight(sim) -> void:
 				continue
 			parent[next] = cell
 			pending.append(next)
+	return route
+
+
+func _lane_clear(sim, a: Vector2, b: Vector2) -> bool:
+	var side := (b - a).normalized().orthogonal() * RADIUS
+	return _walkable(sim, a + side, b + side) and _walkable(sim, a - side, b - side)
 
 
 ## Not yet aggroed, whether it takes her in this tick (D-301): heard close by,
@@ -1026,13 +1153,14 @@ func notices(sim) -> bool:
 	return Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z)
 
 
+## Pick a hesitation only when changing intent.
 func _ready_for(what: String) -> bool:
 	if intent != what:
 		intent = what
 		# Before a swipe it hesitates half as long as before anything else (D-210).
 		var most := delay / 2 if what == "attack" else delay
 		hold = rng.randi_range(0, most) if most > 0 else 0
-		if what == "attack" and rng.randf() < eager:   # two times in five it lashes out at once
+		if what == "attack" and rng.randf() < eager:   # skip only the hesitation before the attack
 			hold = 0
 	if hold > 0:
 		hold -= 1
@@ -1089,7 +1217,16 @@ func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
 	if d <= stop or facing < 0.5:   # turns on the spot until it roughly faces it
 		return
 	# It walks the way it faces, so it curves round as it turns.
-	var step_len: float = minf(walk * speed * dt, d - stop)
+	var gait_speed := walk
+	if base == "capoeira":
+		gait = "walk"
+		if aggro and d > 3.2:
+			gait = "run"
+			gait_speed = 4.259
+		elif aggro and d <= 2.45:
+			gait = "ginga_forward"
+			gait_speed = 1.3
+	var step_len: float = minf(gait_speed * speed * dt, d - stop)
 	moving = _slide(sim, fx * step_len, fz * step_len)
 
 
@@ -1253,6 +1390,6 @@ func _slide(sim, dx: float, dz: float) -> bool:
 
 func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
-		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), blast_left, settle.snappedf(0.0001),
-		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, braced, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
+		hp, stun, hits, dead, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), detour.duplicate(), repath, blast_left, settle.snappedf(0.0001),
+		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, recovery_hits, base, move.name, her_blows,
+		id, seen_said, dead_said, intent, hold, counter, braced, step_pending, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]

@@ -11,6 +11,7 @@
   with the parts coloured.
 - With --cloth, first gives the character's loose cloth its own bone chains
   (cloth_rig.py, D-044) so the game can swing it with spring bones.
+- With --share-textures <character_dir>, reuse byte-identical maps from that character.
 Nothing in the input file changes.
 
 The kunoichi:
@@ -37,6 +38,8 @@ CLOTH_PARTS = {}   # cloth chain bone -> part (filled by --cloth)
 def part_of_bone(name):
     if name in CLOTH_PARTS:
         return CLOTH_PARTS[name]
+    if name.startswith("Band") and "_" in name:
+        return "head"
     short = name.split(":")[-1]
     for part, bones in PARTS.items():
         for b in bones:
@@ -58,6 +61,46 @@ def main():
         tex_max = int(args[i + 1])
         args = args[:i] + args[i + 2:]
     src, out = os.path.abspath(args[0]), os.path.abspath(args[1])
+    if "--share-textures" in args:
+        import tempfile
+        from pathlib import Path
+        i = args.index("--share-textures")
+        shared = Path(args[i + 1]).resolve()
+        del args[i:i + 2]
+        os.makedirs(out, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=out, prefix=".parts-") as stage:
+            _split(src, stage, args, cloth, tex_max)
+            _publish_parts(Path(stage), Path(out), shared)
+    else:
+        _split(src, out, args, cloth, tex_max)
+
+
+def _publish_parts(stage, out, shared):
+    import filecmp
+    import json
+    import shutil
+    from pathlib import Path
+
+    (out / "textures").mkdir(parents=True, exist_ok=True)
+    maps = {}
+    for path in stage.glob("textures/*"):
+        uri = path.relative_to(stage).as_posix()
+        other = shared / uri
+        if other.is_file() and filecmp.cmp(path, other, shallow=False):
+            maps[uri] = Path(os.path.relpath(other, out)).as_posix()
+        else:
+            shutil.copyfile(path, out / uri)
+    for path in stage.glob("*.gltf"):
+        data = json.loads(path.read_bytes())
+        for image in data.get("images", []):
+            if image.get("uri") in maps:
+                image["uri"] = maps[image["uri"]]
+        (out / path.name).write_text(json.dumps(data, separators=(",", ":")), encoding="utf8")
+    for path in [*stage.glob("*.bin"), stage / "preview.png"]:
+        shutil.copyfile(path, out / path.name)
+
+
+def _split(src, out, args, cloth, tex_max):
     height = float(args[2]) if len(args) > 2 else 1.7
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)

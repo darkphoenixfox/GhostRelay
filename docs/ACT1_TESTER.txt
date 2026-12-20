@@ -1,0 +1,40 @@
+GHOST RELAY   /   THE LAZARET   /   ACT 1 TEST
+============================================
+
+Extract the entire archive first. On Windows keep GhostRelay.exe and
+GhostRelay.pck together. The Mac app is for Intel and is not notarized.
+If your system blocks launch, record the exact message and OS version.
+
+Use New Game and the original armor. Alternate outfits are outside this
+test. Syncing in a relay chair replaces the existing Continue save. If
+you need to preserve an earlier run, use a separate OS user profile.
+
+Play once without a walkthrough. Stop when you leave the Lazaret.
+Record where you first became unsure what to do. Please include the
+room name and the direction you entered from.
+
+[ ] Did you find the armor code, the Office card and the data core?
+[ ] Could you tell which birthday the cabinet wanted and in what order?
+[ ] Did the decontamination panel still work after saying no once?
+[ ] Could you spot the Pharmacy doses and read the evacuation map?
+[ ] Did the map show the right floor, exits and remaining puzzle markers?
+[ ] Did a cut hide you, flip movement unexpectedly or obscure a pickup?
+[ ] Could you escape Tank Hall? How much ammo and healing did you use?
+[ ] Did the Checkpoint fight feel fair? Which weapon did you use?
+[ ] Were any sounds too loud, missing or still playing in the next room?
+[ ] Did a door, video, fight or first visit pause or stutter?
+
+On a second pass, try dying while searching for fuses. Watch the whole
+eye shot once, then skip it on another death using Interact. Check the
+fuses and cards, return for loose supplies, sync at a chair, quit, then
+Continue. Report anything missing, duplicated or left out of reach.
+
+FEEDBACK
+Build ZIP name / platform / OS version / CPU / GPU / memory
+Resolution / input device / play time / puzzles that needed help
+Room / previous room / what happened / expected result
+Reproduction steps / how often / screenshot or short clip
+Health, ammo and doses at the end / best moment / biggest frustration
+
+F7 opens the issue reporter where available. Review screenshots before
+sharing. Send reports to the person who gave you this build.

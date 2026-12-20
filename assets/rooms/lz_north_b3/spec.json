@@ -363,7 +363,8 @@
    ],
    "to": "lz_stairwell",
    "spawn": "from_lz_north_b3",
-   "locked": true
+   "locked": true,
+   "passage": "lift_down"
   },
   {
    "id": "to_lz_observation",
@@ -386,7 +387,9 @@
     ]
    ],
    "to": "lz_observation",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "OBSERVATION"
   },
   {
    "id": "to_lz_west_b3",
@@ -409,7 +412,9 @@
     ]
    ],
    "to": "lz_west_b3",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "WEST B3"
   },
   {
    "id": "to_lz_checkpoint",
@@ -432,7 +437,9 @@
     ]
    ],
    "to": "lz_checkpoint",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "CHECKPOINT"
   },
   {
    "id": "to_lz_maintenance",
@@ -455,7 +462,9 @@
     ]
    ],
    "to": "lz_maintenance",
-   "spawn": "from_lz_north_b3"
+   "spawn": "from_lz_north_b3",
+   "passage": "split",
+   "sign": "MAINTENANCE"
   }
  ],
  "spawns": {
@@ -489,6 +498,7 @@
   {
    "id": "nb3_down",
    "kind": "zombie",
+   "body": "clinical_staff",
    "pos": [
     3,
     0.2
@@ -523,6 +533,27 @@
      "do": "stop"
     }
    ]
+  }
+ ],
+ "foot_surface": "concrete",
+ "ambience": {
+  "sound": "vent",
+  "pos": [
+   -3.0,
+   -1.4
+  ],
+  "db": -20
+ },
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.18,
+   "blur": 3,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
   }
  ]
 }

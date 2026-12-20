@@ -2,11 +2,11 @@
 
 Act I, The Lazaret. Painted pass, pending director review.
 
-**In play**  Defeat the Termininja and both guards, then use the console between the sandbags to unlock the lift lobby door on the west wall. The red security shutter stays shut.
+**In play**  The first camera that frames the white Alter Ego’s position starts her cinematic and the boss theme. Defeat her alone, then use the console between the sandbags to unlock the lift lobby door on the west wall. The red security shutter stays shut.
 
 ## The room
 
-Orison floodlights rake a scorched concrete floor from wall brackets. A low guard station stands on the west side. Sandbags flank the lift lobby console under the Orison sign. Flat scorch marks cross the south approach.
+Orison floodlights rake a scorched concrete floor from wall brackets. A low guard station stands on the west side. Sandbags flank the lift lobby console under the Orison sign. A raised metal vent blocks the south approach at (0.873, 1.73). Keep the 2 m by 1 m footprint clear of extra details. The fire and smoke are live.
 
 The floor spans 8.93 m east to west and 11.29 m north to south. The walls are 3.5 m high. North is negative z. Coordinates are in metres.
 
@@ -20,7 +20,7 @@ Leave enemies and pickups out of the painting. The game also draws `barrel`, `cr
 
 ## Camera a
 
-From (0.3, 3.31, 2.24) looking at (0.099, 0.509, -3.767), field of view 65.5 degrees vertical, 1920x1080.
+From (0.3, 3.31, 2.24) looking at (0.099, 0.509, -3.767), field of view 65.5 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Separate the control pedestal from the sandbag lines. The lift lobby exit is on the west wall.
 
@@ -35,7 +35,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.32, 2.74, 5.5) looking at (-0.127, 0.462, -0.004), field of view 74.4 degrees vertical, 1920x1080.
+From (-0.32, 2.74, 5.5) looking at (-0.127, 0.462, -0.004), field of view 74.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep the center of the firefight clear between the wall lamps and the low station.
 
@@ -54,7 +54,7 @@ In view, nearest first
 
 ## Camera c
 
-From (0.48, 3.2, -2.38) looking at (0.149, 0.485, 3.772), field of view 64.3 degrees vertical, 1920x1080.
+From (0.48, 3.2, -2.38) looking at (0.149, 0.485, 3.772), field of view 64.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the southern arrivals from both corridors. The counter stays below eye level on the turn.
 
@@ -69,7 +69,7 @@ In view, nearest first
 
 ## Camera fight
 
-From (0.4, 3.35, 6.55) looking at (0.696, -0.282, -0.148), field of view 55.3 degrees vertical, 1920x1080. Combat view.
+From (0.4, 3.35, 6.55) looking at (0.696, -0.282, -0.148), field of view 55.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
 
 Frame the console, the open fighting floor and both flanks of the station in one view.
 
@@ -88,7 +88,7 @@ In view, nearest first
 
 ## Paint notes
 
-A low rectangular volume on the south approach is labeled `bodies`. Its surface treatment needs art direction. Preserve its silhouette. Do not paint a body.
+The legacy prop `bodies` is the raised metal vent. Preserve its silhouette and leave the flames to the game.
 
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.

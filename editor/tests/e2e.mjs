@@ -77,7 +77,8 @@ try {
   await page.getByText("Load A", { exact: true }).click();
   await page.getByText("Apply to training", { exact: true }).click();
   await page.getByText(/Applied. Press F10/).waitFor();
-  const tuning = JSON.parse(fs.readFileSync(path.join(data, "temp/combat.json"), "utf8"));
+  const tuning = JSON.parse(fs.readFileSync(path.join(data, "assets/training/combat.json"), "utf8"));
+  check(!fs.existsSync(path.join(data, "temp", "combat.json")), "training needs no local temp preset");
   check(tuning.enemies === 3 && tuning.kick2_start === 17, "training preset survives reset and applies to the checkout");
   await page.reload();
   await page.getByText("In sync", { exact: true }).waitFor();
@@ -592,10 +593,25 @@ try {
     return c.toDataURL("image/png").split(",")[1];
   });
   await page.locator('input[type="file"][accept*=".jpg"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
-  await page.getByText(/Scaled from 3840×2160 to 1920×1080\.$/).waitFor();
+  await page.getByText(/Scaled from 3840×2160 to 2560×1440\.$/).waitFor();
   const big2 = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_paint.png")));
-  check(big2.width === 1920 && big2.height === 1080, "a 3840x2160 painting is scaled to 1920x1080, without a stretch warning");
+  check(big2.width === 2560 && big2.height === 1440, "a 3840x2160 painting is scaled to 2560x1440, without a stretch warning");
 
+  if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
+  await page.getByRole("button", { name: "Align painting for camera a" }).click();
+  const align = page.getByRole("dialog", { name: "Align painting for camera a" });
+  await align.getByLabel("Choose local painting").setInputFiles({ name: "ai.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
+  await align.getByAltText("Source painting").click();
+  await align.getByAltText("Target greybox").click();
+  await align.getByRole("button", { name: "Undo" }).click();
+  check(await align.getByText("0 pairs").isVisible(), "undo removes the last registration pair");
+  await align.getByAltText("Source painting").click();
+  await align.getByAltText("Target greybox").click();
+  await align.getByRole("button", { name: "Preview" }).click();
+  await align.getByRole("button", { name: /Upload aligned painting/ }).click();
+  await align.waitFor({ state: "hidden" });
+  const aligned = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_a_paint.png")));
+  check(aligned.width === 2560 && aligned.height === 1440, "AI registration saves a QHD colour plate");
   // A hand-painted glass mask (D-100): saved beside the painting as cam_<id>_glassmask.png, with import settings; it can be removed.
   if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload glass mask for camera a" }).click()]);
@@ -628,7 +644,7 @@ try {
   await paste(2560, 1440);
   await page.getByText("Painting for camera b uploaded.").waitFor();
   const pb = PNG.read(fs.readFileSync(path.join(data, "assets/rooms/lz_office/cam_b_paint.png")));
-  check(pb.width === 1920 && pb.height === 1080, "pasting an image with camera b selected makes its painting, scaled to 1920x1080");
+  check(pb.width === 2560 && pb.height === 1440, "pasting a native 1440p painting preserves its resolution on camera b");
   // Pointing at a camera's Paint button picks which painting a paste replaces (D-094), whatever is selected.
   if (!(await page.getByRole("dialog", { name: "Backdrops" }).isVisible())) await page.getByRole("button", { name: /^Backdrops:/ }).click();
   const paintA = path.join(data, "assets/rooms/lz_office/cam_a_paint.png");
@@ -678,7 +694,23 @@ try {
   await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
   const n0 = props();
   await page.getByTitle("Add box").first().click();
-  await page.getByRole("button", { name: "Map", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Editor views" });
+  let releaseSave;
+  const gate = new Promise(resolve => { releaseSave = resolve; });
+  let writes = 0;
+  const slowSave = async route => {
+    if (route.request().method() === "PUT") { writes++; await gate; }
+    await route.continue();
+  };
+  await page.route("**/api/rooms/lz_office", slowSave);
+  await nav.getByRole("button", { name: "Library" }).click({position:{x:16,y:18}});
+  await page.getByText("Saving…", { exact:true }).first().waitFor();
+  await nav.getByRole("button", { name: "Combat" }).click();
+  await nav.getByRole("button", { name: "Map" }).click({position:{x:12,y:3}});
+  releaseSave();
+  await page.getByText("Links", { exact: true }).waitFor();
+  await page.unroute("**/api/rooms/lz_office", slowSave);
+  check(writes === 1, "navigation during auto-save follows the last click and saves just once");
   await page.getByText("Links", { exact: true }).waitFor();
   check(props() === n0 + 1, "going to the map saves the room");
   await page.getByRole("switch", { name: "Auto-save" }).click();
@@ -776,7 +808,9 @@ try {
   check(placed !== emptied, "the view shows the case as it looks in its empty state");
   await panel.getByRole("button", { name: "closed", exact: true }).click();
   // Dropped onto the surface below (D-266): from 0.9 m up, its model's bottom on the floor.
-  await panel.getByRole("button", { name: "Drop onto the surface below" }).click();
+  const dropMesh = panel.getByRole("button", { name: "Drop onto the surface below" });
+  if (!(await dropMesh.isVisible())) await panel.getByText("3D mesh", { exact: true }).click();
+  await dropMesh.click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();
   const dropped = JSON.parse(fs.readFileSync(path.join(data, "assets/rooms/lz_tank_room/spec.json"), "utf8")).meshes.find((m) => m.id === "armor_case");
@@ -853,6 +887,7 @@ try {
   await page.getByRole("textbox", { name: "New item type id" }).fill("test_fuse");
   await page.getByRole("button", { name: "Add item type" }).click();
   check(await page.getByText("It does nothing by itself: events ask whether the player has it").isVisible(), "a new item type starts as a key");
+  check(await page.getByText("Belt units it takes").isVisible(), "keys have an editable belt cost");
   // A .glb from this PC (D-194): uploaded into assets/models/items and set as the new type's model.
   const glbCopy = path.join(OUT, "My Fuse.glb");
   fs.copyFileSync(path.join(ROOT, "assets/models/items/blodex.glb"), glbCopy);
@@ -871,10 +906,12 @@ try {
   await page.waitForTimeout(800);
   check(await preview.locator("canvas").count() === 1, "a mesh type shows a preview of its window");
   await page.getByRole("combobox", { name: "A flat thing lying down" }).selectOption("keep");
+  await page.getByRole("combobox", { name: "Loose prop impact" }).selectOption("plastic_chair");
   await page.screenshot({ path: path.join(OUT, "library_show.png") });
   await page.getByRole("tab", { name: /^Enemies/ }).click();
   check(await page.getByText("Blows to drop it").isVisible(), "an enemy type shows its numbers");
   await page.getByRole("tab", { name: /^Cinematics/ }).click();
+  await page.getByRole("button", { name: "armor_on", exact: true }).click();
   // armor_on is a comic page (D-229): its preview draws the panels, and Play runs it.
   await page.waitForTimeout(800);
   check(await page.getByText(/^Layout: drag a panel/).isVisible() && await page.getByText("Panel 8").isVisible(), "a comic page shows its panels in a preview, with each panel's settings");
@@ -914,9 +951,13 @@ try {
   const libNow = JSON.parse(fs.readFileSync(path.join(data, "assets/library.json"), "utf8"));
   check(libNow.items.test_fuse?.model === "assets/models/items/my_fuse.glb", "the uploaded model is saved with its type");
   check(libNow.particles?.fire?.with === "fire_smoke" && libNow.particles?.gas, "the particle presets are saved with the Library");
+  check(libNow.meshes.range_target.impact_sound === "range_target" && libNow.meshes.armor_case.impact_sound === "plastic_chair" && libNow.meshes.office_chair.impact_sound === "office_chair", "mesh impact presets survive the Library round trip");
   check(libNow.meshes.armor_case.show?.dialog?.flat === "keep", `how a model is shown is saved (${JSON.stringify(libNow.meshes.armor_case.show)})`);
   check(libNow.items.test_fuse?.type === "key" && libNow.panels.vault?.code === "0000" && libNow.events.length === previousEvents + 1 && libNow.events.at(-1).when.on === "death" && libNow.cinematics.armor_on.kind === "scroll" && libNow.items.blodex.heal === 50,
     `the Library is saved: a new item type, a panel and a global event (${JSON.stringify(libNow.events)})`);
+  check(libNow.events.some(e => e.when?.on === "signal_lost" && e.do.some(a => a.do === "cinematic" && a.cinematic === "signal_loss")) &&
+    libNow.cinematics.signal_loss?.file === "signal_loss.ogv" && libNow.cinematics.signal_loss.skip,
+    "saving the Library keeps the skippable death cinematic and its trigger");
   // The room editor offers the new type at once.
   await page.goto(`http://localhost:${PORT}/#room=lz_office`);
   await page.getByRole("button", { name: "blodex", exact: true }).click();
@@ -946,7 +987,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;
-  console.log("FAIL", e.message.split("\n")[0], "\n", (e.stack ?? "").split("\n").filter((l) => l.includes("e2e.mjs"))[0] ?? "");
+  console.log("FAIL", e.message, "\n", (e.stack ?? "").split("\n").filter((l) => l.includes("e2e.mjs"))[0] ?? "");
   if (errorsSeen.length) console.log("page errors:", errorsSeen.slice(0, 3).join(" | "));
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: path.join(OUT, "failure.png") });
 } finally {

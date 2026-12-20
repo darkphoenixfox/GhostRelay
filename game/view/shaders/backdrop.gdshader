@@ -46,6 +46,7 @@ uniform vec4 reflect_b[4];
 // The flat surfaces the masks lie on (D-105): the floor, walls, tabletops,
 // found from the depth image (reflect_planes.gd). Each has its own mirror
 // view, and shows on the pixels the depth image puts on its plane.
+uniform int depth_floor = -1;
 uniform int mirror_count = 0;
 uniform vec4 mirror_planes[3];   // normal and offset, in the room: dot(n, p) = offset
 uniform sampler2D mirror_tex0 : source_color, filter_linear;
@@ -100,6 +101,12 @@ void fragment() {
 		ms[1] = reflect_count > 1 ? texture(reflect_mask1, uv).r : 0.0;
 		ms[2] = reflect_count > 2 ? texture(reflect_mask2, uv).r : 0.0;
 		ms[3] = reflect_count > 3 ? texture(reflect_mask3, uv).r : 0.0;
+		vec4 ray = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
+		vec3 dir = ray.xyz / ray.w;
+		vec3 w = (INV_VIEW_MATRIX * vec4(dir / -dir.z * surface, 1.0)).xyz;
+		if (depth_floor >= 0) {
+			ms[depth_floor] = 1.0 - smoothstep(0.002, 0.012, abs(w.y));
+		}
 		float k = 0.0;
 		float sum = 0.0;
 		vec4 pa = vec4(0.0);
@@ -121,9 +128,6 @@ void fragment() {
 			float reflect_tint = pb.z;
 			float reflect_cover = pb.w;
 			// Which of the mirrors' planes the picture's surface lies on, if any.
-			vec4 ray = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
-			vec3 dir = ray.xyz / ray.w;
-			vec3 w = (INV_VIEW_MATRIX * vec4(dir / -dir.z * surface, 1.0)).xyz;
 			int which = -1;
 			float on = 0.0;
 			for (int i = 0; i < mirror_count; i++) {

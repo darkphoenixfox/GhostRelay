@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `ca
 
 ## Camera a
 
-From (1.62, 4.4, 3.85) looking at (0.363, 0.198, -2.099), field of view 56.2 degrees vertical, 1920x1080.
+From (1.62, 4.4, 3.85) looking at (0.363, 0.198, -2.099), field of view 56.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the upper landing and shutter above the dark stair structure. Keep the central floor readable under the stairs.
 
@@ -34,7 +34,7 @@ In view, nearest first
 
 ## Camera b
 
-From (1.72, 2.57, -3.64) looking at (0.419, 0.139, 2.117), field of view 64.6 degrees vertical, 1920x1080.
+From (1.72, 2.57, -3.64) looking at (0.419, 0.139, 2.117), field of view 64.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Look out from beneath the flight toward the two south thresholds. The B3 lift on the left has a red indicator on standby and cyan when powered. Keep the B4 corridor door on its right.
 

@@ -3347,3 +3347,297 @@ Keep the west server exit visible by grouping the relay equipment along the east
 ## D-413: Sound effect attribution
 
 The director confirms that supplied sound effects without another specified source come from ElevenLabs. Credit those effects accordingly. Preserve explicit sources for music, video soundtracks and other assets.
+
+## D-414: Lazaret progression and scenery
+
+The shotgun and first slugs are on the armory bench. Leave the starting lab handgun in place. VR equipment remains independent. Author prop detailing and overhead services in room specs. The painter can build depth outside actor silhouettes where traversal permits it. Review clearance against walkable space before replacing the registered camera paintings.
+
+## D-415: Editor ownership of encounters and travel
+
+Author the passage and bolt per direction, including the inverse direction for a lift or ladder. Use fitted layers for swinging hatches. Keep the containment subject, enemy, state, timer, vessel markers and cleared-room return settings in the editor. New authored mechanics need editor support and a round-trip check. Rendering remains an offline step.
+
+## D-416: Noor's appearance
+
+Use the director's masked suit as the playable default. Store the revised albedo and material values in the rigged source and shared part exports. Preserve the skinning, finger rig, cloth and animation clips. A Change armored outfit event can select a compatible six-part body when a later costume is ready. No story change point has been chosen.
+
+## D-417: Paired door hardware
+
+A swinging door has one latch edge. Reverse the apparent handle side on the return trip, expose the hinge barrels on the pull face only and animate the push face away from the viewer. Author each face in the editor and check the reverse pairing before baking.
+
+## D-418: Render size and registered paintings
+
+Keep 1080p as the default internal height. Offer 720, 900, 1080, 1440 and 2160 at 16:9 independently of the window. Cap mirror buffers at 1080p. Render new colour plates at native 2560 × 1440. Use the existing 1920 × 1080 depth and glass guides with the identical projection. Existing HD plates remain valid.
+
+## D-419: Armor locker choice
+
+The opening locker offers both suits on unlock and on return after cancelling. Both give the same armor. Suit II uses the original animation skeleton with two ribbon chains and one sash chain. Play the existing masked suit film only for Suit I. Author the alternate folder on the armor offer and the outfit restriction on the cinematic. Keep the masked suit's baked edge highlights subdued so lighting can supply the gloss.
+
+## D-420: Functional interiors and generative backgrounds
+
+Design for daily use first. Check chair access, legroom, equipment reach, service paths and both sides of doors before staging horror. Use generative AI for all new and revised final paintings. Target realistic PS3–PS4 fidelity. Blender can supply guide renders, props, depth and masks. Preserve playable occlusion and use safe space for dimensional detail. The high booth over Research is static artwork with one director-approved slumped scientist behind the glass.
+
+## D-421: Painting registration
+
+Pair matching points in the editor and preview the corrected painting over the camera guide before upload. Include scenic detailing, services and visible hatch hardware in the layout signature so the editor can flag stale paintings. Preserve authored depth and glass registration.
+
+## D-422: One-sided hardware
+
+The bolt is visible only on the release side. The opposite plate describes the blocked interaction and has no visible bolt. Check handedness across linked doors when editing a transition.
+
+## D-423: Containment
+
+Suspend the subject upright with relaxed arms until disturbed. Blend into the breach pose and aim the burst toward the authored landing position. The editor can create ordinary editable release events and show the landing direction.
+
+## D-424: Suit II mask
+
+Bind the rigid mask to the left thigh at its strap. Keep cloth motion on the separate sash and ribbon chains.
+
+## D-425: Individual enemy health
+
+Set an optional hp_scale on a spawn to multiply its Library health. The Tank Hall Relapse gets twice normal health on every release path. The default is 1 and the editor omits it when saving. Damage and get-up counts remain independent.
+
+## D-426: Act I painting registration
+
+Use generative AI for all 87 Act I paintings, including the four power variants. Deliver 2560×1440 plates and record any resampling. Backdrops → Align applies the median landmark displacement to the entire frame. Local pin warps bent the Office furniture and wall seams. Regenerate incompatible perspectives. Keep the existing depth and glass guides in normalized camera coordinates.
+
+## D-427: Connected doors
+
+Consult the reverse view before painting each door and compare both faces afterward. Match leaf construction, glazing and hardware. Reverse handle positions, show exposed hinges on the appropriate face and show a bolt only on the release side. Destination labels and ambient lighting can differ.
+
+## D-428: Suit I armor
+
+Restore three quarters of the baked armor highlights removed during the graphite pass. Preserve the retouched face and mask, suit seams and red accents.
+
+## D-429: Editor navigation during saves
+
+Keep workspace buttons interactive during auto-save. Coalesce pending clicks into the last requested destination and navigate only when the save succeeds.
+
+## D-430: Project inputs live outside temp
+
+Treat temp as an inbox and scratch output area. Preserve incoming originals and copy required files into versioned paths before integrating them. The editor and debug training share assets/training/combat.json. The shotgun build uses assets/source/items/shotgun.glb and assets/source/anims/shotgun_aim.fbx. Source assets stay out of game exports. Keep the unconfirmed licenses visible in the credits.
+
+## D-431: Act I environment and lighting
+
+Validate occlusion against the camera's room geometry. Refresh the Lift Lobby B cylinder and the outer walls of Server A and Exit Shaft A. Keep the existing artwork. Floor reflections can use depthFloor in the editor. A painted mask overrides it per camera. Use subtle short reflections on polished floors, including live props. The first four room lights cast shadows. Other authored fixtures provide local fill. Upright props follow the room's shadow strength and light direction.
+
+## D-432: Combat around furniture
+
+A target visible over low cover can still require a detour. Reuse the noise pursuit search and cache intermediate steps. Waiting enemies choose open flanking positions clear of each other and furniture. A swipe commits its facing at the start of its forward swing. Recheck sight on impact and attack eligibility before chaining. Preserve damage and contact ticks.
+
+## D-433: Intel Mac testing
+
+Build a local macOS x86_64 release archive with scripts/build_mac.ps1. Select the Intel slice of the installed universal template before Godot assembles and ad-hoc signs the app. Preserve the ZIP's executable permissions. Native launch and performance require an Intel Mac test.
+
+## D-434: Shared tank breakouts
+
+Tank Hall pairs V / 02 and V / 05. Inspecting or hitting either vessel or picking up the Orison card starts one timer and one sound. Cut wide at 0.75 seconds, ahead of the break. Each subject has a separate landing point and retains 20 HP. Show the reveal after the pair dies. The editor stores additional vessel and inactive enemy pairs in containment.linked and generates multi-target triggers and spawns.
+
+## D-435: Checkpoint vent
+
+The raised vent on the south approach blocks walking across its whole footprint. Use the existing block flag on the legacy bodies prop. The fire and smoke remain live.
+
+## D-436: Alter Ego appearance per spawn
+
+Checkpoint's first_hollow_meet uses kunoichi_white. The enemy spawn Appearance selector stores an optional body override for the Alter Ego base. Leaving it unset keeps the library default. Combat stats, animation, spawn ID and save identity stay unchanged.
+
+The white variant shares the six-part rig. Give the head its own 2048 sheet, packing facial islands at source density and remapping the eye emission mask alongside the colour, normals and metallic/roughness. Use a metallic factor of 0.54 under room lighting. For another bake, run `node scripts/tools/bake_alter_ego.cjs <source-directory>` from the project root with FFmpeg on PATH and the corrected original-UV base_color.png, metallic_roughness.png and normal.jpg. The game ships the baked assets only.
+
+## D-437: Painted reflections on Alter Ego armor
+
+Use the room panorama from D-160 for the original and white Alter Ego suits. A separate material pass samples the panorama in world reflection space and emphasizes ceiling and floor light. Metallic, roughness and albedo maps limit coverage. The existing shine setting controls the effect. Rooms without an environment map keep the base shading. Uber Ego, Greywire and holograms retain their previous treatments.
+
+## D-438: Field suit arm binding and shared gloves
+
+Separate the fused sleeve and rib seams before skinning costume 2. Transfer shoulder weights from the original Noor bind pose and blend along the angled elbows and wrists. The field suit's fused fingers cannot follow the handgun trigger animation independently, so use costume 1's articulated gloves under the field bracers. Keep the existing animation tracks and weapon offsets for both suits. Rebuild with the commands in scripts/tools/noor_suit.py. The optional --share-textures flag on split_parts.py reuses matching texture files only after a byte comparison.
+
+## D-439: Shotgun support arm
+
+Both suits use a dedicated grip across the pump. The left arm solver carries the forearm from the upper arm bind pose and adds 36 degrees of roll toward the palm-up grip. This avoids the roughly 120 degrees of inherited twist that pinched the elbow. Release the roll and finger pose together while fetching and seating a shell. The field suit also has shorter triangles and a rounded weight transition at both elbows. Keep pump travel and the handgun pose independent of the shotgun grip.
+
+## D-440: Uber Ego gold reflections
+
+Extend D-437 to Uber Ego with a gold finish on the shared panorama shader. Use the existing albedo's yellow tones together with metallic and roughness values to select polished gold. Tint the reflected light to keep the plates warm in cool rooms. Preserve the latex pass below the neck, eye emission, shine setting and fallback when no room panorama is present. Greywire and holograms keep their own materials.
+
+## D-441: Checkpoint camera reveal and solo duel
+
+The editor trigger `spawn_in_view` checks a named spawn at torso height on room entry and camera cuts, including dormant enemies. It tests the camera frame independently of AI perception and wall occlusion. Use a clear sightline in the reveal shot.
+
+In the checkpoint the south approach stays quiet until the first camera that frames the white Alter Ego. The reusable Fade to black action freezes play for 24 ticks and holds the outgoing angle so the empty spawn never flashes on a cut. The one-time reveal event fades out, starts the boss theme, plays the skippable encounter video and activates the opponent when playback ends or is skipped. Returning during a live duel restores the theme. Leaving or defeating her releases the music override. The two guards are removed.
+
+## D-442: Checkpoint health and cinematic frame pacing
+
+Give the checkpoint Alter Ego a 2x spawn health multiplier (32 HP at the current library balance). Other encounters retain their own tuning. Request dormant Alter Ego outfit parts in the background on room entry and retain them with the room resources so activating the enemy after the movie avoids synchronous asset reads. Suspend the room and mirror viewports while a cinematic fully covers them. Restore the active views as soon as the room can show through.
+
+## D-443: Alter Ego reveal as a comic
+
+Use the existing editor comic format for D-441. Run `python scripts/tools/cut_alter_ego.py` from the repository root to rebuild the four silent clips and continuous sound from the tracked 24 fps master. The first page cuts at frames 0, 45 and 94 for the kneeling figure, waking eyes and iris command. Keep the brief return to both eyes in the third panel. Frame 178 opens the full-page rise, followed by a 1.5 second ink hold. The reveal event owns the fade and boss music independently of the page audio.
+
+## D-444: Finish the iris ink before the page turn
+
+Amend D-443. End the iris clip after frame 149 on EXTERMINATE. Use the remaining 28 frames before the rise for the 0.8 second ink transition and a short fully inked hold, replacing the cut back to both eyes. Keep the master audio, page turn at frame 178 and combat handoff unchanged.
+
+## D-445: Relapse awakening in Tank Hall
+
+The occupied tanks face each other across the aisle. Frame only one Relapse in a spacious vat for the awakening, then reveal both in the live wide shot. The editable comic cuts the 24 fps master at frames 44 and 91 for the eyes and the punch. Rebuild with `python scripts/tools/cut_relapse_wake.py`.
+
+Inspection, a shot into either vessel or picking up the Orison card starts the same event. Arm the release timer before the blocking fade and comic so the live glass stays intact at time zero throughout. Start the boss theme with the page. After playback or skip, play the live 2.4 second break and release both enemies together. Restore room music on exit or victory, and the theme if returning to a live fight.
+
+## D-446: Noor wakes in the drone helmet
+
+The opening shows the black full-head drone helmet lift away from Noor and hang from the hose on the upper right, matching the closed tank reference. Cut to her eyes opening, then return to the tank as she braces against the glass. The shot ends with the glass closed before the handoff to the playable room.
+
+Rebuild the three panels and shared audio from `assets/source/scenes/tank_intro_v2.mp4` with `python scripts/tools/cut_tank_intro.py`. The editable intro in the cinematic library cuts at frames 124 and 214 of the 24 fps master and holds the inked page for two seconds. Keep the D-390 master for comparison.
+
+## D-447: Orison staff as zombie appearances
+
+The room inspector exposes Clinical staff and Decontamination worker under Appearance for any zombie base. Keep the existing kind, spawn ID and encounter rules. Both models use the cyberzombie bind skeleton and all 15 clips, including matching track paths for the shared pursuit walk. Fingers follow the hands. Each material surface keeps its own texture, including the clinical badge.
+
+The cleaned and skinned GLBs under assets/source/characters are the masters. Run `python scripts/tools/build_staff.py` with FFmpeg on PATH, then run the normal Godot import. The build scales the main maps to 2048 pixels and preserves the 1024-pixel badge atlas, mesh, weights and animation data. Keep the imported textures beside each runtime GLB.
+
+## D-447: VR Alter Ego reflections
+
+In the training room, the chrome Alter Egos reflect the panorama of the starting room selected in the editor. Gold armor, latex and props keep the local panorama. Leaving training restores local reflections for all finishes.
+
+## D-448: Staff distribution and deflected Ego flips
+
+Act I has 11 original, 10 clinical and 11 decontamination zombie appearances across its 32 authored zombie-base spawns. The 19 standard walkers split 7, 6 and 6 respectively. A cleared room visitor inherits the selected post’s appearance and keeps it across visits. Appearance stays editable per spawn.
+
+A perfect block against either contact of an Alter Ego or Uber Ego running flip replaces the remaining attack with a harmless recovery on the same animation clock. Keep the parry pause, counter window and collision-aware half-metre push. Suppress further forward travel and contact. The parry causes no damage or hit reaction. A subsequent counter remains a separate attack.
+
+## D-448: Weight when pushing loose props
+
+Apply resistance to the part of a step that actually pushes into a prop, leaving sideways travel free. Walking transfers little residual speed. Running, melee, falling enemies and very light props struck by bullets also transfer less momentum. Existing editor weights in kilograms still control the response.
+
+## D-449: Room names on the inventory floor plan
+
+Use translated world names for visited rooms on the displayed floor. Prefer horizontal labels, rotate them for corridors and key small rooms by number. Keep the compact minimap clear.
+
+## D-450: Both Ego armor finishes use the training reflection override
+
+Supersedes D-447 on VR reflections. In training, silver chrome on the white Alter Ego and gold chrome on the red Uber Ego both sample the selected starting room panorama. Reduce reflected color saturation on silver to keep warm light distinct from gold plating. Latex and props retain their local map. Both armor finishes return to the current room panorama outside training.
+
+## D-451: Both hero suits share the VR scenery override
+
+Extends D-450 to the playable hero’s two armored outfits. Their black latex uses the same panorama as Ego armor, including the starting room in VR and the local room in the campaign. Keep the latex mask and shine setting. Separate the hero material cache entries so other actors wearing the same mesh can still reflect local scenery.
+
+## D-452: Progression items leave all five belt slots available
+
+Items of the editor's Key type cost zero belt units. Keep their saved stacks, order and cursor navigation alongside consumables so older saves work directly. Display separate belt and key counts and page the row with left and right when necessary. A player at full health can take the Lift Key or data core without first taking damage to use a dose.
+
+## D-453: Sight blockers follow prop rotation
+
+Rotate the footprint of each existing tall, floor-level sight blocker around its center using the room builder's yaw convention. This keeps targeting, shots and enemy vision aligned with angled scenery. The east entrance in Lift Lobby must block a ray across the closed door and leave the approach inside the room clear.
+
+## D-454: Capoeira and selectable solo training
+
+Warm up uses the Library program flag `choose_enemy`. On single-enemy programs, left and right cycle Library types at the authored spawn. The original opponent is the default. The choice lives in the current simulation, carries through waves and leaves campaign encounters and other difficulties alone.
+
+Rebuild from the project root with `blender --background --factory-startup --python scripts/tools/build_enemy.py -- assets/source/characters/capoeira/build.json`, then import in Godot. The rigged death FBX supplies the skinned mesh. The GLB contributes its material after UV triangle validation. The 39 Mixamo pack clips and six supplementary FBXs cover stances, pursuit, attacks, evasions, hits and recovery. Strike timings in `game/rooms/capoeira.gd` use the 30 fps clips, with contact just ahead of peak extension. The ordinary forward fall ends a fight. Recoverable knockdowns use the backward fall and stand pair.
+
+## D-455: Checkpoint shotgun response
+
+Enable the editor's per-spawn slug_step option on the solo checkpoint Alter Ego. Keep 32 HP, the existing reveal and normal pistol timing. After a ranged slug it can recover in 12 ticks, roll up to 3.4 m along a clear approach with the shadow effect, then jab if still facing the player in range. The step recharges over 150 ticks. Point-blank knockdowns still work. A hit during a rise after a nonlethal knockdown preserves lost health, consistent with an uninterrupted rise.
+
+## D-456: Earlier magazine on West B3
+
+Move the third Armory magazine to the west wall of West B3 on the walk south from North B3, before the Research door. Keep two in the Armory, nine across Act 1, and all existing slug pickups. Version 2 saves use the new item order. On loading version 1, pickup_moves_v2.json transfers the old pickup flag and shifts the later Armory indices once.
+
+## D-457: VR rematches refresh enemy models
+
+The room view keeps a shallow snapshot of the ordered enemy instances it displays. A replacement at the same index, including a one-on-one Warm up rematch, gets a fresh model, material and animation state. Unchanged instances keep their views between frames.
+
+## D-458: Ego right side kick contact
+
+Alter Ego and Uber Ego share the faster kick1 and kick1_link timings. Durations are rounded to the nearest simulation tick at 1.15 times playback speed. Right toe reach on both rigs passes one metre near clip frame 14 at 60 fps. Contact now falls at local tick 21 for the opener and 9 in a string. Facing locks before contact. Uber Ego keeps its additional tempo multiplier.
+
+## D-459: Floor browsing and pending puzzles
+
+The terminal map browses visited levels of the current act using the directional controls. Only visited rooms get floor plans. Lettered exits on the full map lead to named unvisited rooms. Door colours and ladder symbols retain their existing meanings. The player arrow and minimap stay on the physical floor. A room's amber exclamation mark clears when its selected flag, key and local door conditions are all satisfied. These conditions read existing progress each time the map opens and need no extra save state.
+
+## D-460: Room acoustics
+
+All 29 Lazaret rooms have a foot surface and one positioned, looping ambience source. Like painted reflections, map_goals, foot_surface and ambience are presentation settings in the editor room spec. RoomAudio uses the player's position and the camera's right axis, smoothing stereo changes across cuts. Cutscenes and door transitions duck the loop. Room changes stop the room-local voices. Contact layers use the existing material, speed and mass without changing prop dynamics. Rebuild the original sound layers with python scripts/tools/room_sounds.py and keep the WAV import settings.
+
+## D-461: The Lazaret evacuation route
+
+Place the Lift Lobby crate clear of the map and put Security on B3 in the map text. Ines signs the Medbay note so her birthday can be found in the cafeteria. Decontamination stays optional. Declining the cycle leaves the controls usable, and running it sets the existing flag without changing the open return door. Keep both event indices stable for existing saves.
+
+## D-462: Signal lost and recovery
+
+The Library's signal_lost event fires after the fall reaches black at tick 210, before the relay. The original death event still reports the lethal hit. The skippable 3.75 second H3 close-up plays as one shot. Neural programs and isolated combat training bypass it. A partly recovered stack stays in the room and in saved drops with its remaining quantity. Keep the starting tank as the B4 node for this test build. The three fuse sites are reachable from it in three or four doors and retain fuse progress. Revisit this if testers report excessive backtracking or a need to quit before B3.
+
+## D-463: Act 1 camera audit and room dressing
+
+Put the two Pharmacy doses on top of the shelves so their glints are visible. The dispatch board, trauma pack and specimen carrier are reusable Library meshes placed by room data. They are scenery without interaction glints or blocking footprints. Their source is scripts/tools/evacuation_props.py. Keep existing mesh indices stable when adding scenery because saves reference dynamic objects by index.
+
+## D-464: Room entry and tester verification
+
+On desktop start loading the destination's pictures and models in small batches when a door transition begins. Hold them until the destination owns the assets, then release the old room. Build live greybox geometry only for a camera that needs it. Replay tests/play_lazaret.gd separately from the shorter progression tests. It uses recorded controller masks at the default pickup delay, with no simulation overrides. Refresh tests/lazaret.inputs when an intentional timing or layout change affects the route. Tester archives include docs/ACT1_TESTER.txt alongside the game. Exclude local reports from the game packs.
+
+## D-465: Act 1 wall details and visual checks
+
+Review door pairs using the shipped room paintings, including the combat angles. A staged comparison can lag behind the game. Compare both powered and unpowered plates for the lift and generator. Keep local light colors and the existing exposure where they explain the machinery's state.
+
+The generated service signs, instrumentation, staff schedule and recessed cabinets are part of the paintings. Anchor each inset to the same wall coordinates in all views and mask against nearer depth. Keep the floor, interactable equipment, glass and character silhouettes clear. Source sheets live in assets/source/rooms/lazaret_inserts.png and lazaret_service.png. The resulting 2560 by 1440 images use the existing Backdrops workflow.
+
+## D-466: Ground recovery and Greywire
+
+Keep the fall animation and halve the wait between landing and getting up. One grounded sweep or shot starts the rise immediately on a survivor. Count at most two follow-ups from landing until upright, including kicks and shots during the stand clip. The knockdown itself is free. Hits during recovery damage the enemy without resetting the clip or skipping its movement. This supersedes the extensions in D-138 and D-140 and the instant stand in D-304. In the Library, ground_hp of 1 enables a fatal first grounded hit. Larger legacy values allow the enemy to rise. Greywire retains each surface's texture and tint under its dark veins and animated emission.
+
+## D-467: Recorded footsteps and furniture
+
+Run python scripts/tools/contact_foley.py with NumPy to rebuild the 20 mono WAVs from tracked ElevenLabs takes. Four closely matched boot takes per surface replace the ringing layer. Limit pitch variation to two percent for Noor and mechanical steps and three percent around the existing heavier zombie tread. Library mesh impact_sound selects office_chair or plastic_chair, independently of physical material. An unset preset keeps material impacts.
+
+## D-468: Loose prop clearance and reaching doors
+
+Keep the full posture clearance against walls and fixed props. Use a 23 cm radius around the feet against the projected convex outline of loose objects, both while pushing and when they move toward the player. A kick can rock a heavy barrel back to its starting point, so the movement test measures maximum displacement. An exact door zone takes priority. Outside it, allow reaching up to 60 cm ahead into an authored door zone when a fixed wall or prop does not intervene and no nearby object took the interaction. Existing lock and event rules apply.
+
+## D-469: Desktop door streaming and native UHD
+
+Keep the opening cast and furniture resident on desktop. Request destination paintings, prop scenes, enemy outfits and emitter textures during the door sequence. Hold strong references through instantiation, keep dormant enemy scenes for the visit and prepare reflection planes one camera per frame. Suspend room and mirror draws during the fully covered interval. The painted door uses at most a 1080p intermediate target and releases it after the shot. Web retains its startup preload.
+
+Native 2160p starts with SMAA and remembers its own AA selection. Existing off and screen-space preferences carry over. Lower resolutions retain their shared preference. The gameplay viewport remains at the selected resolution.
+
+## D-470: Morgue drawer C03
+
+The first interaction fades into a skippable single shot. Both playback paths switch to the open C03 painting set and release one clinical worker through the existing room actions. The drawer3 flag also restores the open state on entry for earlier saves. Changing a painting within one room refreshes the camera while preserving room objects and combat marks.
+
+## D-471: Grounded hit feedback
+
+A sweep or downward shot shifts the prone body up to 6 cm away from contact, limited by floor boundaries and obstacles. Apply half at impact so the hit reads during hit-stop, then ease out the rest using the existing fall motion. This also applies to fatal hits without a reaction clip. Recovery timing and the two-hit allowance stay unchanged.
+
+## D-472: C03 facial likeness and end of rise (extends D-470)
+
+The Mortuary staff body uses the clinical skeleton, scrubs and animations. Its eye socket and UVs use the existing C03 film as a reference. Rebuild with `node scripts/tools/bake_mortuary.cjs` and reimport the GLB. The editor's Wake action accepts an optional `rise_skip` percentage from 0 to 99 for standard zombies. It advances the initial simulation timer and animation together. C03 skips 90 percent on both natural and skipped playback. Later knockdowns use the whole recovery.
+
+## D-473: Room entry paintings
+
+At a door or warp handoff, apply leading backdrop actions from a fresh enter_room queue while the screen is black. This selects the powered Stairwell painting before the first destination frame. Preserve action order and keep dialogue and other actions deferred until the transition ends.
+
+## D-474: B3 research lab framing
+
+Eight fixed cameras cover the existing floor. Side views split near the first bench row. A close north view covers Tank Hall and the coolant levers. The south approach keeps the fight camera ID and a tighter aisle shot takes combat priority between the benches. Use the existing editor zones and combat flag. The door triggers, lever positions, patrols and collision remain unchanged.
+
+## D-475: Enemy reactions
+
+Tune the first alert pause, random hesitation and chance of attacking without hesitation per enemy in the Library. Sight and nearby combat share the alert pause. VR counterparts use the same timing as their campaign equivalents. Faster decisions preserve the existing attack tells, damage frames, recovery and perfect evade windows.
+
+## D-476: Terminal shortcuts and carrying limits (revises D-452)
+
+Back/Share or M toggles the map in play. Start opens Inventory. Settings is a fourth tab and Esc remains a shortcut. Notes use map names. Keys cost the belt units per stack set in the Library. Existing overfull saves retain their contents. Triangle asks to drop the selected stack with No selected by default. Square examines. Dropped items persist with the room and guns keep their loaded rounds.
+
+## D-477: Security workstations, East Corridor and targets
+
+Security has a dispatch workstation by CCTV and an intake desk by the holding cell. Place either as a fixed Library mesh. Rebuild both GLBs from assets/source/props/security_atlas.png with Blender --background --factory-startup --python scripts/tools/security_desks.py. The upper quadrants supply slate and ivory finishes. The lower quadrants supply the intake form and security display. In the B3 East Corridor camera C now covers the Security exit during combat too. The practice target impact preset uses the tracked recordings through scripts/tools/contact_foley.py.
+
+## D-478: C03 production mesh
+
+The Mortuary staff appearance now uses the director's Meshy model generated from the video turnaround. Rebuild with python scripts/tools/build_mortuary.py using NumPy and ffmpeg, then reimport in Godot. Keep the clinical skeleton and animation tracks intact for pursuit and the D-472 cinematic handoff. This supersedes the earlier film projection on clinical staff.
+
+## D-479: Guard interrupts ordinary strikes
+
+A new Block press cancels punches and the opening kick, including hit-stop and pending follow-ups. Holding Block through a counter lets the counter play. While blocking, the stick turns the guard without automatic engagement pulling it back. The two jumping combo moves, running flip, special drop kick and ground sweep remain committed. Only Kick can start a ground sweep.
+
+## D-480: C03 comic and player staging
+
+Cut the master at frames 33 and 66 with scripts/tools/cut_morgue_c03.py. The three panels share a continuous soundtrack. The local place_player action uses a room spawn for position and facing without triggering room entry. After natural playback or a skip, Noor stands at c03_retreat facing the worker across 1.4 metres. A partially skipped zombie rise reserves floor space in proportion to the remaining rise so the wall behind the drawer does not push the worker into Noor.

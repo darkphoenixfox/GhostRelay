@@ -203,7 +203,23 @@
     1.5
    ]
   },
+  "dispatch_board": {
+   "name": "Abandoned evacuation manifest and radio",
+   "model": "assets/models/props/dispatch_board.glb",
+   "desc": "Abandoned evacuation manifest and radio"
+  },
+  "trauma_pack": {
+   "name": "Open emergency kit and scattered gauze",
+   "model": "assets/models/props/trauma_pack.glb",
+   "desc": "Open emergency kit and scattered gauze"
+  },
+  "specimen_carrier": {
+   "name": "Dropped cold-chain case and spilled vials",
+   "model": "assets/models/props/specimen_carrier.glb",
+   "desc": "Dropped cold-chain case and spilled vials"
+  },
   "desk_chair_bloody": {
+   "impact_sound": "office_chair",
    "name": "desk_chair_bloody",
    "model": "assets/models/props/chair_bloody.glb",
    "desc": "A bloodied expensive desk chair",
@@ -347,6 +363,7 @@
    ]
   },
   "office_chair": {
+   "impact_sound": "office_chair",
    "name": "MESH_OFFICE_CHAIR",
    "model": "assets/models/props/office_chair.glb",
    "desc": "DESC_OFFICE_CHAIR",
@@ -356,6 +373,7 @@
    ]
   },
   "cafeteria_chair": {
+   "impact_sound": "plastic_chair",
    "name": "MESH_CAFETERIA_CHAIR",
    "model": "assets/models/props/cafeteria_chair.glb",
    "desc": "DESC_CAFETERIA_CHAIR",
@@ -364,7 +382,20 @@
     0.5
    ]
   },
+  "dispatch_desk": {
+   "name": "Dispatch desk",
+   "model": "assets/models/props/dispatch_desk.glb",
+   "desc": "Security workstation with a monitor and keyboard.",
+   "block": [1.56, 0.76]
+  },
+  "booking_desk": {
+   "name": "Booking desk",
+   "model": "assets/models/props/booking_desk.glb",
+   "desc": "Intake station with evidence trays and a radio.",
+   "block": [1.56, 0.76]
+  },
   "range_target": {
+   "impact_sound": "range_target",
    "name": "MESH_RANGE_TARGET",
    "model": "assets/models/props/range_target.glb",
    "desc": "DESC_RANGE_TARGET",
@@ -383,6 +414,7 @@
    "block": [2.09, 1.0]
   },
   "plastic_chair": {
+   "impact_sound": "plastic_chair",
    "name": "MESH_PLASTIC_CHAIR",
    "model": "assets/models/props/plastic_chair.glb",
    "desc": "DESC_PLASTIC_CHAIR",
@@ -588,7 +620,10 @@
    "damage": 20,
    "getups": 1,
    "ground_hp": 3,
-   "speed": 1
+   "speed": 1,
+   "delay": 0.3,
+   "alert_pause": 0.45,
+   "eager": 0.6
   },
   "vr_zombie": {
    "base": "zombie",
@@ -598,7 +633,10 @@
    "getups": 1,
    "ground_hp": 3,
    "speed": 1,
-   "look": "hologram"
+   "look": "hologram",
+   "delay": 0.3,
+   "alert_pause": 0.45,
+   "eager": 0.6
   },
   "termininja": {
    "base": "ninja",
@@ -608,8 +646,9 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1,
-   "delay": 0.8,
-   "eager": 0.4
+   "delay": 0.16,
+   "eager": 0.75,
+   "alert_pause": 0.3
   },
   "vr_ninja": {
    "base": "ninja",
@@ -619,9 +658,10 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1,
-   "delay": 0.8,
-   "eager": 0.4,
-   "look": "hologram"
+   "delay": 0.16,
+   "eager": 0.75,
+   "look": "hologram",
+   "alert_pause": 0.3
   },
   "grey_guard": {
    "base": "zombie",
@@ -631,7 +671,9 @@
    "getups": 1,
    "ground_hp": 3,
    "speed": 0.9,
-   "delay": 0.8
+   "delay": 0.24,
+   "alert_pause": 0.35,
+   "eager": 0.65
   },
   "grey_runner": {
    "base": "zombie",
@@ -641,8 +683,9 @@
    "getups": 0,
    "ground_hp": 2,
    "speed": 1.6,
-   "delay": 0.25,
-   "eager": 0.7
+   "delay": 0.1,
+   "eager": 0.85,
+   "alert_pause": 0.15
   },
   "grey_brute": {
    "base": "zombie",
@@ -652,8 +695,10 @@
    "getups": 2,
    "ground_hp": 4,
    "speed": 0.7,
-   "delay": 1.2,
-   "look": "greywire"
+   "delay": 0.4,
+   "look": "greywire",
+   "alert_pause": 0.6,
+   "eager": 0.55
   },
   "relapse": {
    "base": "tenant",
@@ -663,9 +708,10 @@
    "getups": 0,
    "ground_hp": 2,
    "speed": 1.0,
-   "delay": 0.6,
-   "eager": 0.5,
-   "look": "greywire"
+   "delay": 0.18,
+   "eager": 0.7,
+   "look": "greywire",
+   "alert_pause": 0.25
   },
   "relapse_elder": {
    "base": "tenant",
@@ -675,9 +721,10 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1.15,
-   "delay": 0.4,
-   "eager": 0.6,
-   "look": "greywire"
+   "delay": 0.12,
+   "eager": 0.8,
+   "look": "greywire",
+   "alert_pause": 0.2
   },
   "hollow_stalker": {
    "base": "ninja",
@@ -687,8 +734,9 @@
    "getups": 0,
    "ground_hp": 2,
    "speed": 1.3,
-   "delay": 0.4,
-   "eager": 0.6
+   "delay": 0.1,
+   "eager": 0.8,
+   "alert_pause": 0.18
   },
   "hollow_elite": {
    "base": "ninja",
@@ -698,8 +746,9 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1.0,
-   "delay": 0.6,
-   "eager": 0.5
+   "delay": 0.14,
+   "eager": 0.75,
+   "alert_pause": 0.22
   },
   "first_hollow": {
    "base": "ninja",
@@ -709,8 +758,9 @@
    "getups": 0,
    "ground_hp": 4,
    "speed": 1.1,
-   "delay": 0.35,
-   "eager": 0.7
+   "delay": 0.1,
+   "eager": 0.85,
+   "alert_pause": 0.15
   },
   "picker": {
    "base": "zombie",
@@ -720,8 +770,9 @@
    "getups": 0,
    "ground_hp": 2,
    "speed": 1.3,
-   "delay": 0.5,
-   "eager": 0.5
+   "delay": 0.16,
+   "eager": 0.7,
+   "alert_pause": 0.25
   },
   "picker_bruiser": {
    "base": "zombie",
@@ -731,7 +782,9 @@
    "getups": 1,
    "ground_hp": 3,
    "speed": 0.9,
-   "delay": 0.7
+   "delay": 0.25,
+   "alert_pause": 0.4,
+   "eager": 0.6
   },
   "sweeper": {
    "base": "zombie",
@@ -741,8 +794,9 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1.1,
-   "delay": 0.5,
-   "eager": 0.5
+   "delay": 0.16,
+   "eager": 0.7,
+   "alert_pause": 0.28
   },
   "sweeper_captain": {
    "base": "zombie",
@@ -752,8 +806,23 @@
    "getups": 1,
    "ground_hp": 4,
    "speed": 1.0,
-   "delay": 0.4,
-   "eager": 0.6
+   "delay": 0.12,
+   "eager": 0.8,
+   "alert_pause": 0.2
+  },
+  "capoeira": {
+   "base": "capoeira",
+   "name": "ENEMY_CAPOEIRA",
+   "hp": 14,
+   "damage": 10,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.0,
+   "delay": 0.14,
+   "eager": 0.75,
+   "evade": 0.35,
+   "voice": 1.06,
+   "alert_pause": 0.2
   },
   "alter_ego": {
    "base": "alter_ego",
@@ -763,8 +832,9 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1.0,
-   "delay": 0.5,
-   "eager": 0.5
+   "delay": 0.1,
+   "eager": 0.8,
+   "alert_pause": 0.15
   },
   "uber_ego": {
    "base": "alter_ego",
@@ -774,8 +844,8 @@
    "getups": 0,
    "ground_hp": 3,
    "speed": 1.0,
-   "delay": 0.5,
-   "eager": 0.5,
+   "delay": 0.08,
+   "eager": 0.85,
    "tempo": 1.25,
    "evade": 0.6,
    "body": "kunoichi_uber",
@@ -784,10 +854,171 @@
     0.0,
     0.0
    ],
-   "voice": 0.86
+   "voice": 0.86,
+   "alert_pause": 0.1
   }
  },
  "cinematics": {
+  "morgue_c03": {
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "morgue_c03_latch.ogv",
+     "at": 0,
+     "seconds": 1.375,
+     "rect": [
+      0.035,
+      0.04,
+      0.43,
+      0.43
+     ],
+     "tilt": -1.6,
+     "from": "left"
+    },
+    {
+     "file": "morgue_c03_reach.ogv",
+     "at": 1.375,
+     "seconds": 1.375,
+     "rect": [
+      0.035,
+      0.523,
+      0.43,
+      0.43
+     ],
+     "tilt": 1.2,
+     "from": "bottom"
+    },
+    {
+     "file": "morgue_c03_reveal.ogv",
+     "at": 2.75,
+     "seconds": 1,
+     "rect": [
+      0.49,
+      0.065,
+      0.475,
+      0.87
+     ],
+     "tilt": -1,
+     "from": "right"
+    }
+   ],
+   "sound": "morgue_c03.ogg",
+   "hold": 1.15,
+   "skip": true
+  },
+  "signal_loss": {
+   "kind": "video",
+   "file": "signal_loss.ogv",
+   "seconds": 3.75,
+   "skip": true,
+   "w": 1
+  },
+  "relapse_wake": {
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "relapse_drift.ogv",
+     "at": 0,
+     "seconds": 1.833333,
+     "rect": [
+      0.033,
+      0.048,
+      0.419,
+      0.44
+     ],
+     "tilt": -1.6,
+     "from": "left"
+    },
+    {
+     "file": "relapse_eyes.ogv",
+     "at": 1.833333,
+     "seconds": 1.958333,
+     "rect": [
+      0.033,
+      0.542,
+      0.419,
+      0.39
+     ],
+     "tilt": 1.2,
+     "from": "bottom"
+    },
+    {
+     "file": "relapse_strike.ogv",
+     "at": 3.791667,
+     "seconds": 2.791667,
+     "rect": [
+      0.473,
+      0.055,
+      0.5,
+      0.89
+     ],
+     "tilt": -1.1,
+     "from": "right"
+    }
+   ],
+   "sound": "relapse_wake.ogg",
+   "hold": 1.5
+  },
+  "alter_ego_checkpoint": {
+   "kind": "comic",
+   "panels": [
+    {
+     "file": "alter_ego_kneel.ogv",
+     "at": 0,
+     "seconds": 1.875,
+     "rect": [
+      0.035,
+      0.045,
+      0.395,
+      0.91
+     ],
+     "tilt": -1.6,
+     "from": "left"
+    },
+    {
+     "file": "alter_ego_eyes.ogv",
+     "at": 1.875,
+     "seconds": 2.041667,
+     "rect": [
+      0.45,
+      0.045,
+      0.515,
+      0.327
+     ],
+     "tilt": 1,
+     "from": "top"
+    },
+    {
+     "file": "alter_ego_order.ogv",
+     "at": 3.916667,
+     "seconds": 2.333333,
+     "rect": [
+      0.45,
+      0.405,
+      0.515,
+      0.55
+     ],
+     "tilt": -1.2,
+     "from": "right"
+    },
+    {
+     "file": "alter_ego_checkpoint.ogv",
+     "at": 7.416667,
+     "seconds": 3.75,
+     "rect": [
+      0.045,
+      0.045,
+      0.91,
+      0.91
+     ],
+     "tilt": -0.7,
+     "from": "bottom",
+     "page": true
+    }
+   ],
+   "sound": "alter_ego_checkpoint.ogg",
+   "hold": 1.5
+  },
   "armor_on": {
    "kind": "comic",
    "panels": [
@@ -867,11 +1098,12 @@
       0.94
      ],
      "tilt": 1.2,
-     "from": "right",
-     "after": 1.7
+     "from": "right"
     },
     {
      "file": "armor_on_2.png",
+     "at": 6.4,
+     "after": 0.7,
      "seconds": 0.9,
      "rect": [
       0.37,
@@ -959,7 +1191,7 @@
     {
      "file": "float1.ogv",
      "at": 0.0,
-     "seconds": 6.583333,
+     "seconds": 5.166667,
      "rect": [
       0.04,
       0.05,
@@ -971,8 +1203,8 @@
     },
     {
      "file": "float2.ogv",
-     "at": 6.583333,
-     "seconds": 6.583333,
+     "at": 5.166667,
+     "seconds": 3.75,
      "rect": [
       0.36,
       0.09,
@@ -984,8 +1216,8 @@
     },
     {
      "file": "wake3.ogv",
-     "at": 13.166667,
-     "seconds": 7.291667,
+     "at": 8.916667,
+     "seconds": 6.583333,
      "rect": [
       0.68,
       0.05,
@@ -1068,6 +1300,7 @@
  "programs": {
   "warmup": {
    "name": "PROGRAM_WARMUP",
+   "choose_enemy": true,
    "room": "training",
    "spawn": "practice",
    "enemies": [
@@ -1737,6 +1970,18 @@
     }
    ],
    "once": true
+  },
+  {
+   "name": "Signal lost",
+   "when": {
+    "on": "signal_lost"
+   },
+   "do": [
+    {
+     "do": "cinematic",
+     "cinematic": "signal_loss"
+    }
+   ]
   }
  ]
 }

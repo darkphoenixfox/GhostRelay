@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (0.42, 2.83, 3.76) looking at (0.087, 0.433, -1.955), field of view 60.9 degrees vertical, 1920x1080.
+From (0.42, 2.83, 3.76) looking at (0.087, 0.433, -1.955), field of view 60.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show both northern approaches above the low shelves and the lane alongside the ladder.
 
@@ -33,7 +33,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.64, 2.81, -3.76) looking at (-0.13, 0.391, 1.962), field of view 60.7 degrees vertical, 1920x1080.
+From (-0.64, 2.81, -3.76) looking at (-0.13, 0.391, 1.962), field of view 60.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Hold the far recovery aisle and the space to turn around either shelf end.
 

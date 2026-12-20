@@ -23,16 +23,14 @@ An act runs as **explore, find what's locked, fight to the thing that opens it, 
 
 As a rough guide, a room with a fight takes 2 to 4 minutes, a puzzle room 3 to 6, and walking back through a cleared room under a minute. About 20 rooms with two or three visits each make an hour.
 
-## Act I: the Lazaret (22 rooms)
+## Act I: the Lazaret (29 rooms)
 
 Orison's quarantine lab, four levels underground. The staff turned into Greys at their posts. Orison welded the lab shut from outside. The act ends when the service lift reaches the surface.
 
 | Level | Rooms |
 |---|---|
-| B4 labs (existing) | Tank room `start`, Hall `hall`, Office `office`, Lab Storage `lab_storage` |
-| B4 | corridor, medbay, cafeteria, kitchen, morgue, stairwell (hub), generator |
-| B3 | research (hub), observation, tank hall, server room (relay), staff dorms |
-| B2 | security, armory, maintenance (relay), checkpoint, lift lobby, lift shaft |
+| B4 | Cafeteria, West corridor, Decontamination corridor, East service corridor, Generator room, Hall, Kitchen, Medbay, Morgue, North corridor, Office, Pharmacy store, Service bay, Stairwell (to B3), Tank room |
+| B3 | Armory, Orison checkpoint, Staff dorms, East corridor, Lift shaft (up to Lowtide), Lift lobby, Maintenance (hatch to B4), North corridor, Observation room, Research lab, Security wing, Server room, Tank hall, gantry (open to below), West corridor |
 
 **The chain:**
 

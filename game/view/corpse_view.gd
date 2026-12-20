@@ -14,7 +14,8 @@ func setup(c: Dictionary) -> void:
 	rotation.y = atan2(float(c.fx), float(c.fz))
 	var body := Body.new()
 	add_child(body)
-	body.build({}, "kunoichi")
+	var suit := str(c.get("costume", ""))
+	body.build({}, suit if Body.has_outfit(suit) else "kunoichi")
 	for m: MeshInstance3D in body.parts.values():
 		m.layers = 1 | FIGHTER_LAYER
 	var player := AnimationPlayer.new()

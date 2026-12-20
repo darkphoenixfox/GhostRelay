@@ -2,7 +2,7 @@
 
 Act I, The Lazaret. Painted pass, pending director review.
 
-**In play**  A supply stop with three magazines and Blodex.
+**In play**  The security keypad protects the shotgun and six spare slugs on the aisle side of the west bench. Three magazines and Blodex remain. Keep all pickup surfaces clear.
 
 ## The room
 
@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (0.5, 2.8, 3.45) looking at (0.076, 0.215, -2.455), field of view 63.3 degrees vertical, 1920x1080.
+From (0.5, 2.8, 3.45) looking at (0.076, 0.215, -2.455), field of view 63.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the empty rack slots as the focal point. Leave the two practice stands and loose cargo to the engine.
 
@@ -30,7 +30,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.65, 2.65, -3.6) looking at (-0.083, 0.21, 2.458), field of view 61.6 degrees vertical, 1920x1080.
+From (-0.65, 2.65, -3.6) looking at (-0.083, 0.21, 2.458), field of view 61.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Frame the workbench and the crate tops on opposite sides of the entry lane. Keep their tops clear for pickups.
 

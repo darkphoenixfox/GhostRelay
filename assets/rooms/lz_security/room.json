@@ -177,7 +177,10 @@
     ]
    ],
    "to": "lz_east_b3",
-   "spawn": "from_lz_security"
+   "spawn": "from_lz_security",
+   "passage": "split",
+   "sign": "EAST B3",
+   "violet": true
   },
   {
    "id": "to_lz_armory",
@@ -201,7 +204,10 @@
    ],
    "to": "lz_armory",
    "spawn": "from_lz_security",
-   "locked": true
+   "locked": true,
+   "passage": "split",
+   "sign": "ARMORY",
+   "violet": true
   }
  ],
  "enemies": [
@@ -231,11 +237,11 @@
    "id": "chair_1",
    "type": "office_chair",
    "pos": [
-    -0.704,
+    -0.48,
     0,
-    -2.611
+    -2.61
    ],
-   "yaw": 180,
+   "yaw": 7,
    "dynamic": true,
    "weight": 12,
    "foot": [
@@ -251,11 +257,11 @@
    "id": "chair_2",
    "type": "office_chair",
    "pos": [
-    0.704,
+    0.54,
     0,
-    -2.437
+    3.54
    ],
-   "yaw": 150,
+   "yaw": 166,
    "dynamic": true,
    "weight": 12,
    "foot": [
@@ -287,6 +293,36 @@
     0.75
    ],
    "round": true
+  },
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    -1.7,
+    0.814,
+    -4.55
+   ],
+   "yaw": -8
+  },
+  {
+   "id": "dispatch_station",
+   "type": "dispatch_desk",
+   "pos": [
+    -0.55,
+    0,
+    -1.79
+   ],
+   "yaw": 180
+  },
+  {
+   "id": "booking_station",
+   "type": "booking_desk",
+   "pos": [
+    0.38,
+    0,
+    2.7
+   ],
+   "yaw": 0
   }
  ],
  "emitters": [

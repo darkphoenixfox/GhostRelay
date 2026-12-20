@@ -7,12 +7,15 @@ const ZombieView = preload("res://game/view/zombie_view.gd")
 const ItemView = preload("res://game/view/item_view.gd")
 const BREAK := 1.02
 const LAND := 1.96
-const SUBJECT := "vat_01_base"
+var config: Dictionary
+var _linked: Array = []
 
 var _glass: ShaderMaterial
 var _actor: Node3D
 var _origin: Vector3
 var _landing: Vector3
+var _exit := Vector3.RIGHT
+var _facing := 0.0
 var _alarm: StandardMaterial3D
 var _pool: MeshInstance3D
 var _fragments: Array = []
@@ -68,67 +71,97 @@ func _bar(vat: Node3D, pos: Vector3, size: Vector3, mat: Material) -> MeshInstan
 
 
 func setup(sim) -> void:
-	for ev in sim.room.events:
-		for a in ev.do:
-			if a.get("timer") == "hall_release":
-				_duration = float(a.seconds)
+	var group: Dictionary = sim.room.get("containment", {})
+	var occupied := {}
+	for pair in group.get("linked", []):
+		var other = get_script().new()
+		add_child(other)
+		_linked.append(other)
+		occupied[pair.subject] = other
+		other._configure(sim, pair)
+	_configure(sim, group)
 	var number := 0
-	_alarm = _metal("ffa344",.1,1.4)
 	for p in sim.room.props:
-		if not p.name.begins_with("vat_") or not p.name.ends_with("_base"):
+		if not p.get("vessel", false):
 			continue
 		number += 1
-		var vat := Node3D.new()
-		add_child(vat)
-		vat.position = Vector3(p.pos[0],p.size[1]+p.pos[1],p.pos[2])
-		var subject: bool = p.name == SUBJECT
-		var side := -signf(vat.position.x)
-		var glass := ShaderMaterial.new()
-		glass.shader = Glass
-		glass.set_shader_parameter("phase", number*19.7)
-		glass.set_shader_parameter("level", .9+.05*sin(number*1.6))
-		if subject:
-			_origin = vat.position
-			_glass = glass
-			glass.set_shader_parameter("occupied",true)
-		_ring(vat,1.5,.68,2.50,glass)
-		for end in 2:
-			var y := 3.0*end
-			var s := 1.0-2.0*end
-			_ring(vat,y+s*.09,.79,.18,_seal)
-			_ring(vat,y+s*.19,.77,.08,_steel)
-			_ring(vat,y+s*.242,.718,.034,_teal)
-			_ring(vat,y+s*.269,.691,.024,_alarm if subject else _lamp)
-			_ring(vat,y+s*.284,.628,.012,_teal)
-			_ring(vat,y+s*.295,.39,.015,_seal)
-		_ring(vat,3.07,.69,.14,_steel,-.14)
-		_ring(vat,3.2,.35,.13,_seal)
-		_ring(vat,3.93,.19,1.4,_steel)
-		_ring(vat,3.41,.24,.1,_teal)
-		for k in [-1,1]:
-			_bar(vat,Vector3(-side*.43,1.5,k*.553),Vector3(.095,2.6,.11),_steel)
-			_bar(vat,Vector3(-side*.378,1.5,k*.553),Vector3(.014,2.5,.036),_lamp)
-		_bar(vat,Vector3(-side*.723,1.5,0),Vector3(.13,2.6,.36),_seal)
-		var plate := _bar(vat,Vector3(side*.71,.18,0),Vector3(.18,.36,.53),_seal)
-		var label := Label3D.new()
-		label.font = preload("res://assets/fonts/oxanium.ttf")
-		label.font_size = 58
-		label.pixel_size = .0024
-		label.text = "V / %02d" % number
-		label.modulate = Color("ffc279" if subject else "acf6ed")
-		label.rotation.y = side*PI*.5
-		label.position.x = side*.093
-		plate.add_child(label)
+		var owner_view = occupied.get(p.name, self)
+		owner_view._build_vat(p, number)
+	_prepare_actor(sim)
+	for other in _linked:
+		other._prepare_actor(sim)
+	update_scene(sim)
+
+
+func _configure(sim, pair: Dictionary) -> void:
+	config = sim.room.get("containment", {}).merged(pair, true)
+	_alarm = _metal("ffa344",.1,1.4)
+	for ev in sim.room.get("events", []):
+		for a in ev.do:
+			if a.get("do") == "timer" and a.get("timer") == config.get("timer",""):
+				_duration = float(a.seconds)
+
+
+func _build_vat(p: Dictionary, number: int) -> void:
+	var vat := Node3D.new()
+	add_child(vat)
+	vat.position = Vector3(p.pos[0],p.size[1]+p.pos[1],p.pos[2])
+	var subject: bool = p.name == config.get("subject","")
+	var side := -1.0 if vat.position.x > 0 else 1.0
+	var glass := ShaderMaterial.new()
+	glass.shader = Glass
+	glass.set_shader_parameter("phase", number*19.7)
+	glass.set_shader_parameter("level", .9+.05*sin(number*1.6))
+	if subject:
+		_origin = vat.position
+		_glass = glass
+		glass.set_shader_parameter("occupied",true)
+	_ring(vat,1.5,.68,2.50,glass)
+	for end in 2:
+		var y := 3.0*end
+		var s := 1.0-2.0*end
+		_ring(vat,y+s*.09,.79,.18,_seal)
+		_ring(vat,y+s*.19,.77,.08,_steel)
+		_ring(vat,y+s*.242,.718,.034,_teal)
+		_ring(vat,y+s*.269,.691,.024,_alarm if subject else _lamp)
+		_ring(vat,y+s*.284,.628,.012,_teal)
+		_ring(vat,y+s*.295,.39,.015,_seal)
+	_ring(vat,3.07,.69,.14,_steel,-.14)
+	_ring(vat,3.2,.35,.13,_seal)
+	_ring(vat,3.93,.19,1.4,_steel)
+	_ring(vat,3.41,.24,.1,_teal)
+	for k in [-1,1]:
+		_bar(vat,Vector3(-side*.43,1.5,k*.553),Vector3(.095,2.6,.11),_steel)
+		_bar(vat,Vector3(-side*.378,1.5,k*.553),Vector3(.014,2.5,.036),_lamp)
+	_bar(vat,Vector3(-side*.723,1.5,0),Vector3(.13,2.6,.36),_seal)
+	var plate := _bar(vat,Vector3(side*.71,.18,0),Vector3(.18,.36,.53),_seal)
+	var label := Label3D.new()
+	label.font = preload("res://assets/fonts/oxanium.ttf")
+	label.font_size = 58
+	label.pixel_size = .0024
+	label.text = "V / %02d" % number
+	label.modulate = Color("ffc279" if subject else "acf6ed")
+	label.rotation.y = side*PI*.5
+	label.position.x = side*.093
+	plate.add_child(label)
+
+
+func _prepare_actor(sim) -> void:
 	if not _glass:
 		return
 	for e in sim.room.enemies:
-		if e.get("id") != "relapse_1":
+		if e.get("id") != config.enemy:
 			continue
 		_landing = Vector3(e.pos[0],0,e.pos[1])
-		_open = sim.killed.get(sim.room_id,[]).has(sim.room.enemies.find(e)) or sim.vars.get("hall_breach",0) == 2
+		var offset := (_landing - _origin) * Vector3(1, 0, 1)
+		if not offset.is_zero_approx():
+			_exit = offset.normalized()
+		_glass.set_shader_parameter("breach_angle", atan2(_exit.z, _exit.x))
+		_open = sim.killed.get(sim.room_id,[]).has(sim.room.enemies.find(e)) or sim.vars.get(config.state,0) == 2
 		if not _open:
 			var body = preload("res://game/rooms/zombie.gd").new(e)
 			var actor := ZombieView.new()
+			_facing = atan2(body.fx, body.fz)
 			actor.base = body.base
 			actor.look = body.look
 			actor.model = body.body
@@ -147,14 +180,17 @@ func setup(sim) -> void:
 		var wet := _metal("10463f",.26)
 		wet.cull_mode = BaseMaterial3D.CULL_DISABLED
 		wet.roughness = .18
-		_pool = _part(self,puddle,_origin+Vector3(1.77,-_origin.y+.009,.44),wet)
+		var spill := _origin + _exit * minf(1.82, offset.length())
+		spill.y = .009
+		_pool = _part(self, puddle, spill, wet)
+		_pool.rotation.y = atan2(_exit.x, _exit.z)
 		_pool.visible = false
-		update_scene(sim)
+		break
 
 
 func _burst() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 702
+	rng.seed = 702 + str(config.subject).hash()
 	var shard := PrismMesh.new()
 	shard.size = Vector3(.075,.16,.012)
 	var drop := SphereMesh.new()
@@ -164,18 +200,21 @@ func _burst() -> void:
 	var fluid := _metal("55d69a",.25,.25)
 	for i in 114:
 		var water := i >= 54
-		var start := _origin+Vector3(.53,rng.randf_range(.43,2.65),rng.randf_range(-.24,.49))
+		var across := _exit.cross(Vector3.UP)
+		var start := _origin + _exit * .56 + Vector3.UP * rng.randf_range(.43, 2.65) + across * rng.randf_range(-.34, .34)
 		var m := _part(self,drop if water else shard,start,fluid if water else ice)
 		m.scale *= rng.randf_range(.29,1.15)
-		var velocity := Vector3(rng.randf_range(1.2,4.7),rng.randf_range(-1.6,2.3),rng.randf_range(-2.2,3.35))
+		var velocity := _exit * rng.randf_range(1.2, 4.7) + Vector3.UP * rng.randf_range(-1.6, 2.3) + across * rng.randf_range(-2.8, 2.8)
 		_fragments.append([m,start,velocity,rng.randf_range(-15,15),water])
 
 
 func update_scene(sim) -> void:
+	for other in _linked:
+		other.update_scene(sim)
 	if not _glass or not _pool or _settled:
 		return
-	var state := int(sim.vars.get("hall_breach",0))
-	var t := _duration-float(sim.timers.get("hall_release",0))/60.0 if state == 1 else (_duration if _open or state == 2 else -1.0)
+	var state := int(sim.vars.get(config.state,0))
+	var t := _duration-float(sim.timers.get(config.get("timer",""),0))/60.0 if state == 1 else (_duration if _open or state == 2 else -1.0)
 	var age := t-BREAK
 	_glass.set_shader_parameter("charge",smoothstep(.41,.54,t))
 	_glass.set_shader_parameter("opening",smoothstep(0,.1,age))
@@ -215,8 +254,10 @@ func update_scene(sim) -> void:
 		_actor = null
 		return
 	var leap := clampf(age/(LAND-BREAK),0,1)
-	var launch := _origin+Vector3(0,.46+.045*sin(sim.tick*.044),0)
+	var phase: float = sim.tick * .024
+	var suspension := 1.0 - smoothstep(0, .21, t)
+	var launch := _origin + Vector3.UP * (.46 + .12 * suspension + .045 * sin(phase))
 	# The flip clip already supplies most of the lift.
 	_actor.position = launch.lerp(_landing,leap)+Vector3.UP*1.35*leap*(1.0-leap)
-	_actor.rotation.y = lerpf(.86,PI,smoothstep(1.6,2.34,t))
-	_actor.show_contained(t)
+	_actor.rotation.y = lerp_angle(atan2(_exit.x, _exit.z), _facing, smoothstep(1.6, 2.34, t))
+	_actor.show_contained(t, phase)

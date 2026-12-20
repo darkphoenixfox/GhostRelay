@@ -203,7 +203,9 @@
     ]
    ],
    "to": "lz_north_b4",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "NORTH B4"
   },
   {
    "id": "to_lz_generator",
@@ -226,7 +228,9 @@
     ]
    ],
    "to": "lz_generator",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "GENERATOR"
   },
   {
    "id": "to_lz_service",
@@ -249,12 +253,15 @@
     ]
    ],
    "to": "lz_service",
-   "spawn": "from_lz_east_b4"
+   "spawn": "from_lz_east_b4",
+   "passage": "split",
+   "sign": "SERVICE"
   }
  ],
  "enemies": [
   {
    "kind": "grey_runner",
+   "body": "decontamination_worker",
    "pos": [
     0,
     -4.002
@@ -285,6 +292,16 @@
     0.35
    ],
    "round": true
+  },
+  {
+   "id": "specimen_carrier_abandoned",
+   "type": "specimen_carrier",
+   "pos": [
+    1.28,
+    0.008,
+    -6.23
+   ],
+   "yaw": 74
   }
  ],
  "events": [

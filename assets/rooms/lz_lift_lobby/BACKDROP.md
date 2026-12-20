@@ -2,11 +2,11 @@
 
 Act I, The Lazaret. Painted pass, pending director review.
 
-**In play**  Biobank evacuation mode requires the lift key and the sealed data core. The scanner directs the player to B4 Decontamination if the core is missing.
+**In play**  A Termininja guards the lift while a zombie lies near the checkpoint entrance. Biobank evacuation mode requires the lift key and the sealed data core. The scanner directs the player to B4 Decontamination if the core is missing.
 
 ## The room
 
-A cold waiting area with a west-wall bench and an evacuation map. A heavy gated lift occupies the south wall, its amber switch beside the doors. A dead plant stands near the checkpoint entrance.
+A cold waiting area with a west-wall bench and an evacuation map. A heavy gated lift occupies the south wall, its amber switch beside the doors. A cylindrical metal planter stands empty near the checkpoint entrance.
 
 The floor spans 8 m east to west and 4.09 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (2.65, 2.68, -1.23) looking at (-1.947, 0.135, 0.172), field of view 47.3 degrees vertical, 1920x1080.
+From (2.65, 2.68, -1.23) looking at (-1.947, 0.135, 0.172), field of view 47.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Draw attention to the actual lift opening and switch beside the waiting bench.
 
@@ -33,15 +33,15 @@ In view, nearest first
 
 ## Camera b
 
-From (-2.65, 2.5, 0.58) looking at (1.991, 0.257, -0.064), field of view 50.4 degrees vertical, 1920x1080.
+From (-2.65, 2.5, 0.58) looking at (1.991, 0.257, -0.064), field of view 50.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
-Show the checkpoint return door between the waiting area and the plant.
+Show the checkpoint return door between the waiting area and the empty metal planter.
 
 In view, nearest first
 
 - lift doors (right, 2.0 m)
 - key switch (right, 2.6 m)
-- plant (right, 6.4 m)
+- empty planter (right, 6.4 m)
 - Orison checkpoint door (center, 6.8 m)
 
 ## Paint notes

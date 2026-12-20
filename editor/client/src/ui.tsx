@@ -254,11 +254,16 @@ export function Segmented<T extends string>({ value, options, onChange, size = "
 export function Select({ icon, label, tip, value, options, onChange }: {
   icon?: Icon; label: string; tip?: string; value: string; options: { v: string; label?: string }[]; onChange: (v: string) => void;
 }) {
+  const [query, search] = useState("");
+  const filter = options.length > 12;
+  const matches = options.filter(o=>!filter || o.v===value || ((o.label??"")+" "+o.v).toLowerCase().includes(query.trim().toLowerCase()));
+  useEffect(()=>search(""),[label,value]);
   return (
     <div className="flex flex-col gap-1">
       <Label icon={icon} text={label} tip={tip} />
+      {filter && <input type="search" aria-label={"Filter "+label} className="field text-xs" placeholder={"Filter "+options.length+" choices"} value={query} onChange={e=>search(e.target.value)}/>}
       <select className="field !py-[3px]" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o.v} value={o.v}>{o.label ?? o.v}</option>)}
+        {matches.map((o) => <option key={o.v} value={o.v}>{o.label ?? o.v}</option>)}
       </select>
     </div>
   );

@@ -22,7 +22,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (0.183, 2.78, -0.82) looking at (-5.248, 0.01, 0.385), field of view 46.1 degrees vertical, 1920x1080.
+From (0.183, 2.78, -0.82) looking at (-5.248, 0.01, 0.385), field of view 46.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show observation at the west end and the nearby turn into the west corridor.
 
@@ -35,7 +35,7 @@ In view, nearest first
 
 ## Camera b
 
-From (-5.517, 2.55, 0.58) looking at (-0.043, 0.055, -0.273), field of view 44.4 degrees vertical, 1920x1080.
+From (-5.517, 2.55, 0.58) looking at (-0.043, 0.055, -0.273), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep the stairwell threshold readable across the junction.
 
@@ -48,7 +48,7 @@ In view, nearest first
 
 ## Camera c
 
-From (-0.183, 2.78, -0.38) looking at (5.315, 0.084, 0.179), field of view 44.8 degrees vertical, 1920x1080.
+From (-0.183, 2.78, -0.38) looking at (5.315, 0.084, 0.179), field of view 44.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the checkpoint straight ahead with the maintenance turn on the right.
 

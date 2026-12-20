@@ -7,7 +7,7 @@
 ## PlayerInput; such runs keep the defaults.
 extends Node
 
-signal graphics_changed      # the antialiasing changed: views built earlier take it again
+signal graphics_changed      # resolution or antialiasing changed
 
 const Body = preload("res://game/view/body.gd")
 const RoomSim = preload("res://game/rooms/room_sim.gd")
@@ -29,11 +29,39 @@ const AA_MODES := [
 ]
 const AA_DEFAULT := 4        # MSAA 4x, the look as made (D-014)
 
+const HEIGHTS := [720, 900, 1080, 1440, 2160]
+const DEFAULT_HEIGHT := 1080
+var render_height := DEFAULT_HEIGHT
+var _height_applied := DEFAULT_HEIGHT
+
+
+static func valid_height(value: String) -> int:
+	var h := value.to_int()
+	return h if value.is_valid_int() and h in HEIGHTS else DEFAULT_HEIGHT
+
+
+func render_size(mirror := false) -> Vector2i:
+	# Three additional reflection buffers at 4K would quadruple their VRAM cost.
+	var h := mini(render_height, DEFAULT_HEIGHT) if mirror else render_height
+	return Vector2i(h * 16 / 9, h)
+
+
 var sfx := STEPS
 var music := STEPS
 var shine := 6               # how much her clothes reflect the room, 0 to STEPS (D-160, D-162)
 var pick_wait := true        # the pickup window's second before it takes an answer (D-173, D-278)
-var aa := AA_DEFAULT         # an index into AA_MODES
+# Native UHD already has four times the samples of 1080p. Keep its menu
+# preference separate so switching resolution doesn't also allocate 4x MSAA.
+var _aa_standard := AA_DEFAULT
+var _aa_uhd := aa_index("smaa")
+var aa: int:
+	get:
+		return _aa_uhd if render_height == 2160 else _aa_standard
+	set(value):
+		if render_height == 2160:
+			_aa_uhd = value
+		else:
+			_aa_standard = value
 var _saves := false
 var _aa_applied := AA_DEFAULT
 
@@ -50,10 +78,16 @@ func _ready() -> void:
 			music = clampi(int(cfg.get_value(SECTION, "music", STEPS)), 0, STEPS)
 			shine = clampi(int(cfg.get_value(SECTION, "shine", 6)), 0, STEPS)
 			pick_wait = bool(cfg.get_value(SECTION, "pick_wait", true))
-			aa = aa_index(str(cfg.get_value(SECTION, "aa", "")))
+			render_height = valid_height(str(cfg.get_value(SECTION, "render_height", DEFAULT_HEIGHT)))
+			_aa_standard = aa_index(str(cfg.get_value(SECTION, "aa", "")))
+			var fallback := str(AA_MODES[_aa_standard][0]) if AA_MODES[_aa_standard][1] == Viewport.MSAA_DISABLED else "smaa"
+			_aa_uhd = aa_index(str(cfg.get_value(SECTION, "aa_uhd", fallback)))
 			PlayerInput.set_pad(cfg.get_value(SECTION, "pad", {}) as Dictionary)
+	if Config.value("gr-height") != "":
+		render_height = valid_height(Config.value("gr-height"))
 	if Config.value("gr-aa") != "":
 		aa = aa_index(Config.value("gr-aa"))
+	_height_applied = render_height
 	_aa_applied = aa
 	apply()
 
@@ -81,7 +115,8 @@ func apply() -> void:
 	Audio.set_volume(Audio.SFX_BUS, float(sfx) / STEPS)
 	Audio.set_volume(Audio.MUSIC_BUS, float(music) / STEPS)
 	Body.set_shine(float(shine) / STEPS)
-	if aa != _aa_applied:
+	if aa != _aa_applied or render_height != _height_applied:
+		_height_applied = render_height
 		_aa_applied = aa
 		graphics_changed.emit()
 
@@ -95,6 +130,8 @@ func save() -> void:
 	cfg.set_value(SECTION, "music", music)
 	cfg.set_value(SECTION, "shine", shine)
 	cfg.set_value(SECTION, "pick_wait", pick_wait)
-	cfg.set_value(SECTION, "aa", AA_MODES[aa][0])
+	cfg.set_value(SECTION, "render_height", render_height)
+	cfg.set_value(SECTION, "aa", AA_MODES[_aa_standard][0])
+	cfg.set_value(SECTION, "aa_uhd", AA_MODES[_aa_uhd][0])
 	cfg.set_value(SECTION, "pad", PlayerInput.pad)
 	cfg.save(PATH)

@@ -28,6 +28,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [rooms, setRooms] = useState<string[]>([]);
   const guard = useRef<Guard | null>(null);
+  // A second navigation click during a slow save changes the destination,
+  // without starting another write or discarding edits.
+  const pending = useRef<{ to: string | null } | null>(null);
   const roomRef = useRef(room);
   roomRef.current = room;
 
@@ -36,20 +39,36 @@ export default function App() {
   }, []);
 
   /** Opens a room (or the map, null), saving or asking about unsaved changes first. */
-  const go = useCallback(async (to: string | null) => {
+  const navigate = useCallback(async (to: string | null, confirmed = false) => {
+    if (pending.current) {
+      pending.current.to = to;
+      return;
+    }
     const from = roomRef.current;
     const putBack = () => history.replaceState(null, "", hashOf(from) || location.pathname);
     if (to === from) return putBack();
     const what = guard.current?.unsaved() ?? "";
     if (what) {
-      if (!loadAutoSave()) {
+      if (!confirmed && !loadAutoSave()) {
         putBack();
         setAsk({ to, what });
         return;
       }
+      const request = { to };
+      pending.current = request;
       setBusy(true);
-      const ok = await guard.current!.save();
-      setBusy(false);
+      setAsk(null);
+      let ok = false;
+      try {
+        ok = await guard.current!.save();
+      } catch (error) {
+        console.error("Navigation save failed", error);
+      } finally {
+        pending.current = null;
+        setBusy(false);
+      }
+      to = request.to;
+      if (to === from) return putBack();
       if (!ok) {   // the view says why it couldn't save; the click must not just do nothing
         putBack();
         setAsk({ to, what, failed: true });
@@ -59,6 +78,8 @@ export default function App() {
     setAsk(null);
     setRoom(to);
   }, []);
+
+  const go = useCallback((to: string | null) => navigate(to), [navigate]);
 
   useEffect(() => {
     const onHash = () => go(roomInHash());   // back/forward, or a typed URL
@@ -83,16 +104,18 @@ export default function App() {
 
   return (
     <div className="h-full flex flex-col">
-      <header className="flex items-center gap-3 px-3 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0">
+      <header className="relative z-30 flex items-center gap-3 px-3 h-10 border-b border-zinc-800 bg-zinc-900 shrink-0">
         <span className="font-bold tracking-widest text-cyan-400 text-sm">GHOST RELAY</span>
         <span className="text-xs text-zinc-500">design editor</span>
-        <button className={`btn ${room ? "" : "btn-on"}`} disabled={busy} onClick={() => go(null)}>
+        <nav aria-label="Editor views" className="flex shrink-0 gap-0.5">
+        <button className={`btn ${room ? "" : "btn-on"}`} onClick={() => go(null)}>
           <MapIcon size={14} /> Map
         </button>
-        <button className={`btn ${room === LIBRARY ? "btn-on" : ""}`} disabled={busy} onClick={() => go(LIBRARY)} title="Item, mesh and enemy types, cinematics, panels and the game's global events">
+        <button className={`btn ${room === LIBRARY ? "btn-on" : ""}`} onClick={() => go(LIBRARY)} title="Item, mesh and enemy types, cinematics, panels and the game's global events">
           <LibraryIcon size={14} /> Library
         </button>
-        <button className={`btn ${room === COMBAT ? "btn-on" : ""}`} disabled={busy} onClick={() => go(COMBAT)}>Combat</button>
+        <button className={`btn ${room === COMBAT ? "btn-on" : ""}`} onClick={() => go(COMBAT)}>Combat</button>
+        </nav>
         <label className="relative flex items-center gap-1.5 h-7 pl-2 pr-6 rounded border border-zinc-700 bg-zinc-950 hover:border-zinc-500 text-xs text-zinc-300 focus-within:border-cyan-500" title="Open a room">
           <BrickWall size={13} className="text-cyan-400" />
           <span className="text-zinc-500">Room</span>
@@ -104,7 +127,7 @@ export default function App() {
           </select>
           <ChevronDown size={12} className="absolute right-1.5 text-zinc-500 pointer-events-none" />
         </label>
-        {busy && <span className="text-xs text-zinc-500">saving…</span>}
+        {busy && <span role="status" className="text-xs text-cyan-300">Saving…</span>}
         <div className="flex-1" />
         <Toggle icon={Save} label="Auto-save" tip="Save changes when switching between the map and rooms" value={autoSave}
           onChange={(on) => {
@@ -119,7 +142,7 @@ export default function App() {
           </button>
         )}
       </header>
-      <main className="flex-1 min-h-0 relative">
+      <main aria-busy={busy} className={`flex-1 min-h-0 relative ${busy ? "pointer-events-none" : ""}`}>
         {room === COMBAT ? (
           <CombatView guard={guard} />
         ) : room === LIBRARY ? (
@@ -144,13 +167,7 @@ export default function App() {
                   setAsk(null);
                   setRoom(ask.to);
                 }}>Discard</button>
-                {!ask.failed && <button className="btn btn-on" disabled={busy} onClick={async () => {
-                  setBusy(true);
-                  const ok = await guard.current!.save();
-                  setBusy(false);
-                  setAsk(null);
-                  if (ok) setRoom(ask.to);
-                }}>Save</button>}
+                {!ask.failed && <button className="btn btn-on" disabled={busy} onClick={() => navigate(ask.to, true)}>Save</button>}
               </div>
             </div>
           </div>

@@ -162,7 +162,9 @@
     ]
    ],
    "to": "lz_security",
-   "spawn": "from_lz_armory"
+   "spawn": "from_lz_armory",
+   "passage": "split",
+   "sign": "SECURITY"
   }
  ],
  "enemies": [],
@@ -186,15 +188,6 @@
    "yaw": -40
   },
   {
-   "kind": "magazine",
-   "pos": [
-    -2.77,
-    0.9,
-    1.864
-   ],
-   "yaw": 60
-  },
-  {
    "kind": "blodex",
    "pos": [
     -2.77,
@@ -202,6 +195,24 @@
     3.727
    ],
    "yaw": 0
+  },
+  {
+   "kind": "shotgun",
+   "pos": [
+    -2.53,
+    0.9,
+    2.77
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "slugs",
+   "pos": [
+    -2.55,
+    0.9,
+    3.39
+   ],
+   "yaw": 20
   }
  ],
  "meshes": [

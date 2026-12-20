@@ -8,7 +8,7 @@ export const ITEM_TYPES = [
   { v: "melee", label: "Melee weapon", where: "the melee slot" },
   { v: "armor", label: "Armor", where: "worn, never carried" },
   { v: "single_use", label: "Single use", where: "the belt" },
-  { v: "key", label: "Key", where: "the belt" },
+  { v: "key", label: "Key", where: "belt" },
   { v: "ammo", label: "Ammo", where: "the player's spare rounds" },
   { v: "document", label: "Document", where: "NOTES" },
 ] as const;
@@ -63,6 +63,7 @@ export interface ItemDef {
 export const LOOKS = ["same", "dark_glass", "hidden"];
 export interface MeshState { id: string; look?: string; anim?: string; loop?: boolean }
 export interface MeshDef {
+  impact_sound?: "office_chair" | "plastic_chair" | "range_target";
   name: string;
   desc?: string;
   model: string;
@@ -74,12 +75,13 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "capoeira", label: "Capoeira" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
 /** Each base's awareness when its type doesn't set its own: the same as AWARE in game/rooms/zombie.gd (D-301). */
 export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: number }> = {
   zombie: { sight: 7, view: 110, hear: 3 },
   ninja: { sight: 12, view: 150, hear: 5 },
   tenant: { sight: 9, view: 130, hear: 4 },
+  capoeira: { sight: 10, view: 140, hear: 5 },
   alter_ego: { sight: 10, view: 140, hear: 5 },
 };
 export interface EnemyDef {
@@ -88,7 +90,7 @@ export interface EnemyDef {
   hp?: number;          // blows to drop it
   damage?: number;      // life one of its blows takes
   getups?: number;      // times it gets back up
-  ground_hp?: number;   // leg sweeps on the floor that finish it
+  ground_hp?: number;   // 1 makes a grounded hit fatal. Higher legacy values trigger recovery.
   speed?: number;       // times its walk's own pace
   voice?: number;       // its sounds' speed and pitch, times its base's (D-335)
   tempo?: number;       // times the player's pace it lives at, everything: walk, moves, dodges (D-333)
@@ -96,11 +98,12 @@ export interface EnemyDef {
   body?: string;        // her body's: its model folder under models/characters, its own colours (D-333)
   shadow?: Vec3;        // her body's: its shadow step's afterimage colour, 0 to 1 (D-333)
   eager?: number;       // 0 to 1: the chance a swipe comes at once, with no hesitation (D-158; 0.4 unless set, D-210)
+  alert_pause?: number; // seconds spent turning or calling out on first alert
   delay?: number;       // s: the most it hesitates before reacting, setting off or swiping (D-157)
   sight?: number;       // m: how far it sees the player before it is aggroed (D-301)
   view?: number;        // degrees across: its field of view, round the way it faces (D-301)
   hear?: number;        // m: it hears the player running this close, walking half as close, whichever way it faces (D-301)
-  look?: "hologram" | "greywire"; // a neural training hologram (D-257): blue light, no blood; Greywire (D-289): greyed, veined, flickering; absent = as built
+  look?: "hologram" | "greywire"; // a neural training hologram (D-257): blue light, no blood; Greywire (D-289): veined, flickering; absent = as built
 }
 export const ENEMY_LOOKS = [{ v: "", label: "As built" }, { v: "hologram", label: "Training hologram" }, { v: "greywire", label: "Greywire (corrupted)" }] as const;
 
@@ -111,7 +114,7 @@ export interface ProgramEnemy { kind: string; pos: [number, number]; yaw?: numbe
 export interface ProgramItem { kind: string; pos: [number, number, number]; yaw?: number }
 /** `music`: a file in assets/music played in the program's fights instead of the combat themes (D-281).
  *  `after`: another program's id; this one is offered only once that one has been beaten (its first wave cleared, D-347). */
-export interface ProgramDef { name: string; room: string; spawn: string; enemies: ProgramEnemy[]; items: ProgramItem[]; music?: string; after?: string }
+export interface ProgramDef { name: string; room: string; spawn: string; enemies: ProgramEnemy[]; items: ProgramItem[]; choose_enemy?: boolean; music?: string; after?: string }
 
 export const CINEMATIC_KINDS = [
   { v: "scroll", label: "Scrolling picture" },
@@ -277,6 +280,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     const o: MeshDef = { name: text(v.name ?? "", `${p}.name`, 80), model: "" };
     opt(o, v, "desc", (x) => text(x, `${p}.desc`, 300));
     o.model = model(v.model, `${p}.model`);
+    opt(o, v, "impact_sound", (x) => oneOf(x, p + ".impact_sound", ["office_chair", "plastic_chair", "range_target"] as const));
     opt(o, v, "block", (x) => vec(x, 2, `${p}.block`, 0.05, 50));
     opt(o, v, "tint", (x) => vec(x, 3, `${p}.tint`, 0, 4) as Vec3);
     opt(o, v, "blocks", (x) => {
@@ -327,6 +331,7 @@ export function sanitizeLibrary(raw: unknown): Library {
       if (!Array.isArray(x) || x.length !== 3) fail(`${p}.shadow`, "expected [r, g, b]");
       return (x as unknown[]).map((c, i) => num(c, `${p}.shadow[${i}]`, 0, 1)) as Vec3;
     });
+    opt(o, v, "alert_pause", (x) => num(x, `${p}.alert_pause`, 0, 3));
     opt(o, v, "delay", (x) => num(x, `${p}.delay`, 0, 10));
     opt(o, v, "eager", (x) => num(x, `${p}.eager`, 0, 1));
     opt(o, v, "sight", (x) => num(x, `${p}.sight`, 0, 100));
@@ -435,7 +440,7 @@ export function sanitizeLibrary(raw: unknown): Library {
       if (!ID_RE.test(a)) fail(`${p}.after`, "expected a program's id");
       after = { after: a };
     }
-    return { name: text(v.name ?? "", `${p}.name`, 80), room, spawn, enemies, items, ...music, ...after };
+    return { name: text(v.name ?? "", `${p}.name`, 80), room, spawn, enemies, items, ...(v.choose_enemy === undefined ? {} : { choose_enemy: bool(`${p}.choose_enemy`)(v.choose_enemy) }), ...music, ...after };
   });
   // Particle presets (D-202): a Library without any starts with smoke, gas and fire.
   out.particles = section(l.particles ?? structuredClone(PARTICLE_PRESETS), "particles", (v, p) => {

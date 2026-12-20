@@ -56,7 +56,7 @@ node tests/e2e.mjs   # headless Chromium on a scratch copy: map, edit, save, exp
 
 Open **Combat** in the header. Run `scripts\training.ps1` from the project root on the same checkout as the editor server. The game starts armoured with one opponent by default. Choose zero for movement practice or up to three to practise fighting a group. **No damage** keeps the stagger reaction.
 
-- **Apply to training** writes `temp/combat.json` on the editor server. Git ignores this file. Switching views follows the editor's auto-save preference.
+- **Apply to training** writes `assets/training/combat.json` on the editor server. The preset is versioned with the project. Switching views follows the editor's auto-save preference.
 - Press **F10** in the game to restart with the latest settings and room layout.
 - **Save A** and **Save B** remember the full panel in this browser. Load either preset, apply it and press F10 to compare. **Reset defaults** also needs Apply and F10.
 - The room editor controls the `training` room's cameras and enemy positions. The encounter takes the first N enemy entries in list order. Keep the `practice` spawn and leave the room disconnected from the campaign.
@@ -71,3 +71,29 @@ Normal launches and release builds retain the gameplay defaults.
 **Previous timing** recalls D-217 and **Current timing** restores the heavier D-218 attacks. Both change startup, recovery, hit-stop and follow-through while preserving encounter and movement settings. The follow-through slider controls the wait after hit-stop or a miss. Dodge timing is independent. Apply and press F10 after each switch. Saved presets retain their own values.
 
 Select **Running kick** to set **Run-up** (12 ticks by default) and **Target range** (4 m). These apply independently of the two timing buttons. The grid marks one metre per square.
+
+### Lazaret authoring
+
+- In room properties, set Overhead services and Cleared room return (0 disables returns, maximum 24%). For containment, add a named inactive enemy at its landing point. Mark the vessel props and choose the subject and enemy. Add the editable release events once. Check the burst arrow, facing, timer and state before testing by inspection and shooting. Select any enemy to change its Health multiplier from 0.1× to 10×. Reset to 1× to inherit the Library value.
+- Select a prop and choose Backdrop detailing. Save first. From the project root run `blender -b -P scripts/tools/lazaret.py -- observation` with the room suffix you need. Use these lighting guides and depth overlays under `temp/act` as references for generative AI. In Backdrops → Align, pair matching points in the generated image and greybox. Inspect the preview with the overlay before confirming the upload. Keep the gameplay depth pass aligned. Check both lighting states where applicable.
+- Select each door and choose Transition. Pair up and down directions and check the destination spawn. For fitted intake hatches, run `blender -b --factory-startup -P scripts/tools/hatches.py` and review the leaf and frame under `temp/night/doors` before installing them together. Check the return face and match the opposite handle and hinges. Show a bolt only on the release side. Preserve approved custom leaves when restaging guides.
+- In player event actions, Change armored outfit takes a folder under `assets/models/characters` with six parts sharing the hero rig. Leave it empty to restore the default. Prepare new models in Blender before selecting them.
+- To offer both suits, set Alternate armor folder to `noor_field` in the armor offer on unlock and on reuse. Include a full.gltf for the preview. Set Only in original outfit on any cinematic that depicts the masked suit.
+- On paired swings, put the handle on opposite sides in the two views. Enable push on the face without visible hinges.
+- Upload or paste native 2560 Ã— 1440 colour plates. Keep depth and glass aligned to the same camera at 1920 Ã— 1080.
+
+### Floor reflections
+
+In the room inspector, expand **Reflections: floor** and enable **Reflect on visible floor**. Save to preview in a running debug game. The camera depth map restricts reflections to the floor. An uploaded floor mask overrides this setting for that camera. Strength zero disables the surface. Other surfaces such as desks still use their own masks.
+
+The first four room lights cast shadows. Later lights add softer local illumination. The room shadow slider also controls the contact shadows of upright props.
+
+### Linked containment tanks
+
+In the room inspector, choose an occupied vessel and a named inactive landing enemy. Use **Link another vessel** for each additional pair. Set the landing positions and facing on the enemies. The arrows show the launch paths. **Add inspect and shoot release events** creates one shared timer. Linking or unlinking updates the standard multi-target triggers and spawn action. For custom events, check that the timer spawns every occupant and set the wide camera before the glass breaks at 1.02 seconds.
+
+### Map and sound
+
+Clear the selection in a room and expand **Map and sound**. Choose a foot surface and a looping source. Set its X/Z coordinates in room metres and adjust the near volume in dB. Place it at a visible source such as a rack, grille, pipe or pump. Leave it off for silence. Loose prop impacts follow the mesh material and weight.
+
+Select puzzle conditions from the room's locked doors, event flags and key offers. Choose completion flags that remain set. A counter that increases on a failed attempt would clear the marker early. Each visited room shows one amber exclamation mark until all selected conditions hold. The inventory map reads the room spec directly. Left and right switch visited floors. Letters identify unexplored destinations, while numbers identify narrow visited rooms.
