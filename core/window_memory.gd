@@ -88,7 +88,7 @@ static func _on_a_screen(r: Rect2i) -> bool:
 func _save() -> void:
 	_wait = -1.0
 	var w := get_window()
-	if w.mode == Window.MODE_MINIMIZED:
+	if w.mode not in [Window.MODE_WINDOWED, Window.MODE_MAXIMIZED]:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(_path)   # keep anything else in it

@@ -47,6 +47,8 @@ func render_size(mirror := false) -> Vector2i:
 
 
 var output_device := "Default"
+var fullscreen := false
+var _previous_mode := Window.MODE_WINDOWED
 var sfx := STEPS
 var music := STEPS
 var shine := 6               # how much her clothes reflect the room, 0 to STEPS (D-160, D-162)
@@ -75,6 +77,8 @@ func _ready() -> void:
 	if _saves:
 		var cfg := ConfigFile.new()
 		if cfg.load(PATH) == OK:
+			if bool(cfg.get_value(SECTION, "fullscreen", false)):
+				toggle_fullscreen()
 			output_device = str(cfg.get_value(SECTION, "output_device", "Default"))
 			sfx = clampi(int(cfg.get_value(SECTION, "sfx", STEPS)), 0, STEPS)
 			music = clampi(int(cfg.get_value(SECTION, "music", STEPS)), 0, STEPS)
@@ -93,6 +97,15 @@ func _ready() -> void:
 	_aa_applied = aa
 	apply_output()
 	apply()
+
+
+func toggle_fullscreen() -> void:
+	fullscreen = not fullscreen
+	if DisplayServer.get_name() != "headless":
+		var window := get_window()
+		if fullscreen:
+			_previous_mode = Window.MODE_MAXIMIZED if window.mode == Window.MODE_MAXIMIZED else Window.MODE_WINDOWED
+		window.mode = Window.MODE_FULLSCREEN if fullscreen else _previous_mode
 
 
 func apply_output() -> void:
@@ -145,6 +158,7 @@ func save() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, "output_device", output_device)
+	cfg.set_value(SECTION, "fullscreen", fullscreen)
 	cfg.set_value(SECTION, "sfx", sfx)
 	cfg.set_value(SECTION, "music", music)
 	cfg.set_value(SECTION, "shine", shine)

@@ -10,19 +10,21 @@ const ButtonsPage = preload("res://game/view/buttons_page.gd")
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_OUTPUT", "SET_AA", "SET_RESOLUTION", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_OUTPUT", "SET_AA", "SET_RESOLUTION", "SET_FULLSCREEN", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
 const OUTPUT := 3
 const AA := 4
 const RESOLUTION := 5
-const BUTTONS := 6
-const PICK_WAIT := 7
-const RESTART := 8
-const EXIT := 9
+const FULLSCREEN := 6
+const BUTTONS := 7
+const PICK_WAIT := 8
+const RESTART := 9
+const EXIT := 10
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.066      # (ten rows between the title and the hints)
+const ROW_STEP := 0.07
+const ROW_TOP := 0.05
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -34,6 +36,10 @@ var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
 var _output: Label
 var _resolution: Label
+var _fullscreen: Label
+var _highlight := ColorRect.new()
+var _adjust: Label
+var _select: Control
 var _aa: Label
 var _pick_wait: Label
 var _buttons: Label
@@ -47,14 +53,13 @@ func _init() -> void:
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := NeonPanel.new(NeonPanel.SMALL)
-	box.position = Vector2(843, 182)
-	box.size = Vector2(997, 820)
+	box.position = Vector2(360, 182)
+	box.size = Vector2(1200, 820)
 	add_child(box)
-	var title := UI.label(tr("SET_TITLE"), 38, ON)
-	_anchor(title, 0.0, 1.0, 0.05, 0.135)
-	box.add_child(title)
+	_highlight.color = Color(0.15, 0.76, 1.0, 0.22)
+	box.add_child(_highlight)
 	for i in ROWS.size():
-		var top := 0.17 + i * ROW_STEP
+		var top := ROW_TOP + i * ROW_STEP
 		var action := i >= RESTART
 		var l := UI.label(tr(ROWS[i]), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER if action else HORIZONTAL_ALIGNMENT_LEFT)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -70,7 +75,7 @@ func _init() -> void:
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == OUTPUT or i == RESOLUTION or i == AA or i == PICK_WAIT or i == BUTTONS:
+		elif not action:
 			var v := UI.label("", 22 if i == OUTPUT else 30, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_anchor(v, 0.37 if i == OUTPUT else (0.45 if i == AA else 0.5), 0.92, top, top + ROW_STEP)
@@ -83,15 +88,24 @@ func _init() -> void:
 				_aa = v
 			elif i == RESOLUTION:
 				_resolution = v
+			elif i == FULLSCREEN:
+				_fullscreen = v
 			elif i == BUTTONS:
 				_buttons = v
 			else:
 				_pick_wait = v
 	var hints := ButtonHints.new()
-	hints.setup([[["interact"], tr("SET_HINT_SELECT")], [["cancel"], tr("INV_HINT_BACK")]], 2)
+	hints.setup([[["cancel"], tr("INV_HINT_BACK")]], 1)
+	var select := ButtonHints.new()
+	select.setup([[["interact"], tr("SET_HINT_SELECT")]], 1)
+	_select = select
+	_adjust = UI.label(tr("SET_ADJUST"), 24, ON)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_anchor(row, 0.0, 1.0, 0.86, 0.94)
+	row.add_theme_constant_override("separation", 36)
+	row.add_child(_adjust)
+	row.add_child(_select)
 	row.add_child(hints)
 	box.add_child(row)
 	_page = ButtonsPage.new()
@@ -132,7 +146,7 @@ func tick(delta: float) -> void:
 	var pressed := m & ~_prev
 	_prev = m
 	var dirs := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
-	if m & dirs and pressed & dirs == 0 and not (at in [RESOLUTION, OUTPUT] and m & (Buttons.LEFT | Buttons.RIGHT)):   # a held direction repeats
+	if m & dirs and pressed & dirs == 0 and not (at in [RESOLUTION, OUTPUT, FULLSCREEN, PICK_WAIT] and m & (Buttons.LEFT | Buttons.RIGHT)):
 		_held += delta
 		if _held >= REPEAT_AFTER:
 			_held -= REPEAT_EVERY
@@ -155,6 +169,8 @@ func tick(delta: float) -> void:
 				Settings.step_output(step)
 			RESOLUTION:
 				_step_resolution(step)
+			FULLSCREEN:
+				Settings.toggle_fullscreen()
 			AA:
 				Settings.aa = posmod(Settings.aa + step, Settings.AA_MODES.size())
 			PICK_WAIT:
@@ -200,6 +216,12 @@ func _step_resolution(step: int) -> void:
 
 
 func _show() -> void:
+	var top := ROW_TOP + at * ROW_STEP
+	_anchor(_highlight, 0.045, 0.955, top, top + ROW_STEP)
+	_select.visible = at in [BUTTONS, RESTART, EXIT]
+	_adjust.visible = not _select.visible
+	_fullscreen.text = "<  %s  >" % tr("SET_ON" if Settings.fullscreen else "SET_OFF")
+	_fullscreen.modulate.a = 1.0 if at == FULLSCREEN else 0.6
 	var device := AudioServer.output_device
 	_output.text = "<  %s  >" % (tr("SET_OUTPUT_DEFAULT") if device == "Default" else device)
 	_output.modulate.a = 1.0 if at == OUTPUT else 0.6

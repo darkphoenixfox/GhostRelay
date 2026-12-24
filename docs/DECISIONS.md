@@ -4382,3 +4382,7 @@ Supersedes D-640 for the wake location. Death uses the most recently synchronize
 ## D-646 - Supplies on defeated enemies
 
 Roll once on defeat in normal play. A handgun magazine has a 7% chance, shotgun slugs 4% and Blodex 4%. The result travels with the fallen body across visits and saves. X opens the existing pickup window after any scripted body inspection takes priority. Only accepting consumes the supplies. Training, programs and holograms are excluded.
+
+## D-647 - Direct Settings tab and borderless fullscreen
+
+The terminal focuses an editable settings row on entry. Left and right change values immediately. Confirm remains available for controller mapping and actions. Borderless fullscreen uses Godot MODE_FULLSCREEN independently of render size. The preference persists in settings.cfg. Window memory retains the windowed geometry and maximized state while fullscreen is active.

@@ -108,6 +108,7 @@ func _initialize() -> void:
 	test_pickup()
 	test_pickup_wait()
 	test_antialiasing()
+	test_direct_settings()
 	test_quick_shortcuts()
 	test_program_after()
 	test_wave_difficulty()
@@ -6405,6 +6406,33 @@ func test_quick_shortcuts() -> void:
 	var mark: int = sim.state_hash()
 	sim.quick.up = ""
 	check(sim.state_hash() != mark, "and are part of the sim's state")
+
+
+func test_direct_settings() -> void:
+	var wait_before := RoomSim.pick_wait
+	var settings = root.get_node("Settings")
+	var player = root.get_node("PlayerInput")
+	var menu = load("res://game/view/settings_menu.gd").new()
+	var previous: int = player.forced[0]
+	var original: bool = settings.fullscreen
+	player.forced[0] = Buttons.TAB_R
+	menu.open()
+	for i in menu.FULLSCREEN:
+		player.forced[0] = Buttons.DOWN
+		menu.tick(0.016)
+		player.forced[0] = 0
+		menu.tick(0.016)
+	check(menu.at == menu.FULLSCREEN and not menu.editing_controls(), "direct settings navigation without confirm")
+	player.forced[0] = Buttons.RIGHT
+	menu.tick(0.016)
+	menu.tick(0.6)
+	check(settings.fullscreen != original, "holding right toggles fullscreen only once")
+	player.forced[0] = Buttons.LEFT
+	menu.tick(0.016)
+	check(settings.fullscreen == original, "left restores the previous window mode")
+	player.forced[0] = previous
+	RoomSim.pick_wait = wait_before
+	menu.free()
 
 
 ## The settings menu's antialiasing (D-342): each mode's MSAA and screen-space
