@@ -11,13 +11,13 @@ import { authConfig, makeSession, readSession } from "../server/src/auth.ts";
 import { tuning } from "../shared/combat.ts";
 import { snapPoints, snapRoom, snapWall } from "../shared/map_snapping.ts";
 import { Store } from "../server/src/store.ts";
-import { ENEMY_AWARE } from "../shared/library.ts";
+import { ENEMY_AWARE, sanitizeLibrary } from "../shared/library.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ROOMS = ["lz_hall", "lz_office", "training"];
 const read = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 
-test("combat settings reject unsafe timings and match all nine default moves", () => {
+test("combat settings reject unsafe timings and match all eleven default moves", () => {
   const values = tuning({});
   assert.throws(() => tuning({ punch1_start: 0 }), SpecError);
   assert.throws(() => tuning({ kick2_active: 1 }), SpecError);
@@ -25,7 +25,7 @@ test("combat settings reject unsafe timings and match all nine default moves", (
   assert.equal(tuning({ run: 4.5, unknown: 4 }).unknown, undefined);
   const sim = fs.readFileSync(path.join(ROOT, "game/rooms/room_sim.gd"), "utf8");
   const stops = JSON.parse(sim.match(/^const HIT_STOP := (.+)$/m)![1]);
-  assert.equal(Object.keys(stops).length, 9);
+  assert.equal(Object.keys(stops).length, 11);
   for (const [move, stop] of Object.entries(stops)) {
     assert.equal(values[move + "_stop"], stop);
     const line = sim.split("\n").find(s => s.includes('"' + move + '": {"start":'))!;
@@ -531,6 +531,8 @@ test("the server keeps the Library and a cinematic's files (D-152)", async () =>
   assert.deepEqual(store.readLibrary(), lib);
   assert.equal(store.readLibrary().programs.warmup.choose_enemy, true);
   assert.equal(store.readLibrary().enemies.capoeira.base, "capoeira");
+  assert.equal(store.readLibrary().enemies.boxer.base, "boxer");
+  assert.equal(store.readLibrary().enemies.boxer.evade, 0.35);
   assert.throws(() => store.writeLibrary({ items: { x: { type: "hat" } } }), SpecError);
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(8)]);
   assert.equal(store.writeScene("intro.png", png), "intro.png");
@@ -651,7 +653,7 @@ test("several selected (D-191): moved, duplicated, deleted and joined together",
 
 test("align (D-193): sides, middles, floor and even spreads", async () => {
   const { alignMany } = await import("../client/src/room/model.ts");
-  const spec = sanitizeSpec(read("assets/rooms/lz_office/spec.json"));
+  const spec = sanitizeSpec(read("tests/fixtures/rooms/lz_office.json"));
   const P = (s: typeof spec) => Object.fromEntries(s.props!.map((p) => [p.name, p]));
   const sel = ["desk", "couch", "shelf"].map((n) => ({ k: "prop" as const, i: spec.props!.findIndex((p) => p.name === n) }));
   const { couch, shelf } = P(spec);
@@ -815,7 +817,13 @@ test("Lazaret travel, scenery and settings survive an editor save", () => {
       assert.ok(back, d.id);
       if(d.passage?.startsWith("lift") || d.passage?.startsWith("ladder"))
         assert.equal(back.passage,d.passage.endsWith("up")?d.passage.replace("_up","_down"):d.passage.replace("_down","_up"));
-      if (d.hatch) {
+      if (d.hatch && d.passage === "split") {
+        assert.equal(back.passage, "split", d.id);
+        assert.equal(back.hatch, d.hatch, d.id);
+        assert.ok(!back.look && !d.look, d.id);
+        for (const ext of [".png", "_frame.png"])
+          assert.ok(fs.existsSync(path.join(ROOT, dir + "door_" + d.id + ext)), d.id);
+      } else if (d.hatch) {
         assert.ok(back.hatch, id + " to " + d.to);
         assert.equal(d.look?.type, "swing");
         assert.equal(d.look!.hinge! + back.look.hinge, 720, "opposite latch sides");
@@ -857,7 +865,7 @@ test("changing hatch hardware or relief invalidates the painting, renaming a doo
   const s = sanitizeSpec(read("assets/rooms/lz_tank_room/spec.json"));
   const layout = () => cameraLayout(s, "a");
   const original = layout();
-  const door = s.doors![0];
+  const door = s.doors!.find(d => d.look?.type === "swing")!;
   door.id = "renamed";
   assert.equal(layout(), original);
   door.look!.push = !door.look!.push;
@@ -897,7 +905,8 @@ test("Checkpoint keeps its white Alter Ego through editor export", () => {
   assert.equal(sanitizeSpec(spec).enemies![0].slug_step, undefined);
   const reveal = spec.events.find((event: {when: {on: string}}) => event.when.on === "spawn_in_view");
   assert.ok(reveal.once);
-  assert.deepEqual(exported.events?.find(event => event.when.on === "spawn_in_view"), reveal);
+  assert.ok(Array.isArray(exported.events));
+  assert.deepEqual(exported.events.find(event => event.when.on === "spawn_in_view"), reveal);
   enemy.body = "../unknown";
   assert.throws(() => sanitizeSpec(spec), SpecError);
 });
@@ -930,4 +939,46 @@ test("painting alignment keeps one offset despite a misplaced landmark", async (
   assert.deepEqual(paintingOffset([]), [0, 0]);
   const [x,y] = paintingOffset([[.1,.2,.11,.21],[.5,.4,.51,.41],[.7,.6,.62,.68]]);
   assert.ok(Math.abs(x-.01)<1e-8 && Math.abs(y-.01)<1e-8);
+});
+
+test("two message tablets keep separate notifications and notes across a room save", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gr-tablets-"));
+  const store = new Store(tmp, path.join(tmp, "backup"));
+  const s = read("assets/rooms/lz_tank_room/spec.json");
+  const source = s.events.find((e: {when: {id?: string}}) => e.when.id === "glass_phone");
+  s.meshes.push({ ...s.meshes.find((m: {type: string}) => m.type === "glass_phone"), id: "tablet2" });
+  s.events.push({ when: { ...source.when, id: "tablet2" }, do: [{ do: "read", text: "Door sealed.", sender: "Lab", subject: "Isolation", summary: "Warning", note: false }] });
+  store.writeSpec(s.id, s);
+  const loaded = store.readSpec(s.id);
+  assert.equal(loaded.events!.find(e => e.when.id === "glass_phone")!.do[0].subject, "Locker access");
+  assert.deepEqual((deriveRoom(loaded).events as unknown[]).at(-1), s.events.at(-1));
+});
+
+test("room lighting preserves zero sky fill and leaves camera layouts intact", () => {
+  const base = sanitizeSpec(read("assets/rooms/lz_hall/spec.json"));
+  for (const sky_fill of [0, 5, 100]) {
+    const changed = sanitizeSpec({ ...base, sky_fill });
+    assert.equal(deriveRoom(changed).sky_fill, sky_fill);
+    for (const cam of base.cameras!) assert.equal(cameraLayout(changed, cam.id), cameraLayout(base, cam.id));
+  }
+  assert.throws(() => sanitizeSpec({ ...base, sky_fill: 101 }), SpecError);
+  assert.equal(deriveRoom(sanitizeSpec({ ...base, sky_fill: undefined })).sky_fill, undefined);
+});
+
+test("live dimming changes room output without invalidating the backdrop", () => {
+  const base = sanitizeSpec(read("assets/rooms/lz_hall/spec.json"));
+  const changed = sanitizeSpec({ ...base, display_brightness: 37 });
+  assert.equal(deriveRoom(changed).display_brightness, 37);
+  for (const cam of base.cameras!) assert.equal(cameraLayout(changed, cam.id), cameraLayout(base, cam.id));
+  assert.throws(() => sanitizeSpec({ ...base, display_brightness: 101 }), SpecError);
+  assert.equal(deriveRoom(sanitizeSpec({ ...base, display_brightness: undefined })).display_brightness, undefined);
+});
+
+
+test("Custody gate retains its passable animated state after an editor save", () => {
+  const library = sanitizeLibrary(read("assets/library.json"));
+  const saved = sanitizeLibrary(JSON.parse(JSON.stringify(library)));
+  assert.deepEqual(saved.meshes.custody_gate.states, [
+    {id:"closed"}, {id:"open",anim:"slide",passable:true}
+  ]);
 });

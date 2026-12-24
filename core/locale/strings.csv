@@ -21,7 +21,7 @@ GR_GAME_OVER_SUB,NO BODY LEFT TO RELAY INTO
 GR_ENEMY_PUNK,GUTTER PUNK
 # --- Items ---
 PICKUP_FOUND,Found a %s. Pick it up?
-OUTFIT_SELECT,Choose your armor
+OUTFIT_SELECT,Choose a suit
 OUTFIT_FIRST,SUIT I
 OUTFIT_SECOND,SUIT II
 PICKUP_YES,YES
@@ -32,27 +32,26 @@ ITEM_HANDGUN,Automatic Handgun
 ITEM_GLASS_PHONE,glass phone
 ITEM_ARMOR_CASE,armor case
 ITEM_ARMOR,armor
-PICKUP_ARMOR,The locker has my combat armor. I should put it on.
+PICKUP_ARMOR,Combat armor. Looks like it might fit.
 PICKUP_HANDGUN,Found an Automatic Handgun. Pick it up?
 NEEDS_DEFAULT,I can't do that yet.
 LOCK_NEEDS_BOX,It is locked. It needs a %s.
 LOCK_USED_BOX,You use the %s. It opens.
 CONTAINER_EMPTY,It's empty.
 DESC_ARMOR_CASE,A locked case with a keypad.
-DESC_ARMOR,My armor.
+DESC_ARMOR,Combat armor with a built-in wireless link.
 LOCK_NEEDS,The door is locked. It needs a %s.
 LOCK_USED,You use the %s. The door is unlocked.
 LOCK_OPEN,The lock clicks open.
 LOCK_SHUT,It's locked.
-INV_NO_ROOM,My belt is full. I'll have to drop something in Inventory first.
+INV_NO_ROOM,My inventory is full. I'll have to drop something in Inventory first.
 INV_SLOT_FULL,That slot is already taken. I'll need to make some space before picking this up.
 READ_EXIT,Exit
-INV_HEADER,%s // TERMINAL LINK_v4.2
+INV_HEADER,TERMINAL LINK_v4.2
 INV_TAB_MAP,[ MAP ]
 INV_TAB_NOTES,[ NOTES ]
 INV_TAB_INVENTORY,[ INVENTORY ]
 INV_TAB_SETTINGS,[ SETTINGS ]
-INV_STATUS,STATUS: %s
 INV_STATUS_FINE,FINE
 INV_STATUS_CAUTION,CAUTION
 INV_STATUS_DANGER,DANGER
@@ -60,8 +59,13 @@ INV_PULSE,PULSE: %d BPM // %s
 INV_VITALS_FINE,VITALS STABLE
 INV_VITALS_CAUTION,VITALS UNSTABLE
 INV_VITALS_DANGER,VITALS CRITICAL
-INV_MINIMAP,TACTICAL MINIMAP // %s
+INV_MINIMAP,TACTICAL MINIMAP
 INV_YOU,YOU
+INV_CONDITION,STATUS
+INV_LOADOUT,EQUIPPED
+INV_GUN,EQUIPPED GUN
+INV_DETAILS,ITEM DETAILS
+INV_STORE_FULL,Not enough inventory space to put the weapon away.
 INV_EQUIPPED_WEAPON,EQUIPPED WEAPON
 INV_EQUIPPED_NONE,NOTHING IN HAND
 INV_EQUIPPED_NONE_DESC,Equip the handgun or the melee weapon from its slot.
@@ -75,7 +79,7 @@ PICKUP_SHOTGUN,Found a shotgun. Pick it up?
 ITEM_SLUGS,Shotgun slugs
 DESC_SLUGS,Ammunition for the shotgun. Each shell fires a single heavy slug.
 PICKUP_SLUGS,Found shotgun slugs. Pick them up?
-INV_BELT,BELT SLOTS (%d / 5)
+INV_BELT,INVENTORY  %d / 10
 INV_KEY_STACKS,KEY ITEMS (%d)
 INV_BELT_PAGE,‹  %d / %d  ›
 INV_EMPTY,EMPTY
@@ -83,6 +87,7 @@ INV_IN_HAND,[ EQUIPPED ]
 INV_HINT_USE,EQUIP / USE
 INV_HINT_DROP,DROP
 INV_DROP_CONFIRM,Drop %s here?
+INV_DISCARD_KEY,You no longer need %s. Discard it?
 INV_HINT_EXAMINE,EXAMINE
 INV_HINT_EXIT,EXIT
 INV_HINT_BACK,BACK
@@ -108,7 +113,9 @@ INV_NOTES_NONE,No notes yet. What you read is kept here.
 INV_MAP_TITLE,FACILITY MAP
 INV_MAP_FLOORS,Left / Right   Change floor
 INV_MAP_EXITS,UNEXPLORED EXITS
-INV_MAP_PUZZLE,Unresolved puzzle
+INV_MAP_DROP,Dropped items
+INV_MAP_HERE,Current room
+INV_MAP_PUZZLE,Item / unread note / puzzle
 DESC_BLODEX,A BLOOD/EX Injector: a single dose of fast-acting blood regenerator.
 DESC_KEYCARD,A lab keycard. Opens doors fitted with a card reader.
 DESC_HANDGUN,"A 9 mm automatic handgun. Ten rounds a magazine. {aim} Aim (hold)."
@@ -124,6 +131,8 @@ KEYPAD_HINT_OK,CONFIRM CODE
 SET_TITLE,SETTINGS
 SET_SFX,SOUND EFFECTS
 SET_MUSIC,MUSIC
+SET_OUTPUT,AUDIO OUTPUT
+SET_OUTPUT_DEFAULT,SYSTEM DEFAULT
 SET_RESTART,RESTART LEVEL
 SET_EXIT,EXIT GAME
 SET_HINT_SELECT,SELECT
@@ -172,11 +181,12 @@ MESH_VR_CHAIR,neural training terminal
 DESC_VR_CHAIR,A reclined chair with a neural headset: a combat training terminal.
 ENEMY_VR_ZOMBIE,Training hologram
 ENEMY_VR_NINJA,Training hologram (Hollow)
-ENEMY_CAPOEIRA,Capoeira
+ENEMY_BOXER,Axel
+ENEMY_CAPOEIRA,Luzia
 ENEMY_ALTER_EGO,AlterEgo
 ENEMY_UBER_EGO,UberEgo
-TRAINING_ASK,This is a neural training terminal. I can use it to refine my combat skills.
-TRAINING_NEED_ARMOR,A neural training terminal. I should get my armor back before I train.
+TRAINING_ASK,The screen says 'Neural Training'. Try it?
+TRAINING_NEED_ARMOR,No connection. Looks like the chair needs a suit to link up.
 PROGRAMS_TITLE,COMBAT PROGRAMS
 PROGRAM_WARMUP,Warm up
 PROGRAM_COMBAT,Combat
@@ -192,6 +202,7 @@ PROGRAM_EXIT,Exit simulation
 PROGRAM_WAVE_CLEAR,Wave cleared
 # --- Debug keys (F4, F6, D-302) ---
 DEV_NO_DAMAGE,NO DAMAGE (F4)
+DEV_ENEMY_LIFE,INFINITE ENEMY LIFE (F3)
 DEV_INFINITE_AMMO,INFINITE AMMO (F6)
 DEV_DOORS_OPEN,DOORS OPEN (F5)
 INV_MAP_OPEN,Open
@@ -217,12 +228,14 @@ RELAY_ASK,Sync with the relay node? Your next body will wake here.
 RELAY_SYNCED,Synced. If this body is lost you will wake here.
 ITEM_DATA_CORE,Sealed Data Core
 DESC_DATA_CORE,"A sealed data core, warm to the touch. The label reads: BIOBANK, CLEAN, DO NOT OPEN OUTSIDE CONTAINMENT."
-ITEM_FUSE,Power Fuse
-DESC_FUSE,A heavy ceramic power fuse for an industrial fuse box.
+ITEM_FUSE,Power Core
+DESC_FUSE,A sealed energy cell with copper contacts. The casing is marked B4 GENERATOR ARRAY.
 ITEM_ORISON_CARD,Orison Security Card
 DESC_ORISON_CARD,A security card with the Orison mark. Opens the security wing.
 ITEM_LIFT_KEY,Lift Key
 DESC_LIFT_KEY,A heavy key on a lanyard marked SERVICE LIFT.
+ITEM_FLASHLIGHT,Flashlight
+DESC_FLASHLIGHT,Waterproof inspection light. Activates automatically in dark passages.
 ITEM_VALVE_HANDLE,Valve Handle
 DESC_VALVE_HANDLE,A detachable handle for a valve wheel.
 ITEM_TRAM_KEY,Tram Key
@@ -252,12 +265,12 @@ MESH_LEVER,lever
 DESC_LEVER,A heavy lever.
 MESH_LEVER_DOWN,lever
 DESC_LEVER_DOWN,A heavy lever.
-MESH_FUSE_BOX,fuse box
-DESC_FUSE_BOX,An industrial fuse box with three empty sockets.
+MESH_FUSE_BOX,power core array
+DESC_FUSE_BOX,A generator control panel with three slots for power cores.
 MESH_VALVE_WHEEL,valve
 DESC_VALVE_WHEEL,A valve. The handle is missing.
-MESH_DATA_CASE,sealed case
-DESC_DATA_CASE,A sealed containment case.
+MESH_DATA_CASE,wall-mounted data core dock
+DESC_DATA_CASE,A biometric dock for a sealed data core.
 MESH_PATRON_CORE,the Patron's core
 DESC_PATRON_CORE,"The Patron's core: a column of light and cable, beating like a heart."
 MESH_OFFICE_CHAIR,office chair
@@ -293,3 +306,8 @@ MESH_IV_STAND,IV stand
 DESC_IV_STAND,"An IV stand on wheels, a bag still hanging from it."
 MESH_MED_CART,medical cart
 DESC_MED_CART,A medical cart with drawers.
+
+ITEM_GUN_LOCKER,Sidearm locker
+ITEM_GUN_LOCKER_OPEN,Sidearm locker (open)
+DESC_GUN_LOCKER,A reinforced sidearm locker with a wireless ID reader.
+LOCKER_WIRELESS_ID,It's scanning for a wireless ID. Maybe that suit has one.

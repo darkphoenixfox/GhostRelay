@@ -1,7 +1,7 @@
 ## What the game asks about an item or a mesh type by its id. The answers come
 ## from the Library (D-152, res://assets/library.json), set in the editor;
 ## nothing about a kind is written here.
-## Where she carries an item (D-086) follows its type: the belt (5 units, "size"
+## Where she carries an item (D-086) follows its type: the inventory (10 units, "size"
 ## units per stack), including keys, weapon slots, or nowhere.
 extends RefCounted
 

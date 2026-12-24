@@ -2,6 +2,8 @@
 // right-handed, y up). Two builders: the room itself (floor, walls, ceiling,
 // props: what the backdrop shows, used by the views and the export) and the
 // editing helpers (cameras, zones, spawns, enemies, items, lights, handles).
+import { lightEnergy } from "../../../shared/roomArt";
+import { bakeArchitecture, type Wall } from "../../../shared/architecture";
 import * as THREE from "three";
 import { libraryStore } from "../lib";
 import { particleEmitter } from "../particles";
@@ -43,7 +45,7 @@ export function polyMesh(poly: Poly, y: number, mat: THREE.Material): THREE.Mesh
 /** Wall faces along each floor edge, wound to face into the room: one mesh a
  *  wall, each knowing its edge (userData.edge: a point and the outward normal,
  *  in x, z), so a camera behind it can leave it out (D-313). */
-function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Group {
+function walls(floor: Poly, height: number, mat: THREE.Material, overrides: Wall[] = []): THREE.Group {
   let area = 0;
   for (let i = 0; i < floor.length; i++) {
     const a = floor[i];
@@ -52,6 +54,8 @@ function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Group {
   }
   const group = new THREE.Group();
   for (let i = 0; i < floor.length; i++) {
+    const h = overrides[i]?.height ?? height;
+    if (!h) continue;
     const pos: number[] = [];
     const [ax, az] = floor[i];
     const [bx, bz] = floor[(i + 1) % floor.length];
@@ -71,7 +75,10 @@ function walls(floor: Poly, h: number, mat: THREE.Material): THREE.Group {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat);
+    const tint = overrides[i]?.color;
+    const paint = tint ? mat.clone() : mat;
+    if(tint && "color" in paint) (paint.color as THREE.Color).setRGB(...tint);
+    const m = new THREE.Mesh(g, paint);
     m.userData.edge = [ax, az, -nx, -nz];
     group.add(m);
   }
@@ -216,6 +223,7 @@ export interface RoomOptions {
 }
 
 /** The room as the backdrop shows it: floor, walls, ceiling, props. */
+const skylines = new Map<string, THREE.Texture>();
 export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
   const root = new THREE.Group();
   const cols = spec.colors ?? {};
@@ -225,13 +233,41 @@ export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
   const floor = polyMesh(spec.floor, 0, floorMat);
   floor.receiveShadow = true;
   floor.name = "floor";
-  root.add(floor);
+  const arch = spec.architecture;
+  if (!arch?.steps.some(f=>f.cut==="floor")) root.add(floor);
+  if (arch) {
+    for (const surface of bakeArchitecture(spec.floor,arch,cols.floor).surfaces) {
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(surface.vertices.flat(),3));
+      geo.computeVertexNormals();
+      const mesh=new THREE.Mesh(geo,material(new THREE.Color(...surface.color),o.shading,{side:THREE.DoubleSide}));
+      mesh.name=surface.id;
+      mesh.userData.body=surface.id;
+      mesh.castShadow=mesh.receiveShadow=true;
+      root.add(mesh);
+    }
+  }
   const side = o.forExport ? THREE.DoubleSide : THREE.FrontSide;
-  const w = walls(spec.floor, h, material(linearColor(cols.wall, [0.18, 0.17, 0.22]), o.shading, { rough: 0.8, side }));
+  const w = walls(spec.floor, h, material(linearColor(cols.wall, [0.18, 0.17, 0.22]), o.shading, { rough: 0.8, side }), arch?.walls);
   w.traverse((n) => (n.receiveShadow = true));
   w.name = "walls";
   root.add(w);
-  if (o.ceiling) {
+  if (spec.outdoor && !o.forExport && o.shading === "lit") {
+    const path = arch?.sky ?? "assets/source/lowtide/sky.png";
+    let skyline=skylines.get(path);
+    if (!skyline) {
+      skyline = new THREE.TextureLoader().load(assetUrl(path), o.onLoad);
+      skylines.set(path,skyline);
+      skyline.colorSpace = THREE.SRGBColorSpace;
+    }
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(48, 64, 32),
+      new THREE.MeshBasicMaterial({ map: skyline, side: THREE.BackSide, depthWrite: false }));
+    sky.scale.x = -1;
+    sky.raycast = () => {};
+    sky.name = "skyline";
+    root.add(sky);
+  }
+  if (o.ceiling && !spec.outdoor) {
     const c = polyMesh(spec.floor, h, material(linearColor(cols.ceiling, [0.05, 0.05, 0.06]), o.shading, { side: THREE.DoubleSide }));
     c.name = "ceiling";
     root.add(c);
@@ -247,10 +283,17 @@ export function buildRoom(spec: RoomSpec, o: RoomOptions): THREE.Group {
 /** The room's lights as three.js point lights (the "lit" view). */
 export function buildLights(spec: RoomSpec, shadows: boolean): THREE.Group {
   const g = new THREE.Group();
-  for (const l of spec.lights ?? []) {
-    const p = new THREE.PointLight(linearColor(l.color, [1, 1, 1]), (l.power ?? 300) * LIGHT_SCALE, l.range ?? 8, 2);
+  const sync = spec.environment?.lights === "sync";
+  for (const [i,l] of (spec.lights ?? []).entries()) {
+    const range = l.range ?? 8;
+    const colour = linearColor(l.color,[1,1,1]);
+    if (sync) colour.convertSRGBToLinear();
+    const strength = sync
+      ? lightEnergy(spec.environment,l.energy) * 2.2 * (0.5 + 0.053 * range) * (i < 4 ? 1 : 0.55)
+      : (l.power ?? 300) * LIGHT_SCALE;
+    const p = new THREE.PointLight(colour, strength, range, sync ? 0.7 : 2);
     p.position.set(...l.pos);
-    p.castShadow = shadows;
+    p.castShadow = shadows && (!sync || i < 4);
     p.shadow.mapSize.set(1024, 1024);
     p.shadow.bias = -0.002;
     g.add(p);
@@ -530,7 +573,7 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
       body.add(m);
       g.add(body);
     }
-    if (def?.block) {   // the floor it blocks
+    if (def?.block && (ms.dynamic || !states.find((q) => q.id === stId)?.passable)) {   // the floor it blocks
       const side = Math.abs(Math.round(ms.yaw ?? 0)) % 180 === 90;
       const [sx, , sz] = ms.scale ?? [1, 1, 1];
       // The game's block follows quarter turns only, sized with the mesh (D-195): shown as the game has it.

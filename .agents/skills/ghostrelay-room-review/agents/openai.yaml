@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ghost Relay Room Review"
+  short_description: "Review and compare fixed-camera rooms in Ghost Relay"
+  default_prompt: "Use $ghostrelay-room-review to review the next Ghost Relay room and show all current cameras before edits."

@@ -18,9 +18,27 @@ static func build(room: Dictionary, spec: Dictionary) -> Node3D:
 		pts.append(Vector2(p[0], p[1]))
 	var ccw := _area(pts) > 0.0
 	var tris := Geometry2D.triangulate_polygon(pts)
-	root.add_child(_mi(_flat(pts, tris, 0.0, ccw, true), _mat(cols.get("floor", [0.12, 0.12, 0.15]), 0.0, false)))
-	root.add_child(_mi(_flat(pts, tris, h, ccw, false), _mat(cols.get("ceiling", [0.05, 0.05, 0.06]), 0.0, false)))
-	root.add_child(_mi(_walls(pts, h, ccw), _mat(cols.get("wall", [0.18, 0.17, 0.22]), 0.0, false)))
+	var cut_floor := false
+	for surface in room.get("surfaces", []):
+		cut_floor = cut_floor or surface.id == "floor"
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		append_surface(st, surface.vertices)
+		root.add_child(_mi(st.commit(), _mat(surface.color, 0.0, false)))
+	if not cut_floor:
+		root.add_child(_mi(_flat(pts, tris, 0.0, ccw, true), _mat(cols.get("floor", [0.12, 0.12, 0.15]), 0.0, false)))
+	if not room.get("outdoor", false):
+		root.add_child(_mi(_flat(pts, tris, h, ccw, false), _mat(cols.get("ceiling", [0.05, 0.05, 0.06]), 0.0, false)))
+	var walls: Array = room.get("walls", [])
+	var colour: Array = cols.get("wall", [0.18, 0.17, 0.22])
+	if walls.is_empty():
+		root.add_child(_mi(_walls(pts, h, ccw), _mat(colour, 0.0, false)))
+	else:
+		for i in pts.size():
+			var side: Dictionary = walls[i] if i < walls.size() else {}
+			var height := float(side.get("height", h))
+			if height > 0.0:
+				root.add_child(_mi(_walls(pts, height, ccw, i), _mat(side.get("color", colour), 0.0, false)))
 	for pr in spec.get("props", []):
 		if pr.has("model"):
 			continue
@@ -148,10 +166,23 @@ static func _flat(pts: PackedVector2Array, tris: PackedInt32Array, y: float, ccw
 
 
 ## A face along each floor edge, facing into the room (as the shadow catcher's).
-static func _walls(pts: PackedVector2Array, h: float, ccw: bool) -> Mesh:
+static func append_surface(st: SurfaceTool, vertices: Array) -> void:
+	for i in range(0, vertices.size(), 3):
+		var tri := PackedVector3Array()
+		for j in [0, 1, 2]:
+			var v: Array = vertices[i + j]
+			tri.append(Vector3(v[0], v[1], v[2]))
+		st.set_normal((tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized())
+		for j in [0, 2, 1]:
+			st.add_vertex(tri[j])
+
+
+static func _walls(pts: PackedVector2Array, h: float, ccw: bool, side := -1) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in pts.size():
+		if side >= 0 and i != side:
+			continue
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
 		var e := (b - a).normalized()

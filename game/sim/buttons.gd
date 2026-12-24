@@ -40,6 +40,7 @@ const EVADE := 1 << 28
 ## Held: she aims the gun in her hand (D-166). L2 on a pad (D-351), Q on the keyboard.
 const AIM := 1 << 29
 const MAP := 1 << 30
+const SETTINGS := 1 << 31   # direct terminal shortcut (Esc or click)
 
 
 ## The mask with the D-pad's buttons as directions too: for menus and windows.

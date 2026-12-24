@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { clampDoorPoint, constrainDoorZone, isRound, type RoomSpec, type Vec2, type Vec3, type MeshShape } from "../../../shared/schema.ts";
 import { buildHelpers, buildLights, buildRoom, dispose, gradientRig, selOf, zoneOverlay, type Shading, type Show } from "./scene";
 import { asItem, clone, moveBy, polyOf, r3, resizeProp, sameItem, type Sel } from "./model";
+import { subwayDepth } from "./subwayDepth";
+import FaceSketch from "./FaceSketch";
 import ViewCube, { type CubeRig } from "./ViewCube";
 import { snapToObjects, type Guide, type Moving } from "../../../shared/snapping.ts";
 
@@ -122,6 +127,9 @@ function applyHandle(spec: RoomSpec, sel: Sel, o: THREE.Object3D, start: THREE.V
 }
 
 interface Props {
+  modelling?: boolean;
+  stepIndex:number;
+  selectStep:(i:number)=>void;
   spec: RoomSpec;
   sel: Sel;
   setSel: (s: Sel, add?: boolean) => void;
@@ -154,7 +162,7 @@ export default function Viewport(p: Props) {
   const [frame, setFrame] = useState({ x: 0, y: 0, w: 1, h: 1 });
   const [, bump] = useState(0);
   const st = useRef<{
-    renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
+    edges: THREE.Scene; renderer: THREE.WebGLRenderer; scene: THREE.Scene; persp: THREE.PerspectiveCamera; top: THREE.OrthographicCamera;
     cam: THREE.PerspectiveCamera; orbit: OrbitControls; tc: TransformControls; content: THREE.Group; lights: THREE.Group;
     clay: THREE.Group; picks: THREE.Object3D[]; dragging: boolean; start: THREE.Vector3; guides: THREE.Group;
     pip: THREE.PerspectiveCamera; pipSrc: THREE.PerspectiveCamera | null; pipZone: THREE.Group | null; helpers: THREE.Group | null;
@@ -207,7 +215,7 @@ export default function Viewport(p: Props) {
     clay.add(key);
     const guides = new THREE.Group();   // the lines a snap caught on (D-066)
     scene.add(content, lights, clay, guides);
-    const s = { renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, pip: new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200), pipSrc: null as THREE.PerspectiveCamera | null, pipZone: null as THREE.Group | null, helpers: null as THREE.Group | null, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
+    const s = { edges:new THREE.Scene(), renderer, scene, persp, top, cam, orbit, tc, content, lights, clay, guides, gizmos, paint, paintCam, pip: new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 200), pipSrc: null as THREE.PerspectiveCamera | null, pipZone: null as THREE.Group | null, helpers: null as THREE.Group | null, picks: [] as THREE.Object3D[], dragging: false, start: new THREE.Vector3() };
     const showGuides = (gs: Guide[], at: THREE.Vector3) => {
       for (const c of [...guides.children]) {
         guides.remove(c);
@@ -533,6 +541,12 @@ export default function Viewport(p: Props) {
       const q = props.current;
       const hit = pickAt(e);
       const add = e.shiftKey || e.ctrlKey || e.metaKey;
+      if(q.modelling&&!add){
+        const room=s.content.children.find(o=>o.userData.surfaces);
+        const first=room&&ray.intersectObject(room,true).find(h=>h.object.visible&&(h.object as THREE.Mesh).isMesh);
+        const index=q.spec.architecture?.steps.findIndex(f=>f.id===first?.object.userData.body)??-1;
+        if(index>=0&&first&&(!hit||first.distance<=hit.distance+.001)){q.selectStep(index);return}
+      }
       const picked = hit ? selOf(hit.object) : null;
       if (add && !picked) return;   // Shift or Ctrl on empty space keeps the selection
       q.setSel(add ? asItem(picked) : picked, add);
@@ -589,6 +603,7 @@ export default function Viewport(p: Props) {
           paint.material.opacity = q.backdropOpacity;
           renderer.render(paint, paintCam);
         }
+        renderer.render(s.edges,cam);
         renderer.clearDepth();
         renderer.render(gizmos, cam);
         renderer.autoClear = true;
@@ -606,6 +621,7 @@ export default function Viewport(p: Props) {
         }
         renderer.render(scene, q.view === "top" ? top : persp);
         renderer.autoClear = false;
+        renderer.render(s.edges,q.view==="top"?top:persp);
         renderer.clearDepth();
         renderer.render(gizmos, q.view === "top" ? top : persp);
         renderer.autoClear = true;
@@ -672,6 +688,7 @@ export default function Viewport(p: Props) {
       tc.disconnect();   // not dispose(): in three r169 it still calls Object3D.traverse and throws
       scene.remove(tc.getHelper());
       orbit.dispose();
+      dispose(s.edges);
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
@@ -799,13 +816,21 @@ export default function Viewport(p: Props) {
   // Rebuild the scene from the spec.
   useEffect(() => {
     const s = st.current!;
-    for (const g of [s.content, s.lights]) {
+    for (const g of [s.content, s.lights, s.edges]) {
       for (const c of [...g.children]) {
         g.remove(c);
         dispose(c);
       }
     }
     const room = buildRoom(p.spec, { shading: p.shading, ceiling: p.view === "cam", onLoad: () => bump((n) => n + 1) });
+    if (p.view === "cam" && p.spec.id === "lt_subway") {
+      const c = p.spec.cameras[p.camIndex] ?? p.spec.cameras[0];
+      s.cam.fov = c.fov ?? 50;
+      s.cam.position.set(...c.pos);
+      s.cam.lookAt(...c.look);
+      s.cam.updateMatrixWorld();
+      subwayDepth(p.spec, c, room, s.cam);
+    }
     room.userData.surfaces = true;   // what emitters are placed on (D-202)
     s.content.add(room);
     // Hidden props (D-064): not drawn and not clickable, unless selected. Lights still light the room.
@@ -860,28 +885,32 @@ export default function Viewport(p: Props) {
       s.tc.setScaleSnap(p.snap ? 0.05 : null);
       s.tc.attach(h);
     }
-    // Several selected (D-191): each gets a box around it.
-    if (p.extra.length) {
-      const all = [p.sel, ...p.extra];
-      const boxes: THREE.Object3D[] = [];
-      const walk = (o: THREE.Object3D) => {
-        const v = o.userData.sel as Sel | undefined;
-        if (v && all.some((x) => sameItem(v, x)) && o.visible) {
-          const b = new THREE.Box3().setFromObject(o);
-          if (!b.isEmpty()) {
-            b.expandByScalar(0.04);
-            const helper = new THREE.Box3Helper(b, sameItem(v, p.sel) ? 0x22d3ee : 0x67e8f9);
-            (helper.material as THREE.LineBasicMaterial).depthTest = false;
-            helper.renderOrder = 5;
-            boxes.push(helper);
-          }
-          return;
-        }
-        o.children.forEach(walk);
+    // Independent pass above the painting, before the gizmo. Share the source
+    // transform so edges follow dragging without modifying cached GLB objects.
+    const step=p.modelling?p.spec.architecture?.steps[p.stepIndex]:undefined;
+    const body=step?.cut??step?.join??step?.id;
+    const selected=[p.sel,...p.extra].filter(Boolean);
+    if(body||selected.length)s.content.traverseVisible(o=>{
+      if(!(o instanceof THREE.Mesh)||!o.geometry.attributes.position)return;
+      const owner=selOf(o);
+      const sketch=body&&o.userData.body===body;
+      if(!sketch&&(!owner||!selected.some(v=>sameItem(owner,v))))return;
+      if(owner?.k==="floor"||owner?.k==="camera")return;
+      const edges=new THREE.EdgesGeometry(o.geometry,22);
+      if(!edges.attributes.position.count){edges.dispose();return}
+      const geometry=new LineSegmentsGeometry().fromEdgesGeometry(edges);
+      edges.dispose();
+      const mat=new LineMaterial({color:sketch||sameItem(owner,p.sel)?0x22e6ff:0xffc15c,
+        linewidth:2.25,depthWrite:false,toneMapped:false});
+      mat.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace("gl_Position = clip;", "gl_Position = clip; gl_Position.z -= 0.00006 * clip.w;");
       };
-      walk(s.content);
-      for (const b of boxes) s.content.add(b);
-    }
+      const line=new LineSegments2(geometry,mat);
+      line.matrixAutoUpdate=false;
+      line.matrixWorldAutoUpdate=false;
+      line.matrixWorld=o.matrixWorld;
+      s.edges.add(line);
+    });
     // The camera view looks through the chosen camera.
     const c = p.spec.cameras[p.camIndex] ?? p.spec.cameras[0];
     // Through a camera, gradient shading previews as the export will render it (D-072).
@@ -903,6 +932,10 @@ export default function Viewport(p: Props) {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <div ref={host} className="absolute inset-0" />
+      {p.modelling && p.view!=="cam" && <FaceSketch key={p.spec.id+p.view} spec={p.spec} commit={p.commit} rig={()=>{
+        const s=st.current,root=s?.content.children.find(c=>c.userData.surfaces);
+        return s&&root?{camera:p.view==="top"?s.top:s.persp,root}:null;
+      }}/> }
       {p.view === "persp" && <ViewCube rig={cubeRig} />}
       {p.view === "persp" && p.sel?.k === "camera" && p.spec.cameras[p.sel.i] && (
         <div className="absolute pointer-events-none border border-sky-400/80 rounded-sm shadow-lg" aria-label="Camera view"

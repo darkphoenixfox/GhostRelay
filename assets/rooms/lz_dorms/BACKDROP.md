@@ -1,80 +1,29 @@
 # Staff dorms (`lz_dorms`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Search the west lockers for the armory code and the low southeast bunk for the photograph.
 
 ## The room
 
-Warm reading lights pick out blankets, taped photographs and dented lockers. High bunks follow the east and west walls. Four low beds form two short rows in the middle, each with a storage drawer, pillow and folded towel or discarded pad. Keep the centre patrol lane open. A small kettle table sits near the south wall with loose seating.
+The 15.07 × 9.91 m dorm has eight double sleeping pods along the north and south walls. Four tubular cots split the floor into two aisles. Leave the cross passage open between the centre pairs for the patrol. Keep the east corridor threshold and the sealed showers clear. The locker with the note is on the west wall, the photograph on the southeast bed and the kettle table beside the south bunks.
 
-The floor spans 15.07 m east to west and 9.91 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
+## Camera coverage
 
-### Exits
+- **A** covers the west lockers, table and Blodex bed.
+- **B** looks along the centre cots from the west, across the patrol route.
+- **C** looks down the aisle to the east door and photograph.
+- **D** frames the shower shutter between two pods on approach.
+- **Fight** covers the northeast aisle by the corridor door.
 
-- **B3 west corridor** at (7.26, -2.455)
+## Rebuild
 
-Leave enemies and pickups out of the painting. The game also draws `bucket`, `cardboard_box`, `plastic_chair`, `stool`, `dorm_bunk` and `dorm_bunk_used`.
+Save layout and lights in the room editor. Blocking props define the pod, locker, cot, case and bag footprints. The chair, stool, bucket, cardboard box, pickups, enemies and haze are live game objects. Keep the floor, lights and camera data in spec.json.
 
-## Camera a
+The industrial compiler calls scripts/room_art/dorms.py. Locker faces and blanket folds sample the supplied reference in library/inset_berths.png. The photograph on the lower east bed uses library/inset_first_day.png, copied from assets/scenes/first_day.png. Refresh that copy if the story artwork changes. If the frame changes, run the following from the project root before rendering.
 
-From (2.3, 2.83, -0.65) looking at (-5.034, 0.335, -0.167), field of view 64.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+```powershell
+& C:/Users/Phoenixfox/dev/forma/target/release/forma.exe eval --strict --scene --out scripts/room_art/library/berth.glb --render temp/room-art/berth.png scripts/room_art/library/berth.forma
+```
 
-Show the west bunks and lockers together. Reserve the low bunk surface for a pickup.
-
-In view, nearest first
-
-- bunk (center, 9.4 m)
-- bunk (center, 9.8 m)
-- bunk (right, 9.9 m)
-- lockers (left, 10.7 m)
-
-## Camera b
-
-From (-7.3, 2.83, 0.1) looking at (0, 0.425, 0.026), field of view 65.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Look across the dormitory to the entrance. Leave space to walk around the kettle table.
-
-In view, nearest first
-
-- bunk (left, 2.2 m)
-- sealed showers access (right, 8.9 m)
-- table (right, 9.3 m)
-- bunk (center, 14.4 m)
-- bunk (center, 14.4 m)
-- bunk with the photograph (center, 14.9 m)
-- bunk (center, 15.0 m)
-- B3 west corridor door (center, 15.1 m)
-
-## Camera c
-
-From (-2.28, 2.8, 0.48) looking at (5.03, 0.363, 0.125), field of view 65.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Make the gap in the east bunks read as a doorway. The photograph belongs at the southern end of this row.
-
-In view, nearest first
-
-- table (right, 5.0 m)
-- bunk (center, 9.5 m)
-- bunk (center, 9.5 m)
-- bunk with the photograph (right, 10.1 m)
-- B3 west corridor door (center, 10.3 m)
-- bunk (left, 10.6 m)
-
-## Camera fight
-
-From (-0.9, 2.6, 0.6) looking at (4.202, 0.022, -3.71), field of view 37.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
-
-Hold a closer view of the northeast entrance and the open floor where the runner closes in.
-
-In view, nearest first
-
-- bunk (right, 8.1 m)
-- B3 west corridor door (right, 9.1 m)
-- bunk (right, 9.4 m)
-
-## Paint notes
-
-- Show the sealed showers entrance as solid double doors with a red reader and a matching red light above.
-- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
-- Show functional doors closed and keep their thresholds clear.
+Render and install all five views together with their art depths and the West B3 portrait. Refresh the environment map with `python scripts/tools/room_env.py lz_dorms`.

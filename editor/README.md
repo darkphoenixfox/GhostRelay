@@ -97,3 +97,29 @@ In the room inspector, choose an occupied vessel and a named inactive landing en
 Clear the selection in a room and expand **Map and sound**. Choose a foot surface and a looping source. Set its X/Z coordinates in room metres and adjust the near volume in dB. Place it at a visible source such as a rack, grille, pipe or pump. Leave it off for silence. Loose prop impacts follow the mesh material and weight.
 
 Select puzzle conditions from the room's locked doors, event flags and key offers. Choose completion flags that remain set. A counter that increases on a failed attempt would clear the marker early. Each visited room shows one amber exclamation mark until all selected conditions hold. The inventory map reads the room spec directly. Left and right switch visited floors. Letters identify unexplored destinations, while numbers identify narrow visited rooms.
+
+### Fit a swing door from a room painting
+
+Select the door and choose **Fit from room painting** under **Door sequence**. Pick a camera with the complete door visible. Scroll the full-size image and mark each rectangle clockwise from its top left, following the prompts for the leaf, left jamb, right jamb and top bar. Review the composite before **Replace both paintings**. This saves both PNGs immediately. Check the hinge side and push direction in the fitter and save the room. Repeat from the opposite room with the hinge mirrored.
+
+To rebuild the Tank Room and Hall pair from the editor directory, run `node --import tsx scripts/projectDoors.ts shared/relayDoor.json` with FFmpeg and ffprobe on PATH. The file records source corners in pixels. Recheck them after changing either camera or painting.
+
+### Message tablets
+
+Use **Add → Message tablet** in a room. Right-clicking an upward-facing desk surface places the tablet there. Otherwise move it into place and use **Drop onto the surface below**. Each new tablet has a unique mesh ID and a matching **Read tablet…** event. Use Add for each independent message.
+
+Select the tablet and expand its read event. **What it shows** holds the full text, including any code. Wrap quoted passages in underscores to highlight them. **Tablet sender**, **Tablet subject** and **Tablet preview** fill the device screen in the game. Keep them short for readability. **Keep it in NOTES** stores the message under its subject and room. Leave the Preview model field blank to display the placed object.
+
+The editor shows the base model. The game draws the screen from the event. An unconditional interaction supplies the placed display. Conditional messages appear when read, so locked clues are not exposed early. To show a tablet from another interaction use the **glass_phone** preview model on a read action.
+
+### Quick light checks
+
+Select the floor and adjust **In-game brightness**. Save while the debug game is running to see the result on the backdrop, props and character. Use 100% to return to the baked lighting. This display adjustment leaves Blender renders, depth, menus and door transitions unchanged.
+
+### Fallen staff
+
+In Library → Meshes use `staff_seated` against a wall or `staff_slumped` over a table. Place as a loose box at floor level with 76 kg mass. The Ragdoll toggle requires the flat staff rig exported by `scripts/tools/staff_poses.py`. The separate Body / flesh impact setting selects wet strikes and muffled landings. Set both on the mesh type to reuse them in every room.
+
+### Washbay curtain
+
+Place `pvc_strips` from the mesh library with the origin on the floor. Turn or scale the entire assembly to fit. Its default opening spans 2.64 m. Leave it non-blocking and fixed. The game animates each strip independently when the player or a standing enemy walks through. Preview the motion in Godot.

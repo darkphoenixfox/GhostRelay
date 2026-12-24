@@ -1,5 +1,10 @@
 {
  "id": "lz_security",
+ "environment": {
+  "exposure": -0.56,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -3.615,
@@ -32,121 +37,6 @@
   ]
  },
  "props": [
-  {
-   "name": "monitors",
-   "pos": [
-    -0.44,
-    1,
-    -5.3
-   ],
-   "size": [
-    4,
-    1.6,
-    0.4
-   ],
-   "color": [
-    0.1,
-    0.1,
-    0.12
-   ],
-   "relief": "monitor"
-  },
-  {
-   "name": "monitor_glow",
-   "pos": [
-    -0.44,
-    1.1,
-    -5.08
-   ],
-   "size": [
-    3.8,
-    1.4,
-    0.02
-   ],
-   "color": [
-    0.3,
-    0.75,
-    1
-   ],
-   "emit": 2
-  },
-  {
-   "name": "desk",
-   "pos": [
-    -0.44,
-    0,
-    -4.54
-   ],
-   "size": [
-    4,
-    0.8,
-    0.8
-   ],
-   "color": [
-    0.1,
-    0.1,
-    0.12
-   ],
-   "block": true,
-   "relief": "console"
-  },
-  {
-   "name": "safe",
-   "pos": [
-    3.565,
-    1,
-    3.133
-   ],
-   "size": [
-    0.1,
-    0.7,
-    0.7
-   ],
-   "color": [
-    0.32,
-    0.34,
-    0.37
-   ],
-   "relief": "switch"
-  },
-  {
-   "name": "cell",
-   "pos": [
-    -2.8,
-    0,
-    4.1
-   ],
-   "size": [
-    1.6,
-    2.6,
-    2.6
-   ],
-   "color": [
-    0.2,
-    0.2,
-    0.22
-   ],
-   "block": true,
-   "relief": "cell"
-  },
-  {
-   "name": "logo",
-   "pos": [
-    1.32,
-    2.2,
-    -5.47
-   ],
-   "size": [
-    1.2,
-    0.6,
-    0.02
-   ],
-   "color": [
-    0.75,
-    0.77,
-    0.78
-   ]
-  },
   {
    "name": "door_lz_east_b3",
    "pos": [
@@ -184,182 +74,431 @@
     0.12
    ],
    "rot": 90
+  },
+  {
+   "name": "desk",
+   "pos": [
+    -3.04,
+    0,
+    -0.22
+   ],
+   "size": [
+    0.9,
+    0.8,
+    4.24
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "return_desk",
+   "pos": [
+    -2.08,
+    0,
+    2.32
+   ],
+   "size": [
+    2.82,
+    0.8,
+    0.84
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "monitors",
+   "pos": [
+    -3.398,
+    1.42,
+    -0.22
+   ],
+   "size": [
+    0.18,
+    1.12,
+    3.98
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ]
+  },
+  {
+   "name": "cell",
+   "pos": [
+    -1.46,
+    0,
+    -4.025
+   ],
+   "size": [
+    0.18,
+    3,
+    2.95
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "bars_l",
+   "pos": [
+    0.42,
+    0,
+    -2.685
+   ],
+   "size": [
+    1.1,
+    2.26,
+    0.072
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "bars_r",
+   "pos": [
+    2.39,
+    0,
+    -2.685
+   ],
+   "size": [
+    0.6,
+    2.26,
+    0.072
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "pier",
+   "pos": [
+    3.15,
+    0,
+    -2.71
+   ],
+   "size": [
+    0.92,
+    3,
+    0.36
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "safe",
+   "pos": [
+    3.135,
+    0.91,
+    -2.433
+   ],
+   "size": [
+    0.664,
+    0.76,
+    0.19
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ]
+  },
+  {
+   "name": "cot",
+   "pos": [
+    -0.81,
+    0,
+    -4.24
+   ],
+   "size": [
+    0.735,
+    0.48,
+    1.99
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "seat",
+   "pos": [
+    2.02,
+    0,
+    -5.052
+   ],
+   "size": [
+    2.33,
+    0.46,
+    0.59
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "custody_note",
+   "pos": [
+    1.6,
+    0.462,
+    -4.958
+   ],
+   "size": [
+    0.22,
+    0.013,
+    0.29
+   ],
+   "color": [
+    0.21,
+    0.22,
+    0.23
+   ]
+  },
+  {
+   "name": "booking_wall",
+   "pos": [
+    -0.75,
+    0,
+    -2.685
+   ],
+   "size": [
+    1.24,
+    2.26,
+    0.072
+   ],
+   "color": [
+    0.2,
+    0.22,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "evidence",
+   "pos": [
+    -1.54,
+    0,
+    5.04
+   ],
+   "size": [
+    3.61,
+    2.06,
+    0.689
+   ],
+   "color": [
+    0.19,
+    0.21,
+    0.23
+   ],
+   "block": true
+  },
+  {
+   "name": "intake",
+   "pos": [
+    3.245,
+    0,
+    2.97
+   ],
+   "size": [
+    0.49,
+    0.47,
+    2.74
+   ],
+   "color": [
+    0.29,
+    0.3,
+    0.29
+   ],
+   "block": true
   }
  ],
  "lights": [
   {
+   "name": "cctv",
    "pos": [
-    -0.44,
-    2.7,
-    -1.741
+    -2.55,
+    1.98,
+    -0.21
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.53,
+    0.81,
+    0.94
    ],
-   "power": 250,
-   "energy": 1,
-   "range": 7
+   "power": 125,
+   "energy": 0.96,
+   "range": 4.8
   },
   {
+   "name": "alarm",
    "pos": [
-    2.199,
-    2.7,
-    2.611
+    0.81,
+    2.36,
+    -1.47
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    1,
+    0.115,
+    0.044
    ],
-   "power": 150,
-   "energy": 0.6,
-   "range": 7
+   "power": 125,
+   "energy": 0.66,
+   "range": 3.4
   },
   {
-   "name": "ceiling_0",
+   "name": "duty",
    "pos": [
-    -1.808,
-    2.8,
-    -3.667
+    -1.56,
+    2.52,
+    1.29
    ],
    "color": [
-    0.75,
     0.88,
-    1
+    0.925,
+    0.91
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 125,
+   "energy": 0.89,
+   "range": 5
   },
   {
-   "name": "ceiling_1",
+   "name": "intake",
    "pos": [
-    -1.808,
-    2.8,
-    0
+    0.74,
+    2.5,
+    3.54
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.79,
+    0.842,
+    0.85
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 125,
+   "energy": 0.86,
+   "range": 5.3
   },
   {
-   "name": "ceiling_2",
+   "name": "detention",
    "pos": [
-    -1.808,
-    2.8,
-    3.667
+    1.78,
+    2.49,
+    -3.78
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.69,
+    0.815,
+    0.8
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 125,
+   "energy": 0.96,
+   "range": 3.85
   },
   {
-   "name": "ceiling_3",
+   "name": "armory",
    "pos": [
-    1.808,
-    2.8,
-    -3.667
+    -1.72,
+    2.54,
+    -3.96
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.774,
+    0.91,
+    0.93
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 125,
+   "energy": 0.77,
+   "range": 4.5
   },
   {
-   "name": "ceiling_4",
+   "name": "safe",
    "pos": [
-    1.808,
-    2.8,
-    0
+    2.63,
+    2.45,
+    -1.39
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.985,
+    0.843,
+    0.66
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
-  },
-  {
-   "name": "monitor_glow_glow",
-   "pos": [
-    -0.397,
-    1.8,
-    -4.582
-   ],
-   "color": [
-    0.3,
-    0.75,
-    1
-   ],
-   "power": 70,
-   "energy": 0.5,
-   "range": 3
+   "power": 125,
+   "energy": 0.65,
+   "range": 3.65
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    0.64,
-    2.86,
-    3.49
+    2.19,
+    1.61,
+    4.21
    ],
    "look": [
-    0.083,
-    0.081,
-    -2.757
+    -0.27,
+    1.22,
+    -1.51
    ],
-   "fov": 64,
+   "fov": 56,
    "zone": [
     [
      -3.615,
-     0
+     0.86
     ],
     [
      3.615,
-     0
+     0.86
     ],
     [
      3.615,
-     -5.5
+     -2.66
     ],
     [
      -3.615,
-     -5.5
+     -2.66
     ]
    ]
   },
   {
    "id": "b",
    "pos": [
-    0.7,
-    2.73,
-    -3.56
+    -0.45,
+    2.38,
+    -2.16
    ],
    "look": [
-    0.082,
-    0.087,
-    2.758
+    0.12,
+    0.93,
+    3.54
    ],
-   "fov": 63.4,
+   "fov": 64,
    "zone": [
     [
      -3.615,
@@ -371,43 +510,107 @@
     ],
     [
      3.615,
-     0
+     0.86
     ],
     [
      -3.615,
-     0
+     0.86
+    ]
+   ]
+  },
+  {
+   "id": "cell",
+   "pos": [
+    0.86,
+    2.69,
+    -5.11
+   ],
+   "look": [
+    0.96,
+    0.68,
+    -3.84
+   ],
+   "fov": 89,
+   "zone": [
+    [
+     -1.46,
+     -2.66
+    ],
+    [
+     3.615,
+     -2.66
+    ],
+    [
+     3.615,
+     -5.5
+    ],
+    [
+     -1.46,
+     -5.5
+    ]
+   ]
+  },
+  {
+   "id": "door",
+   "pos": [
+    -3.18,
+    2.69,
+    -5.24
+   ],
+   "look": [
+    -2.04,
+    0.63,
+    -3.85
+   ],
+   "fov": 83,
+   "zone": [
+    [
+     -3.615,
+     -2.66
+    ],
+    [
+     -1.46,
+     -2.66
+    ],
+    [
+     -1.46,
+     -5.5
+    ],
+    [
+     -3.615,
+     -5.5
     ]
    ]
   },
   {
    "id": "fight",
    "pos": [
-    1,
-    2.83,
-    6.2
+    0.46,
+    2.51,
+    4.59
    ],
    "look": [
-    0.267,
-    -0.293,
-    0.009
+    0.22,
+    0.56,
+    -0.63
    ],
-   "fov": 53.9,
+   "fov": 60,
    "zone": [
     [
-     -2,
-     3.38
+     -2.15,
+     1.51
     ],
     [
-     2.85,
-     3.38
+     2.91,
+     1.51
     ],
     [
-     2.85,
-     -3.4
+     2.91,
+     -2.17
     ],
     [
-     -2,
-     -3.4
+     -2.15,
+     -2.17
     ]
    ],
    "combat": true
@@ -462,10 +665,10 @@
    ],
    "to": "lz_armory",
    "spawn": "from_lz_security",
-   "locked": true,
    "passage": "split",
    "sign": "ARMORY",
-   "violet": true
+   "violet": true,
+   "locked": true
   }
  ],
  "spawns": {
@@ -493,8 +696,8 @@
    "id": "cell_guard",
    "kind": "grey_guard",
    "pos": [
-    -1.32,
-    1.741
+    0.46,
+    2.85
    ],
    "yaw": 0,
    "down": true,
@@ -506,11 +709,11 @@
    "id": "chair_1",
    "type": "office_chair",
    "pos": [
-    -0.48,
+    -1.955,
     0,
-    -2.61
+    -0.95
    ],
-   "yaw": 7,
+   "yaw": 84,
    "dynamic": true,
    "weight": 12,
    "foot": [
@@ -526,11 +729,11 @@
    "id": "chair_2",
    "type": "office_chair",
    "pos": [
-    0.54,
+    -1.79,
     0,
-    3.54
+    1.15
    ],
-   "yaw": 166,
+   "yaw": 113,
    "dynamic": true,
    "weight": 12,
    "foot": [
@@ -564,51 +767,32 @@
    "round": true
   },
   {
-   "id": "dispatch_board_abandoned",
-   "type": "dispatch_board",
+   "id": "holding_gate",
+   "type": "custody_gate",
    "pos": [
-    -1.7,
-    0.814,
-    -4.55
-   ],
-   "yaw": -8
-  },
-  {
-   "id": "dispatch_station",
-   "type": "dispatch_desk",
-   "pos": [
-    -0.55,
+    1.53,
     0,
-    -1.79
+    -2.54
    ],
-   "yaw": 180
-  },
-  {
-   "id": "booking_station",
-   "type": "booking_desk",
-   "pos": [
-    0.38,
-    0,
-    2.7
-   ],
-   "yaw": 0
+   "yaw": 0,
+   "state": "closed"
   }
  ],
  "emitters": [
   {
-   "id": "monitor_sparks",
-   "preset": "sparks",
+   "id": "vent",
+   "preset": "cold_haze",
    "pos": [
-    -1.32,
-    1.6,
-    -5.1
+    -1.55,
+    2.57,
+    1.4
    ],
    "normal": [
     0,
-    0,
-    1
+    -1,
+    0
    ],
-   "rate": 0.3
+   "rate": 0.26
   }
  ],
  "events": [
@@ -767,6 +951,48 @@
      "preview": "sticky"
     }
    ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "mesh",
+    "id": "holding_gate"
+   },
+   "if": [
+    {
+     "is": "state",
+     "what": "mesh",
+     "id": "holding_gate",
+     "state": "closed"
+    }
+   ],
+   "do": [
+    {
+     "do": "sound",
+     "file": "doors/metal_door_1.wav"
+    },
+    {
+     "do": "state",
+     "mesh": "holding_gate",
+     "state": "open",
+     "room": ""
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "prop",
+    "id": "custody_note"
+   },
+   "do": [
+    {
+     "do": "read",
+     "text": "On the back of a custody form, in pencil:\n\n_They took Mara upstairs at 02:10. I watched them wheel her past the bars._\n\n_At 02:16 she came back on foot. Same split lip. Same little scar on her chin._\n\n_I asked her what she’d done with the key. She asked me who Mara was._",
+     "note": true,
+     "preview": "sticky"
+    }
+   ]
   }
  ],
  "panels": {
@@ -783,26 +1009,27 @@
   "flag:safe_taken",
   "door:to_lz_armory"
  ],
+ "sky_fill": 6,
  "foot_surface": "rubber",
  "ambience": {
   "sound": "server",
   "pos": [
-   -0.44,
-   -5.3
+   -3.3,
+   -0.25
   ],
   "db": -20
  },
- "services": "security",
  "reflect": [
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.18,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "services": "security"
 }

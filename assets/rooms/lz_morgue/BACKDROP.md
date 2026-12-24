@@ -2,7 +2,7 @@
 
 Act I, The Lazaret. Painted pass, pending director review.
 
-**In play**  The clipboard identifies drawer 2 as the fuse cache and warns about drawer 3.
+**In play**  The clipboard identifies drawer 2 as the power core cache and warns about drawer 3.
 
 ## The room
 
@@ -18,43 +18,14 @@ Leave enemies and pickups out of the painting. The game also draws `bucket`, `me
 
 ## Camera a
 
-From (0.83, 2.7, 3.16) looking at (0.075, 0.191, -2.211), field of view 59.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Show the numbered lower drawers beside the northern table and the clipboard opposite.
-
-In view, nearest first
-
-- table (center, 2.7 m)
-- B4 east corridor door (right, 4.1 m)
-- body drawer 8 (left, 4.5 m)
-- body drawer 4 (left, 4.9 m)
-- clipboard (right, 4.9 m)
-- body drawer 7 (left, 5.3 m)
-- body drawer 3 (left, 5.6 m)
-- table (center, 5.6 m)
-- body drawer 6 (left, 6.3 m)
-- body drawer 2 (left, 6.6 m)
-- body drawer 5 (left, 7.4 m)
-- body drawer 1 (left, 7.6 m)
+From (1.36, 2.1, 4.03) looking at (-0.45, 0.79, -1.62), vertical FOV 54 degrees. Keep the C-02 and C-03 latches readable on the left and the clipboard on the right. The case register is above the cart.
 
 ## Camera b
 
-From (0.72, 2.84, -3.16) looking at (0.068, 0.214, 2.208), field of view 59.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (1.86, 1.72, -3.96) looking at (-0.42, 1.02, 1.58), vertical FOV 56 degrees. Frame the shrouded body in the foreground with a sightline to the return lane and cold store.
 
-Look past the southern table toward the clear return lane by the entrance.
+## Rebuild
 
-In view, nearest first
+Keep the named postmortem_1 and postmortem_2 lights over their respective tables. The mortuary kit in scripts/room_art/mortuary.py locates the lamp heads from those editor lights. The sealed bag is static scenery, separate from the C-03 enemy. The editor's Blender room art final build renders both cameras at 2560x1440, matching art depth, open C-03 variants and door portraits. Install together and refresh the environment map with `python scripts/tools/room_env.py lz_morgue`.
 
-- table (center, 2.8 m)
-- B4 east corridor door (left, 4.2 m)
-- body drawer 7 (right, 4.6 m)
-- body drawer 3 (right, 4.9 m)
-- body drawer 8 (right, 5.4 m)
-- table (center, 5.7 m)
-- body drawer 4 (right, 5.7 m)
-- sealed cold store access (right, 7.1 m)
-
-## Paint notes
-
-- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
-- Show functional doors closed and keep their thresholds clear.
+The ceiling carriages and surgical arms bake with each lamp. Rebuild the retractor head from the project root with `forma eval --strict --scene --out scripts/room_art/library/retractor.glb scripts/room_art/library/retractor.forma` before baking if its source changes. The four cold_haze emitters are live effects controlled through the editor particle library and room emitters. Keep them out of the baked backdrop.

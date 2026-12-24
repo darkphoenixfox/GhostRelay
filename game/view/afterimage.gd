@@ -1,4 +1,4 @@
-## One afterimage of her in focus (D-243): her body's meshes baked in the pose
+## One afterimage of her in focus (D-243): her body's meshes frozen in the pose
 ## of the moment, left where she was, fading out over LIFE seconds of game time.
 extends Node3D
 
@@ -24,23 +24,41 @@ static func of(body: Node3D, parent: Node, tint: Color = RED) -> Node3D:
 	var _mat: ShaderMaterial = _mats[tint]
 	var ghost := new()
 	parent.add_child(ghost)
+	var poses := {}
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
 		if not m.is_visible_in_tree() or m.skin == null:
 			continue
-		var baked := m.bake_mesh_from_current_skeleton_pose()
-		if baked == null:
+		var source := m.get_node_or_null(m.skeleton) as Skeleton3D
+		if source == null or m.mesh == null:
 			continue
+		if not poses.has(source):
+			poses[source] = _freeze_pose(source, ghost)
+		var pose: Skeleton3D = poses[source]
 		var copy := MeshInstance3D.new()
-		copy.mesh = baked
+		copy.mesh = m.mesh
+		copy.skin = m.skin
+		copy.skeleton = NodePath("..")
 		copy.material_override = _mat
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		copy.layers = 1
-		ghost.add_child(copy)
+		pose.add_child(copy)
 		copy.global_transform = m.global_transform
 		copy.set_instance_shader_parameter("fade", START)
 		ghost._meshes.append(copy)
 	return ghost
+
+
+# Keep the original bind indices and names. Each bone is a root because
+# its sampled transform already includes every parent in skeleton space.
+static func _freeze_pose(source: Skeleton3D, ghost: Node3D) -> Skeleton3D:
+	var pose := Skeleton3D.new()
+	for i in source.get_bone_count():
+		pose.add_bone(source.get_bone_name(i))
+		pose.set_bone_pose(i, source.get_bone_global_pose(i))
+	ghost.add_child(pose)
+	pose.global_transform = source.global_transform
+	return pose
 
 
 func _process(delta: float) -> void:

@@ -1,5 +1,6 @@
 {
  "id": "mt_cooling",
+ "map_goals": ["flag:mt_cooled"],
  "floor": [
   [
    -4.5,

@@ -1,3 +1,5 @@
+import { ArtInspector, EnvironmentInspector } from "./ArtInspector";
+import { localStairs } from "../../../shared/triggers";
 import { useEffect, useState } from "react";
 import {
   Aperture, ArrowDownToLine, Weight, ArrowUpDown, Blend, Box, BrickWall, Camera, Combine, Compass, Crosshair, DoorOpen, Droplets, Eye, Footprints, Gem, Glasses, Grid2x2,
@@ -79,6 +81,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
     return () => { active = false; };
   }, [door?.to]);
   const destination = target?.id === door?.to ? target : undefined;
+  const [landing,setLanding]=useState(""), [clip,setClip]=useState("");
   const targetSpawns = Object.keys(destination?.spawns ?? {});
 
   /** A field's pair of callbacks: f edits a copy of the spec; onChange commits, onPreview only shows. */
@@ -177,10 +180,30 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
         <VecField icon={Ruler} label="Size (stretches the floor)" axes={["w", "d"]} step={0.1} min={1} unit=" m" value={floorSize(spec.floor)}
           {...bind<number[]>((s, v) => stretchFloor(s.floor, v))} />
         <Hint>Or drag a wall's bar in the 3D or top view to move that wall in or out.</Hint>
-        <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={2} max={8} step={0.1} value={spec.wall_h ?? 3.2}
+        <Slider icon={ArrowUpDown} label="Wall height" unit=" m" min={0.5} max={8} step={0.1} value={spec.wall_h ?? 3.2}
           {...bind<number>((s, v) => (s.wall_h = v))} />
         <Slider icon={ArrowUpDown} label="Shadow strength" unit="" min={0} max={1} step={0.05} value={spec.shadow ?? 1}
           {...bind<number>((s, v) => (s.shadow = v))} />
+        <Slider icon={ArrowUpDown} label="Wall shadow contrast" unit="×" min={0} max={3} step={0.1} value={spec.wall_shadow_gain ?? 1}
+          tip="Adjust moving shadows on upright surfaces without changing floor shadows or rebaking."
+          {...bind<number>((s, v) => { if (v === 1) delete s.wall_shadow_gain; else s.wall_shadow_gain = v; })} />
+        <Toggle label="Use room lights and sky fill" value={spec.sky_fill !== undefined}
+          {...bind<boolean>((s, v) => { if (v) s.sky_fill = 5; else delete s.sky_fill; })} />
+        {spec.sky_fill !== undefined && <Slider icon={Lightbulb} label="Sky fill" unit="%" min={0} max={100} step={1} value={spec.sky_fill}
+          tip="Replaces camera lights and studio reflections with room lights and a faint ambient sky. Save to preview in game."
+          {...bind<number>((s, v) => (s.sky_fill = v))} />}
+        <Slider icon={Lightbulb} label="In-game brightness" unit="%" min={0} max={100} step={1} value={spec.display_brightness ?? 100}
+          tip="Dims the finished room including characters. Save to update in game without rendering again."
+          {...bind<number>((s, v) => { if (v === 100) delete s.display_brightness; else s.display_brightness = v; })} />
+        <Toggle label="Outdoor skyline (no roof)" value={!!spec.outdoor}
+          {...bind<boolean>((s, v) => (s.outdoor = v))} />
+        <Select icon={Lightbulb} label="Dark room light" value={spec.light_item ?? ""}
+          options={[{v:"", label:"Normal lighting"}, ...Object.keys(lib.items).map(v => ({ v, label: shown(v, lib.items[v].name) }))]}
+          onChange={bind<string>((s,v) => { if (v) s.light_item = v; else delete s.light_item; }).onChange} />
+        <Hint>Use a door event on the approach to require the light before entry.</Hint>
+        <Toggle label="Floor-only depth" value={!!spec.floor_only_depth}
+          {...bind<boolean>((s, v) => (s.floor_only_depth = v))} />
+        <Hint>For open rooms without foreground props. Only the floor hides characters.</Hint>
         <ColorField icon={Palette} label="Floor colour" value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
         <ColorField icon={Palette} label="Wall colour" value={spec.colors?.wall} {...bind<Vec3>((s, v) => ((s.colors ??= {}).wall = v))} />
         <Select icon={Lightbulb} label="Overhead services" value={spec.services??""} options={[{v:"",label:"Bare"},{v:"clinic",label:"Clinic · cold strip"},{v:"security",label:"Security · violet"},{v:"power",label:"Service · amber"}]}
@@ -188,6 +211,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
         <ColorField icon={Palette} label="Ceiling colour" value={spec.colors?.ceiling} {...bind<Vec3>((s, v) => ((s.colors ??= {}).ceiling = v))} />
         <Hint>Click something in the view or the outliner to edit it. Select the floor to move its corners; reshape the whole room on the map.</Hint>
       </Section>
+      {spec.id!=="lt_subway" ? <EnvironmentInspector spec={spec} onChange={bind<RoomSpec["environment"]>((s,v)=>{if(v)s.environment=v; else delete s.environment}).onChange}/> : <Hint>The subway uses its own fixed Blender scene.</Hint>}
       <Section icon={DoorOpen} title="Travel and encounters" count={missing.length} open={!!missing.length}>
         <Hint>{missing.length ? "No transition assigned" : "Every exit has a transition."}</Hint>
         {missing.map(d => <button key={d.id} className="btn text-amber-300" onClick={()=>setSel({ k:"door", i:spec.doors!.indexOf(d) })}>{d.id} → {d.to}</button>)}
@@ -323,6 +347,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               value={spec.colors?.floor} {...bind<Vec3>((s, v) => ((s.colors ??= {}).floor = v))} />
             <Hint>Click a corner dot to move it; “+ point” adds a corner after the selected one.</Hint>
           </Section>
+          {spec.id!=="lt_subway" && <EnvironmentInspector spec={spec} onChange={bind<RoomSpec["environment"]>((s,v)=>{if(v)s.environment=v; else delete s.environment}).onChange}/>}
           {vertex}
         </>
       );
@@ -441,6 +466,8 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
                 {...P((q, v) => (q.rough = v))} />
             </Section>
           )}
+          {!p.model && spec.id!=="lt_subway" && !p.name.startsWith("shut_") && !spec.doors?.some(d=>"door_"+d.to===p.name) &&
+            <ArtInspector room={spec.id} key={sel.i} prop={p} onChange={P((q,v)=>{if(v)q.art=v;else delete q.art}).onChange} onSize={P((q,v)=>resizeProp(q,v)).onChange}/>}
           <Section icon={Shield} title="Behaviour">
             <div className="grid grid-cols-1 gap-1">
               <Toggle icon={Shield} label="Blocks walking" value={p.block} onChange={(v) => P((q) => (v ? (q.block = true) : delete q.block)).onChange(v)} />
@@ -450,7 +477,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
             {!p.model && !p.parts && <>
               <Select label="Backdrop detailing" icon={Palette} value={p.relief??""} options={[{v:"",label:"Base surface"}, ...RELIEF.map(v=>({v}))]}
                 onChange={P((q,v)=>{if(v) q.relief=v; else delete q.relief}).onChange}/>
-              {p.relief && <Hint>Repaint with lazaret.py to bake details and review walkable clearance.</Hint>}
+              {p.relief && <Hint>Blender Art assignments take precedence over backdrop detailing.</Hint>}
               <Toggle label="Live glass vessel" icon={Droplets} value={p.vessel}
                 onChange={P((q,v)=>{if(v) q.vessel=true; else delete q.vessel}).onChange}/>
               {p.vessel && <Hint>Allow 1.6 m width and 3 m overhead. Deselect to assign an occupant.</Hint>}
@@ -471,6 +498,7 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
     }
     case "light": {
       const l = spec.lights![sel.i];
+      const sync = spec.environment?.lights==="sync";
       const L = (f: (q: NonNullable<RoomSpec["lights"]>[number], v: any) => void) => bind<any>((s, v) => f(s.lights![sel.i], v));
       return (
         <>
@@ -483,14 +511,14 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
           </Section>
           </Frozen>
           <Section key="light-strength" icon={Sun} title="Strength">
-            <Frozen on={l.locked}>
-            <Slider icon={Zap} label="Power (greybox)" tip="Blender watts: how bright the exported greybox is" min={0} max={2000} step={25} unit=" W"
+            {!sync && <Frozen on={l.locked}>
+            <Slider icon={Zap} label="Power (Blender)" tip="Watts for the greybox and for Blender Art when editor lights are included" min={0} max={2000} step={25} unit=" W"
               value={l.power ?? 300} {...L((q, v) => (q.power = v))} />
-            </Frozen>
-            <Slider icon={Sun} label="Energy (characters)" tip="How strongly it lights the player and the zombies in the game" min={0} max={5} step={0.1}
+            </Frozen>}
+            <Slider icon={Sun} label={sync?"Energy (shared)":"Energy (characters)"} tip="How strongly it lights the player and the zombies in the game" min={0} max={5} step={0.1}
               value={l.energy ?? 1} {...L((q, v) => (q.energy = v))} />
             <Slider icon={Radius} label="Range" min={0.5} max={30} step={0.5} unit=" m" value={l.range ?? 8} {...L((q, v) => (q.range = v))} />
-            <Hint>Switch shading to Lit to see the lights live.</Hint>
+            {sync ? <Hint>Shared by Blender and the game. Save and render again after changing a light. {sel.i>=4?"This is a reduced-strength fill light.":""}</Hint> : <Hint>{spec.environment?.lights ? "Blender Art uses this position, colour and power in addition to room fixtures." : "This light affects the greybox and live objects. Blender Art uses its own fixtures."} Energy and range control game lighting. Switch shading to Lit to preview.</Hint>}
           </Section>
         </>
       );
@@ -732,6 +760,13 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               onChange={(v) => reId("area", spec.areas!.map((q) => q.id), a.id, v, (s) => (s.areas![sel.i].id = v))} />
             <Hint>Nothing is seen of it in the game: walking into it or out of it sets off its events. Click a corner to move it; “+ point” adds one.</Hint>
           </Section>
+          <Section icon={Footprints} title="Stairs within this room">
+            <Hint>Enter this area to change landing and camera. Keep the landing outside both stair triggers. For another room use a door.</Hint>
+            <Select label="Landing" value={landing} options={[{v:"",label:"Choose spawn"}, ...Object.keys(spec.spawns??{}).map(v=>({v}))]} onChange={setLanding}/>
+            <Select label="Cinematic" value={clip} options={[{v:"",label:"Immediate cut"}, ...refs.cinematic.map(v=>({v}))]} onChange={setClip}/>
+            <button className="btn" disabled={!spec.spawns?.[landing]||events.some(e=>e.name==="Stairs "+a.id)}
+              onClick={()=>commit({...spec,events:[...events,...localStairs(spec,a.id,landing,clip)]})}>Add stair events</button>
+          </Section>
           {eventsOf("area", a.id, () => ({ when: { on: "enter_area", area: a.id }, do: [{ do: "message", text: "", arg: "" }], once: true }),
             "“Player walks into an area” happens once each time the player steps in from outside.")}
           {vertex}
@@ -817,7 +852,12 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               onChange={(v) => reId("mesh", spec.meshes!.map((q) => q.id), ms.id, v, (s) => (s.meshes![sel.i].id = v))} />
             <Select icon={Package} label="Type" tip="Mesh types, their models and their states are in the Library" value={ms.type}
               options={[...(!types.includes(ms.type) ? [{ v: ms.type, label: `${ms.type} (missing)` }] : []), ...types.map((k) => ({ v: k, label: shown(k, lib.meshes[k].name) }))]}
-              onChange={M((q, v) => { q.type = v; delete q.state; delete q.foot; delete q.rise; delete q.shape; delete q.round; }).onChange} />
+              onChange={M((q, v) => { q.type = v; delete q.state; delete q.foot; delete q.rise; delete q.shape; delete q.round;
+                if (v === "staff_seated" || v === "staff_slumped") {
+                  q.dynamic = true; q.weight = 76; delete q.material;
+                } }).onChange} />
+            {ms.type === "staff_slumped" && <small>Place hips on the floor 26 cm outside a 75 cm high table. Face local +Z toward the table. Check arm clearance.</small>}
+            {ms.type === "staff_seated" && <small>Place hips 23 cm from the wall. Face local +Z into the room.</small>}
             <VecField icon={MapPin} label="Position" value={ms.pos} {...M((q, v) => (q.pos = v))} />
             <button className="btn h-7 justify-center" title="Sets its height so the bottom of the model stands on the floor, a prop or another mesh under it"
               onClick={() => {

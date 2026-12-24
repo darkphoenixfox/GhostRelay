@@ -1,5 +1,15 @@
 {
  "id": "lz_tank_room",
+ "environment": {
+  "accent": [
+   0.44,
+   0.78,
+   1
+  ],
+  "exposure": 0.48,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -5.1,
@@ -164,7 +174,10 @@
     0.3,
     0.32,
     0.36
-   ]
+   ],
+   "art": {
+    "asset": "omit"
+   }
   },
   {
    "name": "pin_keypad",
@@ -183,7 +196,10 @@
     0.75,
     1
    ],
-   "emit": 2
+   "emit": 2,
+   "art": {
+    "asset": "omit"
+   }
   },
   {
    "name": "card_door",
@@ -201,7 +217,10 @@
     0.3,
     0.32,
     0.36
-   ]
+   ],
+   "art": {
+    "asset": "omit"
+   }
   },
   {
    "name": "card_reader",
@@ -220,14 +239,17 @@
     0.2,
     0.2
    ],
-   "emit": 2
+   "emit": 2,
+   "art": {
+    "asset": "omit"
+   }
   },
   {
    "name": "equipment_bench",
    "pos": [
     -4.7,
     0,
-    -1.93
+    -0.05
    ],
    "size": [
     0.8,
@@ -246,7 +268,7 @@
    "pos": [
     -5.053,
     0.75,
-    -1.93
+    -0.05
    ],
    "size": [
     0.08,
@@ -264,7 +286,7 @@
    "pos": [
     -4.95,
     1.8725,
-    -1.93
+    -0.05
    ],
    "size": [
     0.26,
@@ -286,9 +308,9 @@
     -0.65
    ],
    "color": [
-    1,
-    0.8,
-    0.55
+    0.67,
+    0.84,
+    1
    ],
    "power": 205,
    "energy": 1.04,
@@ -311,18 +333,18 @@
   },
   {
    "pos": [
-    -0.67,
-    2.54,
+    -0.09,
+    0.52,
     -4.05
    ],
    "color": [
     1,
-    0.76,
-    0.49
+    0.33,
+    0.09
    ],
-   "power": 116,
-   "energy": 0.64,
-   "range": 4.7
+   "power": 28,
+   "energy": 0.55,
+   "range": 1.85
   },
   {
    "pos": [
@@ -338,6 +360,54 @@
    "power": 85,
    "energy": 0.54,
    "range": 4
+  },
+  {
+   "name": "Purge reader",
+   "pos": [
+    1.99,
+    1.45,
+    -5.27
+   ],
+   "color": [
+    1,
+    0.22,
+    0.12
+   ],
+   "power": 20,
+   "energy": 0.49,
+   "range": 2.85
+  },
+  {
+   "name": "Equipment light",
+   "pos": [
+    -4.775,
+    1.72,
+    -0.05
+   ],
+   "color": [
+    0.55,
+    0.88,
+    1
+   ],
+   "power": 20,
+   "energy": 0.67,
+   "range": 2.3
+  },
+  {
+   "name": "Hall reader",
+   "pos": [
+    2.57,
+    1.39,
+    0.06
+   ],
+   "color": [
+    0.59,
+    0.9,
+    1
+   ],
+   "power": 20,
+   "energy": 0.29,
+   "range": 2.45
   }
  ],
  "cameras": [
@@ -475,11 +545,8 @@
    ],
    "to": "lz_hall",
    "spawn": "from_start",
-   "look": {
-    "type": "swing",
-    "hinge": 95
-   },
    "hatch": "ice",
+   "passage": "split",
    "sign": "HALL"
   },
   {
@@ -508,9 +575,9 @@
     "type": "swing",
     "hinge": 95
    },
-   "locked": true,
    "hatch": "red",
-   "sign": "PURGE  /  04"
+   "sign": "PURGE  /  04",
+   "locked": true
   }
  ],
  "spawns": {
@@ -532,13 +599,14 @@
  },
  "items": [
   {
+   "id": "issued_pistol",
    "kind": "handgun",
    "pos": [
-    -4.44,
-    0.75,
-    -1.28
+    -4.63,
+    0.823,
+    0.19
    ],
-   "yaw": -15
+   "yaw": -8
   }
  ],
  "meshes": [
@@ -574,7 +642,7 @@
    "pos": [
     -4.28,
     0,
-    -0.05
+    -1.93
    ],
    "yaw": 90,
    "state": "closed"
@@ -661,6 +729,17 @@
    ],
    "yaw": -14,
    "state": "breached"
+  },
+  {
+   "id": "gun_locker",
+   "type": "gun_locker",
+   "pos": [
+    -4.635,
+    0.75,
+    0.19
+   ],
+   "yaw": 90,
+   "state": "closed"
   }
  ],
  "emitters": [
@@ -668,9 +747,9 @@
    "id": "fx1",
    "preset": "fire",
    "pos": [
-    -0.79,
-    0,
-    -4.62
+    -0.06,
+    0.19,
+    -4.27
    ],
    "normal": [
     0,
@@ -682,9 +761,9 @@
    "id": "fx2",
    "preset": "smoke",
    "pos": [
-    -0.81,
-    0,
-    -4.66
+    -0.06,
+    0.29,
+    -4.27
    ],
    "normal": [
     0,
@@ -696,9 +775,9 @@
    "id": "fx3",
    "preset": "sparks",
    "pos": [
-    -0.81,
-    0,
-    -4.49
+    -0.52,
+    1.67,
+    -4.36
    ],
    "normal": [
     0,
@@ -736,7 +815,7 @@
    "do": [
     {
      "do": "message",
-     "text": "I can't go around like this. Need to get my armor back first.",
+     "text": "I don't know what's out there. I need some protection first.",
      "arg": ""
     },
     {
@@ -761,7 +840,7 @@
    "do": [
     {
      "do": "message",
-     "text": "I can't go around like this. Need to get my armor back first.",
+     "text": "I don't know what's out there. I need some protection first.",
      "arg": ""
     },
     {
@@ -839,7 +918,10 @@
     {
      "do": "read",
      "text": "The screen shows a note: _\"This month's locker code has been changed to 2142. Delete this notification once you have read and memorised it.\"_\n\nIt seems someone didn't follow the security policy. There's nothing else of use on the device. I'd better leave it here.",
-     "note": true
+     "note": true,
+     "sender": "LAZARET   /   B4 STAFF",
+     "subject": "Locker access",
+     "summary": "Entry code updated"
     }
    ]
   },
@@ -996,6 +1078,45 @@
      "arg": ""
     }
    ]
+  },
+  {
+   "when": {
+    "on": "interact",
+    "what": "item",
+    "id": "issued_pistol"
+   },
+   "if": [
+    {
+     "is": "has",
+     "item": "armor",
+     "count": 1,
+     "not": true
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "LOCKER_WIRELESS_ID",
+     "arg": ""
+    },
+    {
+     "do": "stop"
+    }
+   ]
+  },
+  {
+   "when": {
+    "on": "pickup",
+    "item": "issued_pistol"
+   },
+   "do": [
+    {
+     "do": "state",
+     "mesh": "gun_locker",
+     "state": "empty",
+     "room": ""
+    }
+   ]
   }
  ],
  "panels": {
@@ -1011,8 +1132,8 @@
  "ambience": {
   "sound": "fluid",
   "pos": [
-   -3.0,
-   -2.0
+   -3,
+   -2
   ],
   "db": -20
  }

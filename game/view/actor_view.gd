@@ -21,7 +21,7 @@ const INTO_STRIKE := 0.05     # from a loop into a punch or kick: short, so the 
 const CHAIN_BLEND := 0.06     # one strike into the next
 const OUT_OF_STRIKE := 0.22   # a strike back into idle0, walk or run
 const RELAX_BLEND := 0.8      # idle0 settling into idle
-const REACT_BLEND := 0.04     # into a hit reaction or the fall (D-109)
+const REACT_BLEND := FacingBlend.HIT_BLEND     # into a hit reaction or the fall (D-109)
 const SHAKE := 0.035          # m she jolts to and fro while a blow's hit-stop holds, dying away
 const DRIFT := 0.05           # s the clip may be off the sim's place in it before it is put right
 const COUGHS := [1.2, 3.3]     # s into idle_hurt she heaves furthest over: she coughs blood (D-115)
@@ -33,7 +33,7 @@ const STEPS := {"walk": [0.4, 1.067], "run": [0.25, 0.617],
 ## Without her armor (D-121): another model of her, with its own idle, walk and
 ## run. It is 1.9 m tall as built; BARE_SCALE brings its joints to her height (D-122).
 const BARE := "res://assets/models/characters/kuno_bare/kuno_bare.glb"
-const BARE_SCALE := RoomSim.BARE_SCALE
+const BARE_SCALE := Body.BARE_SCALE
 const BARE_STEPS := {"walk": [0.083, 0.633], "run": [0.2, 0.5]}
 const FIGHTER_LAYER := 2
 const MIN_PACE := 0.35   # the slowest a walk or run clip plays while she gets up to pace (D-238)
@@ -45,9 +45,12 @@ const MAG_FROM := 0.40        # she has the fresh magazine in hand from this par
 const MAG_TO := ReloadReach.BACK          # ...until it is in the gun
 const GUN_SHOWN := 5          # ticks into aiming before the gun is in her hands
 const AimPitch = preload("res://game/view/aim_pitch.gd")
-const MUZZLE_Y := 1.28        # m: the gun's height as she aims level (D-265)
+const HIGH_MAX := deg_to_rad(45.0)
+## Effective barrel heights in the level aiming pose, before body scaling.
+const MUZZLE_Y := 1.25 * Body.NOOR_SCALE
+const SHOTGUN_Y := 1.195 * Body.NOOR_SCALE
 const LOW_MAX := deg_to_rad(65.0)   # the furthest down she bends her aim
-const LOW_EASE := 14.0        # per second: how quickly her aim follows a body on the floor
+const AIM_EASE := 20.0        # damp animation jitter while following fast changes in height
 const GUN_SCALE := 1.25       # her gauntlets are big: at its real 19 cm the gun is lost in them
 const RECOIL_DEG := 16.0
 const RECOIL_FALL := 9.0
@@ -59,7 +62,7 @@ signal stepped(running: bool)
 ## Her feet come down from a leap: the running kick's flip (D-230).
 signal landed
 ## Where in a move's clip (its ticks) her feet come back to the floor.
-const LANDS := {"run_kick": 69.0, "drop_kick": 56.0}
+const LANDS := {"run_kick": 69.0, "drop_kick": 49.0}
 ## She coughs: where her mouth is, and the way she faces (on the floor, unit).
 signal coughed(at: Vector3, dir: Vector2)
 
@@ -75,10 +78,10 @@ const DODGE_BLEND := 0.05
 const BLOCK_BLEND := 0.08     # into her block (D-349)
 const BLOCK_AT := 0.0         # s into combat_idle: the frame her block holds
 const KIP_BLEND := 0.12         # from lying into the kip up (D-362)
-const SWING_TIME := 0.08       # s she takes to swing back to her old facing as a dodge starts
-var _yaw := 0.0
-var _swing := 0.0
-var _dodge_seen := 0
+const FacingBlend = preload("res://game/view/facing_blend.gd")
+var _facing := FacingBlend.new()
+var _facing_room := ""
+var _facing_frame := -1
 var _dodge_n := 0
 var _kip_n := 0
 var _block_n := 0
@@ -107,7 +110,7 @@ var _grip: SkeletonModifier3D   # her fingers closed on it
 var _off_hand: BoneAttachment3D   # her left hand
 var _mag: Node3D              # the fresh magazine in it during a reload (D-169)
 var _reload: SkeletonModifier3D   # her left hand to her waist and back (D-166)
-var _low: SkeletonModifier3D      # her aim bent down to a body on the floor (D-265)
+var _low: SkeletonModifier3D      # signed pitch shared by both guns
 
 
 var _default_body := ""
@@ -116,7 +119,6 @@ var _outfit := ""
 func setup(who: String) -> void:
 	_default_body = who
 	body = Body.new()
-	body.hero_latex = true
 	add_child(body)
 	body.build({}, who)
 	_player = AnimationPlayer.new()
@@ -196,7 +198,7 @@ func _dress(id: String) -> void:
 		body.swap(part,folder)
 		body.parts[part].layers = 1 | FIGHTER_LAYER
 
-func show_sim(sim) -> void:
+func show_sim(sim, head := Vector3.INF) -> void:
 	if sim.costume != _outfit:
 		_dress(sim.costume)
 	position = Vector3(sim.x, 0.0, sim.z)
@@ -206,15 +208,18 @@ func show_sim(sim) -> void:
 			_ghost_at = position
 			Afterimage.of(body, get_parent())
 	var yaw := atan2(sim.fx, sim.fz)   # the body faces +z at rest
-	if sim.dodge != "" and sim.dodge_n != _dodge_seen:   # a dodge may put her back to how she faced (D-161): she swings there, no jump
-		_swing = angle_difference(yaw, _yaw)
-	_dodge_seen = sim.dodge_n
-	_swing = move_toward(_swing, 0.0, maxf(absf(_swing), 0.2) * minf(1.0, get_process_delta_time() / SWING_TIME))
-	_yaw = yaw
-	rotation.y = yaw + _swing
+	# Muzzle and magazine events can request multiple poses in one frame.
+	var frame := Engine.get_process_frames()
+	var dt := 0.0 if frame == _facing_frame or sim.freeze > 0 else get_process_delta_time()
+	_facing_frame = frame
+	var hit: bool = sim.hurt_n != _hurt_n
+	var reacting: bool = hit or sim.hurt > 0 or sim.dead_t > 0 or sim.floored > 0
+	var reset: bool = _facing_room != sim.room_id or (sim.aiming and not reacting)
+	rotation.y = _facing.step(yaw, dt, hit, sim.dead_t > 0 or sim.floored > 0, reset)
+	_facing_room = sim.room_id
 	var worn: bool = sim.armored if armor_shown == null else armor_shown
 	show_armor(worn)
-	_show_gun(sim)
+	_show_gun(sim, head)
 	if not worn:
 		_show_bare(sim)
 		return
@@ -353,8 +358,13 @@ func show_sim(sim) -> void:
 		_follow(sim.aim_pos, sim.aim_rate)
 
 
-## The gun in her hands while she aims (D-141), level and pointing the way she faces.
-func _show_gun(sim) -> void:
+## Both grips rotate with the spine and arms about the shooter.
+static func target_pitch(distance: float, height: float, shotgun := false) -> float:
+	var level := SHOTGUN_Y if shotgun else MUZZLE_Y
+	return clampf(atan2(level - height, maxf(distance, 0.3)), -HIGH_MAX, LOW_MAX)
+
+
+func _show_gun(sim, head: Vector3) -> void:
 	var shotgun: bool = sim.equipped == "shotgun"
 	var raised: bool = sim.aiming and sim.aim_t >= GUN_SHOWN and body.visible
 	_gun.visible = raised and not shotgun
@@ -370,12 +380,15 @@ func _show_gun(sim) -> void:
 	_recoil = maxf(_recoil - RECOIL_FALL * get_process_delta_time(), 0.0)
 	_grip.amount = move_toward(_grip.amount, 1.0 if sim.aiming else 0.0, get_process_delta_time() / GUN_BLEND)
 	_reload.at = 1.0 - float(sim.reload_t) / (RoomSim.LOAD_SLUG if shotgun else RoomSim.RELOAD_TICKS) if sim.reload_t > 0 else 0.0
-	var want := 0.0   # locked on a body on the floor: her aim bends down to it (D-265)
-	var low = sim.aim_low()
-	if low != null:
-		var d := Vector2(low.x - sim.x, low.z - sim.z).length()
-		want = clampf(atan2(MUZZLE_Y - low.y, maxf(d, 0.3)), 0.0, LOW_MAX)
-	_low.pitch = lerpf(_low.pitch, want, 1.0 - exp(-LOW_EASE * get_process_delta_time()))
+	var want := 0.0
+	if sim.aiming and sim.aim_at >= 0:
+		if not head.is_finite():
+			var fallback = sim.aim_low()
+			if fallback != null:
+				head = fallback
+		if head.is_finite():
+			want = target_pitch(Vector2(head.x - sim.x, head.z - sim.z).length(), head.y, shotgun)
+	_low.pitch = lerpf(_low.pitch, want, 1.0 - exp(-AIM_EASE * get_process_delta_time()))
 	var face := Basis(Vector3.UP, atan2(sim.fx, sim.fz))
 	_grip.frame = face * Basis(Vector3.RIGHT, _low.pitch - deg_to_rad(RECOIL_DEG) * _recoil * _recoil)
 	_grip.trigger = smoothstep(0.0, 0.5, _recoil)
@@ -387,6 +400,11 @@ func _show_gun(sim) -> void:
 	_shell.visible = _shotgun.visible and _reload.at >= 0.34 and _reload.at < float(RoomSim.SLUG_SEAT) / RoomSim.LOAD_SLUG
 	if _mag.visible:
 		_mag.position = GunGrip.left_wrist().inverse() * ReloadReach.magazine_offset(_reload.at)
+
+
+## Barrel direction before the recoil kicks in.
+func aim_direction(fx: float, fz: float) -> Vector3:
+	return Vector3(fx * cos(_low.pitch), -sin(_low.pitch), fz * cos(_low.pitch)).normalized()
 
 
 ## Where the gun's muzzle is, in world space.

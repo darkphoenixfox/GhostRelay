@@ -47,11 +47,14 @@ static func load_room(id: String) -> Dictionary:
 
 ## The background a camera shows: the director's painted version
 ## (cam_<cam>_paint.png) when there is one, else the greybox render (D-031).
-## The depth image always comes from the greybox build.
+## Compiled paintings carry their own depth, independent of greybox exports.
 ## `set` is a painting set an event switched the room to (D-152): its pictures
 ## are cam_<cam>_paint_<set>.png; a camera without one shows its usual painting.
 static func image(id: String, cam: String, depth: bool, set := "") -> String:
 	if depth:
+		var compiled := DIR % id + "cam_%s_art_depth.png" % cam
+		if painted(id, cam) and ResourceLoader.exists(compiled):
+			return compiled
 		return DIR % id + "cam_%s_depth.png" % cam
 	if set != "" and ResourceLoader.exists(DIR % id + "cam_%s_paint_%s.png" % [cam, set]):
 		return DIR % id + "cam_%s_paint_%s.png" % [cam, set]

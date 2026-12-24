@@ -1,6 +1,6 @@
 # Tank hall (`lz_tank_hall`)
 
-Act I, The Lazaret
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  V / 02 and V / 05 each hold a suspended Relapse with 20 HP. Inspecting or hitting either plinth or taking the Orison card releases both together.
 

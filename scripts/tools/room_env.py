@@ -82,6 +82,15 @@ def build(room):
             wide.paste(im, (W * i, 0))
         return np.asarray(wide.filter(ImageFilter.GaussianBlur(r)).crop((W, 0, W * 2, H)), dtype=np.float64) / 255.0
 
+    # If all cameras face one wall, reflect that view around the unseen
+    # sides. Keep actual observations wherever a camera covers the room.
+    sparse = np.count_nonzero(wt.max(axis=0)) < W * 0.65
+    if sparse:
+        source, weights = acc.copy(), wt.copy()
+        for offset in (W // 2, W // 4, -W // 4):
+            w = (1.0 - np.clip(wt, 0.0, 1.0))
+            acc += np.roll(source, offset, axis=1) * w[..., None]
+            wt += np.roll(weights, offset, axis=1) * w
     seen = np.clip(wt, 0.0, 1.0)
     colour = acc / np.maximum(wt, 1e-6)[..., None]
     spread = blur(colour * seen[..., None], FILL_BLUR) / np.maximum(blur(seen, FILL_BLUR), 1e-3)[..., None]
@@ -89,6 +98,16 @@ def build(room):
     far = np.clip(blur(seen, FILL_BLUR) * 6.0, 0.0, 1.0)[..., None]   # far from every picture: the room's average colour
     fill = spread * far + mean * (1.0 - far)
     out = colour * seen[..., None] + fill * (1.0 - seen[..., None])
+    if sparse:
+        # Extend each wall's upper and lower colours toward the poles
+        # instead of washing the reflection out with a single average.
+        for x in range(W):
+            rows = np.flatnonzero(seen[:, x] > 0.35)
+            if rows.size:
+                sample = np.rint(H / 2 + (np.arange(H) - H / 2) * 0.57).astype(int)
+                out[:, x] = colour[np.clip(sample, rows[0], rows[-1]), x]
+        pole = np.clip((np.abs(v - 0.5) - 0.18) * 5, 0, 1)[:, None, None]
+        out = out * (1 - pole) + out.mean(axis=1, keepdims=True) * pole
     out = blur(out, BLUR)
     path = os.path.join(ROOMS, room, "env.png")
     Image.fromarray(np.clip(out * 255.0, 0, 255).astype(np.uint8)).save(path)

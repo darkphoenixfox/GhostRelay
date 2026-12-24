@@ -1,9 +1,12 @@
 extends RefCounted
 
+const LAND_TICK := 42  # big_hit.fbx at 30 fps played at 2x. The rest is floor recoil.
+const BODY_SCALE := 0.88  # Bake step paths and reach again when changing this.
+const Steps = preload("res://game/rooms/capoeira_steps.gd")
 const STANCES := ["idle", "ginga_variation_1", "ginga_variation_2", "ginga_variation_3"]
 # Last frame and toe extension peaks on the 30 fps sources.
 const STRIKES := {
-	"capoeira_combo": [144, 63, 97, 105], "armada": [49, 39],
+	"capoeira_combo": [144, 63, 97, 105], "armada": [49, 37],
 	"troca_1": [155, 78, 102], "rasteira_2": [74, 26, 57],
 	"au_to_role": [120, 44], "chapa_2": [41, 20], "rasteira_1": [56, 16],
 	"chapa_giratoria": [90, 70], "pontera": [41, 20], "martelo_2": [39, 14],
@@ -34,25 +37,35 @@ static func strikes() -> Array:
 			var contact := int(frames[i]) - 2
 			tick += clampi((contact - prev) * 2, 26 if i == 1 else 14, 58)
 			keys.append([tick, contact / 30.0])
-			hits.append([tick, 1.48, 0.5, 0.75 if frames.size() > 2 else (1.5 if tick >= 54 else 1.0)])
+			hits.append([tick, Steps.REACH[clip][i - 1], 0.5, 0.75 if frames.size() > 2 else (1.5 if tick >= 54 else 1.0)])
 			prev = contact
 		keys.append([tick + clampi((frames[0] - prev) * 2, 20, 60), frames[0] / 30.0])
 		result.append({"name": clip, "clip": clip, "near": 0.0, "far": 1.3, "face": 0.65,
-			"keys": keys, "hits": hits, "cool": 24, "track": hits[0][0] - 8,
-			"travel": [[0.0, 0.0], [keys[1][1], 0.28]]})
+			"keys": keys, "hits": hits, "cool": 24, "track": 0,
+			"steps": Steps.PATHS[clip]})
 	return result
 
 
 static func dodge(rng: RandomNumberGenerator) -> Dictionary:
-	var clip: String = DEFENSE.keys()[rng.randi() % DEFENSE.size()]
+	return defense(DEFENSE.keys()[rng.randi() % DEFENSE.size()])
+
+
+static func defense(clip: String) -> Dictionary:
 	var length: float = DEFENSE[clip][0] / 30.0
-	var side: int = DEFENSE[clip][1]
-	var move := {"name": "dodge_" + clip, "clip": clip, "hits": [], "cool": 12, "track": 0,
+	return {"name": "dodge_" + clip, "clip": clip, "hits": [], "cool": 12, "track": 0,
 		"keys": [[0, 0.0], [clampi(roundi(length * 30), 38, 84), length]],
-		"travel": [[0.0, 0.0], [length * 0.45, -0.95 if side == 0 else 1.1]],
+		"steps": Steps.PATHS[clip],
 		"air": [length * 0.05, length * 0.38]}
-	if side == 0:
-		move.back = true
-	else:
-		move.side = side
-	return move
+
+
+static func displacement(move: Dictionary, seconds: float, start_gap: float) -> Vector2:
+	var samples: Array = move.steps
+	var frame := clampf(seconds * 30.0, 0.0, samples.size() * 0.5 - 1.0)
+	var i := floori(frame) * 2
+	var j := mini(i + 2, samples.size() - 2)
+	var point := Vector2(samples[i], samples[i + 1]).lerp(Vector2(samples[j], samples[j + 1]), frame - floorf(frame)) * 0.001
+	# The path is authored from 1.30 m. Make room during the wind-up if
+	# she was closer, without homing in on her after she evades.
+	if not move.hits.is_empty():
+		point.y += (minf(start_gap, 1.30) - 1.30) * smoothstep(0.0, move.keys[1][1] * 0.85, seconds)
+	return point

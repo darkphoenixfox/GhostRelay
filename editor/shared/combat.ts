@@ -17,7 +17,9 @@ export const moves: Record<string, [string, number, number, number, number]> = {
   punch3: ["Punch 3", 14, 4, 16, 11], kick1: ["Kick 1", 13, 5, 21, 10],
   kick2: ["Kick 2", 16, 12, 23, 8], kick3: ["Kick 3", 19, 4, 25, 12],
   run_kick: ["Running kick", 27, 9, 34, 12], sweep: ["Sweep", 16, 6, 22, 9],
-  drop_kick: ["Drop kick", 40, 12, 56, 16],
+  hammer: ["Low backfist", 12, 3, 28, 5],
+  drop_kick: ["Butterfly Twirl", 36, 11, 31, 16],
+  punch_elbow: ["Elbow to uppercut", 22, 52, 5, 9],
 };
 export const runningKick: Record<string, Field> = {
   runup: ["Run-up (ticks)", 24, 1, 60, 1],
@@ -62,7 +64,7 @@ export function phases(id: string): Record<string, Field> {
   const [, start, active, rec, stop] = moves[id];
   return {
     [id + "_start"]: ["Startup", start, 1, 40, 1],
-    [id + "_active"]: ["Active", active, 2, 24, 1],
+    [id + "_active"]: ["Active", active, id === "punch_elbow" ? 32 : 2, id === "punch_elbow" ? 96 : 24, 1],
     [id + "_rec"]: ["Recovery", rec, 2, 60, 1],
     [id + "_stop"]: ["Hit-stop", stop, 0, 20, 1],
   };

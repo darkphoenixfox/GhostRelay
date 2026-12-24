@@ -1,5 +1,6 @@
 {
  "id": "mt_offices",
+ "map_goals": ["flag:mt_desk_key"],
  "floor": [
   [
    -6.0,

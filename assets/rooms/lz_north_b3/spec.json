@@ -1,5 +1,10 @@
 {
  "id": "lz_north_b3",
+ "environment": {
+  "exposure": -0.25,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -8,
@@ -144,118 +149,188 @@
     0.12
    ],
    "rot": 0
+  },
+  {
+   "name": "triage_cart",
+   "pos": [
+    -4.48,
+    0,
+    0.94
+   ],
+   "size": [
+    0.92,
+    0.5,
+    1.02
+   ],
+   "color": [
+    0.42,
+    0.51,
+    0.55
+   ],
+   "block": true,
+   "rot": -14
   }
  ],
  "lights": [
   {
+   "name": "shaft_inspection",
    "pos": [
-    -4,
-    2.7,
-    0
+    1.65,
+    2.06,
+    -1.47
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.61,
+    0.8,
+    0.96
    ],
-   "power": 140,
-   "energy": 0.6,
-   "range": 7
+   "power": 130,
+   "energy": 0.72,
+   "range": 4.15
   },
   {
+   "name": "observation",
    "pos": [
-    4,
-    2.7,
-    0
+    -5.48,
+    2.77,
+    0.16
    ],
    "color": [
-    0.75,
-    0.88,
+    0.73,
+    0.89,
     1
    ],
-   "power": 140,
-   "energy": 0.6,
-   "range": 7
+   "power": 130,
+   "energy": 0.91,
+   "range": 4.6
   },
   {
-   "name": "ceiling_0",
+   "name": "checkpoint",
    "pos": [
-    -6,
-    2.8,
-    0
+    6.82,
+    2.78,
+    -0.2
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.76,
+    0.86,
+    0.93
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 130,
+   "energy": 0.63,
+   "range": 4.2
   },
   {
-   "name": "ceiling_1",
+   "name": "lift",
    "pos": [
-    -2,
-    2.8,
-    0
+    -2.36,
+    2.19,
+    -1.12
    ],
    "color": [
-    0.75,
-    0.88,
+    0.54,
+    0.8,
     1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 130,
+   "energy": 0.32,
+   "range": 3.3
   },
   {
-   "name": "ceiling_2",
+   "name": "maintenance",
    "pos": [
-    2,
-    2.8,
-    0
+    5.12,
+    2.18,
+    1.22
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    1,
+    0.17,
+    0.08
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 130,
+   "energy": 0.82,
+   "range": 3.5
   },
   {
-   "name": "ceiling_3",
+   "name": "threshold",
    "pos": [
-    6,
-    2.8,
+    -7.68,
+    2.24,
     0
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.44,
+    0.74,
+    0.98
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "power": 130,
+   "energy": 0.23,
+   "range": 2.4
+  },
+  {
+   "name": "shaft_marker",
+   "pos": [
+    3.54,
+    1.58,
+    -2.14
+   ],
+   "color": [
+    1,
+    0.49,
+    0.19
+   ],
+   "power": 130,
+   "energy": 0.31,
+   "range": 2.48
+  },
+  {
+   "name": "cart_spill",
+   "pos": [
+    -4.52,
+    1.44,
+    1.28
+   ],
+   "color": [
+    0.57,
+    0.79,
+    0.92
+   ],
+   "power": 95,
+   "energy": 0.43,
+   "range": 2.7
+  },
+  {
+   "name": "service_lower",
+   "pos": [
+    4.1,
+    0.69,
+    1.31
+   ],
+   "color": [
+    1,
+    0.62,
+    0.43
+   ],
+   "power": 85,
+   "energy": 0.49,
+   "range": 2.55
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    0.183,
-    2.78,
-    -0.82
+    0.18,
+    2.4,
+    -0.79
    ],
    "look": [
-    -5.248,
-    0.01,
-    0.385
+    -5.24,
+    0.78,
+    0.28
    ],
-   "fov": 46.1,
+   "fov": 48,
    "zone": [
     [
      -8,
@@ -279,15 +354,15 @@
    "id": "b",
    "pos": [
     -5.517,
-    2.55,
-    0.58
+    1.11,
+    0.75
    ],
    "look": [
     -0.043,
-    0.055,
-    -0.273
+    0.76,
+    -0.27
    ],
-   "fov": 44.4,
+   "fov": 44,
    "zone": [
     [
      -2.667,
@@ -310,16 +385,16 @@
   {
    "id": "c",
    "pos": [
-    -0.183,
-    2.78,
-    -0.38
+    0.64,
+    1.48,
+    0.24
    ],
    "look": [
-    5.315,
-    0.084,
-    0.179
+    5.47,
+    0.76,
+    -0.07
    ],
-   "fov": 44.8,
+   "fov": 48,
    "zone": [
     [
      2.667,
@@ -363,8 +438,8 @@
    ],
    "to": "lz_stairwell",
    "spawn": "from_lz_north_b3",
-   "locked": true,
-   "passage": "lift_down"
+   "passage": "lift_down",
+   "locked": true
   },
   {
    "id": "to_lz_observation",
@@ -535,11 +610,12 @@
    ]
   }
  ],
+ "sky_fill": 6,
  "foot_surface": "concrete",
  "ambience": {
   "sound": "vent",
   "pos": [
-   -3.0,
+   -3,
    -1.4
   ],
   "db": -20
@@ -548,8 +624,8 @@
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.18,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,

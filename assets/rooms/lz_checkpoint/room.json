@@ -511,7 +511,7 @@
    "do": [
     {
      "do": "music",
-     "track": "boss_1.ogg"
+     "track": "white_reflection.ogg"
     }
    ]
   },
@@ -649,7 +649,7 @@
     },
     {
      "do": "music",
-     "track": "boss_1.ogg"
+     "track": "white_reflection.ogg"
     },
     {
      "do": "cinematic",

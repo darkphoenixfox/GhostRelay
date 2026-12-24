@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { authConfig, setCookie, makeSession, verifyGoogle, who, isLocal } from "./auth.ts";
 import { Store } from "./store.ts";
+import { RoomArt } from "./roomArt.ts";
 import { Renders } from "./renders.ts";
 import * as Git from "./git.ts";
 import { SpecError } from "../../shared/schema.ts";
@@ -25,6 +26,7 @@ const MAX_BODY = 64 << 20;
 
 const cfg = authConfig(process.env, BASE);
 const store = new Store(ROOT, path.join(EDITOR, "editor-backup"));
+const art = new RoomArt(ROOT, path.resolve(EDITOR, "../scripts/room_art"));
 const renders = new Renders(ROOT, (id) => store.roomDir(id));   // re-rendering unpainted cameras on save (D-310)
 
 const TYPES: Record<string, string> = {
@@ -83,6 +85,25 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, route: s
   if (!user) return send(res, 401, { error: "sign in first" });
 
   const parts = route.split("/");
+  if (parts[0] === "room-art") {
+    if (!isLocal(req) || cfg.clientId) return send(res, 403, { error: "Local editor only" });
+    if (parts.length === 1 && m === "GET") {
+      const file = path.resolve(EDITOR, "../scripts/room_art/profiles.json");
+      return send(res, 200, JSON.parse(fs.readFileSync(file, "utf8")));
+    }
+    const [, id, key, name] = parts;
+    if (parts.length === 2 && m === "GET") return send(res, 200, art.status(id));
+    if ((parts.length === 2 || (parts.length === 4 && name === "install")) && m === "POST") {
+      if (req.headers["content-type"]?.split(";")[0] !== "application/json" ||
+          (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host))
+        return send(res, 403, { error: "Use the local editor" });
+      if (name === "install") return send(res, 200, art.install(store,id,key));
+      return send(res, 202, art.start(id, await json(req)));
+    }
+    const file = parts.length === 4 && m === "GET" && art.file(id, key, name);
+    if (!file) return send(res, 404, { error: "No such build output" });
+    return serveFile(res, file, "no-store");
+  }
   if (route === "rooms" && m === "GET") return send(res, 200, store.listRooms());
   if (parts[0] === "rooms" && parts.length === 2) {
     const id = parts[1];

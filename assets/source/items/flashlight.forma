@@ -1,0 +1,7 @@
+handle = cyl(0.026,0.18,axis=x) | mat("amber",color=(0.95,0.31,0.035),metallic=0.4)
+grip = cyl(0.028,0.009,axis=x,at=(-0.072,0,0)) | array(8,(0.016,0,0)) | color(0.025,0.033,0.04)
+cap = cyl(0.03,0.018,axis=x,at=(-0.095,0,0)) | color(0.05,0.06,0.07)
+head = cyl(0.043,0.056,axis=x,at=(0.105,0,0)) | mat("steel",color=(0.07,0.09,0.1),metallic=0.7)
+rim = cyl(0.045,0.009,axis=x,at=(0.132,0,0)) | color(1,0.43,0.035)
+lens = cyl(0.039,0.005,axis=x,at=(0.138,0,0)) | mat("lens",color=(0.6,0.85,1),emissive=(0.4,0.7,1))
+switch = box(0.025,0.014,0.01,at=(0.058,0,0.027)) | color(0.04,0.04,0.04)

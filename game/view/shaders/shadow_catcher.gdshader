@@ -11,6 +11,14 @@ uniform float gain = 1.35;          // shadow darkness per unit of light
 uniform float max_shadow = 0.85;    // one light's darkest shadow
 uniform float strength = 1.0;       // the room's shadow strength (D-263): 0 none, 1 full
 
+uniform float wall_gain = 1.0;
+varying float surface_gain;
+
+void vertex() {
+	float vertical = 1.0 - smoothstep(0.1, 0.6, abs((MODEL_NORMAL_MATRIX * NORMAL).y));
+	surface_gain = mix(1.0, wall_gain, vertical);
+}
+
 void fragment() {
 	ALBEDO = vec3(1.0);
 	EMISSION = vec3(1.0);   // 1 everywhere; each light's shadow takes away from it
@@ -23,7 +31,7 @@ void fragment() {
 void light() {
 	if (dot(NORMAL, LIGHT) > 0.0) {
 		float bright = dot(LIGHT_COLOR / PI, vec3(0.3, 0.59, 0.11));
-		float s = sign(bright) * min(abs(bright) * gain, max_shadow) * strength;
+		float s = sign(bright) * min(abs(bright) * gain, max_shadow) * strength * surface_gain;
 		DIFFUSE_LIGHT -= vec3(s * (1.0 - ATTENUATION));
 	}
 }

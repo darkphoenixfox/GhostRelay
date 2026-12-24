@@ -1,7 +1,5 @@
-## Her aim bent down to a body on the floor (D-265), with no clip of its own:
-## laid over the gun clips, the spine leans a little forward, the arms swing
-## down from the shoulders the rest of the way, and the head looks down with
-## them. `pitch` (radians, down) is set by the actor view each frame.
+## Track the locked target over the gun clips. Positive pitch leans down,
+## negative pitch raises the spine, arms and head together.
 extends SkeletonModifier3D
 
 # bone, share of the pitch
@@ -21,7 +19,7 @@ func setup(prefix: String) -> void:
 
 
 func _process_modification() -> void:
-	if pitch <= 0.0005:
+	if absf(pitch) <= 0.0005:
 		return
 	var sk := get_skeleton()
 	# The body faces +z and stands along +y in the character's node: about its

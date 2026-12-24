@@ -1,0 +1,501 @@
+{
+  "tex_max": 4096,
+  "body": "assets/source/characters/boxer/body.fbx",
+  "materials": "assets/source/characters/boxer/wave.glb",
+  "out": "assets/models/characters/boxer/boxer.glb",
+  "clips": {
+    "low_left": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_01_Boxing",
+      "root": true
+    },
+    "low_right": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_02_Boxing",
+      "root": true
+    },
+    "idle": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_03_Boxing",
+      "inplace": true
+    },
+    "step_knee": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_04_Boxing",
+      "root": true
+    },
+    "groin_uppercut": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_05_Boxing",
+      "root": true
+    },
+    "body_hook": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_06_Boxing",
+      "root": true
+    },
+    "step_uppercut": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_07_Boxing",
+      "root": true
+    },
+    "step_hook": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_08_Boxing",
+      "root": true
+    },
+    "reverse_punch": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_09_Boxing",
+      "root": true
+    },
+    "knee_stagger": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_10_Boxing",
+      "inplace": true
+    },
+    "jab_cross": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_11_Jab_Cross",
+      "inplace": true
+    },
+    "long_step_forward": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_12_Long_Step_Forward",
+      "inplace": true
+    },
+    "warming_up": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_13_Warming_Up",
+      "inplace": true
+    },
+    "left_pivot": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_14_Left_Pivot",
+      "inplace": true
+    },
+    "step_backward": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_15_Step_Backward",
+      "inplace": true
+    },
+    "short_left_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_16_Short_Left_Side_Step",
+      "inplace": true
+    },
+    "defeat": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_17_Defeat",
+      "inplace": true
+    },
+    "body_jab_cross": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_18_Body_Jab_Cross",
+      "inplace": true
+    },
+    "body_jab_cross_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_19_Body_Jab_Cross",
+      "inplace": true
+    },
+    "taunt": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_20_Taunt",
+      "inplace": true
+    },
+    "idle_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_21_Idle",
+      "inplace": true
+    },
+    "step_backward_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_22_Step_Backward",
+      "inplace": true
+    },
+    "medium_step_forward": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_23_Medium_Step_Forward",
+      "inplace": true
+    },
+    "body_jab_cross_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_24_Body_Jab_Cross",
+      "inplace": true
+    },
+    "short_right_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_25_Short_Right_Side_Step",
+      "inplace": true
+    },
+    "right_pivot": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_26_Right_Pivot",
+      "inplace": true
+    },
+    "right_pivot_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_27_Right_Pivot",
+      "inplace": true
+    },
+    "left_pivot_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_28_Left_Pivot",
+      "inplace": true
+    },
+    "jab_cross_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_29_Jab_Cross",
+      "inplace": true
+    },
+    "victory": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_30_Victory",
+      "inplace": true
+    },
+    "illegal_knee": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_31_Illegal_Knee",
+      "inplace": true
+    },
+    "long_right_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_32_Long_Right_Side_Step",
+      "inplace": true
+    },
+    "medium_right_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_33_Medium_Right_Side_Step",
+      "inplace": true
+    },
+    "step_backward_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_34_Step_Backward",
+      "inplace": true
+    },
+    "short_step_forward": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_35_Short_Step_Forward",
+      "inplace": true
+    },
+    "long_left_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_36_Long_Left_Side_Step",
+      "inplace": true
+    },
+    "medium_left_side_step": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_37_Medium_Left_Side_Step",
+      "inplace": true
+    },
+    "evade": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_38_Dodging",
+      "root": true
+    },
+    "walking": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_39_Walking",
+      "inplace": true
+    },
+    "walking_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_40_Walking",
+      "inplace": true
+    },
+    "walk": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_41_Walking",
+      "inplace": true
+    },
+    "idle_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_42_Idle",
+      "inplace": true
+    },
+    "dodging": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_43_Dodging",
+      "inplace": true
+    },
+    "fighting_idle": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_44_Fighting_Idle",
+      "inplace": true
+    },
+    "speedbag": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_45_Speedbag",
+      "inplace": true
+    },
+    "hook": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_46_Hook",
+      "inplace": true
+    },
+    "hook_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_47_Hook",
+      "inplace": true
+    },
+    "jab_cross_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p01_48_Jab_Cross",
+      "inplace": true
+    },
+    "right_block": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_01_Right_Block",
+      "inplace": true
+    },
+    "illegal_headbutt": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_02_Illegal_Headbutt",
+      "inplace": true
+    },
+    "lead_jab": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_03_Lead_Jab",
+      "inplace": true
+    },
+    "center_block": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_04_Center_Block",
+      "inplace": true
+    },
+    "head_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_05_Head_Hit",
+      "inplace": true
+    },
+    "lead_jab_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_06_Lead_Jab",
+      "inplace": true
+    },
+    "combo_punch": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_07_Combo_Punch",
+      "inplace": true
+    },
+    "stomach_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_08_Stomach_Hit",
+      "inplace": true
+    },
+    "punch_combo": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_09_Punch_Combo",
+      "inplace": true
+    },
+    "hit_to_body": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_10_Hit_To_Body",
+      "inplace": true
+    },
+    "big_stomach_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_11_Big_Stomach_Hit",
+      "inplace": true
+    },
+    "hit_to_body_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_12_Hit_To_Body",
+      "inplace": true
+    },
+    "receiving_a_big_uppercut": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_13_Receiving_A_Big_Uppercut",
+      "inplace": true
+    },
+    "receive_punch_to_the_face": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_14_Receive_Punch_To_The_Face",
+      "inplace": true
+    },
+    "hook_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_15_Hook",
+      "inplace": true
+    },
+    "hook_4": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_16_Hook",
+      "inplace": true
+    },
+    "illegal_knee_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_17_Illegal_Knee",
+      "inplace": true
+    },
+    "right_block_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_18_Right_Block",
+      "inplace": true
+    },
+    "lead_jab_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_19_Lead_Jab",
+      "inplace": true
+    },
+    "rib_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_20_Rib_Hit",
+      "inplace": true
+    },
+    "hit_to_body_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_21_Hit_To_Body",
+      "inplace": true
+    },
+    "illegal_elbow_punch": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_22_Illegal_Elbow_Punch",
+      "inplace": true
+    },
+    "hit_to_body_4": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_23_Hit_To_Body",
+      "inplace": true
+    },
+    "illegal_elbow_punch_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_24_Illegal_Elbow_Punch",
+      "inplace": true
+    },
+    "big_hit_to_head": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_25_Big_Hit_To_Head",
+      "inplace": true
+    },
+    "big_hit_to_head_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_26_Big_Hit_To_Head",
+      "inplace": true
+    },
+    "big_hit_to_head_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_27_Big_Hit_To_Head",
+      "inplace": true
+    },
+    "taunt_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_28_Taunt",
+      "inplace": true
+    },
+    "entry": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_29_Entry",
+      "inplace": true
+    },
+    "headbutt": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_30_Headbutt",
+      "inplace": true
+    },
+    "walking_backwards": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_31_Walking_Backwards",
+      "inplace": true
+    },
+    "hook_5": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_32_Hook",
+      "inplace": true
+    },
+    "elbow_punch": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_33_Elbow_Punch",
+      "inplace": true
+    },
+    "entry_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_34_Entry",
+      "inplace": true
+    },
+    "receiving_an_uppercut": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_35_Receiving_An_Uppercut",
+      "inplace": true
+    },
+    "kidney_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_36_Kidney_Hit",
+      "inplace": true
+    },
+    "center_block_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_37_Center_Block",
+      "inplace": true
+    },
+    "head_hit_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_38_Head_Hit",
+      "inplace": true
+    },
+    "head_hit_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_39_Head_Hit",
+      "inplace": true
+    },
+    "lead_jab_4": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_40_Lead_Jab",
+      "inplace": true
+    },
+    "left_block": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_41_Left_Block",
+      "inplace": true
+    },
+    "livershot_knockdown": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_42_Livershot_Knockdown",
+      "inplace": true
+    },
+    "lead_jab_5": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_43_Lead_Jab",
+      "inplace": true
+    },
+    "head_hit_4": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_44_Head_Hit",
+      "inplace": true
+    },
+    "big_side_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_45_Big_Side_Hit",
+      "inplace": true
+    },
+    "illegal_elbow_punch_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_46_Illegal_Elbow_Punch",
+      "inplace": true
+    },
+    "big_kidney_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_47_Big_Kidney_Hit",
+      "inplace": true
+    },
+    "hook_6": {
+      "src": "assets/source/characters/boxer/motions.blend#p02_48_Hook",
+      "inplace": true
+    },
+    "hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_01_Light_Hit_To_Head",
+      "inplace": true
+    },
+    "medium_hit_to_head": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_02_Medium_Hit_To_Head",
+      "inplace": true
+    },
+    "medium_hit_to_head_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_03_Medium_Hit_To_Head",
+      "inplace": true
+    },
+    "medium_hit_to_head_3": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_04_Medium_Hit_To_Head",
+      "inplace": true
+    },
+    "receive_uppercut_to_the_face": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_05_Receive_Uppercut_To_The_Face",
+      "inplace": true
+    },
+    "head_hit_5": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_06_Head_Hit",
+      "inplace": true
+    },
+    "left_block_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_07_Left_Block",
+      "inplace": true
+    },
+    "hit_reaction": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_08_Hit_Reaction",
+      "inplace": true
+    },
+    "side_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_09_Side_Hit",
+      "inplace": true
+    },
+    "head_hit_6": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_10_Head_Hit",
+      "inplace": true
+    },
+    "head_hit_7": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_11_Head_Hit",
+      "inplace": true
+    },
+    "lead_jab_6": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_12_Lead_Jab",
+      "inplace": true
+    },
+    "head_hit_8": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_13_Head_Hit",
+      "inplace": true
+    },
+    "head_hit_9": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_14_Head_Hit",
+      "inplace": true
+    },
+    "big_rib_hit": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_15_Big_Rib_Hit",
+      "inplace": true
+    },
+    "hit_to_body_5": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_16_Hit_To_Body",
+      "inplace": true
+    },
+    "receive_stomach_uppercut": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_17_Receive_Stomach_Uppercut",
+      "inplace": true
+    },
+    "light_hit_to_head": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_18_Light_Hit_To_Head",
+      "inplace": true
+    },
+    "light_hit_to_head_2": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_19_Light_Hit_To_Head",
+      "inplace": true
+    },
+    "quick_informal_bow": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_20_Quick_Informal_Bow",
+      "inplace": true
+    },
+    "quick_formal_bow": {
+      "src": "assets/source/characters/boxer/motions.blend#p03_21_Quick_Formal_Bow",
+      "inplace": true
+    },
+    "run": {
+      "src": "assets/source/characters/boxer/run.fbx",
+      "inplace": true
+    },
+    "death": {
+      "src": "assets/source/characters/boxer/fall_back.fbx",
+      "drift": [
+        0,
+        0.82
+      ]
+    },
+    "kick_fall": {
+      "src": "assets/source/characters/boxer/fall_back.fbx",
+      "drift": [
+        0,
+        0.82
+      ]
+    },
+    "stand": {
+      "src": "assets/source/characters/boxer/get_up.fbx",
+      "drift": [
+        0.82,
+        0
+      ]
+    }
+  }
+}

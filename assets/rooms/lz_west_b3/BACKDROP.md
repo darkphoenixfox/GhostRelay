@@ -1,6 +1,6 @@
 # B3 west corridor (`lz_west_b3`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Connects the north junction to research, the dorms and the server room.
 
@@ -32,14 +32,9 @@ In view, nearest first
 
 ## Camera b
 
-From (-0.48, 2.53, 2.85) looking at (0.155, 0.286, -2.08), field of view 43.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-0.84, 1.56, 2.85) looking at (0.19, 0.67, -2.08), field of view 46 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the lab threshold on the west wall from beneath the intact ceiling.
-
-In view, nearest first
-
-- B3 research lab door (left, 5.6 m)
-- B3 north corridor door (center, 11.3 m)
 
 ## Camera c
 

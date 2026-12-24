@@ -126,6 +126,8 @@ export default function CombatView({ guard }: { guard: GuardRef }) {
           <div className="flex gap-4 text-xs"><span className="text-cyan-400">Startup</span><span className="text-amber-300">Active</span><span className="text-violet-300">Recovery</span></div>
           <p>{total} ticks / {Math.round(total * 1000 / 60)} ms before hit-stop</p>
           {move === "kick2" && <p className="text-amber-300">Second hit opens on tick {wind + Math.min(active - 1, Math.round(active * .75)) + 1}</p>}
+          {move === "punch_elbow" && <p className="text-amber-300">Perfect evade + punch. Elbow on tick {wind + 1}, six punches, then a knockdown uppercut on tick {wind + Math.round(active * 49 / 52) + 1}.</p>}
+          {move === "drop_kick" && <p className="text-amber-300">Perfect evade + kick. Sends the target flying.</p>}
           {move === "run_kick" && <div>
             <p className="text-amber-300">Rising hit from tick {Math.ceil(wind / 4)} to {Math.max(Math.ceil(wind / 4), Math.floor(wind * 32 / 36))}. Heavy hit from tick {wind + 1}.</p>
             {sliders(runningKick)}

@@ -1,5 +1,10 @@
 {
  "id": "lz_north_b4",
+ "environment": {
+  "exposure": 0.22,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -10.315,
@@ -68,8 +73,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "cart"
+   "relief": "cart",
+   "block": true
   },
   {
    "name": "door_lz_corridor",
@@ -194,9 +199,9 @@
     0
    ],
    "color": [
-    1,
-    0.18,
-    0.12
+    0.72,
+    0.84,
+    0.96
    ],
    "power": 120,
    "energy": 0.8,
@@ -209,9 +214,9 @@
     0
    ],
    "color": [
-    1,
-    0.18,
-    0.12
+    0.72,
+    0.84,
+    0.96
    ],
    "power": 120,
    "energy": 0.8,
@@ -225,9 +230,9 @@
     0
    ],
    "color": [
-    1,
-    0.18,
-    0.12
+    0.72,
+    0.84,
+    0.96
    ],
    "power": 150,
    "energy": 0.55,
@@ -242,8 +247,8 @@
    ],
    "color": [
     1,
-    0.18,
-    0.12
+    0.33,
+    0.2
    ],
    "power": 150,
    "energy": 0.55,
@@ -257,9 +262,9 @@
     0
    ],
    "color": [
-    1,
-    0.18,
-    0.12
+    0.72,
+    0.84,
+    0.96
    ],
    "power": 150,
    "energy": 0.55,
@@ -274,8 +279,8 @@
    ],
    "color": [
     1,
-    0.18,
-    0.12
+    0.33,
+    0.2
    ],
    "power": 150,
    "energy": 0.55,
@@ -319,15 +324,15 @@
    "id": "b",
    "pos": [
     4.65,
-    2.55,
-    0.58
+    1.35,
+    0.78
    ],
    "look": [
     -1.617,
-    -0.257,
-    -0.397
+    0.73,
+    -0.37
    ],
-   "fov": 45.3,
+   "fov": 44,
    "zone": [
     [
      -5.157,
@@ -478,10 +483,10 @@
    ],
    "to": "lz_pharmacy",
    "spawn": "from_lz_north_b4",
-   "locked": true,
    "passage": "split",
    "bolt": "plate",
-   "sign": "PHARMACY"
+   "sign": "PHARMACY",
+   "locked": true
   }
  ],
  "spawns": {
@@ -627,22 +632,22 @@
  "ambience": {
   "sound": "vent",
   "pos": [
-   0.0,
+   0,
    -1.4
   ],
   "db": -20
  },
- "services": "power",
  "reflect": [
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.18,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "services": "power"
 }

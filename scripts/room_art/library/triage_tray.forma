@@ -1,0 +1,2 @@
+_pocket = box(0.784,0.432,0.088,at=(0,0,0.019)) | bevel(vertical,0.025,segs=5)
+tray = box(0.82,0.47,0.068) | bevel(vertical,0.035,segs=5) | bevel(top_rim,0.005,segs=2) | cut(_pocket)

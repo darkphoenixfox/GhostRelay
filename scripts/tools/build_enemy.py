@@ -47,6 +47,23 @@ def load_source(src):
     before = set(bpy.data.actions)
     path, _, action = src.partition("#")
     path = os.path.join(ROOT, path)
+    if path.lower().endswith(".blend"):
+        # A packed catalog shares one source skeleton across many actions.
+        if path not in catalogs:
+            with bpy.data.libraries.load(path) as (available, data):
+                data.objects = available.objects
+                data.actions = available.actions
+                labels = list(available.actions)
+            rig, = data.objects
+            bpy.context.scene.collection.objects.link(rig)
+            rig.animation_data_create()
+            catalogs[path] = rig, dict(zip(labels, data.actions))
+        rig, actions = catalogs[path]
+        act = actions[action]
+        rig.animation_data.action = act
+        rig.animation_data.action_slot = act.slots[0]
+        bpy.context.view_layer.update()
+        return rig, act, [], []
     if path.lower().endswith(".fbx"):
         bpy.ops.import_scene.fbx(filepath=path)
     else:
@@ -62,6 +79,9 @@ def load_source(src):
     if hasattr(arm.animation_data, "action_slot") and act.slots:
         arm.animation_data.action_slot = act.slots[0]
     return arm, act, new, [a for a in bpy.data.actions if a not in before]
+
+
+catalogs = {}
 
 
 def main():
@@ -206,8 +226,17 @@ def main():
                         pos -= Vector((hips_w[f - f0].x - hips_w[0].x, hips_w[f - f0].y - hips_w[0].y, 0.0))
                 else:
                     pos = pb.matrix.to_translation()
-                pb.matrix = Matrix.Translation(pos) @ rot.to_matrix().to_4x4()
-                bpy.context.view_layer.update()
+                if c["src"].partition("#")[0].endswith(".blend"):
+                    # Packed clips share this exact bind pose. Copy local rotations
+                    # directly to avoid evaluating the whole scene per joint.
+                    if worst > 0.001 or abs(ratio - 1) > 0.001:
+                        raise ValueError(f"Packed clips require matching rest transforms: {worst=} {ratio=}")
+                    pb.rotation_quaternion = sb[n].matrix_basis.to_quaternion()
+                    if n == "Hips":
+                        pb.location = pb.bone.matrix_local.inverted() @ pos
+                else:
+                    pb.matrix = Matrix.Translation(pos) @ rot.to_matrix().to_4x4()
+                    bpy.context.view_layer.update()
                 pb.keyframe_insert("rotation_quaternion", frame=f - f0)
                 if n == "Hips":
                     pb.keyframe_insert("location", frame=f - f0)

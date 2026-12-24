@@ -1,6 +1,6 @@
 # B3 research lab (`lz_research`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  A Termininja patrols the south aisle. The three coolant levers open the tank hall. The terminal log records the sealing date.
 

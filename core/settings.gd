@@ -46,6 +46,7 @@ func render_size(mirror := false) -> Vector2i:
 	return Vector2i(h * 16 / 9, h)
 
 
+var output_device := "Default"
 var sfx := STEPS
 var music := STEPS
 var shine := 6               # how much her clothes reflect the room, 0 to STEPS (D-160, D-162)
@@ -74,6 +75,7 @@ func _ready() -> void:
 	if _saves:
 		var cfg := ConfigFile.new()
 		if cfg.load(PATH) == OK:
+			output_device = str(cfg.get_value(SECTION, "output_device", "Default"))
 			sfx = clampi(int(cfg.get_value(SECTION, "sfx", STEPS)), 0, STEPS)
 			music = clampi(int(cfg.get_value(SECTION, "music", STEPS)), 0, STEPS)
 			shine = clampi(int(cfg.get_value(SECTION, "shine", 6)), 0, STEPS)
@@ -89,7 +91,23 @@ func _ready() -> void:
 		aa = aa_index(Config.value("gr-aa"))
 	_height_applied = render_height
 	_aa_applied = aa
+	apply_output()
 	apply()
+
+
+func apply_output() -> void:
+	var target := output_device if output_device in AudioServer.get_output_device_list() else "Default"
+	if AudioServer.output_device != target:
+		AudioServer.output_device = target
+
+
+func step_output(step: int) -> void:
+	var devices := AudioServer.get_output_device_list()
+	if devices.is_empty():
+		return
+	var current := maxi(0, devices.find(output_device))
+	output_device = devices[posmod(current + step, devices.size())]
+	apply_output()
 
 
 ## The mode with that name, or the default.
@@ -126,6 +144,7 @@ func save() -> void:
 	if not _saves:
 		return
 	var cfg := ConfigFile.new()
+	cfg.set_value(SECTION, "output_device", output_device)
 	cfg.set_value(SECTION, "sfx", sfx)
 	cfg.set_value(SECTION, "music", music)
 	cfg.set_value(SECTION, "shine", shine)

@@ -1,6 +1,6 @@
 # Maintenance passage (`lz_maintenance`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Rest at the relay or take the maintenance shortcut down to the pharmacy.
 

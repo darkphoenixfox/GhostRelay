@@ -139,7 +139,8 @@ function FieldInput({ f, row, set, refs, all: all_ }: { f: Field; row: Record<st
   return (
     <label className="flex items-center gap-1.5">{label}
       <input className={cell} aria-label={f.label} list={opts.length ? listId : undefined} inputMode={number ? "decimal" : undefined}
-        placeholder={f.optional ? (f.tip?.match(/Empty = ([^.(]+)/)?.[1] ?? "any") : ""} value={draft ?? String(v ?? "")}
+        maxLength={f.t === "text" ? f.max : undefined}
+        placeholder={f.t === "text" && f.optional ? "Optional" : f.optional ? (f.tip?.match(/Empty = ([^.(]+)/)?.[1] ?? "any") : ""} value={draft ?? String(v ?? "")}
         onChange={(e) => setDraft(e.target.value)} onBlur={apply} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
       {opts.length > 0 && <datalist id={listId}>{opts.map((o) => <option key={o} value={o} />)}</datalist>}
     </label>

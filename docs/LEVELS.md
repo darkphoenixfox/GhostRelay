@@ -1,8 +1,8 @@
 # GHOST RELAY: levels (draft)
 
-The level plan for Acts I to III (D-290), built on the story spine (D-287) and the relay (D-288). Each act is about an hour on a first run. The rooms are drafts: primitives, cameras, doors, enemies, items and events. They are ready for backdrops and are edited in the design editor like any room.
+The level plan for Acts I to III (D-290), built on the story spine (D-287) and the relay (D-288). Each act is about an hour on a first run. Act II uses the greybox listed in [Lowtide](LOWTIDE.md). The original kit describes an earlier layout.
 
-- **Source:** `scripts/tools/levels/act1.py`, `act2.py` and `act3.py` describe the rooms with the kit in `kit.py`.
+- **Original draft source:** `scripts/tools/levels/act1.py`, `act2.py` and `act3.py` describe the rooms with the kit in `kit.py`.
 - **Generating:** `python scripts/tools/draft_levels.py` writes each room's `spec.json`, its `BACKDROP.md` (what each camera sees) and `ToDo/backdrops/<room>.md`, and places the rooms on the world map. Then `build_room.py` makes the greybox renders and depth. A room edited in the editor afterwards is never overwritten (`.draft` keeps the hash of what was generated). Pass `--force` to overwrite it anyway.
 - **Checking:** `cd editor; node --import tsx ../scripts/tools/check_specs.ts` runs the editor's rules over every room, and checks that every door leads to a room and spawn that exist.
 - **What is still a placeholder:** `ToDo/` has one file per missing piece (backdrops, models, enemies, music, sfx, comics, effects). `ToDo/README.md` lists the morning review.
@@ -62,22 +62,25 @@ Orison's quarantine lab, four levels underground. The staff turned into Greys at
 - the server room: training data goes up the relay, as Vey asked;
 - the dorm photo: "N., her first day".
 
-## Act II: Lowtide (19 rooms)
+## Act II: Lowtide (subway greybox)
+
+Only the [subway](LOWTIDE.md) is active. The following 30-room design is retired.
 
 A flooded, neon-lit city in the rain, with towers choked in black cable. Pickers want your clean body, Orison sweepers burn anything from the Lazaret, and Hollows hunt you. The goal is the bridge to the Mast.
 
 | Area | Rooms |
 |---|---|
-| Station and market | subway (start), market (hub), noodle bar (relay), pawnshop, clinic |
-| High route | alley, rooftops (billboard breakers) |
-| Low route | canal, sluice house |
+| Station and market | subway (start), Station Road, market (hub), noodle bar (relay), pawnshop, clinic |
+| High route | alley, fire escape, coin arcade, rooftops (billboard breakers) |
+| Low route | canal, sluice house, Blackwater culvert, cable conduit |
+| Waterfront | Ferry Square (hub), ferry landing, harbour hospital, isolation ward |
 | Depot | tram depot, depot office |
-| Old town | church, crypt, Orison post, apartments |
-| Way out | server café (relay), cable yard, bridge gate, bridge |
+| Old town | church, crypt, storm drain, Orison post, apartments |
+| Way out | server café (relay), cable yard, burnt causeway, bridge gate, bridge |
 
 **The chain:**
 
-1. **Subway.** The lift comes up in the flooded subway, and the stairs lead up to the market.
+1. **Subway.** The lift comes up in the flooded subway, and the stairs lead up to Station Road. Pick up the flashlight before entering the market.
 2. **The market's locks.**
    - The canal gate is chained, so it needs bolt cutters.
    - The depot street shutter has no power: the billboards took it.
@@ -86,27 +89,23 @@ A flooded, neon-lit city in the rain, with towers choked in black cable. Pickers
 5. **The tram depot.**
    - The workshop holds the **valve handle**, guarded by a Hollow stalker.
    - The depot office holds the **tram key**.
-6. **The sluice.** The handle fits the sluice valve. The canal drains, and the canal and sluice change backdrop sets. The path to the church opens.
+6. **The sluice.** The handle fits the sluice valve. The canal drains, and the canal and sluice change backdrop sets. Carry the flashlight through the culvert and conduit to Ferry Square. The church is west of the square.
 7. **The church.** The crypt's keypad wants the hymn number. The pawnshop's ledger notes a hymnal pawned "open at 314", so the code is **314**. The crypt is the back way to the Orison post.
 8. **The Orison post.** Sweepers are dug in. Cleared, its locker gives the **bridge pass**.
 9. **Apartments.** An Orison defector's flat. Its terminal log tells what the training terminal really does: every session trained the Patron's next body, through you.
 10. **The tram key** runs the depot's tram to the cable yard (a `move`), a shortcut that skips the old town on the way back.
-11. **The bridge gate.** A sweeper captain and a Hollow elite. The bridge pass opens the gate. The bridge ends the act and moves you to `mt_lobby`.
+11. **The bridge gate.** Defeat the captain, ninja and Alter Ego. The bridge pass opens the gate. The bridge ends the act and moves you to `mt_lobby`.
 
 **Relay nodes:** noodle bar and server café. **Shortcut:** the tram.
 
-**As built** (`act2.py`):
+**Previous implementation**
 - The rooftop breakers start down, up, down and must read **A up, B down, C up** (the market's broken neon sign and the rooftop clipboard). They light the billboards (rooftops backdrop `lit`) and unlock the depot street.
 - The pawnshop ambush comes when the bolt cutters are taken. The Pickers come back to the market after it.
 - Draining the canal sets the backdrop `drained` in the canal and the sluice, and opens the culvert to the church. The water is painted and doesn't block (the kit can't switch a prop's block from a variable).
 - The tram runs both ways between the depot and the cable yard. Riding it early reaches the server café's relay node and the locked bridge gate, but the pass still needs the church, crypt and Orison post. The post unbolts the door to the café.
 
 
-**Enemies:**
-- Pickers and Picker bruisers, and Orison sweepers and their captain. These use placeholder bodies until their models exist; see `ToDo/enemies`.
-- Greys and Grey runners.
-- Hollow stalkers and a Hollow elite.
-- Relapses.
+**Encounters** use Axel and Luzia as the main street fighters. Ninjas patrol flanks. Alter Ego guards the gate and Uber Ego holds the bridge. The infected are concentrated underground. The noodle bar and server café are safe.
 
 ## Act III: the Mast (17 rooms)
 

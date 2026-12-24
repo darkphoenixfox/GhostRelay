@@ -61,9 +61,10 @@ export interface ItemDef {
 
 /** How a mesh looks in a state: as it is, its glass gone dark, hidden, or as another mesh type's model. */
 export const LOOKS = ["same", "dark_glass", "hidden"];
-export interface MeshState { id: string; look?: string; anim?: string; loop?: boolean }
+export interface MeshState { id: string; passable?: boolean; look?: string; anim?: string; loop?: boolean }
 export interface MeshDef {
-  impact_sound?: "office_chair" | "plastic_chair" | "range_target";
+  impact_sound?: "office_chair" | "plastic_chair" | "range_target" | "flesh";
+  ragdoll?: boolean;
   name: string;
   desc?: string;
   model: string;
@@ -75,12 +76,13 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "capoeira", label: "Capoeira" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "boxer", label: "Axel (Boxer)" }, { v: "capoeira", label: "Luzia (Capoeira)" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
 /** Each base's awareness when its type doesn't set its own: the same as AWARE in game/rooms/zombie.gd (D-301). */
 export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: number }> = {
   zombie: { sight: 7, view: 110, hear: 3 },
   ninja: { sight: 12, view: 150, hear: 5 },
   tenant: { sight: 9, view: 130, hear: 4 },
+  boxer: { sight: 10, view: 140, hear: 5 },
   capoeira: { sight: 10, view: 140, hear: 5 },
   alter_ego: { sight: 10, view: 140, hear: 5 },
 };
@@ -94,6 +96,7 @@ export interface EnemyDef {
   speed?: number;       // times its walk's own pace
   voice?: number;       // its sounds' speed and pitch, times its base's (D-335)
   tempo?: number;       // times the player's pace it lives at, everything: walk, moves, dodges (D-333)
+  wake_kick?: boolean;
   evade?: number;       // 0 to 1, her body's: the chance it dodges the player's first blow (D-325, D-333)
   body?: string;        // her body's: its model folder under models/characters, its own colours (D-333)
   shadow?: Vec3;        // her body's: its shadow step's afterimage colour, 0 to 1 (D-333)
@@ -280,7 +283,8 @@ export function sanitizeLibrary(raw: unknown): Library {
     const o: MeshDef = { name: text(v.name ?? "", `${p}.name`, 80), model: "" };
     opt(o, v, "desc", (x) => text(x, `${p}.desc`, 300));
     o.model = model(v.model, `${p}.model`);
-    opt(o, v, "impact_sound", (x) => oneOf(x, p + ".impact_sound", ["office_chair", "plastic_chair", "range_target"] as const));
+    opt(o, v, "ragdoll", bool(`${p}.ragdoll`));
+    opt(o, v, "impact_sound", (x) => oneOf(x, p + ".impact_sound", ["office_chair", "plastic_chair", "range_target", "flesh"] as const));
     opt(o, v, "block", (x) => vec(x, 2, `${p}.block`, 0.05, 50));
     opt(o, v, "tint", (x) => vec(x, 3, `${p}.tint`, 0, 4) as Vec3);
     opt(o, v, "blocks", (x) => {
@@ -302,6 +306,7 @@ export function sanitizeLibrary(raw: unknown): Library {
           if (!LOOKS.includes(q.look) && !ID_RE.test(q.look)) fail(`${p}.states[${i}].look`, "expected a look or a mesh type");
         }
         if (typeof st.anim === "string" && st.anim !== "") q.anim = text(st.anim, `${p}.states[${i}].anim`, 80);
+        if (st.passable === true) q.passable = true;
         if (st.loop === true && q.anim) q.loop = true;
         return q;
       });
@@ -322,6 +327,7 @@ export function sanitizeLibrary(raw: unknown): Library {
     opt(o, v, "speed", (x) => num(x, `${p}.speed`, 0.1, 4));
     opt(o, v, "tempo", (x) => num(x, `${p}.tempo`, 0.25, 3));
     opt(o, v, "voice", (x) => num(x, `${p}.voice`, 0.5, 2));
+    if (o.base === "alter_ego" && v.wake_kick === true) o.wake_kick = true;
     opt(o, v, "evade", (x) => num(x, `${p}.evade`, 0, 1));
     opt(o, v, "body", (x) => {
       if (typeof x !== "string" || !/^[a-z0-9_]+$/.test(x)) fail(`${p}.body`, "expected a model folder under models/characters");

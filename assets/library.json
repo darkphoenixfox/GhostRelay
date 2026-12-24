@@ -13,7 +13,7 @@
    "type": "key",
    "name": "ITEM_KEYCARD",
    "desc": "DESC_KEYCARD",
-   "model": "assets/models/items/keycard.glb",
+   "model": "assets/models/items/lab_access_card.glb",
    "size": 1,
    "stack": 1
   },
@@ -34,6 +34,7 @@
    "desc": "DESC_SHOTGUN",
    "found": "PICKUP_SHOTGUN",
    "model": "assets/models/items/shotgun.glb",
+   "size": 2,
    "lay": true,
    "rounds": 6,
    "damage": 8
@@ -80,7 +81,7 @@
    "type": "key",
    "name": "ITEM_FUSE",
    "desc": "DESC_FUSE",
-   "model": "assets/models/items/fuse.glb",
+   "model": "assets/models/items/power_core.glb",
    "show": {
     "dialog": {
      "turn": -24,
@@ -104,6 +105,15 @@
    "name": "ITEM_LIFT_KEY",
    "desc": "DESC_LIFT_KEY",
    "model": "assets/models/items/lift_key.glb",
+   "size": 1,
+   "stack": 1,
+   "lay": true
+  },
+  "flashlight": {
+   "type": "key",
+   "name": "ITEM_FLASHLIGHT",
+   "desc": "DESC_FLASHLIGHT",
+   "model": "assets/models/items/flashlight.glb",
    "size": 1,
    "stack": 1,
    "lay": true
@@ -173,6 +183,25 @@
     }
    }
   },
+  "gun_locker": {
+   "name": "ITEM_GUN_LOCKER",
+   "model": "assets/models/items/gun_locker.glb",
+   "desc": "DESC_GUN_LOCKER",
+   "states": [
+    {
+     "id": "closed"
+    },
+    {
+     "id": "empty",
+     "look": "gun_locker_open"
+    }
+   ]
+  },
+  "gun_locker_open": {
+   "name": "ITEM_GUN_LOCKER_OPEN",
+   "model": "assets/models/items/gun_locker_open.glb",
+   "desc": "DESC_GUN_LOCKER"
+  },
   "armor_case": {
    "name": "ITEM_ARMOR_CASE",
    "model": "assets/models/items/armor_case.glb",
@@ -209,9 +238,9 @@
    "desc": "Abandoned evacuation manifest and radio"
   },
   "trauma_pack": {
-   "name": "Open emergency kit and scattered gauze",
+   "name": "Emergency trauma kit and scattered gauze",
    "model": "assets/models/props/trauma_pack.glb",
-   "desc": "Open emergency kit and scattered gauze"
+   "desc": "Emergency trauma kit and scattered gauze"
   },
   "specimen_carrier": {
    "name": "Dropped cold-chain case and spilled vials",
@@ -271,7 +300,7 @@
   },
   "fuse_box": {
    "name": "MESH_FUSE_BOX",
-   "model": "assets/models/props/fuse_box.glb",
+   "model": "assets/models/props/power_array.glb",
    "desc": "DESC_FUSE_BOX",
    "block": [
     0.7,
@@ -318,14 +347,14 @@
    "desc": "DESC_DATA_CASE",
    "show": {
     "dialog": {
-     "turn": -32,
+     "turn": -12,
      "tilt": 9,
      "zoom": 0.92
     }
    },
    "block": [
-    0.7,
-    0.5
+    0.69,
+    0.25
    ],
    "states": [
     {
@@ -372,6 +401,35 @@
     0.6
    ]
   },
+  "staff_slumped": {
+   "impact_sound": "flesh",
+   "ragdoll": true,
+   "name": "Fallen staff - Slumped over table",
+   "model": "assets/models/props/staff_slumped.glb",
+   "desc": "Inert clinical staff. Slumped over table. Faces local +Z, origin at floor under hips."
+  },
+  "pvc_torn": {
+   "name": "Torn clear PVC screen",
+   "model": "assets/models/props/pvc_torn.glb",
+   "desc": "Ripped 2.64 m strip curtain with an open centre. Non-blocking, floor origin."
+  },
+  "pvc_clear": {
+   "name": "Ward - light frost PVC strip curtain",
+   "model": "assets/models/props/pvc_strips.glb",
+   "desc": "Lightly frosted walk-through strips for bedside screens. Floor origin, 2.64 m wide. Keep non-blocking."
+  },
+  "pvc_strips": {
+   "name": "Washbay - flexible PVC strip curtain",
+   "model": "assets/models/props/pvc_strips.glb",
+   "desc": "Translucent pass-through strips. Floor origin, 2.64 m wide, 2.55 m high. Leave fixed and non-blocking."
+  },
+  "staff_seated": {
+   "impact_sound": "flesh",
+   "ragdoll": true,
+   "name": "Fallen staff - Seated against wall",
+   "model": "assets/models/props/staff_seated.glb",
+   "desc": "Inert clinical staff. Seated against wall. Faces local +Z, origin at floor under hips."
+  },
   "cafeteria_chair": {
    "impact_sound": "plastic_chair",
    "name": "MESH_CAFETERIA_CHAIR",
@@ -381,6 +439,13 @@
     0.46,
     0.5
    ]
+  },
+  "custody_gate": {
+   "name": "Sliding cell gate",
+   "model": "assets/models/props/custody_gate.glb",
+   "desc": "Unlatched steel grille, slides left along its track.",
+   "block": [1.12, 0.13],
+   "states": [{"id":"closed"},{"id":"open","anim":"slide","passable":true}]
   },
   "dispatch_desk": {
    "name": "Dispatch desk",
@@ -610,6 +675,16 @@
     1.03,
     0.88
    ]
+  },
+  "cafeteria_chair_fallen": {
+   "impact_sound": "plastic_chair",
+   "name": "Cafeteria chair (fallen)",
+   "model": "assets/models/props/cafeteria_chair_fallen.glb",
+   "desc": "DESC_CAFETERIA_CHAIR",
+   "block": [
+    0.82,
+    0.5
+   ]
   }
  },
  "enemies": {
@@ -810,6 +885,20 @@
    "eager": 0.8,
    "alert_pause": 0.2
   },
+  "boxer": {
+   "base": "boxer",
+   "name": "ENEMY_BOXER",
+   "hp": 16,
+   "damage": 10,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 1.0,
+   "delay": 0.14,
+   "eager": 0.75,
+   "evade": 0.35,
+   "voice": 0.84,
+   "alert_pause": 0.2
+  },
   "capoeira": {
    "base": "capoeira",
    "name": "ENEMY_CAPOEIRA",
@@ -848,6 +937,7 @@
    "eager": 0.85,
    "tempo": 1.25,
    "evade": 0.6,
+   "wake_kick": true,
    "body": "kunoichi_uber",
    "shadow": [
     0.0,
@@ -1300,6 +1390,7 @@
  "programs": {
   "warmup": {
    "name": "PROGRAM_WARMUP",
+   "music": "override_1.ogg",
    "choose_enemy": true,
    "room": "training",
    "spawn": "practice",
@@ -1345,6 +1436,7 @@
   },
   "combat": {
    "name": "PROGRAM_COMBAT",
+   "music": "override_1.ogg",
    "room": "training",
    "spawn": "practice",
    "enemies": [
@@ -1523,7 +1615,7 @@
      "yaw": 12
     }
    ],
-   "music": "boss_1.ogg"
+   "music": "override_2.ogg"
   },
   "glitch": {
    "name": "PROGRAM_GLITCH",
@@ -1620,7 +1712,7 @@
      "yaw": 12
     }
    ],
-   "music": "boss_1.ogg",
+   "music": "fatal_exception.ogg",
    "after": "the_one"
   }
  },
@@ -1660,6 +1752,21 @@
    "drag": 0.35,
    "turn": 25,
    "area": 0.08
+  },
+  "cold_haze": {
+   "name": "Cold storage haze",
+   "sprite": "smoke",
+   "amount": 28,
+   "lifetime": 5,
+   "size": [0.26, 1.53],
+   "colors": [[0.52,0.65,0.68,0],[0.74,0.84,0.85,0.24],[0.44,0.61,0.64,0]],
+   "speed": 0.39,
+   "spread": 34,
+   "rise": 0,
+   "drag": 0.045,
+   "turn": 10,
+   "area": 0.17,
+   "soft": 0.4
   },
   "gas": {
    "name": "Gas",
@@ -1783,6 +1890,48 @@
    "turn": 25,
    "area": 0.14
   },
+  "pipe_leak": {
+   "name": "Burst pipe droplets",
+   "sprite": "spark",
+   "amount": 112,
+   "lifetime": 0.74,
+   "size": [
+    0.042,
+    0.029
+   ],
+   "colors": [
+    [
+     0.71,
+     0.89,
+     1,
+     0.48
+    ],
+    [
+     0.66,
+     0.86,
+     0.96,
+     0.8
+    ],
+    [
+     0.9,
+     0.98,
+     1,
+     0.65
+    ],
+    [
+     0.63,
+     0.88,
+     1,
+     0.35
+    ]
+   ],
+   "speed": 0.85,
+   "spread": 11,
+   "rise": -9.8,
+   "turn": 0,
+   "area": 0.016,
+   "soft": 0.034
+  },
   "sparks": {
    "name": "Sparks",
    "sprite": "spark",
@@ -1837,6 +1986,63 @@
    "gap": [
     0.25,
     2.2
+   ],
+   "soft": 0.01
+  },
+  "neon_fault": {
+   "name": "Faulty red neon",
+   "sprite": "spark",
+   "amount": 10,
+   "lifetime": 0.8,
+   "size": [
+    0.024,
+    0.016
+   ],
+   "colors": [
+    [
+     1,
+     0.82,
+     0.59,
+     1
+    ],
+    [
+     1,
+     0.3,
+     0.085,
+     1
+    ],
+    [
+     1,
+     0.06,
+     0.008,
+     0.8
+    ],
+    [
+     0.8,
+     0.01,
+     0.002,
+     0
+    ]
+   ],
+   "blend": "add",
+   "speed": 0.94,
+   "spread": 70,
+   "rise": -9.8,
+   "drag": 0.4,
+   "area": 0.03,
+   "light": 1.65,
+   "light_color": [
+    1,
+    0.065,
+    0.016
+   ],
+   "burst": [
+    2,
+    4
+   ],
+   "gap": [
+    2.6,
+    6.8
    ],
    "soft": 0.01
   }
@@ -1977,6 +2183,12 @@
     "on": "signal_lost"
    },
    "do": [
+    {
+     "do": "music",
+     "track": "carrier_down.ogg",
+     "cue": true,
+     "relay_hold": 16.75
+    },
     {
      "do": "cinematic",
      "cinematic": "signal_loss"

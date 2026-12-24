@@ -31,7 +31,8 @@ B4 = [
     ("lz_generator", "Generator room", "room", (1.27, -12.91, 8.5, -3.91)),
     ("lz_lab4b", "Sterile lab 4B", "sealed", (-5.73, -20.71, 1.27, -10.91)),
     ("lz_pharmacy", "Pharmacy store", "room", (1.27, -20.71, 8.5, -12.91)),
-    ("lz_air", "Air handling", "plant", [(-5.88, -3.91), (8.5, -3.91), (8.5, -2), (0.5, -2), (0.5, 4), (3, 4), (3, 10.5), (-5.88, 10.5)]),
+    ("lz_atrium", "Central atrium", "sealed", (-5, -2, 0.5, 4)),
+    ("lz_air", "Air handling", "plant", [(-5.88, -3.91), (8.5, -3.91), (8.5, -2), (-5, -2), (-5, 4), (3, 4), (3, 10.5), (-5.88, 10.5)]),
     ("lz_north_b4", "North corridor", "corridor", (-8.93, -23.91, 11.7, -20.71)),
     ("lz_east_b4", "East service corridor", "corridor", (8.5, -20.71, 11.7, 4)),
     ("lz_service", "Service bay", "room", (6, 4, 11.7, 13.5)),
@@ -70,6 +71,7 @@ B3 = [
 # Doors: (floor, room a, room b, kind) - open, locked (a puzzle or key opens it), blocked (never opens:
 # rubble, welded, or a sealed room), hatch (between floors), window (see through, no way through).
 DOORS = [
+    ("B4", "lz_office", "lz_atrium", "window"),
     ("B4", "lz_tank_room", "lz_hall", "open"), ("B4", "lz_tank_room", "lz_decontamination", "open"), ("B4", "lz_hall", "lz_office", "open"),
     ("B4", "lz_tank_room", "lz_intake", "blocked"), ("B4", "lz_decontamination", "lz_isolation", "blocked"),
     ("B4", "lz_decontamination", "lz_corridor", "open"),
@@ -166,7 +168,7 @@ def floor_svg(name, rooms, ox, S):
             out.append(f'<!-- no shared wall {a} {b} -->')
             continue
         (x, z), d = s[1], s[2]
-        w = 1.2 * S
+        w = (4.22 if b == "lz_atrium" else 1.2) * S
         if d == "v":
             out.append(f'<rect x="{X(x) - 4:.1f}" y="{Z(z) - w / 2:.1f}" width="8" height="{w:.1f}" fill="{DOORC[kind]}"/>')
         else:

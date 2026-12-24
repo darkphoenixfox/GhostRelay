@@ -19,7 +19,11 @@ See the [game design](docs/GDD.md#melee-routes) for combo routes, dodging, train
 
 Run `npm --prefix editor run dev` and open [Combat](http://localhost:5173/#combat). In a second PowerShell window run `scripts\training.ps1`. Apply your settings and press **F10** in the game to retry. See the [editor guide](editor/README.md#combat-training) for presets and limits.
 
+For fixed-camera art passes, follow the [room review skill](.agents/skills/ghostrelay-room-review/SKILL.md). Its capture script saves in-game comparisons for every camera and checks player visibility.
+
 ## Default room controls
+
+See [DualSense on Windows](native/dualsense/README.md) for USB setup, adaptive triggers, health feedback, controller audio, native build instructions and troubleshooting.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|

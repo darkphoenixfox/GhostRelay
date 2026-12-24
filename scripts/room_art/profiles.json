@@ -1,0 +1,1532 @@
+{
+  "buildings": {
+    "lz": {
+      "kit": "industrial",
+      "accent": [
+        0.55,
+        0.29,
+        1
+      ],
+      "key": [
+        1,
+        0.904,
+        0.806
+      ],
+      "exposure": -0.08,
+      "door": {
+        "lamp": [
+          0.04,
+          0.79,
+          1
+        ],
+        "finish": "enamel",
+        "model": "pressure"
+      }
+    },
+    "lt": {
+      "kit": "industrial",
+      "accent": [
+        1,
+        0.32,
+        0.04
+      ],
+      "key": [
+        0.72,
+        0.86,
+        1
+      ],
+      "exposure": 0,
+      "door": {
+        "lamp": [
+          1,
+          0.43,
+          0.055
+        ],
+        "finish": "steel"
+      }
+    }
+  },
+  "rooms": {
+    "lz_tank_room": {
+      "lab": true,
+      "props": {
+        "desk": "operator",
+        "monitor_1": "trace",
+        "monitor_2": "trace",
+        "computer_bank": "array",
+        "bank_screens": "trace",
+        "phone_desk": "sideboard",
+        "equipment_bench": "sideboard",
+        "equipment_back": "toolboard",
+        "equipment_hood": "strip"
+      },
+      "dressing": [
+        [
+          "leads",
+          "equipment_bench",
+          0.12,
+          -0.49,
+          90
+        ],
+        [
+          "charts",
+          "phone_desk",
+          0,
+          -0.3,
+          24
+        ]
+      ]
+    },
+    "lz_morgue": {
+      "mortuary": true,
+      "key": [
+        0.75,
+        0.95,
+        1
+      ],
+      "accent": [
+        0.32,
+        0.82,
+        1
+      ],
+      "props": {
+        "clipboard": "clipboard"
+      },
+      "exposure": 0.36,
+      "lights": [
+        [
+          -0.8,
+          -2,
+          2.7,
+          [
+            0.84,
+            0.93,
+            1
+          ],
+          54,
+          1.7,
+          [
+            -2.8,
+            -2,
+            1
+          ]
+        ],
+        [
+          -0.8,
+          1.3,
+          2.7,
+          [
+            0.84,
+            0.93,
+            1
+          ],
+          54,
+          1.7,
+          [
+            -2.8,
+            1.3,
+            1
+          ]
+        ],
+        [
+          0.6,
+          0,
+          2.7,
+          [
+            0.9,
+            0.97,
+            1
+          ],
+          75,
+          2,
+          [
+            1,
+            0,
+            0
+          ]
+        ]
+      ],
+      "sets": {
+        "c03": [
+          "drawer_3"
+        ]
+      },
+      "dressing": [
+        [
+          "kidney",
+          "table_2",
+          0,
+          -0.46,
+          96
+        ],
+        [
+          "charts",
+          "table_2",
+          0,
+          0.26,
+          7
+        ],
+        [
+          "wraps",
+          "floor",
+          -1.87,
+          2.71,
+          23
+        ]
+      ]
+    },
+    "lt_subway": {
+      "kit": "station",
+      "exposure": 0.34,
+      "layout": "896af136da3cf02d479b5ea0d0808ac305f512c7c6f8caa5e49e1e95bc718dc2"
+    },
+    "lz_checkpoint": {
+      "props": {
+        "bodies": "vent",
+        "shut_sec_lock": "shutter",
+        "banner": "banner",
+        "gate_controls": "console",
+        "booth": "counter",
+        "flood_1": "flood",
+        "flood_2": "flood"
+      },
+      "lights": [
+        [
+          -2.79,
+          -4.88,
+          2.52,
+          [
+            0.68,
+            0.78,
+            1
+          ],
+          22,
+          0.9,
+          [
+            -2.79,
+            -5.24,
+            0.47
+          ]
+        ],
+        [
+          2.79,
+          -4.88,
+          2.52,
+          [
+            0.68,
+            0.78,
+            1
+          ],
+          22,
+          0.9,
+          [
+            2.79,
+            -5.24,
+            0.47
+          ]
+        ],
+        [
+          0.83,
+          1.73,
+          0.69,
+          [
+            1,
+            0.45,
+            0.138
+          ],
+          15,
+          0.32
+        ],
+        [
+          -2.4,
+          -3.69,
+          1.48,
+          [
+            0.85,
+            0.86,
+            1
+          ],
+          10,
+          0.78,
+          [
+            -2.4,
+            -4.88,
+            0.5
+          ]
+        ],
+        [
+          2.9,
+          -3.69,
+          1.48,
+          [
+            0.85,
+            0.86,
+            1
+          ],
+          10,
+          0.78,
+          [
+            2.9,
+            -4.88,
+            0.5
+          ]
+        ],
+        [
+          0.7,
+          -4.25,
+          1.82,
+          [
+            0.45,
+            0.8,
+            1
+          ],
+          3,
+          0.48,
+          [
+            0.7,
+            -5.17,
+            0.72
+          ]
+        ]
+      ],
+      "markings": [
+        [
+          2.05,
+          2.33
+        ],
+        [
+          -1.3,
+          -1.7
+        ],
+        [
+          1.54,
+          -1.13
+        ],
+        [
+          -0.49,
+          3.8
+        ]
+      ],
+      "dressing": [
+        [
+          "reports",
+          "booth",
+          -0.1,
+          -0.38,
+          34
+        ],
+        [
+          "spill",
+          "floor",
+          1.58,
+          -4.23,
+          0
+        ],
+        [
+          "spill",
+          "floor",
+          1.09,
+          -3.92,
+          75
+        ]
+      ]
+    },
+    "lz_hall": {
+      "lab": true,
+      "hall": true,
+      "crawl_path": [[4.78,-5.27],[4.55,-4.73],[4.34,-3.85],[4.18,-2.74],[4.22,-1.92],[3.89,-0.88],[3.31,-0.27],[2.67,-0.16],[1.81,0.12],[1.53,0.47],[1.7,0.84]],
+      "incidents": [
+        ["pool","floor",1.65,0,0.73,1.1,0.9,-12,1],
+        ["spray","floor",1.62,0,0.47,1.31,1.05,24,0.88],
+        ["pool","floor",4.75,0,-5.22,0.68,0.95,18,0.87],
+        ["pool","floor",3.93,0,-1.02,0.53,0.68,31,0.88],
+        ["spray","floor",3.9,0,-0.87,0.9,0.74,54,0.66]
+      ],
+      "clean_lab": true,
+      "weathering": 0.04,
+      "props": {
+        "door": "omit",
+        "door_frame": "omit",
+        "door_2": "omit",
+        "vending_panel": "omit",
+        "terminal_screen": "omit",
+        "crates": "cargo",
+        "crate_top": "cargo",
+        "neon_front": "tube",
+        "neon_back": "tube",
+        "terminal": "kiosk",
+        "pillar": "column",
+        "bench": "seat",
+        "pipes": "riser"
+      },
+      "dressing": [
+        [
+          "wraps",
+          "floor",
+          0.44,
+          -0.58,
+          23
+        ],
+        [
+          "reports",
+          "floor",
+          4.87,
+          -4.08,
+          11
+        ],
+        [
+          "wire",
+          "crate_top",
+          0,
+          0,
+          20
+        ]
+      ]
+    },
+    "lz_server": {
+      "lab": true,
+      "facility": "server",
+      "props": {
+        "raised_floor": "omit",
+        "rack_0": "server_bank",
+        "rack_1": "server_bank",
+        "relay_cage": "conduits"
+      },
+      "dressing": [
+        [
+          "wire",
+          "floor",
+          -0.05,
+          -2.48,
+          30
+        ],
+        [
+          "leads",
+          "floor",
+          1.65,
+          -2.13,
+          0
+        ],
+        [
+          "reports",
+          "floor",
+          -2.75,
+          -1.14,
+          7
+        ]
+      ]
+    },
+    "lz_exit_shaft": {
+      "lab": true,
+      "facility": "exit_shaft",
+      "props": {
+        "grille": "ceiling_mesh",
+        "panel": "call_panel",
+        "shut_north_b4": "shutter"
+      },
+      "dressing": [
+        [
+          "hazard",
+          "floor",
+          1.17,
+          -1.34,
+          0
+        ],
+        [
+          "leads",
+          "floor",
+          -1.34,
+          -1.2,
+          46
+        ]
+      ]
+    },
+    "lz_armory": {
+      "lab": true,
+      "facility": "armory",
+      "clean_lab": true,
+      "weathering": 0.44,
+      "props": {
+        "racks": "omit", "cage_2": "omit", "cage_3": "omit", "cage_4": "omit",
+        "bench": "omit", "vests": "vests", "crates": "omit",
+        "case_supply": "omit", "case_transit": "omit", "case_reserve": "omit", "case_rations": "omit"
+      },
+      "accent": [0.09,0.73,0.96],
+      "incidents": [["pool","floor",0.79,0,-0.36,0.85,0.65,14,0.95],["spray","floor",0.45,0,0.03,1.3,1.1,21,0.91]],
+      "dressing": [["spill","floor",-0.77,-3.18,26],["spill","floor",0.51,-0.49,51],["files","floor",-1.92,-2.36,27]]
+    },
+    "lz_cafeteria": {
+      "lab": true,
+      "facility": "cafeteria",
+      "failed_fixtures": [[1.5, 1.38], [0.214, 2.79]],
+      "props": {
+        "table_0": "meal",
+        "table_1": "meal",
+        "table_2": "meal",
+        "table_3": "meal",
+        "counter": "serving",
+        "vending": "kiosk",
+        "noticeboard": "board",
+        "barricade": "cargo"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "mug",
+          "table_2",
+          0.69,
+          0.13,
+          12
+        ],
+        [
+          "wraps",
+          "floor",
+          -2.1,
+          2.52,
+          40
+        ],
+        [
+          "mug",
+          "table_0",
+          -0.69,
+          -0.12,
+          -26
+        ]
+      ],
+      "layered_finish": true,
+      "incidents": [
+        [
+          "pool", "floor", -1.24, 0, -0.81, 1.8, 1.52, -23, 1
+        ],
+        ["spray", "floor", -1.86, 0, -0.55, 1.44, 0.9, 17, 0.95],
+        ["print", "floor", -2.72, 0, -0.18, 1.88, 0.8, 159, 0.91],
+        ["print", "floor", -3.85, 0, -0.12, 1.09, 0.58, 174, 0.59],
+        [
+          "spill",
+          "floor",
+          -0.41,
+          0,
+          1.39,
+          1.53,
+          1.3,
+          38,
+          0.96
+        ],
+        [
+          "gouge",
+          "west",
+          -4.535,
+          1.34,
+          -1.34,
+          1.45,
+          1.05,
+          -9,
+          1
+        ],
+        [
+          "spray",
+          "west",
+          -4.535,
+          1.11,
+          -1.46,
+          1.3,
+          0.99,
+          0,
+          0.81
+        ]
+      ],
+      "fallen_cups": [
+        [
+          "table_3",
+          -1.93,
+          -0.2
+        ]
+      ]
+    },
+    "lz_corridor": {
+      "broken_lights": [[0, 5.806], [0, 2.1], [0, 0], [0, -2.1], [0, -5.806]],
+      "lab": true,
+      "facility": "corridor",
+      "props": {
+        "gurney": "gurney",
+        "pipes_e": "bundle",
+        "pipes_w": "bundle",
+        "crates": "cargo",
+        "cart": "cart",
+        "smear": "trail",
+        "sign_b4": "placard",
+        "shut_lab4b": "shutter"
+      },
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "wraps",
+          "floor",
+          -1.02,
+          3.67,
+          0
+        ],
+        [
+          "kidney",
+          "cart",
+          0,
+          0.18,
+          90
+        ]
+      ],
+      "clean_lab": true,
+      "weathering": 0.5
+    },
+    "lz_decontamination": {
+      "lab": true,
+      "facility": "decontamination",
+      "layered_finish": true,
+      "props": {
+        "suit_rail": "protective_suits",
+        "suit_spare": "protective_suits",
+        "washbay": "rinse",
+        "cyl1": "pump",
+        "decontamination_control_panel": "purge",
+        "box1": "riserpipe"
+      },
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "tracks",
+          "floor",
+          -0.15,
+          -1,
+          -9
+        ],
+        [
+          "wraps",
+          "floor",
+          0.98,
+          -3.71,
+          0
+        ]
+      ]
+    },
+    "lz_dorms": {
+      "lab": true,
+      "facility": "dorms",
+      "props": {
+        "bunk_e0": "omit",
+        "bunk_w2": "omit",
+        "lockers": "omit",
+        "table": "worktop",
+        "photo_bunk": "omit",
+        "shut_showers": "shutter",
+        "duffel_0": "omit",
+        "duffel_1": "omit",
+        "duffel_2": "omit",
+        "duffel_3": "omit",
+        "duffel_4": "omit",
+        "footlocker_0": "omit",
+        "footlocker_1": "omit",
+        "footlocker_2": "omit",
+        "footlocker_3": "omit",
+        "north_pod_0": "omit",
+        "north_pod_1": "omit",
+        "north_pod_2": "omit",
+        "north_pod_3": "omit",
+        "north_kit_0": "omit",
+        "north_kit_1": "omit",
+        "north_kit_2": "omit",
+        "north_kit_3": "omit",
+        "south_pod_0": "omit",
+        "south_pod_1": "omit",
+        "south_pod_2": "omit",
+        "south_pod_3": "omit",
+        "south_kit_0": "omit",
+        "south_kit_1": "omit",
+        "south_kit_2": "omit",
+        "south_kit_3": "omit",
+        "north_kit_middle": "omit",
+        "field_cot_0": "omit",
+        "field_cot_1": "omit",
+        "field_cot_2": "omit",
+        "field_cot_3": "omit"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "mug",
+          "table",
+          0.31,
+          -0.06,
+          180
+        ],
+        [
+          "files",
+          "floor",
+          5.91,
+          2.77,
+          7
+        ],
+        [
+          "wraps",
+          "floor",
+          -6.16,
+          -2.62,
+          0
+        ],
+        [
+          "files",
+          "floor",
+          -1.7,
+          -3.11,
+          -9
+        ],
+        [
+          "wraps",
+          "floor",
+          2.3,
+          2.97,
+          36
+        ]
+      ],
+      "clean_lab": true,
+      "weathering": 0.34,
+      "incidents": [
+        [
+          "pool",
+          "floor",
+          -4.6,
+          0,
+          -2.8,
+          1.32,
+          1,
+          -18,
+          0.92
+        ],
+        [
+          "spray",
+          "floor",
+          -4.17,
+          0,
+          -2.52,
+          1.31,
+          1,
+          18,
+          0.97
+        ],
+        [
+          "blood_steps",
+          "floor",
+          -4.25,
+          0,
+          -2.3,
+          -1.23,
+          -1.5,
+          6,
+          0.83
+        ],
+        [
+          "spray",
+          "floor",
+          3.9,
+          0,
+          1.04,
+          1.28,
+          0.97,
+          9,
+          0.92
+        ],
+        [
+          "print",
+          "east",
+          7.535,
+          1.37,
+          -1.66,
+          0.25,
+          0.3,
+          14,
+          0.91
+        ]
+      ]
+    },
+    "lz_east_b3": {
+      "lab": true,
+      "facility": "east_b3",
+      "clean_lab": true,
+      "weathering": 0.5,
+      "broken_lights": [[0,-14.9],[0,-9.6],[0,-2.46],[0,3.8]],
+      "props": {
+        "barricade": "cargo", "shut_offices": "shutter",
+        "south_collapse": "omit", "evac_gurney": "gurney", "triage_cart": "overturned_cart"
+      },
+      "accent": [1,0.085,0.025],
+      "incidents": [
+        ["pool","floor",0.73,0,-13.68,0.73,1.05,15,0.93],
+        ["blood_steps","floor",0.52,0,-13.53,-0.41,-16.13,6,0.92],
+        ["spray","floor",0.36,0,-2.19,1.05,0.84,-22,0.79]
+      ],
+      "dressing": [["files","floor",0.09,-14.47,47],["wraps","floor",0.6,-2.77,-26],
+                   ["wire","barricade",0.22,-0.11,18],["files","floor",-0.58,0.82,7]]
+    },
+    "lz_east_b4": {
+      "lab": true,
+      "facility": "east_b4",
+      "props": {
+        "cart": "cart",
+        "shut_water": "shutter"
+      },
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "tracks",
+          "floor",
+          0.14,
+          1.65,
+          7
+        ],
+        [
+          "wraps",
+          "floor",
+          1.07,
+          -5.58,
+          10
+        ],
+        [
+          "hoses",
+          "floor",
+          -0.99,
+          -8.4,
+          86
+        ]
+      ]
+    },
+    "lz_generator": {
+      "lab": true,
+      "facility": "generator",
+      "incidents": [
+          ["pool", "floor", -1.84, 0, -0.54, 1.18, 0.79, 14, 0.94],
+          ["spray", "floor", -2.13, 0, -0.72, 1.22, 1.04, 53, 0.82]
+        ],
+      "props": {
+        "gen_1": "motor",
+        "gen_2": "motor",
+          "array_column": "column",
+        "catwalk": "grate",
+        "trays": "bundle",
+        "drain": "grate"
+      },
+      "powered": true,
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "leads",
+          "floor",
+          -1.17,
+          -1.48,
+          -9
+        ],
+        [
+          "reports",
+          "floor",
+          1.9,
+          -3.28,
+          37
+        ]
+      ]
+    },
+    "lz_kitchen": {
+      "lab": true,
+      "facility": "kitchen",
+      "layered_finish": true,
+      "incidents": [
+        ["pool", "floor", -0.75, 0, -0.84, 1.68, 1.32, 24, 1],
+        ["spray", "floor", -0.18, 0, -1.32, 1.58, 1.45, 54, 0.96],
+        ["blood_steps", "floor", -0.48, 0, -0.95, 2.48, -0.02, 6, 0.98],
+        ["spray", "north", -0.48, 1.34, -4, 1.53, 1.27, 18, 1],
+        ["spill", "floor", 0.61, 0, 3.03, 1.6, 1.03, 18, 0.91]
+      ],
+      "props": {
+        "prep_1": "worktop",
+        "wash_station": "worktop",
+        "hobs": "cooker",
+        "hood": "extractor",
+        "freezer": "freezer"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "ceramics",
+          "prep_1",
+          0,
+          -0.2,
+          90
+        ],
+        [
+          "board",
+          "prep_1",
+          0,
+          -1.04,
+          78
+        ],
+        [
+          "soup",
+          "hobs",
+          -0.04,
+          0.04,
+          0
+        ],
+        [
+          "wraps",
+          "floor",
+          1.74,
+          -1.63,
+          9
+        ]
+      ]
+    },
+    "lz_lift_lobby": {
+      "lab": true,
+      "facility": "lift_lobby",
+      "props": {
+        "lift_doors": "omit",
+        "key_switch": "switch",
+        "benches": "seat",
+        "plant": "plant",
+        "map": "board"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "reports",
+          "floor",
+          -2.89,
+          -0.57,
+          20
+        ],
+        [
+          "mug",
+          "benches",
+          0.03,
+          0.59,
+          90
+        ]
+      ]
+    },
+    "lz_maintenance": {
+      "lab": true,
+      "facility": "maintenance",
+      "props": {
+        "pipes_w": "bundle",
+        "ducts_e": "bundle",
+        "lockers": "lockers",
+        "grate": "grate",
+        "alcove": "hatch"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "hoses",
+          "floor",
+          2.32,
+          -1.81,
+          30
+        ],
+        [
+          "leads",
+          "floor",
+          1.89,
+          -1.35,
+          75
+        ]
+      ]
+    },
+    "lz_medbay": {
+      "broken_lights": [[-1.1, -1.96], [1.1, -2.05]],
+      "powered_from_z": 1.65,
+      "lab": true,
+      "facility": "medbay",
+      "props": {
+        "bed_0": "cot",
+        "curtain_0": "drape",
+        "bed_1": "cot",
+        "curtain_1": "drape",
+        "bed_2": "cot",
+        "curtain_2": "drape",
+        "station": "triage",
+        "drug_cabinet": "medlock",
+        "note_board": "board"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "specimens",
+          "station",
+          0.6,
+          0.03,
+          0
+        ],
+        [
+          "charts",
+          "floor",
+          2.69,
+          1.55,
+          80
+        ],
+        [
+          "wraps",
+          "floor",
+          2.23,
+          -1.02,
+          11
+        ]
+      ],
+      "layered_finish": true,
+      "incidents": [
+        [
+          "spray",
+          "north",
+          -1.02,
+          1.16,
+          -3.5,
+          1.43,
+          1.55,
+          0,
+          0.98
+        ],
+        [
+          "pool",
+          "floor",
+          -1.05,
+          0,
+          -1.23,
+          1.78,
+          1.77,
+          -77,
+          0.97
+        ],
+        [
+          "spray",
+          "floor",
+          -1.16,
+          0,
+          -1.65,
+          1.14,
+          1.13,
+          8,
+          0.78
+        ],
+        [
+          "print",
+          "floor",
+          -1.19,
+          0,
+          -0.55,
+          0.3599,
+          0.3996,
+          155,
+          1
+        ],
+        [
+          "print",
+          "floor",
+          -1.29,
+          0,
+          -0.07,
+          -0.35872,
+          0.4107,
+          149,
+          1
+        ],
+        [
+          "print",
+          "floor",
+          -1.73,
+          0,
+          0.08,
+          0.3304,
+          0.3996,
+          114,
+          1
+        ],
+        [
+          "print",
+          "floor",
+          -2.15,
+          0,
+          0.34,
+          -0.32922,
+          0.3996,
+          102,
+          0.6859999999999999
+        ],
+        [
+          "print",
+          "floor",
+          -2.65,
+          0,
+          0.18,
+          0.33629999999999993,
+          0.3996,
+          88,
+          0.434
+        ]
+      ]
+    },
+    "lz_north_b3": {
+      "lab": true,
+      "facility": "north_b3",
+      "clean_lab": true,
+      "weathering": 0.19,
+      "failed_fixtures": [[-1.1, 0], [3.95, 0]],
+      "incidents": [
+        ["spray","floor",-4.54,0,0.29,1.04,1.23,28,0.82],
+        ["pool","floor",5.11,0,1.28,1.16,1.08,0,0.97],
+        ["pool","floor",4.92,0,0.85,0.53,1.15,-15,0.92],
+        ["spray","floor",5.08,0,1.03,1.15,1.57,12,0.95],
+        ["pool","floor",4.81,0,0.53,0.42,1.19,-24,0.81],
+        ["spray","floor",4.37,0,-0.09,0.73,1.36,-41,0.85],
+        ["spray","north",1.94,0.72,-1.6,1.28,1.16,14,0.86]
+      ],
+      "props": {
+        "triage_cart": "overturned_cart",
+        "camera": "cctv"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "reports",
+          "floor",
+          -4.94,
+          1.22,
+          15
+        ],
+        [
+          "tracks",
+          "floor",
+          0.37,
+          -0.25,
+          83
+        ]
+      ]
+    },
+    "lz_north_b4": {
+      "lab": true,
+      "facility": "north_b4",
+      "props": {
+        "conduit": "bundle",
+        "trolley": "cart",
+        "shut_exit_shaft": "shutter",
+        "shut_coolant": "shutter"
+      },
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "wraps",
+          "floor",
+          6.37,
+          1.23,
+          22
+        ],
+        [
+          "wire",
+          "trolley",
+          0.19,
+          0,
+          -12
+        ],
+        [
+          "hazard",
+          "floor",
+          -6.98,
+          -1.17,
+          90
+        ]
+      ]
+    },
+    "lz_observation": {
+      "lab": true,
+      "facility": "observation",
+      "clean_lab": true,
+      "weathering": 0.28,
+      "incidents": [
+        ["pool", "floor", -0.85, 0, 1.21, 1.24, 0.93, -23, 0.93],
+        ["spray", "floor", -1.19, 0, 1.33, 1.12, 0.82, 31, 0.86]
+      ],
+      "props": {
+        "monitor_wall": "omit",
+        "control_island": "omit",
+        "equipment_rack": "omit",
+        "west_telemetry": "omit",
+        "feed_trunk": "omit",
+        "east_telemetry": "omit",
+        "desk": "sideboard",
+        "diagram": "dossier",
+        "log_pad": "dossier"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "charts",
+          "desk",
+          -0.52,
+          0.03,
+          -13
+        ],
+        [
+          "mug",
+          "desk",
+          -1.92,
+          0.1,
+          10
+        ]
+      ]
+    },
+    "lz_office": {
+      "lab": true,
+      "facility": "office",
+      "props": {
+        "desk": "operator",
+        "monitor": "trace",
+        "racks": "servers",
+        "rack_leds": "omit",
+        "shelf": "files",
+        "records_0": "archive_box",
+        "records_1": "archive_box",
+        "couch": "sofa",
+        "neon_sign": "placard",
+        "door": "omit"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "files",
+          "floor",
+          2.96,
+          0.97,
+          45
+        ],
+        [
+          "reports",
+          "floor",
+          2.52,
+          1.3,
+          -1
+        ],
+        [
+          "mug",
+          "desk",
+          0.06,
+          0.59,
+          16
+        ],
+        ["casework", "desk", 0.19, -0.87, -9],
+        ["files", "floor", -0.62, -1.35, 18],
+        ["charts", "floor", -0.33, -0.93, -23],
+        ["leads", "floor", -3.48, 1.98, 35],
+        ["reports", "floor", -0.61, 1.72, 44],
+        ["charts", "desk", -0.12, 0.87, 11],
+        ["reports", "floor", -2.72, -1.61, 28],
+        ["charts", "floor", -2.29, -1.79, 41],
+        ["reports", "floor", -3.58, 0.63, 85]
+      ]
+    },
+    "lz_pharmacy": {
+      "lab": true,
+      "facility": "pharmacy",
+      "props": {
+        "shelf_0": "pharmacy",
+        "shelf_1": "pharmacy",
+        "ladder": "ladder"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "wraps",
+          "shelf_1",
+          0.62,
+          0,
+          2
+        ],
+        [
+          "wraps",
+          "floor",
+          -1.35,
+          2.5,
+          26
+        ],
+        [
+          "charts",
+          "floor",
+          2.23,
+          1.28,
+          70
+        ]
+      ]
+    },
+    "lz_research": {
+      "lab": true,
+      "facility": "research",
+      "props": {
+        "bench_0": "specimens",
+        "bench_1": "specimens",
+        "bench_2": "specimens",
+        "bench_3": "specimens",
+        "hoods": "hood",
+        "fridges": "chiller",
+        "terminal": "sideboard",
+        "terminal_screen": "telemetry",
+        "lever_plate": "lever"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "charts",
+          "bench_0",
+          -0.84,
+          0.04,
+          7
+        ],
+        [
+          "kidney",
+          "bench_2",
+          0.82,
+          0,
+          7
+        ],
+        [
+          "wraps",
+          "floor",
+          -5.56,
+          1.32,
+          -45
+        ]
+      ]
+    },
+    "lz_security": {
+      "lab": true,
+      "facility": "security",
+      "clean_lab": true,
+      "weathering": 0.63,
+      "props": {"booking_wall":"omit","evidence":"omit","intake":"omit", "desk": "omit", "return_desk": "omit", "monitors": "omit", "cell": "omit", "bars_l": "omit", "bars_r": "omit", "pier": "omit", "safe": "omit", "cot": "omit", "seat": "omit", "custody_note": "omit"},
+      "dressing": [["files","floor",-1.27,2.95,41],["files","floor",2.84,-4.47,-12]],
+      "incidents": [["spray","floor",0.15,0,2.95,1.21,0.87,16,0.77]]
+    },
+    "lz_service": {
+      "lab": true,
+      "layered_finish": true,
+      "facility": "service",
+      "props": {"shut_pumps": "shutter"},
+      "accent": [0.09, 0.73, 0.96],
+      "dressing": [
+        ["hoses", "floor", -1.84, -2.36, 62],
+        ["wire", "floor", 1.94, 1.73, 0],
+        ["leads", "floor", 0.79, -1.54, 32]
+      ]
+    },
+    "lz_stairwell": {
+      "lab": true,
+      "facility": "stairwell",
+      "incidents": [
+        ["pool", "floor", 1.57, 0, 3.18, 1.91, 1.12, 8, 0.97],
+        ["spray", "floor", 1.19, 0, 1.71, 1.32, 1.91, 32, 0.94],
+        ["pool", "floor", 0.78, 0, 1.19, 0.88, 0.48, -12, 0.91],
+        ["spill", "floor", -0.07, 0, 0.17, 1.34, 1.94, -15, 0.5],
+        ["spray", "floor", 1.33, 0, 3.19, 1.35, 1.72, 33, 0.89],
+        ["spill", "floor", -0.75, 0, 1.1, 2.26, 1.24, 21, 0.84],
+        ["spray", "south", 2.84, 1.12, 4.045, 1.18, 1.53, 26, 0.93]
+      ],
+      "props": {
+        "disconnect_03": "lift_disconnect",
+        "flight_1": "steps",
+        "landing": "landing",
+        "landing_post": "support",
+        "flight_2": "steps",
+        "shutter": "shutterpanel",
+        "hose": "hose",
+        "mark_b4": "placard",
+        "turn": "landing",
+        "turn_base": "support",
+        "bridge": "landing"
+      },
+      "powered": true,
+      "accent": [
+        1,
+        0.085,
+        0.025
+      ],
+      "dressing": [
+        [
+          "rubble",
+          "floor",
+          -1.71,
+          1.02,
+          -28
+        ],
+        [
+          "rubble",
+          "floor",
+          -1.51,
+          0.85,
+          67
+        ],
+        [
+          "tracks",
+          "floor",
+          0.28,
+          1.36,
+          -22
+        ]
+      ],
+      "layered_finish": true,
+      "fragments": [
+        [
+          "flight_1",
+          0.62,
+          0.24,
+          39
+        ]
+      ]
+    },
+    "lz_tank_hall": {
+      "lab": true,
+      "facility": "tank_hall",
+      "props": {
+        "vat_00_base": "base",
+        "vat_01_base": "base",
+        "vat_02_base": "base",
+        "vat_10_base": "base",
+        "vat_11_base": "base",
+        "vat_12_base": "base",
+        "glass_floor": "pool",
+        "feeds": "bundle",
+        "obs_window": "viewport"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "leads",
+          "floor",
+          2.38,
+          -4.88,
+          14
+        ],
+        [
+          "charts",
+          "floor",
+          2.46,
+          3.92,
+          -32
+        ],
+        [
+          "tracks",
+          "floor",
+          -1.96,
+          0.12,
+          3
+        ]
+      ]
+    },
+    "lz_west_b3": {
+      "lab": true,
+      "facility": "west_b3",
+      "props": {
+        "insulation": "bundle",
+        "shut_records": "shutter"
+      },
+      "accent": [
+        0.09,
+        0.73,
+        0.96
+      ],
+      "dressing": [
+        [
+          "rubble",
+          "floor",
+          0.96,
+          2.12,
+          82
+        ],
+        [
+          "wire",
+          "floor",
+          1.21,
+          1.41,
+          27
+        ],
+        [
+          "reports",
+          "floor",
+          -0.93,
+          -3.48,
+          23
+        ]
+      ]
+    }
+  }
+}
+

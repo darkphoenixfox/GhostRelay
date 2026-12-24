@@ -253,7 +253,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           </Section>
           {showSection(it.model, it.show, it.type === "armor" || it.type === "ammo" ? ["dialog"] : ["dialog", "inventory"])}
           <Section icon={Hash} title="Numbers">
-            {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Belt units it takes", it.size, 1, 1, 2, 1, (d, v) => (d.size = v))}
+            {(it.type === "single_use" || it.type === "key" || it.type === "ranged") && num<ItemDef>("Inventory squares when stored", it.size, 1, 1, 2, 1, (d, v) => (d.size = v))}
             {(it.type === "single_use" || it.type === "key") && num<ItemDef>("Most in one stack", it.stack, 1, 1, 20, 1, (d, v) => (d.stack = v))}
             {it.type === "single_use" && num<ItemDef>("Life it gives back when used", it.heal, 0, 0, 100, 5, (d, v) => (d.heal = v), "0 = it does nothing by itself: give it a “Player uses an item” event")}
             {(it.type === "ranged" || it.type === "ammo") && <Select label="Ammunition" value={it.ammo_family ?? "magazine"}
@@ -271,8 +271,8 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             )}
             <Hint>
               {it.type === "melee" ? "A melee weapon is carried in its slot, but striking with one is not in the game yet: that needs code."
-                : it.type === "ranged" && it.ammo_family === "slug" ? "Uses the Long Range slot. Loads loose slugs one at a time."
-                : it.type === "ranged" ? "Uses the Sidearm slot. Reloads from spare magazines."
+                : it.type === "ranged" && it.ammo_family === "slug" ? "Uses the gun slot when equipped. Loads loose slugs one at a time."
+                : it.type === "ranged" ? "Uses the gun slot when equipped. Reloads from spare magazines."
                   : it.type === "armor" ? "Taking it puts it on. Events ask “Player has an item” for it to know whether the player wears it."
                     : it.type === "key" ? "It does nothing by itself: events ask whether the player has it (a door's lock, a machine)."
                       : `It goes to ${type.where}.`}
@@ -298,10 +298,11 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
             <TextField label="Name" tip="Shown when the player looks at it: a translation key, or the name itself" value={m.name} onChange={P((d, v) => (d.name = v))} />
             <TextField label="Description" value={m.desc} onChange={P((d, v) => (v ? (d.desc = v) : delete d.desc))} />
             {modelField(m.model, false, P((d, v) => (d.model = v)))}
+            <Toggle label="Ragdoll (loose props with fallen staff rig)" value={!!m.ragdoll} onChange={(v) => put<MeshDef>((d) => (v ? (d.ragdoll = true) : delete d.ragdoll))} />
             <Select label="Loose prop impact" value={m.impact_sound ?? ""} options={[
               { v: "", label: "Use physical material" }, { v: "office_chair", label: "Padded chair with casters" },
               { v: "plastic_chair", label: "Plastic chair" },
-              { v: "range_target", label: "Practice target" },
+              { v: "range_target", label: "Practice target" }, { v: "flesh", label: "Body / flesh" },
             ]} onChange={P((d, v) => { if (v) d.impact_sound = v as MeshDef["impact_sound"]; else delete d.impact_sound; })} />
             <Toggle label="Blocks the floor it stands on" value={!!m.block} onChange={(v) => put<MeshDef>((d) => (v ? (d.block = [1, 1]) : delete d.block))} />
             {m.block && num<MeshDef>("Blocks: width", m.block[0], 1, 0.05, 10, 0.01, (d, v) => (d.block = [v, d.block![1]]), undefined, " m")}
@@ -321,6 +322,7 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
                   onChange={(v) => setStates((l) => { if (v === "same") delete l[i].look; else l[i].look = v; return l; })} />
                 <TextField label="Animation" tip="The name of a clip in its model. Played once when the state is entered and held on its last frame, or round and round" value={q.anim} placeholder="none"
                   onChange={(v) => setStates((l) => { if (v) l[i].anim = v; else { delete l[i].anim; delete l[i].loop; } return l; })} />
+                <Toggle label="Walk through in this state (fixed meshes)" value={q.passable} onChange={(v) => setStates((l) => { if (v) l[i].passable = true; else delete l[i].passable; return l; })} />
                 {q.anim && <Toggle label="Plays round and round" value={q.loop} onChange={(v) => setStates((l) => { if (v) l[i].loop = true; else delete l[i].loop; return l; })} />}
               </div>
             ))}
@@ -394,10 +396,12 @@ export default function LibraryView({ guard, onSaved }: { guard: GuardRef; onSav
           <TextField label="Name" value={e.name} onChange={(v) => put<EnemyDef>((d) => (d.name = v))} />
           {num<EnemyDef>("Blows to drop it", e.hp, 7, 1, 60, 1, (d, v) => (d.hp = v), "A handgun shot counts as its damage in blows")}
           {num<EnemyDef>("Times it gets back up", e.getups, 1, 0, 10, 1, (d, v) => (d.getups = v))}
+          {e.base === "alter_ego" && <Toggle label="Wake-up kick when approached" value={!!e.wake_kick}
+            onChange={(v) => put<EnemyDef>((d) => (v ? (d.wake_kick = true) : delete d.wake_kick))} />}
           <Toggle label="First grounded hit is fatal" value={e.ground_hp === 1} onChange={(v) => put<EnemyDef>((d) => (d.ground_hp = v ? 1 : 3))} />
           <Hint>A surviving enemy starts rising on the first ground hit. Only two hits can land before it stands.</Hint>
           {num<EnemyDef>("Life one of its blows takes", e.damage, 20, 0, 100, 1, (d, v) => (d.damage = v), "Of the player's 100")}
-          {e.base === "capoeira" && num<EnemyDef>("Dodge chance", e.evade, 0.35, 0, 1, 0.05, (d, v) => (d.evade = v))}
+          {(e.base === "capoeira" || e.base === "boxer") && num<EnemyDef>("Dodge chance", e.evade, 0.35, 0, 1, 0.05, (d, v) => (d.evade = v))}
           {num<EnemyDef>("Walking pace", e.speed, 1, 0.2, 3, 0.05, (d, v) => (d.speed = v), "Times the base's own pace", "×")}
           {num<EnemyDef>("First alert pause", e.alert_pause, 0.45, 0, 3, 0.01, (d, v) => (d.alert_pause = v), "Time spent turning or calling out before pursuit after seeing the player or hearing combat", " s")}
           {num<EnemyDef>("Hesitation, at most", e.delay, 1, 0, 3, 0.01, (d, v) => (d.delay = v), "Before it reacts to the player or sets off walking, it waits a random time up to this; before a swipe, up to half of it. Being hit is never delayed", " s")}

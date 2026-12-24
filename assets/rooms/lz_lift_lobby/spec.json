@@ -1,5 +1,10 @@
 {
  "id": "lz_lift_lobby",
+ "environment": {
+  "exposure": 0.22,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -4,
@@ -86,8 +91,8 @@
     0.22,
     0.14
    ],
-   "block": true,
-   "relief": "bench"
+   "relief": "bench",
+   "block": true
   },
   {
    "name": "plant",
@@ -106,9 +111,9 @@
     0.3,
     0.15
    ],
+   "relief": "plant",
    "block": true,
-   "shape": "cylinder",
-   "relief": "plant"
+   "shape": "cylinder"
   },
   {
    "name": "map",
@@ -164,8 +169,8 @@
     0.1,
     0.12
    ],
-   "rot": 0,
-   "relief": "elevator"
+   "relief": "elevator",
+   "rot": 0
   }
  ],
  "lights": [
@@ -192,9 +197,9 @@
     -1.022
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 150,
    "energy": 0.55,
@@ -240,9 +245,9 @@
     1.022
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 150,
    "energy": 0.55,
@@ -364,8 +369,8 @@
    ],
    "to": "lz_exit_shaft",
    "spawn": "from_lz_lift_lobby",
-   "locked": true,
-   "passage": "lift_up"
+   "passage": "lift_up",
+   "locked": true
   }
  ],
  "spawns": {
@@ -400,6 +405,17 @@
    "yaw": -90,
    "down": true,
    "wake_sees": true
+  }
+ ],
+ "items": [
+  {
+   "kind": "slugs",
+   "pos": [
+    -3.48,
+    0.45,
+    0.16
+   ],
+   "yaw": 20
   }
  ],
  "meshes": [
@@ -557,17 +573,6 @@
    ]
   }
  ],
- "items": [
-  {
-   "kind": "slugs",
-   "pos": [
-    -3.48,
-    0.45,
-    0.16
-   ],
-   "yaw": 20
-  }
- ],
  "map_goals": [
   "door:to_lz_exit_shaft"
  ],
@@ -575,22 +580,22 @@
  "ambience": {
   "sound": "motor",
   "pos": [
-   -2.0,
-   2.0
+   -2,
+   2
   ],
   "db": -20
  },
- "services": "security",
  "reflect": [
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.18,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "services": "security"
 }

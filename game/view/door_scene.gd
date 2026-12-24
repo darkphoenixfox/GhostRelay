@@ -67,7 +67,20 @@ func _init() -> void:
 var _video: VideoStreamPlayer
 var _passage: Control
 
+# D-493. The short take has a quieter motor. Slow it slightly on the
+# longer room doors, leaving the lift's faster opening at recorded speed.
+const SLIDE_DB := [-12.0, -2.0]
+var _slide_take := 0
+
+func sliding() -> bool:
+	return _type.begins_with("slide_") or (_passage != null and _passage.kind == "split")
+
 func sound_tick(t: int) -> void:
+	if sliding():
+		if t == SWING[0]:
+			Audio.play("slide_%d" % _slide_take, SLIDE_DB[_slide_take], 1.0 if _slide_take == 0 else 0.8)
+			_slide_take = (_slide_take + 1) % SLIDE_DB.size()
+		return
 	if not _passage:
 		return
 	if _passage.kind.begins_with("ladder"):
@@ -79,9 +92,7 @@ func sound_tick(t: int) -> void:
 		if t == 100:
 			Audio.play_pool("beep", -9, 1.18)
 		if t == 105:
-			Audio.play("door_0", -7, 1.32)
-	elif t == 52:
-		Audio.play("door_1", -6, 1.24)
+			Audio.play("slide_1", SLIDE_DB[1])
 
 func clear_passage() -> void:
 	if _passage:
@@ -89,11 +100,11 @@ func clear_passage() -> void:
 		_passage.queue_free()
 		_passage = null
 
-func prepare_passage(door: Dictionary) -> void:
+func prepare_passage(door: Dictionary, images: Array = []) -> void:
 	prepare([])
 	_type = "passage"
 	_view.hide()
-	_passage = preload("res://game/view/passage.gd").new(door)
+	_passage = preload("res://game/view/passage.gd").new(door, images)
 	add_child(_passage)
 	move_child(_passage, _cover.get_index())
 

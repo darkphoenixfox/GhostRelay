@@ -1,5 +1,10 @@
 {
  "id": "lz_medbay",
+ "environment": {
+  "exposure": 0.08,
+  "brightness": 0.94,
+  "lights": "sync"
+ },
  "floor": [
   [
    -3.5,
@@ -223,33 +228,18 @@
  "lights": [
   {
    "pos": [
-    0,
-    2.7,
-    -1.227
-   ],
-   "color": [
-    0.75,
-    0.88,
-    1
-   ],
-   "power": 250,
-   "energy": 0.9,
-   "range": 7
-  },
-  {
-   "pos": [
     2,
     2.7,
     2.455
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.76,
+    0.86,
+    0.89
    ],
    "power": 150,
-   "energy": 0.5,
-   "range": 7
+   "energy": 0.82,
+   "range": 8.25
   },
   {
    "name": "ceiling_0",
@@ -259,29 +249,45 @@
     1.75
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.76,
+    0.86,
+    0.89
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.76,
+   "range": 8.05
+  },
+  {
+   "name": "station_backup",
+   "pos": [
+    2.96,
+    2.18,
+    1.98
+   ],
+   "color": [
+    1,
+    0.57,
+    0.24
+   ],
+   "power": 58,
+   "energy": 0.42,
+   "range": 4
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    -0.36,
-    2.85,
-    3.38
+    -1.65,
+    2.13,
+    3.35
    ],
    "look": [
-    -0.095,
-    0.478,
-    -1.755
+    0.15,
+    0.88,
+    -1.14
    ],
-   "fov": 64.3,
+   "fov": 64,
    "zone": [
     [
      -3.5,
@@ -306,14 +312,14 @@
    "pos": [
     0.36,
     2.52,
-    -3.37
+    -3.16
    ],
    "look": [
     0.096,
     0.471,
     1.755
    ],
-   "fov": 65.8,
+   "fov": 67,
    "zone": [
     [
      -3.5,
@@ -370,14 +376,25 @@
  },
  "enemies": [
   {
-   "id": "med_bed",
+   "id": "med_aisle_west",
    "kind": "zombie",
    "body": "clinical_staff",
    "pos": [
-    2.2,
-    -1.01
+    -1.1,
+    -1.42
    ],
-   "yaw": -90,
+   "yaw": 0,
+   "down": true
+  },
+  {
+   "id": "med_aisle_east",
+   "kind": "zombie",
+   "body": "decontamination_worker",
+   "pos": [
+    1.1,
+    -1.55
+   ],
+   "yaw": 0,
    "down": true
   }
  ],
@@ -397,7 +414,7 @@
    "id": "iv_1",
    "type": "iv_stand",
    "pos": [
-    -1.2,
+    -1.61,
     0,
     -3
    ],
@@ -417,7 +434,7 @@
    "id": "iv_2",
    "type": "iv_stand",
    "pos": [
-    1.1,
+    1.61,
     0,
     -3
    ],
@@ -482,45 +499,52 @@
     3.012
    ],
    "yaw": -8
+  },
+  {
+   "id": "privacy_west",
+   "type": "pvc_clear",
+   "pos": [
+    -1.32,
+    0,
+    -1.15
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "privacy_east",
+   "type": "pvc_clear",
+   "pos": [
+    1.32,
+    0,
+    -1.15
+   ],
+   "yaw": 0
   }
  ],
  "areas": [
   {
-   "id": "cabinet",
+   "id": "bed_screen",
    "poly": [
     [
-     1.5,
-     2.455
+     -2.63,
+     -0.52
     ],
     [
-     3.5,
-     2.455
+     2.63,
+     -0.52
     ],
     [
-     3.5,
-     -3
+     2.63,
+     -3.5
     ],
     [
-     1.5,
-     -3
+     -2.63,
+     -3.5
     ]
    ]
   }
  ],
  "events": [
-  {
-   "when": {
-    "on": "enter_area",
-    "area": "cabinet"
-   },
-   "do": [
-    {
-     "do": "wake",
-     "enemy": "med_bed"
-    }
-   ],
-   "once": true
-  },
   {
    "when": {
     "on": "interact",
@@ -615,7 +639,7 @@
    "do": [
     {
      "do": "read",
-     "text": "Painkillers, all out of date. Nothing else I can use.",
+     "text": "Antidepressants and mood stabilizers. Nothing for the pain.",
      "note": false
     }
    ]
@@ -629,11 +653,29 @@
    "do": [
     {
      "do": "read",
-     "text": "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - Ines\"_",
+     "text": "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps borrowing the spare power core for the sterilizer: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - Ines\"_",
      "note": true,
      "preview": "sticky"
     }
    ]
+  },
+  {
+   "name": "Disturb the bed bays",
+   "when": {
+    "on": "enter_area",
+    "area": "bed_screen"
+   },
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "med_aisle_west"
+    },
+    {
+     "do": "wake",
+     "enemy": "med_aisle_east"
+    }
+   ],
+   "once": true
   }
  ],
  "panels": {
@@ -658,12 +700,14 @@
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.26,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "sky_fill": 5,
+ "wall_shadow_gain": 2
 }

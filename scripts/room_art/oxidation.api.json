@@ -1,0 +1,85 @@
+{
+  "5": {
+    "inputs": {
+      "latent_image": [
+        "4",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "sampler_name": "dpmpp_2m",
+      "seed": 761390,
+      "denoise": 1.0,
+      "model": [
+        "1",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "cfg": 5.5,
+      "steps": 25,
+      "scheduler": "karras"
+    },
+    "class_type": "KSampler"
+  },
+  "2": {
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "industrial grime texture for video game, orthographic photographic scan of pale gray dirty painted metal, faint brown rust streaks dripping vertically, dark speckles and grunge at edges, paint scratches, gray weathered patina, old white steel, subtle random scuffs, flat diffuse light, uniform pale neutral gray color, edge to edge, gritty aged surface detail"
+    },
+    "class_type": "CLIPTextEncode"
+  },
+  "4": {
+    "inputs": {
+      "batch_size": 1,
+      "width": 800,
+      "height": 1536
+    },
+    "class_type": "EmptyLatentImage"
+  },
+  "3": {
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "door, handle, window, writing, joints, seams, panels, bolts, screws, objects, shadows, light source, vignette, perspective, floor, black, colorful, people, letters, text, watermarks, borders, cartoons, blur"
+    },
+    "class_type": "CLIPTextEncode"
+  },
+  "1": {
+    "inputs": {
+      "ckpt_name": "RealVisXL_V5.0_fp16.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple"
+  },
+  "6": {
+    "inputs": {
+      "samples": [
+        "5",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "class_type": "VAEDecode"
+  },
+  "7": {
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "PreviewImage"
+  }
+}

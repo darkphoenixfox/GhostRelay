@@ -140,16 +140,16 @@
   {
    "id": "a",
    "pos": [
-    -5.75,
-    3,
-    1.35
+    -5.9,
+    2.6,
+    1.17
    ],
    "look": [
-    0.5,
-    0.4,
-    -0.3
+    -1,
+    1,
+    -1.25
    ],
-   "fov": 56,
+   "fov": 47,
    "zone": [
     [
      1,
@@ -406,12 +406,8 @@
    ],
    "to": "lz_tank_room",
    "spawn": "from_hall",
-   "look": {
-    "type": "swing",
-    "hinge": 625,
-    "push": true
-   },
-   "hatch": "pink",
+   "hatch": "ice",
+   "passage": "split",
    "sign": "RELAY  /  LAB"
   },
   {
@@ -436,14 +432,14 @@
    ],
    "to": "lz_service",
    "spawn": "from_hall",
-   "locked": true,
-   "bolt": "plate",
-   "sign": "SERVICE BAY",
-   "hatch": "warm",
    "look": {
     "type": "swing",
     "hinge": 95
-   }
+   },
+   "hatch": "warm",
+   "bolt": "plate",
+   "sign": "SERVICE BAY",
+   "locked": true
   }
  ],
  "enemies": [
@@ -505,6 +501,60 @@
     0.92
    ],
    "yaw": 0
+  },
+  {
+   "id": "pillar_staff",
+   "type": "staff_seated",
+   "pos": [
+    1.715,
+    0,
+    0.865
+   ],
+   "yaw": -90,
+   "dynamic": true,
+   "weight": 76,
+   "foot": [
+    0.86,
+    1.11
+   ],
+   "rise": [
+    0,
+    1.04
+   ]
+  }
+ ],
+ "emitters": [
+  {
+   "id": "duct_west",
+   "preset": "cold_haze",
+   "pos": [
+    -3.23,
+    2.86,
+    -1.22
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "rate": 0.29,
+   "size": 0.47
+  },
+  {
+   "id": "riser_vent",
+   "preset": "cold_haze",
+   "pos": [
+    3.49,
+    2.84,
+    -5.51
+   ],
+   "normal": [
+    0.4472,
+    -0.8944,
+    0
+   ],
+   "rate": 0.32,
+   "size": 0.52
   }
  ],
  "events": [
@@ -550,6 +600,8 @@
    ]
   }
  ],
+ "sky_fill": 12,
+ "display_brightness": 80,
  "spawns": {
   "from_office": [
    4.5,
@@ -575,45 +627,87 @@
  "lights": [
   {
    "pos": [
-    -3,
-    2.4,
-    -1.25
+    -1.85,
+    2.38,
+    -1.13
    ],
    "color": [
     1,
-    0.42,
-    0.85
+    0.31,
+    0.247
    ],
-   "energy": 1.3,
+   "energy": 0.8190000000000001,
    "range": 7
   },
   {
    "pos": [
-    3,
-    2.9,
+    3.55,
+    2.84,
+    0.14
+   ],
+   "color": [
+    0.82,
+    0.925,
+    0.97
+   ],
+   "energy": 0.5760000000000001,
+   "range": 7
+  },
+  {
+   "pos": [
+    4.44,
+    2.38,
+    -7.41
+   ],
+   "color": [
+    1,
+    0.781,
+    0.524
+   ],
+   "energy": 0.81,
+   "range": 6
+  },
+  {
+   "pos": [
+    -5,
+    2.85,
     0
    ],
    "color": [
-    0.85,
-    0.9,
-    1
+    0.75,
+    0.87,
+    0.94
    ],
-   "energy": 1,
-   "range": 7
+   "energy": 0.54,
+   "range": 5
+  },
+  {
+   "pos": [
+    0.2,
+    2.88,
+    0
+   ],
+   "color": [
+    0.92,
+    0.8,
+    0.754
+   ],
+   "energy": 0.333,
+   "range": 5
   },
   {
    "pos": [
     4.5,
-    2.4,
-    -7.5
+    2.92,
+    -3.9
    ],
    "color": [
-    1,
-    0.72,
-    0.42
+    0.89,
+    0.92,
+    0.95
    ],
-   "energy": 1.1,
-   "range": 6
+   "energy": 0.459,
+   "range": 5
   }
  ],
  "depth_far": 64,

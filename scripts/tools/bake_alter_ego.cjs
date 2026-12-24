@@ -61,13 +61,12 @@ if (scale <= .25)
 fs.mkdirSync(dest + 'textures', { recursive: true });
 const ff = (args, input) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 256 * 1024 * 1024 });
 const tex = dest + 'textures/';
-let maps = [dir + 'normal.jpg', dir + 'base_color.png', dir + 'metallic_roughness.png', src + 'textures/eyes_glow.png'];
-let names = ['normal', 'texture', 'metallic_roughness', 'eyes'];
+let maps = [dir + 'normal.jpg', dir + 'base_color.png', dir + 'metallic_roughness.png'];
+let names = ['normal', 'texture', 'metallic_roughness'];
 for (let [m, file] of maps.entries()) {
     let path = tex + names[m] + '.png';
-    if (m !== 3)
-        ff(['-i', file, '-vf', 'scale=2048:2048:flags=lanczos', path]);
-    let small = ff(['-i', m === 3 ? file : path, '-vf', 'scale=2048:2048', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
+    ff(['-i', file, '-vf', 'scale=2048:2048:flags=lanczos', path]);
+    let small = ff(['-i', path, '-vf', 'scale=2048:2048', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
     let full = ff(['-i', file, '-vf', 'scale=8192:8192:flags=bicubic', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
     let out = Buffer.alloc(2048 * 2048 * 3);
     for (let t of islands) {
@@ -98,14 +97,5 @@ for (let part of ['head', 'torso', 'arm_l', 'arm_r', 'leg_l', 'leg_r']) {
         v.mimeType = 'image/png';
         v.uri = 'textures/' + (part == 'head' ? 'head_' : '') + names[i] + '.png';
     });
-    if (part != 'head') {
-        g.images.pop();
-        g.textures.pop();
-        let mat = g.materials[0];
-        delete mat.emissiveTexture;
-        delete mat.emissiveFactor;
-        delete mat.extensions;
-        delete g.extensionsUsed;
-    }
     fs.writeFileSync(dest + part + '.gltf', JSON.stringify(g) + '\n');
 }

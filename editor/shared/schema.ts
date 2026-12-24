@@ -4,9 +4,11 @@
 // plays without Blender. Coordinates are Godot's: x right, y up, z toward the
 // viewer, metres. Yaw in degrees about +y (Godot's and three.js's sense).
 
+import { readArchitecture, bakeArchitecture, type Architecture, type Bake } from "./architecture.ts";
 import { arr, bool, fail, ID_RE, int, num, obj, oneOf, opt, poly, SpecError, str, vec, type Poly, type Vec2, type Vec3 } from "./check.ts";
 import { sanitizeEvents, type GameEvent } from "./events.ts";
 import { sanitizePanel, type PanelDef } from "./library.ts";
+import { lightEnergy, readArt, readEnvironment, type Art, type Environment } from "./roomArt.ts";
 import { migrateSpec } from "./migrate.ts";
 
 export { ID_RE, SpecError };
@@ -27,6 +29,7 @@ export const PASSAGES = ["split","lift_up","lift_down","ladder_up","ladder_down"
 export const HATCHES = ["ice","warm","red","pink"] as const;
 export const BOLTS = ["release","plate"] as const;
 export interface Prop {
+  art?: Art;
   relief?: typeof RELIEF[number];
   vessel?: boolean;
   name: string;
@@ -134,10 +137,15 @@ export interface Emitter { id?: string; preset: string; pos: Vec3; normal: Vec3;
 export interface Area { id: string; poly: Poly }
 
 export interface RoomSpec {
+  environment?: Environment;
+  architecture?: Architecture;
+  baked?: Bake;
   services?: "clinic" | "power" | "security";
   map_goals?: string[];
   foot_surface?: "concrete" | "steel" | "tile" | "rubber";
   ambience?: { sound: "vent" | "server" | "motor" | "fluid"; pos: Vec2; db: number };
+  sky_fill?: number;
+  display_brightness?: number;
   return_chance?: number;
   return_kind?: string;
   containment?: { subject: string; enemy: string; state: string; timer: string; linked?: { subject: string; enemy: string }[] };
@@ -146,6 +154,10 @@ export interface RoomSpec {
   wall_h?: number;
   /** Character shadows' strength on this room's floor and walls (D-263): 0 none, 1 full; absent = 1. */
   shadow?: number;
+  wall_shadow_gain?: number;
+  outdoor?: boolean;
+  light_item?: string;
+  floor_only_depth?: boolean;
   colors?: { floor?: Vec3; wall?: Vec3; ceiling?: Vec3 };
   props?: Prop[];
   lights?: Light[];
@@ -212,17 +224,20 @@ export const DEPTH_FAR = 64.0;
 export const CYL_SIDES = 12;
 // --- sanitising: every write passes through here ------------------------
 
-const SPEC_KEYS = ["id", "floor", "wall_h", "shadow", "colors", "props", "lights", "cameras", "doors", "spawns",
-  "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "map_goals", "foot_surface", "ambience", "reflect", "containment", "return_kind", "return_chance", "services"];
+const SPEC_KEYS = ["id", "environment", "architecture", "baked", "floor", "wall_h", "shadow", "wall_shadow_gain", "outdoor", "light_item", "floor_only_depth", "colors", "props", "lights", "cameras", "doors", "spawns",
+  "enemies", "items", "meshes", "areas", "emitters", "events", "panels", "glass_areas", "map_goals", "sky_fill", "display_brightness", "foot_surface", "ambience", "reflect", "containment", "return_kind", "return_chance", "services"];
 
 const color = (p: string) => (v: unknown) => vec(v, 3, p, 0, 64);
 /** Checks a room's spec. One saved before D-152 is brought to the new structure first (migrate.ts). */
 export function sanitizeSpec(raw: unknown): RoomSpec {
   const s = obj(migrateSpec(raw), "spec");
   const out: RoomSpec = { id: str(s.id, "id", ID_RE), floor: poly(s.floor, "floor"), cameras: [] };
+  opt(out,s,"environment",readEnvironment);
   opt(out, s, "services", v=>oneOf(v, "services", ["clinic","power","security"] as const));
   opt(out, s, "map_goals", v => [...new Set(arr(v, "map_goals").map(g =>
     str(g, "map_goals", /^(flag|door|item):[a-z][a-z0-9_]{0,31}$/)))]);
+  opt(out, s, "sky_fill", v => int(v, "sky_fill", 0, 100));
+  opt(out, s, "display_brightness", v => int(v, "display_brightness", 0, 100));
   opt(out, s, "foot_surface", v => oneOf(v, "foot_surface", ["concrete","steel","tile","rubber"] as const));
   opt(out, s, "ambience", v => {
     const a = obj(v, "ambience");
@@ -245,6 +260,10 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     return linked.length ? { ...main, linked } : main;
   });
   opt(out, s, "wall_h", (v) => num(v, "wall_h", 0.5, 50));
+  opt(out, s, "outdoor", bool("outdoor"));
+  opt(out, s, "light_item", v => str(v, "light_item", ID_RE));
+  opt(out, s, "floor_only_depth", bool("floor_only_depth"));
+  opt(out, s, "wall_shadow_gain", (v) => num(v, "wall_shadow_gain", 0, 3));
   opt(out, s, "shadow", (v) => num(v, "shadow", 0, 1));
   opt(out, s, "colors", (v) => {
     const c = obj(v, "colors");
@@ -263,6 +282,7 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
     opt(o, p, "color", color(`${path}.color`));
     opt(o, p, "emit", (x) => num(x, `${path}.emit`, 0, 1000));
     opt(o, p, "rough", (x) => num(x, `${path}.rough`, 0, 1));
+    opt(o,p,"art",readArt);
     opt(o, p, "relief", x => oneOf(x, path + ".relief", RELIEF));
     opt(o, p, "vessel", bool(path + ".vessel"));
     opt(o, p, "block", bool(`${path}.block`));
@@ -463,6 +483,10 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
   // Empty optional lists that weren't in the source stay out, and the keys
   // keep the order the hand-written specs use.
   for (const k of ["props", "lights", "doors"] as const) if (s[k] === undefined && out[k]?.length === 0) delete out[k];
+  if (s.architecture) {
+    out.architecture = readArchitecture(s.architecture);
+    out.baked = bakeArchitecture(out.floor,out.architecture,out.colors?.floor);
+  }
   const ordered: Record<string, unknown> = {};
   for (const k of SPEC_KEYS) if ((out as unknown as Record<string, unknown>)[k] !== undefined) ordered[k] = (out as unknown as Record<string, unknown>)[k];
   return ordered as unknown as RoomSpec;
@@ -562,7 +586,8 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
   return {
     id: spec.id,
     floor: spec.floor,
-    obstacles: props.filter((p) => p.block).flatMap((p) => solids(p).map(footprint)),
+    ...(spec.architecture ? {walls:spec.architecture.walls,surfaces:spec.baked?.surfaces??[]} : {}),
+    obstacles: props.filter((p) => p.block).flatMap((p) => solids(p).map(footprint)).concat(spec.baked?.blocks ?? []),
     cameras: spec.cameras.map((c) => ({ id: c.id, pos: c.pos, look: c.look, fov: c.fov ?? 50.0, zone: c.zone, ...fight(c) })),
     doors: spec.doors ?? [],
     enemies: spec.enemies ?? [],
@@ -574,13 +599,19 @@ export function deriveRoom(spec: RoomSpec): Record<string, unknown> {
     ...(spec.panels ? { panels: spec.panels } : {}),
     ...(spec.containment ? { containment: spec.containment } : {}),
     ...(spec.return_kind ? { return_kind: spec.return_kind } : {}),
+    ...(spec.sky_fill !== undefined ? { sky_fill: spec.sky_fill } : {}),
+    ...(spec.display_brightness !== undefined ? { display_brightness: spec.display_brightness } : {}),
     ...(spec.return_chance !== undefined ? { return_chance: spec.return_chance } : {}),
     spawns: spec.spawns ?? {},
     lights: (spec.lights ?? []).map((l) => ({
-      pos: l.pos, color: l.color ?? [1, 1, 1], energy: l.energy ?? 1.0, range: l.range ?? 8.0,
+      pos: l.pos, color: l.color ?? [1, 1, 1], energy: lightEnergy(spec.environment,l.energy), range: l.range ?? 8.0,
     })),
     depth_far: DEPTH_FAR,
     wall_h: spec.wall_h ?? 3.2,
+    ...(spec.outdoor ? { outdoor: true } : {}),
+    ...(spec.light_item ? { light_item: spec.light_item } : {}),
+    ...(spec.floor_only_depth ? { floor_only_depth: true } : {}),
+    ...(spec.wall_shadow_gain !== undefined && spec.wall_shadow_gain !== 1 ? { wall_shadow_gain: spec.wall_shadow_gain } : {}),
     ...(spec.shadow !== undefined && spec.shadow !== 1 ? { shadow: spec.shadow } : {}),
     props: props.map((p, i) => ({
       name: p.name ?? `prop${i}`, pos: p.pos, size: p.size,
@@ -791,18 +822,22 @@ export function harshCuts(spec: Pick<RoomSpec, "cameras">): { a: number; b: numb
  *  lights and glass, and the camera itself. Two specs with the same
  *  fingerprint render the same picture and depth for that camera. null when
  *  the room has no such camera. */
-export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">, camId: string): string | null {
+export function cameraLayout(spec: Pick<RoomSpec, "environment" | "architecture" | "floor" | "wall_h" | "outdoor" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">, camId: string): string | null {
   const c = (spec.cameras ?? []).find((q) => q.id === camId);
   if (!c) return null;
   const props = (spec.props ?? []).filter((p) => !p.model).map((p) => [p.pos, p.size, p.color, p.emit, p.rough, p.glass, p.shape, p.rot, p.parts]);
   const lights = (spec.lights ?? []).map((l) => [l.pos, l.color, l.power, l.range]);
   const layout: unknown[] = [spec.floor, spec.wall_h, spec.colors, props, lights, spec.glass_areas ?? [], c.pos, c.look, c.fov];
+  if (spec.environment?.lights==="sync") layout.push(spec.lights?.map(l=>l.energy??1));
+  if (spec.environment || spec.props?.some(p=>p.art)) layout.push(spec.environment, spec.props?.map(p=>p.art));
+  if (spec.architecture) layout.push(spec.architecture);
   // The offline painter reads scenic details and the hardware visible in
   // the room. Keep older fingerprints intact where none are authored.
   const relief = (spec.props ?? []).filter(p => !p.model).map(p => p.relief);
   const hatches = (spec.doors ?? []).filter(d => d.hatch).map(d =>
     [d.zone, d.hatch, d.sign ?? "", (d.look?.hinge ?? 0) > 360, !!d.look?.push]);
   if (spec.services || relief.some(Boolean) || hatches.length) layout.push(spec.services, relief, hatches);
+  if (spec.outdoor) layout.push("outdoor");
   const key = JSON.stringify(layout);
   // cyrb53: a 53-bit string hash, the same on the server and in the browser.
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -817,7 +852,7 @@ export function cameraLayout(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" 
 }
 
 /** Painted cameras whose layout changed since the render they were painted over (D-310). */
-export function staleCameras(spec: Pick<RoomSpec, "floor" | "wall_h" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">,
+export function staleCameras(spec: Pick<RoomSpec, "floor" | "wall_h" | "outdoor" | "colors" | "props" | "lights" | "cameras" | "glass_areas" | "services" | "doors">,
   renders: Record<string, string>, files: Record<string, unknown>): string[] {
   return (spec.cameras ?? []).filter((c) => files[`cam_${c.id}_paint.png`] !== undefined && renders[c.id] !== undefined && renders[c.id] !== cameraLayout(spec, c.id)).map((c) => c.id);
 }
@@ -881,11 +916,11 @@ const reachTo = (b: [number, number, number, number], x: number, z: number) => {
  *  anything else. Two things stacked one over the other (a drawer above a
  *  drawer) never are, nor is one crowded by a door or a bigger thing beside
  *  it. `libEvents`: the Library's events, which can answer to a room's things. */
-export function unreachableUsables(spec: Pick<RoomSpec, "floor" | "props" | "meshes" | "events" | "doors">,
+export function unreachableUsables(spec: Pick<RoomSpec, "baked" | "floor" | "props" | "meshes" | "events" | "doors">,
   lib: { events?: GameEvent[]; meshes?: Record<string, { block?: Vec2 }> } = {}): Unreachable[] {
   const ids = usableIds([...(spec.events ?? []), ...(lib.events ?? [])]);
   const meshBlock = (type: string) => lib.meshes?.[type]?.block;
-  const blocks = (spec.props ?? []).filter((p) => p.block).flatMap((p) => solids(p).map(footprint));
+  const blocks = (spec.props ?? []).filter((p) => p.block).flatMap((p) => solids(p).map(footprint)).concat(spec.baked?.blocks ?? []);
   // Raised on furniture (a table, a plinth), a thing's reach counts from the furniture's edge (the game's _on_surface, D-292).
   const surface = (y: number, x: number, z: number) => (y < 0.05 ? 0 : Math.max(0, ...blocks.map((q) => insideBy(q, x, z))));
   const all: { ref: UsableRef; b: [number, number, number, number]; up: number }[] = [];

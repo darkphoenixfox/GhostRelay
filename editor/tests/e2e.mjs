@@ -16,13 +16,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const EDITOR = path.resolve(here, "..");
 const ROOT = path.resolve(EDITOR, "..");
 const OUT = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), "gr-editor-e2e"));
-const PORT = 8091;
+const sketchOnly = process.argv.includes("--sketch-only");
+const PORT = sketchOnly ? 8093 : 8091;
 fs.mkdirSync(OUT, { recursive: true });
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "gr-data-"));
 for (const d of ["assets/rooms", "assets/models/items", "assets/models/characters/kunoichi", "assets/models/anims", "assets/scenes", "assets/sfx/beeps", "assets/models/props", "assets/textures/fx"]) {
   if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(data, d), { recursive: true });   // (props: models uploaded in the editor, D-194)
 }
+// Pointer locations, light names and camera angles in the interaction tests
+// depend on a fixed layout. Use the actual project room for depth parity below.
+const officePath = path.join(data, "assets/rooms/lz_office/spec.json");
+const liveOffice = fs.readFileSync(officePath);
+fs.copyFileSync(path.join(here, "fixtures/office.json"), officePath);
 // The director edits the rooms in the editor: the checks start from the copy with what they assume (no camera locks, default reflections).
 for (const [room, f] of [["lz_office", (q) => q.cameras.forEach((c) => delete c.locked)], ["lz_hall", (q) => delete q.reflect],
   ["lz_tank_room", (q) => q.meshes.forEach((m) => m.id === "armor_case" && (m.pos[1] = 0.9))]]) {   // (the case floats, to be dropped: D-266)
@@ -54,11 +60,100 @@ try {
   // (the scratch copy isn't a git checkout: its sync status fails, as it should)
   page.on("response", (r) => r.status() >= 400 && !r.url().includes("git/status") && errors.push(`${r.status()} ${r.request().method()} ${r.url()}`));
 
+  await page.goto(`http://localhost:${PORT}/#room=lt_subway`);
+  await page.getByRole("button", { name: "Camera", exact: true }).click();
+  await page.getByRole("slider", {name:"Picture over the view"}).fill("0.5");
+  await page.waitForTimeout(600);
+  await page.screenshot({path:path.join(OUT,"station-overlay.png")});
+  // Test painted depth before the sketch tests modify the station.
+  await page.getByRole("button", {name: /^Backdrops:/}).click();
+  await page.getByRole("button", {name: /Export greybox/}).click();
+  await page.getByText(/Exported \d+ images/).waitFor({timeout: 180000});
+  for (const [cam,x0,y0,x1,y1] of [["a",380,310,1915,955],["b",270,530,1915,1070]]) {
+    const read = root => PNG.read(fs.readFileSync(path.join(root,"assets/rooms/lt_subway",`cam_${cam}_depth.png`)));
+    const ref = read(ROOT), actual = read(data);
+    const depth = (im,x,y) => {
+      const k=(y*im.width+x)*im.channels;
+      return (im.data[k]*65536+im.data[k+1]*256+im.data[k+2])*64/16777215;
+    };
+    let misses = 0;
+    for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++)
+      if(Math.abs(depth(ref,x,y)-depth(actual,x,y)) > .05) misses++;
+    check(misses < (x1-x0)*(y1-y0)*.001, "subway gate depth "+cam+" mismatched pixels "+misses);
+  }
+  await page.reload();
+  const workspace = name => page.getByRole("button",{name,exact:true});
+  await workspace("Architecture").click();
+  await page.getByText("Room outline",{exact:true}).waitFor();
+  await workspace("Modelling").click();
+  await workspace("Floor sketch").click();
+  const sketch=page.locator("svg.cursor-crosshair").first();
+  for(const [x,y] of [[85,95],[120,95],[120,125],[85,125]])await sketch.click({position:{x,y}});
+  await workspace("Extrude").click();
+  await page.getByText("Construction history",{exact:true}).waitFor();
+  await page.keyboard.press("Control+s");
+  const subwaySpec=()=>JSON.parse(fs.readFileSync(path.join(data,"assets/rooms/lt_subway/spec.json"),"utf8"));
+  for(let n=0;n<50&&!subwaySpec().architecture.steps.some(s=>s.id.startsWith("sketch_"));n++)await page.waitForTimeout(100);
+  check(subwaySpec().architecture.steps.some(s=>s.id.startsWith("sketch_")),"subway sketch persisted");
+  await page.reload();
+  await workspace("Modelling").click();
+  await page.screenshot({path:path.join(OUT,"modelling.png")});
+  await workspace("Create sketch").click();
+  await page.mouse.click(713,614);
+  await workspace("Rectangle").click();
+  await page.mouse.move(691,590);
+  await page.mouse.down();
+  await page.mouse.move(745,660,{steps:6});
+  await page.mouse.up();
+  await page.getByLabel("Width",{exact:true}).fill("1.2");
+  await page.keyboard.press("Enter");
+  await workspace("Extrude").click();
+  await page.getByLabel("Distance",{exact:true}).fill("0.8");
+  await page.keyboard.press("Enter");
+  await page.screenshot({path:path.join(OUT,"extrusion.png")});
+  await workspace("Apply extrusion").click();
+  await page.keyboard.press("Control+s");
+  await page.getByText("✓ saved",{exact:true}).waitFor();
+  check(subwaySpec().architecture.steps.at(-1).depth===.8,"viewport extrusion persists");
+  await workspace("Create sketch").click();
+  await page.mouse.click(705,588);
+  await workspace("Polygon").click();
+  for(const [x,y] of [[691,570],[730,587],[706,600]])await page.mouse.click(x,y);
+  await workspace("Close polygon").click();
+  const dragSketch=async (locator,dx,dy)=>{
+    const b=await locator.boundingBox();
+    const x=b.x+b.width/2,y=b.y+b.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+dx,y+dy,{steps:5});
+    await page.mouse.up();
+  };
+  const draft=page.getByLabel("Sketch viewport");
+  const shape=()=>draft.locator("polygon").last().getAttribute("points");
+  const beforeVertex=await shape();
+  await dragSketch(draft.locator("circle").first(),-5,0);
+  check(await shape()!==beforeVertex,"drag a sketch vertex");
+  const beforeEdge=await shape();
+  await dragSketch(draft.locator("line").first(),1,-5);
+  check(await shape()!==beforeEdge,"drag a profile edge");
+  await workspace("Extrude").click();
+  await dragSketch(page.getByLabel("Pull extrusion").locator("circle"),0,-24);
+  check(Number(await page.getByLabel("Distance",{exact:true}).inputValue())>.5,"pull along the normal");
+  await page.getByLabel("Operation",{exact:true}).selectOption("Join",{timeout:3000});
+  await page.screenshot({path:path.join(OUT,"face.png")});
+  await workspace("Apply extrusion").click();
+  await page.keyboard.press("Control+s");
+  await page.getByText("✓ saved",{exact:true}).waitFor();
+  check(subwaySpec().architecture.steps.at(-1).join===subwaySpec().architecture.steps.at(-2).id,"joined polygon references its selected solid");
+  await workspace("Gameplay").click();
+  await page.getByText("Spatial triggers",{exact:true}).waitFor();
+  if (!sketchOnly) {
   await page.goto(`http://localhost:${PORT}/`);
   await page.getByText("Links", { exact: true }).waitFor();
-  await page.waitForTimeout(500);
+  const officeLink = page.locator("svg g.cursor-move polygon").filter({ hasText: "to_office → lz_office" }).first();
+  await officeLink.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(OUT, "map.png") });
-  check(await page.locator("svg g.cursor-move polygon").filter({ hasText: "to_office → lz_office" }).first().isVisible(), "the map shows the hall-office link");
+  check(await officeLink.isVisible(), "the map shows the hall-office link");
 
   // Training is isolated from room saves. Verify a round trip and A/B recall.
   await page.getByRole("button", { name: "Combat", exact: true }).click();
@@ -449,6 +544,7 @@ try {
   await page.getByTitle("Undo (Ctrl+Z)").click();
   await page.getByTitle("Save (Ctrl+S)").click();
   await page.getByText("✓ saved", { exact: true }).waitFor();   // the marker, not the status (which may still show the last save)
+  fs.writeFileSync(officePath, liveOffice);
   for (const r of ["lz_hall", "lz_office"]) {
     await page.goto(`http://localhost:${PORT}/#room=${r}`);
     await page.getByRole("button", { name: /^Backdrops:/ }).waitFor();
@@ -801,6 +897,8 @@ try {
   await page.waitForTimeout(2500);   // the case's model loads
   const canvasShot = async () => (await page.locator("canvas").first().screenshot()).length;
   const placed = await canvasShot();
+  if (!(await panel.getByRole("button", { name: "empty", exact: true }).isVisible()))
+    await panel.getByText("States", { exact: true }).click();
   await panel.getByRole("button", { name: "empty", exact: true }).click();
   await page.waitForTimeout(600);
   const emptied = await canvasShot();
@@ -829,7 +927,7 @@ try {
   // A door: locked with a code by one button, then renamed; its events follow the new name.
   await page.getByRole("button", { name: /^door1/ }).first().click();
   await page.waitForTimeout(300);
-  check(await panel.locator("[data-event]").count() === 1 && await panel.locator("[data-event]").first().getByText(/I can't go around/).isVisible(), "a door shows the event that keeps the player in without the player's armor");
+  check(await panel.locator("[data-event]").count() === 1 && await panel.locator("[data-event]").first().getByText(/I don't know what's out/).isVisible(), "a door shows the event that keeps the player in without the player's armor");
   await panel.getByRole("button", { name: "Lock with code" }).click();
   check(await panel.locator("[data-event]").count() === 3 && (await panel.getByRole("switch", { name: "Starts locked" }).getAttribute("aria-checked")) === "true", "“Lock with code” locks the door and writes its two events");
   await panel.getByRole("textbox", { name: "Id", exact: true }).fill("exit");
@@ -887,7 +985,7 @@ try {
   await page.getByRole("textbox", { name: "New item type id" }).fill("test_fuse");
   await page.getByRole("button", { name: "Add item type" }).click();
   check(await page.getByText("It does nothing by itself: events ask whether the player has it").isVisible(), "a new item type starts as a key");
-  check(await page.getByText("Belt units it takes").isVisible(), "keys have an editable belt cost");
+  check(await page.getByText("Inventory squares when stored").isVisible(), "keys have an editable belt cost");
   // A .glb from this PC (D-194): uploaded into assets/models/items and set as the new type's model.
   const glbCopy = path.join(OUT, "My Fuse.glb");
   fs.copyFileSync(path.join(ROOT, "assets/models/items/blodex.glb"), glbCopy);
@@ -984,6 +1082,7 @@ try {
     && hallNow.doors.some((d) => d.to === "bureau"), "a renamed room's folder moves and the hall's door leads to its new name");
   await page.screenshot({ path: path.join(OUT, "map_rename.png") });
 
+  }
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   failed++;
@@ -992,8 +1091,12 @@ try {
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: path.join(OUT, "failure.png") });
 } finally {
   await browser.close();
-  server.kill();
-  fs.rmSync(data, { recursive: true, force: true });
+  if(server.exitCode===null){
+    const ended=new Promise(resolve=>server.once("exit",resolve));
+    server.kill();
+    await ended;
+  }
+  fs.rmSync(data, { recursive: true, force: true, maxRetries:8, retryDelay:200 });
 }
 console.log(`${failed ? "FAILED" : "passed"} · screenshots in ${OUT}`);
 process.exit(failed ? 1 : 0);

@@ -6,10 +6,13 @@ import {
   ArrowDownToLine, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, Crosshair, Ungroup,
   Flame,
 } from "lucide-react";
+import { RoomArt } from "./RoomArt";
 import { api, assetUrl, pastedImage, type Files } from "../api";
 import { aimCameras, staleCameras, constrainDoorZone, fitSquare, reflectSurfaces, squareAt, squareFits, type RoomSpec, type Shape, type Vec3, inside, isRound, type MeshShape } from "../../../shared/schema.ts";
 import { propIcon, SHAPE_INFO, shapeInfo } from "./shapes";
 import Viewport, { type Gizmo, type ViewMode } from "./Viewport";
+import { spatialTriggers } from "../../../shared/triggers";
+import Sketch from "./Sketch";
 import Inspector from "./Inspector";
 import { alignMany, asItem, boundsOf, duplicateMany, fitParts, joinMany, joinRefusal, removeMany, sameItem, splitProp, toParts, type Align } from "./model";
 import { clone, duplicate, isLocked, LOCKABLE, type Lockable, exists, insertPoint, label, list, polyOf, r3, remove, type ListKind, type Sel } from "./model";
@@ -61,7 +64,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const [rawSel, setRawSel] = useState<Sel>(null);
   const [rawExtra, setExtra] = useState<Sel[]>([]);   // the others selected with Shift or Ctrl (D-191)
   /** Selects a thing; with `add` (Shift or Ctrl held) it is added to the selection, or taken out if it was in. */
+  const [stepIndex,setStepIndex]=useState(-1);
+  const [workspace,setWorkspace]=useState("All");
   const setSel = (next: Sel, add = false) => {
+    setStepIndex(-1);
     if (!add || !next || !rawSel) {
       setRawSel(next);
       setExtra([]);
@@ -491,6 +497,18 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   const addEnemy = () => add("enemy", { kind: Object.keys(lib.enemies)[0] ?? "zombie", pos: [r3(mid[0]), r3(mid[1])], yaw: 0 });
   const addArea = () => add("area", { id: freeId("area", (spec.areas ?? []).map((a) => a.id)), poly: square(1) });
   const addItem = () => add("item", { kind: Object.keys(lib.items)[0] ?? "blodex", pos: [r3(mid[0]), 0, r3(mid[1])], yaw: 0 });
+  const addTablet = (surf?: { pos: Vec3; normal: Vec3 } | null) => {
+    const s = clone(spec);
+    const meshes = s.meshes ??= [];
+    const key = freeId("tablet", meshes.map(m => m.id));
+    const [x, y, z] = surf && surf.normal[1] > .95 ? surf.pos : [mid[0], 0, mid[1]];
+    meshes.push({ id: key, type: "glass_phone", pos: [r3(x), r3(y + .007), r3(z)], scale: [.2, .2, .2] });
+    (s.events ??= []).push({ name: "Read " + key, when: { on: "interact", what: "mesh", id: key },
+      do: [{ do: "read", text: "Write the message here.", note: true, sender: "STAFF", subject: "New message", summary: "Internal notice" }] });
+    commit(s);
+    setSel({ k: "mesh", i: meshes.length - 1 });
+    setStatus("Edit the message in Events → Read " + key);
+  };
   const addMesh = () => {
     const type = Object.keys(lib.meshes)[0];
     if (!type) return setStatus("The Library has no mesh types yet: add one there first.");
@@ -520,6 +538,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
           { icon: Footprints, label: "Spawn point", tip: "Add spawn point", onClick: addAt(at, () => add("spawn", null)) },
           { icon: Skull, label: "Enemy spawn", tip: "Add enemy spawn", onClick: addAt(at, addEnemy) },
           { icon: Gem, label: "Item", tip: "Add item (to pick up)", onClick: addAt(at, addItem) },
+          ...(lib.meshes.glass_phone ? [{ icon: Square, label: "Message tablet", tip: "Place a tablet with its own editable read event", onClick: addAt(at, () => addTablet(surf)) }] : []),
           { icon: Boxes, label: "3D mesh", tip: "Add 3D mesh (a model that stays: a container, a machine, a screen)", onClick: addAt(at, addMesh) },
           { icon: Grid2x2, label: "Area (events)", tip: "Add area (walking in or out sets off events)", onClick: addAt(at, addArea) },
         ];
@@ -645,6 +664,8 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
   };
 
   type Row = { label: string; sel: Sel; icon: Icon };
+  const triggers=spatialTriggers(spec);
+  const selectStep=(i:number)=>{setRawSel(null);setExtra([]);setStepIndex(i)};
   const groups: { title: string; icon: Icon; add?: () => void; addTip?: string; lockAll?: Lockable; rows: Row[] }[] = [
     { title: "Props", icon: Box, add: addBox, addTip: "Add box", lockAll: "prop", rows: (spec.props ?? []).map((p, i) => ({ label: p.name, sel: { k: "prop", i }, icon: propIcon(p) })) },
     { title: "Cameras", icon: CamIcon, add: addCam, addTip: "Add camera", lockAll: "camera", rows: spec.cameras.map((c, i) => ({ label: `camera ${c.id}`, sel: { k: "camera", i, part: "pos" }, icon: CamIcon })) },
@@ -696,15 +717,30 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
         </span>
       </div>
       <div className="flex-1 flex min-h-0">
+        <div className="flex flex-col shrink-0">
+      <nav className="grid grid-cols-2 gap-1 p-1 bg-zinc-950 text-xs border-b border-zinc-800">
+        {["All","Architecture","Modelling","Dressing","Gameplay","Cameras"].map(name=><button key={name}
+          aria-pressed={workspace===name} className={"px-1 py-1 rounded "+(workspace===name?"bg-cyan-900 text-white":"text-zinc-400 hover:bg-zinc-800")}
+          onClick={()=>{setWorkspace(name);setStepIndex(-1);if(name==="Architecture")setSel({k:"floor"});if(name==="Modelling"){setSel(null);if(view==="cam")setView("persp")}}}>{name}</button>)}
+      </nav>
         {/* Outliner */}
-        <aside className="w-56 border-r border-zinc-800 bg-zinc-900 text-xs overflow-auto shrink-0">
+        {(workspace==="Architecture"||workspace==="Modelling") && <aside className="w-72 overflow-auto min-h-0 flex-1 border-r border-zinc-800 bg-zinc-900">
+          <Sketch index={stepIndex} select={selectStep} key={id+workspace} plan={workspace==="Architecture"} spec={spec} commit={commit}/>
+        </aside>}
+        <aside className={(workspace==="Architecture"||workspace==="Modelling"?"hidden ":"")+"w-56 border-r border-zinc-800 bg-zinc-900 text-xs overflow-auto min-h-0 flex-1"}>
           <div className="flex items-center gap-1.5 h-7 px-2 bg-zinc-850 border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
             <Layers size={13} className="text-cyan-400" /> Outliner
           </div>
           <button className={`w-full flex items-center gap-1.5 px-3 h-6 text-left ${sel?.k === "floor" ? "bg-cyan-900/70 text-white" : "hover:bg-zinc-800 text-zinc-300"}`} onClick={() => setSel({ k: "floor" })}>
             <Pentagon size={12} className="text-zinc-400" /> Floor
           </button>
-          {groups.map((g) => (
+          {workspace==="Gameplay"&&<Section title="Spatial triggers" icon={Grid2x2} open count={triggers.length}>
+            <div className="flex gap-1"><button className="btn" onClick={()=>addArea()}>+ Area</button><button className="btn" onClick={()=>addDoor()}>+ Door</button></div>
+            {triggers.map(t=><button key={t.kind+t.id} className="block text-left py-1 w-full hover:bg-zinc-800" onClick={()=>setSel({k:t.kind,i:t.i})}>
+              <span className="text-cyan-400">{t.kind==="door"?"Door":"Area"}</span> {t.id} · {t.events.length} events
+              {t.destination&&<span className="block text-zinc-400">→ {t.destination}</span>}</button>)}
+          </Section>}
+          {groups.filter(g=>workspace==="All" || (workspace==="Cameras"?g.title==="Cameras":workspace==="Dressing"?["Props","Lights","3D meshes","Particle emitters","See-through areas"].includes(g.title):!["Areas","Doors","Props","Lights","Cameras","3D meshes","Particle emitters","See-through areas"].includes(g.title))).map((g) => (
             <Section key={g.title} icon={g.icon} title={g.title} count={g.rows.length} open={g.rows.length > 0}
               actions={<>
                 {g.lockAll && g.rows.length > 0 && (() => {
@@ -763,9 +799,10 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             </div>
           </Section>
         </aside>
+        </div>
         {/* View */}
         <section className="flex-1 min-w-0 relative">
-          <Viewport spec={spec} sel={sel} extra={extra} setSel={setSel} focusRef={focusRef} dropRef={dropRef} footRef={footRef}
+          <Viewport stepIndex={stepIndex} selectStep={selectStep} modelling={workspace==="Modelling"} spec={spec} sel={sel} extra={extra} setSel={setSel} focusRef={focusRef} dropRef={dropRef} footRef={footRef}
             onContext={({ x, y, picked, floor, surface }) => {
               // A camera's zone covers floor: unless that camera is selected, it counts as the floor here.
               const zone = !!picked && "part" in picked && picked.part === "zone";
@@ -857,6 +894,7 @@ export default function RoomEditor({ id, onSaved, onOpenRoom, guard }: { id: str
             <button className="ml-auto text-zinc-400 hover:text-white p-1" title="Close (Esc)" aria-label="Close backdrops" onClick={() => setBackdrops(null)}><X size={13} /></button>
           </div>
           <div className="p-2 flex flex-col gap-2">
+            <RoomArt onInstall={result => { setFiles(result); onSaved(); }} key={id} id={id} cameras={spec.cameras} disabled={dirty || busy} files={files} />
             <Toggle icon={Blend} label="Gradient shading" tip="Surfaces darken with distance from the camera and a lamp at the camera falls off, so walls and floors shade from near to far: depth cues for the AI painter. Previewed in the Camera view."
               value={gradient} onChange={setGradient} />
             <button className="btn btn-on w-full justify-center h-7" disabled={busy} onClick={exportAll}><ImageIcon size={13} /> Export greybox + depth ({shading}{gradient ? ", gradient" : ""})</button>

@@ -11,8 +11,10 @@ const ItemView = preload("res://game/view/item_view.gd")
 const UI = preload("res://core/ui/ui.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 const ButtonHints = preload("res://game/view/button_hints.gd")
-const VIEW := 1.0            # the item is scaled to about this long...
-const CAM_DIST := 1.6        # ...and seen from this far
+const VIEW := 0.82           # maximum default preview length
+const FULL_SIZE_METRES := 0.85  # long guns and larger objects
+const MAX_DIAGONAL := 0.92   # keep the entire rotation inside the mask
+const CAM_DIST := 1.6
 const TURN_SPEED := 2.4      # radians a second at full stick
 const SPIN := 0.35           # slow idle spin while untouched
 const SOFT := Color(0.72, 0.82, 0.88)   # the unchosen answer and the hint, readable on the glass
@@ -198,11 +200,18 @@ func open(kind: String, look: String = "same", anim: String = "") -> void:
 				(mi as MeshInstance3D).material_override = ItemView._dark_glass()
 		var box := _bounds(m)
 		var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
-		var k := VIEW / maxf(longest, 0.001)
+		var shw: Dictionary = ItemKinds.show(kind, "dialog")   # the director's own framing (D-196)
+		# A corner can turn towards the camera. Bound the rotating sphere
+		# after accounting for the artist's zoom in show_basis below.
+		var zoom := absf(float(shw.get("zoom", 1.0)))
+		# Compress real lengths with a cube root. Small items still get
+		# half the long-gun size before the designer's dialog zoom.
+		var relative := clampf(pow(longest / FULL_SIZE_METRES, 1.0 / 3.0), 0.5, 1.0)
+		var k := minf(VIEW * relative / maxf(longest, 0.001),
+				MAX_DIAGONAL / maxf(box.size.length() * zoom, 0.001))
 		m.scale = Vector3.ONE * k
 		m.position = -box.get_center() * k
 		_side = PI * 0.5 if box.size.z > box.size.x else 0.0
-		var shw: Dictionary = ItemKinds.show(kind, "dialog")   # the director's own framing (D-196)
 		var flat := str(shw.get("flat", "auto"))
 		if flat == "stand" or (flat == "auto" and box.size.y < FLAT * minf(box.size.x, box.size.z)):
 			# A flat thing lying down (a card, a phone): stood up with its top to
@@ -253,8 +262,9 @@ func open_outfits(alternate: String) -> void:
 
 ## Opens on something to read where it lies (D-085): the device turns above
 ## what it shows; INTERACT closes it.
-func open_read(kind: String, text: String, look: String = "same", anim: String = "") -> void:
+func open_read(kind: String, text: String, look: String = "same", anim: String = "", notice := {}) -> void:
 	open(kind, look, anim)
+	preload("res://game/view/notice_display.gd").apply(_pivot, notice)
 	_read.text = markup(text)
 	_mode(true)
 	if ItemKinds.model(kind) == "" and ItemKinds.picture(kind) == "" and ItemKinds.model(look) == "":

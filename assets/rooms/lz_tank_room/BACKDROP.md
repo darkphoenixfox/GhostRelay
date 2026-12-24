@@ -2,11 +2,11 @@
 
 Act I, The Lazaret. Painted room.
 
-**In play**  The equipment bench holds the handgun. Leave the rest of the bench free. The shotgun is in the armory. This room also holds the phone clue for the armor case and the training chair. The office keycard opens decontamination.
+**In play**  The first bay holds the armor. The next bench supports the live blue-glass sidearm locker and its pistol. Leave the pistol and both cases out of the bake. The shotgun is in the armory. This room also holds the phone clue for the armor case and the training chair. The office keycard opens decontamination.
 
 ## The room
 
-Match the opening cinematic. Pale stained porcelain, chipped olive paint below old plaster, exposed cable loops and tarnished fittings surround the live tanks. Keep the corner behind the working tank dark with a cool spill. The game draws all three tanks, including the cracked and breached variants. A twin-display console faces the array. The operator sits south of it. The west equipment bench holds the live weapons beside the armor case. The neural chair docks on the south wall. Leave a clear route between the east phone station and the card reader.
+Use the curved-in operator desk as the style reference. Repeat its angled corners, brushed steel edging, graphite lower cabinets and narrow cyan indicators around the room. Keep the stained porcelain tiles and worn enamel. Give the decontamination door a dark vented leaf, red reader and red lamp. The Hall keeps the Lazaret pressure door. Keep the corner behind the working tank dark with a cool spill. The game draws all three tanks, including the cracked and breached variants. A twin-display console faces the array. The operator sits south of it. Use cold overhead and task lighting. Localize fire and smoke to the bottom of the breached tank and sparks to its damaged upper rim. The neural chair docks on the south wall. Leave a clear route between the east phone station and the card reader.
 
 The floor spans 8.1 m east to west and 7.7 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -15,7 +15,7 @@ The floor spans 8.1 m east to west and 7.7 m north to south. The walls are 3 m h
 - **Hall** at (2.6, 0.5)
 - **Decontamination** at (1.7, -5.425) (initially locked)
 
-Leave enemies and pickups out of the painting. The game also draws `armor_case`, `desk_chair_bloody`, `gas_canister`, `glass_phone`, `relay_tank`, `relay_tank_broken`, `vr_chair`.
+Leave enemies and pickups out of the painting. The game also draws `armor_case`, `gun_locker`, `desk_chair_bloody`, `gas_canister`, `glass_phone`, `relay_tank`, `relay_tank_broken`, `vr_chair`.
 
 ## Camera a
 
@@ -40,7 +40,7 @@ In view, nearest first
 
 From (0.6, 2.8, -0.6) looking at (-2.6, 0.8, -4.3), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
-Leave the two damaged tanks to the engine. Match the cable runs and two-tone wall visible in the intro. Leave the west end clear for the opening tank door.
+Leave the two damaged tanks to the engine. Keep the three numbered bays aligned with the live tanks. Leave the west end clear for the opening tank door.
 
 In view, nearest first
 
@@ -48,24 +48,19 @@ In view, nearest first
 - monitor (left, 2.9 m)
 - desk (left, 3.0 m)
 - decontamination door (right, 5.5 m)
-- equipment hood (left, 5.8 m)
-- equipment bench (left, 6.0 m)
-- equipment back (left, 6.0 m)
 
 ## Camera c
 
 From (2.45, 2.5, -1.8) looking at (-3.676, 0.6, 0.549), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
-Show the west equipment bench and suit station beyond the desk. Leave the neural link bay open for the live training chair.
+Show the EQUIPMENT / 04 bench and SUIT / 04 station beyond the desk. Keep LINK visible on the south wall. Leave the neural link bay open for the live training chair.
 
 In view, nearest first
 
 - monitor (center, 3.5 m)
 - desk (center, 4.1 m)
 - monitor (right, 4.2 m)
-- equipment hood (right, 7.4 m)
-- equipment bench (right, 7.5 m)
-- equipment back (right, 7.6 m)
+- equipment bench and toolboard (center, left of the suit bay)
 
 ## Paint notes
 

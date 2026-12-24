@@ -1,5 +1,6 @@
 {
  "id": "mt_vey_office",
+ "map_goals": ["flag:mt_badge_taken"],
  "floor": [
   [
    -4.5,

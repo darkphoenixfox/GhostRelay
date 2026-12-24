@@ -3641,3 +3641,601 @@ A new Block press cancels punches and the opening kick, including hit-stop and p
 ## D-480: C03 comic and player staging
 
 Cut the master at frames 33 and 66 with scripts/tools/cut_morgue_c03.py. The three panels share a continuous soundtrack. The local place_player action uses a room spawn for position and facing without triggering room entry. After natural playback or a skip, Noor stands at c03_retreat facing the worker across 1.4 metres. A partially skipped zombie rise reserves floor space in proportion to the remaining rise so the wall behind the drawer does not push the worker into Noor.
+
+## D-481: Wave as a selectable Boxer
+
+Warm Up and the room editor share the boxer enemy base. Low left, low right and right body hook form one string. Stepping left hook, reverse right and stepping left uppercut form the other. The right knee and low right uppercut are single heavy attacks. A backward slip uses the Library dodge chance. Follow-ups require sight, attack permission, range and facing.
+
+Rebuild with Blender 5.3 from the project root using `blender -b --factory-startup --python scripts/tools/build_enemy.py -- assets/source/characters/boxer/build.json`. The catalog holds 117 Mixamo actions on one matching bind rig. To pack another set, use `blender -b --factory-startup --python scripts/tools/pack_mixamo.py -- <source-directory> <catalog.blend>` with distinct FBX stems, then reference catalog.blend#stem in the recipe. Preserve the donor's 4K maps because the resized color JPEG failed Godot import. Wave's own run uses the median planted toe speed. The backward fall doubles as defeat and lands at the get-up offset.
+
+## D-482: Axel and Luzia
+
+The director named the boxer Axel and the capoeira fighter Luzia. Keep the boxer and capoeira IDs for existing room and training data. Wave remains the source filename. For Axel's eight strikes, remove horizontal hip displacement on every frame during the bake. A clip can return to its starting point and still lunge more than a metre in the middle. Simulation owns the advance and stops each strike at its measured extension plus torso clearance. Longer follow-ups can step back during wind-up.
+
+## D-483 — Luzia's planted steps and street fighter blood
+
+Bake Luzia's source foot and hand motion, local travel and individual contact ranges with Blender using scripts/tools/bake_capoeira.py after changing the FBXs or strike frames. The simulation applies the baked steps through collision and the view aligns the diagonal ginga stride. Keep Axel and Luzia's fresh blood red with a single tint on airborne drops.
+
+## D-484 — Training dojo
+
+Retain the four existing player zones and the clear 9.6 by 7.2 metre floor. Frame the fights with fixed cameras in the room spec. Camera cuts continue to use normal room logic. Keep furnishings outside the training mat. Rebuild the guides and depth maps with build_room.py --renders-only. Use each guide and the director's dojo reference to generate warm shoji, tatami, a mountain scroll, perimeter racks and cyan wireframe rafters. Fit A, B and D to 2560 by 1440 with Lanczos. Scale C to 2880 by 1620 and crop 2560 by 1440 at (96,180). Rebuild reflections with python scripts/tools/room_env.py training --force. Verify all four floor zones with groups of three and five.
+
+## D-485 — Noor and clone scale
+
+Every new Noor clone must use the same height as the player. Build it through game/view/body.gd so it inherits NOOR_SCALE (1.04) once. This includes both player outfits, Relapse and Elder Relapse, Alter Ego variants and Uber Ego. Never add another multiplier in an enemy scene or bake the increase into an outfit. The separate unarmored rig uses Body.BARE_SCALE, which includes the same multiplier. For a new rig, verify its standing head joint is near 1.431 m from the floor and compare its soles and weapon contacts with Noor. Hair height is unreliable. The increase preserves the existing gameplay reach and collision settings.
+
+Luzia uses a separate 0.88 multiplier. After changing her BODY_SCALE, rerun scripts/tools/bake_capoeira.py to rebuild contact distances and movement paths.
+
+## D-486 — Luzia shotgun landing
+
+The big_hit clip plays at twice source speed. Her back touches down at tick 42 of 93. End the launch and emit the landing event there, allowing ground hits during the remaining floor recoil. Keep the whole clip in the recovery calculation. Recheck contact timing when replacing the animation or changing playback speed.
+
+## D-487 — Sweep contact during get-up
+
+Use the same 1.30 m reach for selecting and landing a sweep. A sweep already in progress can connect during the first quarter of an enemy’s rise while its body is still within reach. Use the existing recovery damage and contact feedback, respecting the two follow-up limit and preserving stand progress. A new kick against a rising target remains a standing kick.
+
+## D-488 — Continuous vertical gun tracking
+
+The room reads the locked enemy’s animated head joint after posing enemy views. Aim 8.5 cm along its local up axis. Apply a damped signed pitch to the spine, arms, grip and muzzle flash for both weapons, using separate level barrel heights and limits of 65 degrees down and 45 degrees up. Only hits on the locked target use the head for impact effects. Retain the simulation’s fallback for missing skeletons, free shots and intervening targets. The simulation owns horizontal targeting, cover, damage and recovery eligibility. Animation sampling stays exclusively in the view.
+
+## D-489 — Inspecting defeated enemies
+
+The editor’s inspect_body trigger accepts named spawns. After both Relapses die the fight still ends immediately. Press X within pickup reach of either body to read their shared line once while the bodies are present.
+
+## D-490 — Research and armory sightlines
+
+Match the eight fixed research cameras to the painted thresholds, floor edges and benches. Keep the existing zones and paintings. Rebuild guide and depth images with build_room.py -- assets/rooms/lz_research --renders-only and refresh the camera layout in renders.json. Keep the chairs clear of benches and the armory targets clear of pickup sightlines in both views.
+
+## D-491 — Last-use keys
+
+An editor event requiring a locked door and a carried key and unlocking that door queues a discard question after its normal actions. Check room and Library events for remaining uses before asking. Default to keeping the key. Explicit confirmation takes all displayed copies directly from inventory without spawning a pickup. Consumed puzzle parts and reusable keys keep their existing behavior.
+
+## D-492 — Tank Room and Hall swing paintings
+
+Project the leaf, jambs and lamp from each facing room painting into the Door fitter’s existing two transparent layers. Keep the 95/625 pixel mirrored pivots and opposite pull and push motions. The editor bakes the layers at authoring time. The runtime keeps its existing door texture loading and reverse-face lookup.
+
+## D-493 — Sliding door audio
+
+The existing editor door type selects the sound. Split panels and painted slides alternate two ElevenLabs motor takes when travel starts. The faster lift opening uses the shorter take at its original speed after the arrival chime. Hinges, ladders and filmed transitions keep their own cues.
+
+## D-494 — Axel and Luzia combat voices
+
+The editor enemy base selects the voice. Axel (boxer) and Luzia (capoeira) have individual attack and hit takes. Only a lethal hit selects a defeat take, falling back to the fighter's hit when absent. A recoverable knockdown keeps the normal hit sound.
+
+## D-495 — Noor combat voices
+
+Use the long effort for the running flip kick and the two short efforts for kip-ups, counters and other voiced finishers. Damage that crosses into DANGER triggers one gasp, including chip damage through a block and the editor hurt action. Death takes priority. Other blows retain the original pain grunts.
+
+## D-496 — Perfect defense sound
+
+Noor's perfect evade and perfect block share a single metallic cue at normal speed. It replaces the slowed whoosh and layered impacts on those two events. Normal guards and guard breaks keep their existing sounds.
+
+## D-497 — VR countdown and third punch
+
+Reload simulation counts down three seconds (180 ticks) after selection. The wave-cleared prompt keeps its one-second delay. Noor's third punch uses the short hah take once at swing start, including when countering.
+
+## D-498 — Drop kick contact
+
+The special kick after a perfect evade keeps its short effort at takeoff. On enemy contact it plays Noor's backflip yell once, regardless of how many enemies the kick strikes.
+
+## D-499 — Local reflections and unlit iris masks
+
+Supersedes D-450 and D-451 and the eye emission in D-328. Training uses its own painted panorama through the same room lookup as every other room. Both Noor outfits and all clone finishes share the current panorama. Blue and white Alter Ego and gold Uber Ego keep their painted eye colors without emissive textures.
+
+## D-500 — Perfect evade follow-ups
+
+Use the D-246 input window for kick and punch. The flying kick retains the drop_kick settings key, knockdown and D-498 contact sound. Punch triggers the first punch and elbow from the longer recording, with separate contact windows and no damage during retraction. Cap forward travel against the target. Both specials use their authored startup, with ordinary counters still accelerated. Edit their timings in Combat. Bake the shared follow-up library with make_anims.py using assets/models/characters/kunoichi/full.gltf assets/models/anims/evade.glb --only=drop_kick,punch_elbow.
+
+## D-501 — Dojo lighting and panorama coverage
+
+Match the dojo's fill light to its warm paper windows. When cameras cover less than 65 percent of the horizon, room_env.py fills missing directions from rotated copies of the painted views. The shared chrome shader compresses highlights by luminance and retains more reflected color on silver. This preserves contrast through bright windows.
+
+## D-502 — Perfect evade uppercut
+
+Supersedes D-500 for punch. Step into an elbow, chain six alternating punches and finish at the apex of the uppercut before the hook. Keep the existing punch_elbow settings key. Each setup strike deals one damage with minimal hit-stop and no push. The uppercut applies the same hard knockdown as the flying kick. Combat timing changes scale all eight contacts.
+
+## D-503 - Elbow spacing and clone attacks
+
+The perfect-evade elbow moves the target 12 cm and Noor preserves that gap through the flurry. Supersedes the zero opening push in D-502.
+
+Alter Ego, Uber Ego and Relapse link basic strikes on contact while in sight, facing and reach. Reduce opening recoil and step in on the second strike. Stop at two punches or two kicks with one damage event each. A fresh directional evade during the second hit's pause cancels the stagger when the pause ends. Keep the running flip separate.
+
+## D-504 - Depth for open rooms
+
+Training cameras see phantom wall ends in the baked depth maps. The room editor's floor-only depth switch uses the camera's intersection with the floor for rooms without foreground scenery. Leave it off where painted objects must hide actors.
+
+## D-505 - Butterfly Twirl
+
+Replace the D-500 flying kick with Butterfly Twirl in the shared evade bake. Preserve the drop_kick profile key, input, knockdown and contact sound. Compress the planted hold at frames 10-18 into two ticks. The high sweep hits from tick 36 through 46 and the first foot lands at 49.
+
+## D-506 - Impact-side blood
+
+Blood sprays back out from the impact or to the sides for melee and shots. Only a shotgun hit flagged as a point-blank blast by the simulation also produces exit streaks. Pools still form under fallen bodies.
+
+## D-507 - Two Butterfly Twirl contacts
+
+Supersedes D-505's single hit window. The leading leg staggers without push for one damage and the trailing leg knocks down for two. Contact begins on ticks 37 and 45 at default timing. Both windows scale with the editor active duration. Play the connection voice once per reversal.
+
+## D-508 - Uber Ego wake-up kick
+
+The enemy library wake_kick option lets an Alter Ego type use Noor's kip-up after a surviving knockdown. Enable it for Uber Ego. At recovery start, require Noor within 1.2 metres, clear sight and an available attack turn. Keep the fall facing and use the shared radial contact at clip tick 32 with 1.6 metres of reach. Recheck sight and range on contact. Otherwise recover normally.
+
+## D-509 - Lowtide streets and camera registration
+
+The director expanded Act II to 30 rooms. The Night Market and Ferry Square anchor the two halves. Station Road holds the flashlight before the first dark passage. Preserve both safe rooms and the tram shortcut. Axel and Luzia are the main street opponents, with ninjas on flanks and the two Egos at the bridge. The editor specs supersede the 19-room draft. See [Lowtide](LOWTIDE.md).
+
+Lock 85 static cameras and overlap their exploration zones. Use the same ImageGen panels for the two faces of a doorway, with mirrored fittings. Bake the paintings and axial depth from the same dressed geometry. Outdoor rooms omit the roof and preview the skyline in the lit editor.
+
+## D-510 - Dark passages
+
+A room's light_item selects a carried item. In dark rooms the backdrop shader reconstructs the surface position for a directional light cone. A spot light follows the same pose for live objects. Prevent dropping that light inside the passage. Ordinary editor door events guard the approaches from both sides. The culvert, cable conduit and storm drain use the waterproof flashlight.
+
+## D-511 - Inline datapad settings
+
+The Settings tab owns its interactive rows in the right-hand panel. Tab navigation, a click on Settings and Esc reach the same controls. Apply changes immediately and save on leaving the tab. Controls keeps its pad diagram and returns to the selected row. Cancel leaves the datapad directly from the settings list.
+
+## D-512 - Minimal static scenery geometry
+
+Model static scenery only where it can realistically obscure the player in an active camera. Use the simplest matching silhouette and let ImageGen paint the remaining detail. Check sightlines even for unreachable foreground objects. Gameplay surfaces, collision and interactions remain independent requirements.
+
+## D-513 - Restart Lowtide at the subway
+
+Retire the 30-room layout. Keep the Lazaret arrival and one enemy-free subway greybox for review. Defer street transitions, painting and encounters.
+
+## D-514 - Architectural sketches and spatial triggers
+
+Draw profiles on picked face planes and retain the ordered modelling operations in the room spec. The editor rebuilds triangles and collision footprints on save with JSCAD. Blender and Godot consume the same geometry. Existing props and rooms retain their original format. Each room still has one walkable plane. Inter-room stairs use door transitions. Within a room an area can play a cinematic before placing the player at a local landing where the active camera is reevaluated. The Gameplay workspace projects existing doors and areas into one spatial trigger list. Preserve event ordering because saves identify one-shot events by index. See [Room modelling](ROOM_MODELLING.md).
+
+## D-515 - Material colours and fixed-camera continuity
+
+Author guide colours on the room and individual faces using the intended materials. Reserve false colours for inspection. Project shared painted landmarks from the same positions before requesting the next angle. See [Backdrop painting](BACKDROP_PAINTING.md).
+
+## D-516 - Lowtide station turnstile depth
+
+The two approved paintings project the turnstile corners differently. Use view-specific occlusion meshes in the final depth bake for these gates only. Keep the shared gameplay collision. See the [station bake instructions](../assets/rooms/lt_subway/BACKDROP.md).
+
+## D-517 - Station camera preview and export parity
+
+Extend D-516 to the kiosk, stair parapet and vending machines. Share the registered surfaces between the editor camera view, browser export and Blender depth bake. Use editable source geometry when camera pose or registered geometry changes. Test the exported depth against Blender in the scratch editor.
+
+## D-518 - Compile and install fixed-camera room art
+
+Use a local Blender compiler with building profiles, shared materials, modular props and a fitted station set. Keep room specs authoritative for camera pose and gameplay. Stage previews separately. Install complete, current finals with backups. Bake axial depth from evaluated camera-visible geometry into separate art depth files so greybox exports leave the compiled masks intact. Render an orthographic leaf and frame from the same door assembly and animate the pair for split passages, retaining the existing atlas fallback. See scripts/room_art/README.md.
+
+## D-519 - Shared Lazaret pressure door
+
+Select the pressure door at building level for the lz kit. Use a single local coordinate system for the mesh, machined inspection rim and ComfyUI oxidation texture, including the two front-facing transition layers. Room signs remain editable. Refresh paintings and depth together on recompilation. Existing painted rooms retain their artwork until compiled and installed.
+
+## D-520 - Full door texture and recessed hardware
+
+Use one full-height generated UV atlas for the pressure door leaves and steel trim. The ComfyUI texture study remains available for comparison. Retain the physical geometry, dynamic room label and separate frame. Set the lamp 19 mm behind its header and the keypad buttons 3 mm behind the jamb with a steel rim. Check lens and key visibility with editor/tests/pressureDoor.mjs.
+
+## D-521 - Room art assignments and shared lighting
+
+Store the environment and explicit art assignments in the room spec. The editor keeps proxy geometry for gameplay and the compiler fits library assets to it. Building presets and legacy detailing remain available. New rooms use the editor lights as the shared source for gameplay and Blender, with 1× room brightness as the standard. Preserve existing authored rooms until their lighting is explicitly switched. See [room art](../scripts/room_art/README.md).
+
+## D-522 - Tank room compilation
+
+Compile lz_tank_room with the Lazaret pressure doors, synchronized editor lights at 1× and 0.48 stops of backdrop exposure. Use the tank lab profile for the olive wall treatment, smaller floor tiles and workstations. Keep the three cameras, activation zones, live props, pickups and original glass masks. The two desktop displays use square corners to match the glass footprint. Camera A sits inside the south ceiling rack, so omit that run from its camera rays and depth only. Both exits use the same assembled door for the room and the swing transition. The locked purge entrance has a red lamp.
+
+## D-523 - Tank room facility style
+
+The director chose the redesigned operator desk as the guide for the entire tank room. This supersedes D-522’s olive wall treatment and common door choice. Use the same clipped corners, inset graphite panels, worn pale enamel and cyan trim on the desk, cabinets, equipment rack and walls. The decontamination entrance uses its own red vented swing leaf. Keep the standard pressure door to the Hall. Add local lighting for both readers and the equipment bench in the saved room. The original gameplay fixtures, glass guides and camera transforms remain in place.
+
+## D-524 - Tank room exit to Hall
+
+Use the split passage for door1 on the tank room side. Its pressure door opens from the middle and uses the existing paired portraits and sliding sound. Keep the vented PURGE door on its hinge. The separately painted Hall return face is unchanged.
+
+## D-525 - Protect new text from combat input
+
+Messages, reading windows and cinematic opening lines accept a fresh dismissal press from the sixth simulation tick after opening (0.1 seconds). Ignore earlier presses without buffering them or displaying a countdown.
+
+## D-525 - Lazaret Hall and the lab return
+
+Use the tank room facility kit on the Hall's saved orthogonal footprint. Build the deck in horizontal spans, choose the nearest finite wall for each opening and apply camera clearance to the individual wall plane. The Hall keeps its magenta fixtures, cool turn and amber office. Keep freight cases live. The Hall and lab use the same pressure-door assembly and split passage with destination-specific lettering. Office and Service Bay retain their hinges and locks.
+
+Record the current camera layouts after installing a complete validated set of paintings and art depth so an editor save can detect later changes.
+
+## D-526 - Controller rumble in combat
+
+Play short two-motor pulses on the last active pad for melee contacts, parries, damage and gunfire. Keyboard presses clear the target. Bullet impacts leave the recoil pulse alone. Feedback stays in the room view.
+
+## D-527 - DualSense feedback on Windows x64
+
+Use a native GDExtension with a worker for HID output. Leave ordinary vibration and controller input to Godot. One identifiable DualSense or Edge receives health colour and weapon resistance. Release the triggers on loss of focus, controller switch and shutdown. Avoid picking between multiple matching physical devices.
+
+With the default bindings, L2 aims and R2 can also fire while aiming. A fresh pull must follow a released trigger in aim. Keep Square and normal running, respect changed bindings, and use a firmer, deeper break for the shotgun. See native/dualsense/README.md.
+
+## D-528 - Lighter aim and controller menu audio
+
+Reduce L2 resistance from 45 to 15 for the pistol and 80 to 26 for the shotgun. Keep R2 unchanged. Register the nine beep samples in the audio autoload so the title also has them. Import as mono 48 kHz PCM and send the selected sample with its pitch and SFX level to the active USB DualSense speaker. Use the normal mix when unavailable. The Windows default output stays unchanged.
+
+## D-529 - Reserve the controller speaker for the player terminal
+
+Only inventory, map, notes and settings (including controls) request speaker playback through Audio.terminal_beep. Keypad navigation, digit entry, refusal, unlock, doors, title, programs and room shortcuts use the normal mix. The terminal falls back to the main mix if the USB speaker is unavailable. Narrows D-528.
+
+## D-530 - Select the main audio device in Settings
+
+Audio Output cycles through System Default and the available Godot playback devices. Apply the selection immediately and save its name with the other settings. Use System Default at launch if the saved device is absent. Leave Windows settings untouched. D-529 terminal beeps still use the USB controller when available, independently of this choice.
+
+## D-531 - Danger heartbeat on the USB DualSense
+
+During active play, repeat the supplied double beat every 750 ms at 25 HP down to 600 ms at 1 HP. The room view schedules real-time pulses while injured and alive. Pause in menus, dialogs, door transitions and scripted loss of control. Respect SFX volume and use no main speaker fallback. D-529 still governs menu beeps.
+
+## D-532 - DualSense heartbeat pulses and asynchronous speaker playback
+
+Schedule two light low-frequency pulses at 55 and 305 ms into each heartbeat. Skip late pulses and let combat rumble take priority. Stop scheduling when the D-531 cue stops. Copy the latest speaker request into a single pending buffer and handle resampling, interruptions and Windows playback on the HID worker. Avoid audio device waits on the game thread.
+
+## D-533 - Stage fixed cameras from the playable route
+
+Use [the camera guide](SURVIVAL_HORROR_CAMERAS.md) before painting. Give each cut a reveal or a movement purpose. Review the actor against the registered depth in both directions. The [Act I review](ACT_I_CAMERA_REVIEW.md) replaces the exterior overviews of Server and Lift Shaft with four and two interior views respectively. Keep the saved camera zones authoritative. Rebuild projections, art, depth and environment together. Use the same split-door assembly for the two Server transition portraits.
+
+## D-534 - Compile the remaining Lazaret rooms as registered sets
+
+Extend the facility kit to the other 23 Act I rooms. Use the existing AI-generated material library and sample selected signs, displays and windows from the project's original generated paintings. Preserve gameplay meshes as live objects. Keep prop-to-assembly assignments in the room profiles and lights, camera transforms and zones in the editor spec. Compile Generator and Stairwell twice with the same geometry for the two power states. For Corridor, Decontamination, East B3, East B4, North B3, North B4 and West B3 retain the activation zones and alternate an interior view with the higher coverage views. See the [camera review](ACT_I_CAMERA_REVIEW.md) and [batch instructions](../scripts/room_art/README.md).
+
+## D-535 - Dry concrete in the Lazaret
+
+Use porous, non-metallic concrete for the industrial floor. Keep scratches and mottling visible under diffuse light. Darken the contact strip by walls and equipment in the same shader. Limit existing Lazaret floor reflection layers to strength 0.05 and blur 6 px in the saved specs. This affects moving actors. Lamp reflections come from Blender. Preserve the Office desktop layer, authored alternate materials and wet station kit.
+
+## D-536 - Keep screen shake inside the room frame
+
+Impact shake moved the room TextureRect over a black canvas. At a 912-pixel window height the kitchen exposed up to eight full black rows. Shift the sampled picture inside the stationary rectangle and clamp to edge texels. Keep the existing impact offsets, decay, focus tint and independent HUD. Replayed movement with two hurt jolts in Kitchen and Hall and found no full black rows in either 66-frame capture.
+
+## D-537 - Match gameplay furniture to the approved paintings
+
+Treat the director's 85–95% target as a visual review goal. Require the same furniture function, silhouette, compartments and interaction hardware even when small finish differences are acceptable. A keypad medicine cabinet needs closed glazed doors, visible medicine and a keypad. The Lazaret profile selects medlock and the compiler checks the keypad binding before rendering. Preserve approved changes such as the Tank Room workstation and dry floor finish.
+
+Reuse the fitting and placement workflow across rooms. Choose fronts and incidental objects per room, place them once in world space and keep interactive objects under gameplay control. Keep source paintings separate from render outputs. Review fixed cameras alongside their originals and check the playable views after depth import.
+
+## D-538 - Build the stairwell around the blocked route and distinguish lifts
+
+The editor wedge faces downhill along local positive Z. Honour its saved rotation. In Stairwell, the first flight rises south toward the turn. The collapse interrupts that flight before the return run and upper walkway to the shutter. A visitor can reach the foot on the floor. Stairs remain scenery and the powered lift is the route to B3. Keep the low approach and shutter height in the editor geometry regression test.
+
+Use the passage type to select a lift assembly on both sides. Bake its split steel leaves and fixed frame separately. Use the powered signal for travel portraits, keep the moving floor indicator and retain the atlas fallback when portraits are unavailable.
+
+## D-539 - Direct light by room and protect gameplay landmarks
+
+Cafeteria, Stairwell and Medbay opt into `layered_finish` in the industrial profile. Compare each room with its original painting. Use separate pools of light for the clue, threat or exit, with enough spill to read the floor and navigate. Keep the principal sources in editor lights. Local fixture bounce in Blender contributes to the baked image only. Avoid changing exposure across the act to solve a problem in one shot.
+
+The Stairwell return support meets the back wall. The former recess hid a standing character behind the support. Regenerate the guide, render and depth from the saved geometry together, then check every camera zone in Godot.
+
+## D-540 - Keep the facility finish and the evidence of damage separate
+
+The B4 east corridor uses a sealed floor. Keep the floor between incidents readable. Retain modest variation in roughness, fine scuffs and contact dirt. Give each unusual stain a source. Follow the gurney smear, the bedside trail, the overturned drink and the broken flight through their reverse angles. Use the same coordinates on the underlying surface for every shot. Reserve scorch marks and debris for visible sources of heat or structural damage. Paintings remain the guide for the original furniture.
+
+## D-541 - Fallen staff as inert, weighted room meshes
+
+Two poses use the existing clinical staff rig. Bake static meshes and place them in the editor as dynamic scenery. They have no enemy controller, attack, loot or reanimation. Keep the original poses through contact. The deterministic room simulation uses the model outline and a small collision core against walls. For a table pose, the authored tabletop supports upper contact points, and the feet stay on the floor. A displaced body can leave the support. A full jointed ragdoll would need separate joint constraints and persistence.
+
+The examples weigh 76 kg. Editor mesh weight remains adjustable. Check body placement against doors, clues and attack lanes. Preserve the order of previously saved dynamic meshes when adding a new one.
+
+## D-542 - Tank Room sidearm locker
+
+The armor bay comes first on the path from the opening tank. Either suit transmits the wireless ID. Use a placed item ID for both the interact and pickup events so other handguns stay independent. Block the ordinary pickup prompt while unarmored. Keep the case closed until the player accepts the item. On pickup switch the live mesh to its empty, open look. This preserves saves, item glints and the standard inventory prompt. Use the existing editor mesh states and events for other lockers.
+
+To reuse the case on a worktop, place the locker at surface height with its front facing the player. At yaw 90 the sidearm offset in metres is (0.005, 0.073, 0) and its yaw is -8 degrees. Reserve 0.5 m of vertical space for the raised lid.
+
+## D-543 - Noor's knowledge after waking
+
+Noor wakes with combat reflexes and no personal memories. This supersedes the earlier wording about getting her armor back. Let her notice the suit and guess what it might do. Ground directions and names in visible evidence, especially when an optional document can be skipped. She can recall what she has experienced since waking. Check both room events and shared strings when writing prompts.
+
+## D-544 - Reusable message displays
+
+Store the optional sender, subject and summary with the read action. The full message remains in its text field and a PIN never needs to be baked into the model. The editor adds an ordinary mesh and a matching event in one undo step. A material named `Duty display` accepts a one-frame display per instance in Godot. Notes use the subject when available. Legacy notes and read events retain their existing fields and behavior.
+
+## D-545 - Fast per-room dimming
+
+Use the editor's In-game brightness slider for a uniform dimmer after lighting and reflections. A value of 80 scales the composed view by 0.8, including characters and visible fixtures. Dialogue, HUD and door transitions stay unchanged. Omitted values default to 100. Save to refresh the running debug room. The exported room carries the same value. This control does not affect camera layout, source light energy or depth. Use Blender for changes to light direction, contrast or individual fixtures.
+
+## D-546 - Fallen staff joint motion and body contacts
+
+Keep one loose body for mass, movement blocking and combat queries. A hit or shove releases the authored pose into a 60 Hz joint solver anchored to the pelvis. Joints collide with the room outlines, floor and assigned tabletop. They do not register individual combat hits. Store the resulting joint positions with mesh_at. No enemy AI runs. Rebuild the flat skinned staff rigs with `blender --background --factory-startup --python scripts/tools/staff_poses.py` from the repository root. Run `python scripts/tools/contact_foley.py` with NumPy to rebuild three body strikes and a softer landing from the existing recordings, seeded noise and a synthesized thump.
+
+## D-547 - Dead enemies stay in the room
+
+The director wants dead enemies to remain and react physically. Finish the death or kick fall clip, including floor recoil, then give its final pose to the joint solver from D-546. Keep the predicted landing centre. Bodies can move under impacts and play flesh or metal sounds. They leave walkable routes open. Temporary knockdowns retain their recovery and VR holograms still fade.
+
+Save the body transform, joints and inspection identity per room. On return, rebuild scenery separately from combatants so it cannot attack or repeat death events. Leaving mid-fall restores the final pose. A relay in the same room records deaths without firing exit triggers. Older saves have no recorded poses for past kills.
+
+After changing a rig or fall clip, run Godot with `--headless --path . --script res://scripts/tools/bake_fallen.gd` to rebuild `assets/models/anims/fallen.json` from the game rigs.
+
+## D-548 - Contact during enemy falls and recovery
+
+The director wants sound and slight displacement even during damage immunity. Test melee and missed shots against a body segment that lengthens through the fall and shortens through the rise. Use the current position during shotgun flight. A protected contact uses the flesh or metal impact sound and the existing 6 cm collision-limited nudge. Keep damage, follow-up counts and recovery timers separate. Preserve valid gun targets and leave landed ragdolls to their own physics.
+
+## D-548 - Walk-through PVC curtains
+
+The Decontamination washbay uses an editor-placed `pvc_strips` mesh. Each strip bends independently around nearby standing characters, then swings back. Keep the curtain out of combat collision, pathfinding and baked depth. Fade out the strips when a fixed camera is within 0.7 m of the curtain plane. The support stays in place. See the room BACKDROP.md for source and bake commands.
+
+Each strip uses eight spring-driven links interpolated over 32 mesh spans. The PVC shader diffuses the opaque screen pass through the moving strips so characters and scenery behind them blur together. Keep gaps clear and retain depth testing for actors in front.
+
+## D-549 - Blackout lighting and room reviews
+
+Use twin work lights from Blender Art and matching editor point lights for a dark corridor with working portable lamps. The industrial profile's broken_lights coordinates locate dead fixtures and glass, and disable built-in emission. See lz_corridor/BACKDROP.md. Keep moving silhouettes in Godot. Wall shadow contrast (wall_shadow_gain, default 1) scales the existing shadow catcher on vertical surfaces independently of floors. B4 east uses 2.4.
+
+At room sign-off show static, side-by-side in-game shots of each camera in traversal order. Capture the old views before changing the room and show new angles separately when they lack an earlier counterpart.
+
+## D-550 - Room lights and sky fill
+
+The corridor uses room lights for character shading, with 5% of the usual sky ambient for readability. An explicit sky_fill (0 to 100 percent) turns off the camera rig and neutral sky reflections. Keep room panorama material passes. Omit sky_fill to retain the previous studio setup in rooms pending review. This is a live setting and needs no backdrop bake.
+
+## D-551 - Medbay isolation ward
+
+Use Act I wall panels and flooring. The nursing side supplies the light, with 5% sky fill. The industrial profile's powered_from_z separates working fixtures from the failed bed bank. Keep the clear PVC variant in the live scene so it can move and clear the reverse camera. The two prone aisle enemies wake at the bed screen independently of the cabinet worker. See assets/rooms/lz_medbay/BACKDROP.md for the rebuild steps.
+
+## D-552 - Medbay encounter and reverse view
+
+Keep only the two prone enemies between beds. Remove the cabinet ambush from D-551 and retain the drug cabinet puzzle. Clear vinyl uses symmetric camera fading so it remains visible from both ward cameras. The heavy decontamination curtain retains the longer reverse fade.
+
+## D-553 - Cafeteria lighting and lunch debris
+
+Keep one low-output aisle light, the warm counter and clue lights, and a red vending light. The red fault emitter adds intermittent sparks and light to live actors over the fixed spill. Use failed_fixtures for individual broken fittings without disconnecting the other circuits. Fallen chairs are movable variants of the same mesh. Keep meal details in the room compiler and the chair bake instructions in the room's BACKDROP.md.
+
+## D-555 - Freeze the skeleton for shadow trails
+
+Player focus and AlterEgo steps share the original meshes and skins with one frozen skeleton per source rig per afterimage. Sampling bone transforms avoids baking every vertex on the game thread. Keep the existing trail timing, tint and fade.
+
+## D-554 - Kitchen equipment and damaged privacy screen
+
+Keep the south wash station and island as editor collision geometry. Use the same room compiler for both views and project appliance details onto their specific faces. The torn screen uses the light PVC simulation with trimmed geometry and retains the original UV distances for bending. Bake instructions live in the kitchen BACKDROP.md.
+
+## D-556 - Fighting stance release distance
+
+Keep facing the current opponent out to 4 m so the hero can back away further during an exchange. Stick switching stays at 3.3 m.
+
+## D-557 - Morgue examination lighting
+
+Anchor the two articulated surgical lamps to the saved postmortem_1 and postmortem_2 lights so the room and live characters share their light positions. The northern table carries a sealed shroud in both drawer states. C-03 remains a separate scripted encounter. See assets/rooms/lz_morgue/BACKDROP.md for the bake.
+
+## D-558 - Continuous attacks during enemy recovery
+
+Remove the idle wait after the fall clip and the two-hit targeting limit. Either melee button sweeps through the first half of the rise when no standing opponent is in reach. A committed sweep can finish across that boundary. Keep the 6 cm collision-limited shove and first-hit ground health. With integer health, every ten further hits during that recovery remove one HP, including gunfire. Preserve authored sleeping enemies and floor recoil.
+
+## D-559 - Expand both music rotations
+
+Append Neon Shadows 1 and 2 to exploration and Neon Kill 1 and 2 to combat. Keep existing transitions. Encode each M4A with FFmpeg -vn -map_metadata -1 -c:a libvorbis -q:a 5 and set playback gain for a mean of -26 dB using volumedetect.
+
+## D-560 - Shuffle exploration and combat separately
+
+Shuffle at startup and after all four tracks finish in each rotation. Exclude the previous track from the first slot of the next round. Preserve progress across room changes and interruptions. Event and training overrides do not consume a turn.
+
+## D-561 - B4 power cores and service column
+
+Use Power Core and power core array in the player interface. Retain fuse, fuses and fuse_box internally for saves, old events and inventory stacks. The east entrance faces the solid side of the column. Camera C reveals the live three-stage array from the west. Switch the backdrop and live lighting together on the third insertion. See assets/rooms/lz_generator/BACKDROP.md for source and bake steps.
+
+## D-562 - Encounter and simulation music
+
+Born Twice accompanies the Tank Hall reveal and The White Reflection the checkpoint reveal, including resumed fights. Warm up, Combat and The One use Override (both sources are identical). Glitch uses Fatal Exception. Use the D-559 conversion and level settings.
+
+### D-562 update
+
+The corrected second Override is distinct. Assign it to The One and keep Override 1 on Warm up and Combat.
+
+## D-563 - B4 stairwell transfer bay
+
+Keep the lift and corridor thresholds and camera zones in the editor. Frame the shaft from under the north landing and look down from the gallery in front of the hook. The broken flight, exposed machinery and rubble are compiled with the room depth. Rebuild the hook with `forma eval --strict --scene --out scripts/room_art/library/hoist.glb scripts/room_art/library/hoist.forma`. Run `python scripts/room_art/batch.py --job shaft05 --final lz_stairwell` then install through Room Art. The powered variant uses the generator's cool light conversion in both Cycles and Godot. Leave the cold haze active when the sparks stop.
+
+## D-564 - Carrier Down on Signal Lost
+
+Play Carrier Down once when the iris cinematic ends or is skipped, during the black Signal Lost card. Set the cue in the Library's cinematic-end event. One-shot music pauses the current track and returns to normal selection on completion. Relay wake cuts off any remaining cue. Encode the opening 1.5 seconds of the supplied recording as Vorbis quality 5 with a 0.18-second tail fade and a playback gain of -7.6 dB for a mean of -26 dB.
+
+### D-564 update
+
+Start the full Carrier Down recording at the beginning of the iris shot and carry it through to the Signal Lost card. The Library's Signal Lost event sets the cue length to 16.75 seconds, measured from cue start. Skip the shot with Interact and press it again on the card to cut the cue and wake early. Waiting through the cue wakes Noor automatically. Use Vorbis quality 5 and -11.5 dB playback gain for a mean of -26 dB.
+
+## D-565 - Ground sweep pushback
+
+Sweeps push a downed enemy up to 30 cm per hit. Apply half during hit-stop and ease out the rest, limited by the prone body collision shape. Gunfire and incidental contact retain the 6 cm nudge.
+
+## D-566 - Double ground sweep pushback
+
+A sweep now moves the body up to 60 cm, split equally between impact and slide. Keep the collision limits from D-565.
+
+## D-567 - Shared pushback throughout knockdown
+
+Use the same 60 cm collision-limited shove for all registered impacts while falling, down or getting up, including gunfire, incidental body hits and kip-up strikes. Keep standing reactions unchanged.
+
+## D-568 - Sweep weight and recovery counters
+
+Keep the rotating sweep at 60 cm and use 30 cm for other impacts during knockdown. A struck enemy can begin a counter on the tick its stand clip finishes. Clear the old attack cooldown and hesitation, prioritise a counter over dodging, and retain reach, facing, visibility, move reuse and group attack limits.
+
+## D-569 - Noor crouching hammer fist
+
+Against a nearby downed target, Punch crouches for a right hammer fist and Kick retains the rotating sweep. Resolve the same choice at a queued chain link. Keep standing target priority, the 1.30 m selection radius and the existing shared recovery damage. The fist closes to 70 cm, pushes 30 cm and has 20 startup, 3 active, 22 recovery and 9 hit-stop ticks. Tune these in Combat.
+
+Bake from the repository root with `& C:/dev/Blender/blender.exe -b --factory-startup --python-exit-code 1 -P scripts/tools/hammer.py`. Append `-- temp/hammer` for pose renders. The two director-supplied FBXs under assets/source/anims provide the crouch and rise. Sample the shared rig, blend at the bottom, rotate the torso, solve the right arm against the wrist path and curl the glove. Import hammer.glb at 60 fps to keep the impact pose at tick 21.
+
+## D-570 - Overhead hammer fist and contact timing
+
+Noor starts and finishes in guard. Retiming the supplied crouch lets her load the shoulder, turn through the waist and plant before dropping her right fist. Solve both arms and roll the striking forearm while keeping the wrist aligned. Map Blender frame 1 to game tick 0 so the 45-tick clip reaches contact at tick 21. Keep the existing hit window, pause, damage and pushback. Rebuild with the D-569 command.
+
+## D-571 - Synchronize the hammer fist with the crouch
+
+Peak shoulder-to-wrist extension, lowest knuckle height and lowest hip height coincide on tick 21, the first active tick at default timing. Trim the settling dip from the start of the rising clip so recovery follows impact immediately after hit-stop. The bake checks all three extrema. Damage and combat timings stay unchanged.
+
+## D-572 - Keep the legs driving through hammer contact
+
+The crouch FBX already slows at the bottom. Easing its playback a second time left only 1.3 mm of hip travel in the last tick. Compress those final samples so both knees continue folding into tick 21. Check for at least 3 cm of final hip descent in the bake, alongside the existing contact checks. Keep the attack window and damage unchanged.
+
+## D-573 - Left hammer fist and turning recovery
+
+The six director reference poses and direction correction supersede the right-handed strike in D-569. The left arm starts high and wide on Noor’s left, extends forward, drops across to her right and continues in a circle. The lead left boot supports a clockwise turn viewed from above. The trailing right leg swings around and takes the weight before the left boot resets. Keep the impact at tick 21, the existing standing timing and the original gameplay facing. The Blender bake checks the hand path, knee drop, planted foot and turn direction.
+
+## D-574 - Continuous hammer fist
+
+Start the clockwise pivot during the downswing and carry the trailing leg around through contact. Use a smooth wrist path with no stop overhead or at the bottom. Keep peak extension and the deepest crouch on tick 21. Default hammer hit-stop to zero in the game, Combat panel and training preset, including lethal hits. The rotating kick keeps its existing timing.
+
+## D-575 - Low left backfist replaces rotating hammer fist
+
+Use the single low blow in the director’s 1.mp4 as a motion reference. Noor steps wide, folds the left forearm across the chest, strikes low and rises without spinning or kneeling. Lower the contact point for a prone opponent. Keep the hammer animation and timing keys for compatibility with existing training presets. The D-569 bake uses the two existing crouch files and requires no video. Checks cover boot placement, elbow clearance and full extension at tick 21.
+
+## D-576 - B3 North laboratory breach
+
+Use the editor lights and low sky fill for both actors and baked scenery. Keep the low view from the lift, with a tighter east shot for the clinical staff encounter. The maintenance trail and glass are local to the incident. The cart's contents and collider follow the triage_cart prop. The observation opening spans five north wall panels and the lab behind it is scenery only. Refitting that wall requires updating north_b3.py and the opening in industrial.py.
+
+Rebuild the shelf with `forma eval --strict --scene --out scripts/room_art/library/triage_tray.glb scripts/room_art/library/triage_tray.forma`. Bake with `python scripts/room_art/batch.py --job fracture03 --final lz_north_b3`, install through Room Art, then refresh reflections with `python scripts/tools/room_env.py lz_north_b3`.
+
+## D-577 - Shotgun damage and grounded combat timing
+
+Two slugs ended VR duels too quickly. Halve shotgun damage against Alter Egos (including Uber), capoeira fighters and boxers in all rooms. Keep ordinary targets, other weapons and close knockdown force unchanged. The checkpoint fight now needs a reload with the default shotgun.
+
+Drive the shared hero-body get-up from the landed fall pose across the full recovery timer so enemies cannot appear upright early. Hold the ground punch at clip tick 23 for six ticks before rising. This keeps impact on tick 21 and lets the opponent continue recovering.
+
+## D-578 - Rear knee placement on the ground punch
+
+Keeping both heels down pushed the right knee sideways at impact. Plant the left boot and pivot on the right toes so the knee drops beneath the hip. Preserve the contact frame and D-577 hold. Rebuild assets/models/anims/hammer.glb with Blender -b --factory-startup -P scripts/tools/hammer.py.
+
+## D-579 - B3 shaft sightline
+
+Supersedes D-576's laboratory. The Lowtide lift shaft shares the north corridor boundary from local X 0 to 4 m. Keep the four-panel opening inside that span, from 0 to 3.2 m. The ropes, guide channels and counterweight are static scenery. The inspection lamp spills onto the corridor from the header and the amber light belongs to the shaft's east wall. Preserve the broken pane and use the D-576 bake process with job hoistway3.
+
+## D-580 - F3 enemy practice toggle
+
+In debug builds, F3 protects living enemies in the camera view from combat damage, including ground and recovery hits. Keep reactions, knockdowns and recovery for repeated animation testing. Recheck visibility each tick and keep the toggle across F10 alongside F4 and F6.
+
+## D-581 - Restore Alter Ego and Uber Ego ground attacks
+
+The shared one-tick landing left no time to punish a knockdown. Restore half a second on the floor for the Alter Ego family, scaling the 30-tick window by enemy tempo so Uber Ego keeps the same opportunity. Fit the recoil through clip tick 90 into the 70-tick fall so the boots settle before the hold. Reverse from the same pose. A low hit still starts recovery or an eligible Uber Ego wake-up kick immediately.
+
+## D-582 - Faster ground punch with heavy feedback
+
+Compress the wind-up from 20 to 12 ticks. Tick 13 reaches baked frame 21 at maximum extension. Use heavy sound, shake and rumble plus five ticks of hit-stop on contact. Keep the six-tick follow-through hold and the existing ground damage rules.
+
+## D-583 - Axel lands before the fall clip ends
+
+Axel's back reaches the floor around clip tick 104. At double speed, stop the shotgun lift and travel on tick 52 and play the rest of the 78-tick knockdown on the ground. Keep the original recovery and full KO playback.
+
+## D-584 - Observation uses a surveillance wall and central control island
+
+The north console keeps the coolant clue, log and Blodex. Opaque monitor banks replace the tank window. The island and racks are blocking editor props, with matching Blender geometry in observation.py. Keep the operator, chairs and cooling haze in Godot. Rebuild both views, art depth and the door portrait together. Remove obsolete glass layers when retiring a window because runtime discovery uses filenames.
+
+## D-585 - Staff dorms use two aisles and a cross passage
+
+Keep the West B3 entry and sealed shower shutter at the map anchors. The long walls carry double berths and lockers. Four central cots leave a gap through the patrol route. The west locker is the only one with Pell’s note. Camera D covers the shower approach where the bunks obscure the shutter from the long view. The blocking footprints, lights and encounters live in lz_dorms/spec.json. The dorms Blender module builds the furniture and lighting fixtures from that layout. See the room’s BACKDROP.md for source artwork and rebuild steps.
+
+## D-586 - Current room and unfinished rooms on the facility map
+
+Highlight the current room in teal on both maps. Show one gold question mark for remaining pickups, dropped items, unread journal notes or unresolved map goals in a visited room. The compact map omits badges that cannot fit clear of the player. Derive progress from current and saved room state when opening the terminal or changing floors, so no additional save fields are needed. Use existing map_goals for the tower keypads, lift, lockdown and cooling puzzles.
+
+## D-587 - Two rows of five inventory squares
+
+The terminal separates the equipped gun and melee slot from storage. Stored guns share the grid with keys and supply stacks. The shotgun occupies two adjacent squares and the handgun one. Pack wide items first to avoid fragmentation. Check swaps and shortcuts against the space available after removing the incoming weapon. Keep the existing gear and belt save records and derive card positions from them. The Library size field also controls stored guns.
+
+## D-588 - Distinguish dropped items on the map
+
+Show a purple down arrow for rooms with recoverable drops, independently of the gold question mark for original pickups, unread notes and unresolved goals. A drop in the open terminal updates both maps. Retrieving the last drop removes its arrow.
+
+## D-589 - Noor costume 1 holster panels and bandana seam
+
+After exporting the original kunoichi rig with split_parts.py and its cloth definition, run python scripts/tools/noor_trim.py assets/models/characters/kunoichi once on the fresh exports with NumPy installed. The mesh pass remaps the stray holster imprints onto clean material from the same atlas. It stitches the bandana at the single-point join, matches the spring weights across the seam and widens the fabric before the torn ends. Apply to the complete model and split parts together. The original source rig and shared texture maps stay unchanged.
+
+## D-590 - PVC curtain impacts and close cameras
+
+Keep the vinyl visible at close range, including the reverse washbay camera. Reduce opacity to a minimum of 38% of the usual setting. Apply one local impulse per melee contact window and use the shot travel distance to stop ripples beyond a target. Curtains remain passable and do not absorb damage.
+
+Red floor blood uses the same colour through the mask and fades by opacity to prevent a bright outline. Oil and neon retain their distinct edge colours.
+
+## D-591 - Preserve Noor’s original bandana width
+
+Supersedes the widening in D-589. The trim pass replaces the pointed join with a continuous ribbon at the original width. The moving row shares vertices and uses one set of spring weights across the bend. The build command is unchanged.
+
+## D-592 - Armory storage and live equipment
+
+Use one editor interaction per double locker in lz_armory. All four report high-security locks. Keep stored weapons inside the mesh panels and the only loose shotgun in the pickup system. The movable stands use a shared silhouette model. See assets/rooms/lz_armory/BACKDROP.md for the source and build steps.
+
+## D-593 - Relative pickup and inspection size
+
+Use the cube root of the longest model dimension relative to 0.85 m, clamped to 50–100% before dialog zoom. Preserve the rotation-safe diagonal limit. Inventory thumbnails retain their own framing.
+
+## D-594 - Washbay data core dock
+
+Mount the dock on the east wall by door B4. Keep the existing data_case state keys for saves. The fingerprint prompt releases the red tabs. Declining pickup leaves the green tabs open and the cartridge available. Rebuild with python scripts/tools/data_dock.py after replacing the housing or cartridge.
+
+## D-595 - Terminal body damage display
+
+Use the forward idle0 pose for the armored portrait and the unarmored rig's own idle. Show cosmetic injury rings anchored to joints at 99, 75, 50, 30 and 15 percent health. Orange turns red after losing another 35 percentage points or entering danger. Healing clears the rings. No limb damage is stored.
+
+## D-596 - Animated passage through fixed meshes
+
+A fixed mesh state with passable enabled releases the base footprint and any additional blocking polygons. The model stays visible and can play its animation. Movable bodies keep their physical footprints. The security cell uses this setting on its open state. Its sliding gate remains in the same room and uses the existing saved mesh state. See assets/rooms/lz_security/BACKDROP.md for the build steps.
+
+## D-597 - East B3 evacuation route
+
+East B3 shares the corridor work lights and reduced ambient fill. Keep the evacuation path open between the three doors and place the collapse at the existing southern collision edge. Camera C stays close at Security. The room spec owns portable lights, obstacles, sparks and dust. The Blender pass adds damaged fittings and fractured slabs. See assets/rooms/lz_east_b3/BACKDROP.md.
+
+## D-598 - Leaking return pipe and local reflections
+
+East B3 replaces the portable lamps in D-597 with cold overhead fixtures. The rupture emitter uses the reusable pipe_leak preset. Export the visible water surface in the same ray pass as camera depth and install cam_*_reflect_runoff.png with the art. The existing editor reflection controls and game mirror shader handle actors. Dry tiles retain their original finish.
+
+## D-599 - Washbay vinyl stains
+
+Only wash_barrier uses the generated wash_blood.png mask. Project the two palm prints and lower spray in metres before bending the vinyl so each strip carries its own section of the stain. The source mask is black on white, with blood colour supplied by the PVC shader.
+
+## D-600 - Power Core pickup model
+
+Use the director’s fuse model for the `fuse` inventory item at the previous pickup height of 0.394 m. Retain the model’s centered pivot and embedded textures. The cabinet bake supplies the installed cores used in the generator’s power stages.
+
+## D-601 - B4 hall lighting and finishes
+
+Retain the five saved views and the existing freight, body and gameplay routes. Use the red cargo tube, neutral corner and amber office light to distinguish the two branches. The hall finish keeps sealed floor tiles separate from the more distressed service corridors. See assets/rooms/lz_hall/BACKDROP.md for rebuild notes.
+
+## D-602 - Frosted pharmacy cabinet
+
+The medlock fitting uses six recessed shelves of modeled cartons and capped vials behind two rough transmission panes. Keep the existing exterior hardware, interaction volume and keypad puzzle. The contents are static scenery with a fixed layout seed. Rebuild lz_medbay with scripts/room_art/batch.py --job medsFogFinal --final lz_medbay, install through editor/server/src/installArt.ts and refresh room_env.py.
+
+## D-603 - Medical supply cart model
+
+Use the director’s medical supply cart for the shared `med_cart` prop. Fit its width, height and depth to 0.70 × 0.95 × 0.45 m and center the pivot on the floor so the model matches the existing room placements and physics dimensions.
+
+## D-604 - Office overlooks the central atrium
+
+The west window in lz_office overlooks a sealed B4 atrium carved from the unused air handling zone. Keep its outline and adjacent plant in world.json and map_act1.py. The atrium view and Orison prints use the director's supplied office plates. The desk faces east, the lounge shares the south wall with the Hall door and the east bookcase has an open bay for Blodex. See the office BACKDROP.md for rebuilding the art and desk masks.
+
+## D-605 - Office chair and cardboard box models
+
+Use the director’s office chair and cardboard box for the shared `office_chair` and `cardboard_box` props. Fit the new models to their previous bounds on each axis, center their floor pivots, and keep their original facings and textures.
+
+## D-606 - Plastic chair model
+
+Use the director’s 10,006-triangle model for the shared `plastic_chair` prop. Fit its bounds to the earlier model, keep its facing, and center the floor pivot to match the saved room placements.
+
+## D-606 - Ease visible facing through hit reactions
+
+ActorView and ZombieView share FacingBlend. Keep the simulation facing authoritative for push, attacks and fall placement. Blend the pose over 85 ms and ease abrupt facing changes along the shortest arc. A standing rear hit shows 75 ms of recoil before turning. Falls align sooner. Hit-stop holds the turn and focus slows enemy turns. Leave continuous steering and active firearm aiming responsive.
+
+## D-607 - Barrel model
+
+Use the director’s barrel for the shared `barrel` prop. Match the earlier model’s dimensions and center the pivot at floor level so the mesh fits the saved placements and cylindrical physics body.
+
+## D-608 - Trauma kit and gauze
+
+Replace the `trauma_pack` clamshell with the director’s trauma bag and scatter three rolls, loose gauze and two folded pads around it. Preserve its room IDs, nonblocking placement and floor pivot. The upright bag is 0.394 m wide. Rebuild with `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/trauma_pack.py` from the repository root, then import in Godot.
+
+## D-609 - Specimen carrier model
+
+Use the director’s open case, spill and tray for the shared nonblocking `specimen_carrier`. Scale it uniformly to 0.716 m wide, center its footprint at X 0.161 m and Z 0.147 m relative to the existing pivot, and align its base to Y 0. Limit its larger textures to 2048 px. The evacuation prop bake supplies the dispatch board.
+
+## D-610 - Specimen carrier visibility
+
+Increase the D-609 carrier scale by 20 percent to 0.859 m wide around the same floor-level footprint center. Lift the sRGB base-color channels with a 0.78 power curve and multiply metalness by 0.55 so the tray and case pick up more diffuse room light. Keep the saved placements.
+
+## D-611 - Specimen carrier splatter
+
+Remove the fused tray and lower the surviving case and vials to their support surface. Embed a red emissive splatter and soft halo 3 mm above the model’s base. It sits on the floor in East B4 and the Morgue and on the existing counter in Observation. Move the East B4 placement 0.28 m away from the wall so its backdrop depth leaves the spill visible. Rebuild with `python scripts/tools/specimen_carrier.py` from `assets/source/props/specimen_carrier_tray.glb` and reimport in Godot.
+
+## D-612 - B4 service bay overhaul
+
+Use the service bay's central compressor and suspended manifold as the landmark. The editor owns its rotated footprint, the rolling trolley, jack, bench and cabinets. Keep the bolted Hall shortcut, working East B4 passage and sealed pump shutter. The downed worker is at the bench and the magazine is north of the shutter. Camera B frames the hoist and bolt together. Camera A covers the entrance from above the bench. See assets/rooms/lz_service/BACKDROP.md for source and rebuild instructions.
+
+Camera C covers the rear workbench. The two aisles switch at different distances because the compressor obscures the player on the west approach in B.
+
+## D-613 - Lab access card artwork
+
+Give the Lab Keycard item the director’s clipped badge and project the supplied Vance artwork onto the two planar faces. Preserve the edge and clip material, 90 mm card width and flat pickup framing. The existing generic card asset serves the other card IDs. Rebuild with `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/lab_access_card.py` and reimport in Godot.
+
+## D-614 - Handgun sight and Danger light bar
+
+While aiming the handgun, project a white-core red beam from the under-barrel attachment using the final wrist pose. Fade with distance and mark the nearest room surface, model, vinyl link or animated body proxy. Hide during reload. This sight does not change ballistics.
+
+The DualSense light bar follows the two existing heartbeat impacts in Danger. Use mode bit 8 for dim red between flashes, independent of trigger settings and combat rumble. Rebuild with native/dualsense/build.cmd.

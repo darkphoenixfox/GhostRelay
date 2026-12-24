@@ -1,5 +1,6 @@
 {
  "id": "mt_security",
+ "map_goals": ["flag:mt_lockdown_off"],
  "floor": [
   [
    -3.5,

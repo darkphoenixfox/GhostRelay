@@ -1,0 +1,5 @@
+base = box(0.67,0.42,0.078,z0=0.008) | bevel(vertical,0.046) | cut(box(0.614,0.364,0.08,z0=0.046) | bevel(vertical,0.038)) | mat("Titanium",color=(0.45,0.52,0.58),metallic=0.65)
+insert = box(0.612,0.362,0.025,z0=0.046) | bevel(vertical,0.038) | mat("Liner",color=(0.35,0.4,0.43))
+lid = box(0.674,0.424,0.028,z0=0.146) | bevel(vertical,0.047) | cut(box(0.596,0.35,0.08,z0=0.13) | bevel(vertical,0.038)) | mat("Titanium",color=(0.45,0.52,0.58),metallic=0.65)
+window = box(0.609,0.36,0.007,z0=0.154) | bevel(vertical,0.039) | mat("Sapphire",color=(0.08,0.56,1),alpha=0.3)
+

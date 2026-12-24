@@ -1,5 +1,10 @@
 {
  "id": "lz_maintenance",
+ "environment": {
+  "exposure": 0.48,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -3.615,
@@ -204,9 +209,9 @@
     1.212
    ],
    "color": [
-    1,
-    0.6,
-    0.15
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 150,
    "energy": 0.7,
@@ -489,7 +494,7 @@
   "sound": "vent",
   "pos": [
    3.365,
-   0.0
+   0
   ],
   "db": -20
  }

@@ -60,6 +60,10 @@ static func find(depth: Image, masks: Array, cam: Dictionary, far: float, most: 
 			votes[key][2] += n.dot(p)
 	if points.is_empty():
 		return []
+	# Shallow water has tiny height changes at the rim. Neighbour samples
+	# there can vote for tilted mirrors even when every hit is on the floor.
+	if most > 0 and points.size() >= MIN_COUNT and points.all(func(p: Vector3): return absf(p.y) < 0.03):
+		return [Vector4(0, 1, 0, 0)]
 	# The best-voted planes, each counted again over every sample: a sample
 	# is on a plane if it is within NEAR of it and faces its way (floor along
 	# the foot of a wall is near the wall's plane, but is not wall).

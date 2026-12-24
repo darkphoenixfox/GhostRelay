@@ -1,83 +1,23 @@
-# Flooded subway (`lt_subway`)
+# Lowtide subway
 
-Act II, Lowtide. Draft room (D-290): primitives only, ready for its backdrops.
+Camera A establishes the station. No aircraft. Preserve the Lazaret stairs, Orison poster, suspended services, paired vending machines and wet skyline. ImageGen colour export uses FFmpeg Lanczos at 2560 x 1440, with the original 1920 x 1080 camera and depth. Both paintings are installed. Both use the shared tile guides and show seven kiosk rows and six CCTV monitors. Individual grout lines vary slightly.
 
-**In play:** The act's start: the Lazaret's lift comes up here. Two Greys; the stairs lead up to the market.
+## Material guides
 
-## The room
+Run the Blender command in docs/BACKDROP_PAINTING.md for lt_subway. Both views share 150 mm wall and kiosk tiles, 450 mm floor tiles and 4 mm joints. The 1040 mm counter has six full rows plus a cut top row. Grout follows the bevel and hides with cutaway walls. These meshes exist only in the guide scene.
 
-Late 22nd century Lowtide, a drowned cyberpunk city in endless rain: towers choked in black cable, neon signs in a dozen scripts bleeding into puddles, rust, wet concrete and plastic sheeting. Underground: a drowned subway platform. Cracked white tiles furred with mould, the station name in chipped mosaic, the track bed flooded with black water to the platform edge and a dead train sunk to its windows in it. Rain pours through a crack in the roof in a silver rope. Light from a flickering pink vending machine and cyan strip lights, warm light spilling down the stairs from the market above.
+## Camera B paint brief
 
-Size: 12 m wide (x) by 6 m deep (z), walls 4.0 m high. North is the far wall (z = -3.0), south the near wall (z = +3.0).
+Use the saved material guide and A together as described in docs/BACKDROP_PAINTING.md.
 
-Doors:
-- to **Night market**: tiled stairs up to the market, rainwater running down them
+- Charcoal floor is wet stone with muted cyan and amber reflections. Keep the narrow return of the booth and the shallow front seam. The two planes meet at 90 degrees in plan. Follow the projected grout lines around the corner.
+- Petrol green is glazed tile. Preserve the pipe and torn pale paper. No map. Keep both electrical boxes at left, the bronze rail, amber vertical 大東亜機 sign and only the cropped underside of the Station Road light overhead.
+- Warm steel gates have cyan readers. Nearest to farthest show red X, red X, green arrow. The first two have fingerprint graphics and the last has contactless.
+- The right crop shows the left ticket bay. Keep the worn metal lip, hazard stripe, partly lowered shutter, six cyan monitors in two rows of three and ivory mug with handle left. The terminal is outside frame. Preserve the fascia lettering only where visible.
+- Guide props are approximate, for projection only. Never export them into collision or depth.
 
-Not part of the backdrop (3D models drawn live over it, listed in ToDo): enemies, pickups, and meshes (bucket, cardboard_box, traffic_cone, trash_can).
+## Painted occlusion
 
-## Camera a
+The editor camera preview, greybox export and Blender depth bake use `editor/shared/subwayGates.json`. Its points are horizontal pixel, vertical pixel from top and optical depth in metres on the 1920 × 1080 camera plane. Groups map the faces to their preview materials. Both views cover gates and kiosk. A also covers the parapet and vending machines. Orbit and top views retain the editable geometry and shared collision.
 
-From (-5.7, 3.75, 2.7) looking at (-3.376, 0.6, 0.376), field of view 60 degrees vertical, 1920x1080.
-
-From high in the south-west corner, looking north-east: the wrenched-open lift doors near on the left (west wall), the rope of rain through the roof, the LOWTIDE CENTRAL mosaic and the bench on the north wall, the pink vending machine, the turnstiles and the stairs up to the market far right.
-
-In view, nearest first:
-- the Lazaret's service lift doors in the west wall, wrenched open, the lift car behind them (left, 2.9 m)
-- rain pouring through a crack in the roof in a silver rope, a puddle spreading under it (centre, 4.2 m)
-- the flooded track bed, black water up to the platform edge (right, 5.7 m)
-- a dead subway train sunk to its windows in the flooded track bed (right, 6.2 m)
-- a platform bench (centre, 7.2 m)
-- tiled stairs up to the market, rainwater running down them (centre, 7.6 m)
-- a vending machine, its pink screen still flickering (centre, 8.3 m)
-- ticket turnstiles in front of the stairs (right, 10.0 m)
-
-## Camera b
-
-From (-1.7, 3.75, 2.7) looking at (-1.7, 0.6, -0.587), field of view 60 degrees vertical, 1920x1080.
-
-From high over the middle of the south wall, looking north: the rope of rain on the left, the bench and the station-name mosaic ahead, the vending machine near right, the lift doors on the far west wall.
-
-In view, nearest first:
-- rain pouring through a crack in the roof in a silver rope, a puddle spreading under it (centre, 3.1 m)
-- a vending machine, its pink screen still flickering (right, 5.8 m)
-- tiled stairs up to the market, rainwater running down them (centre, 5.9 m)
-- a platform bench (centre, 6.2 m)
-
-## Camera c
-
-From (5.7, 3.75, 2.2) looking at (3.376, 0.6, -0.124), field of view 60 degrees vertical, 1920x1080.
-
-From high in the south-east corner, looking north-west: the train's roof just below on the left, the turnstiles on the right, the tiled stairs up to the market ahead, the vending machine, the mosaic and the lift doors far off at the west end.
-
-In view, nearest first:
-- a dead subway train sunk to its windows in the flooded track bed (left, 3.4 m)
-- ticket turnstiles in front of the stairs (right, 4.3 m)
-- the flooded track bed, black water up to the platform edge (left, 5.4 m)
-- rain pouring through a crack in the roof in a silver rope, a puddle spreading under it (left, 6.5 m)
-- a vending machine, its pink screen still flickering (centre, 6.5 m)
-- tiled stairs up to the market, rainwater running down them (centre, 7.4 m)
-- a platform bench (centre, 8.5 m)
-- the Lazaret's service lift doors in the west wall, wrenched open, the lift car behind them (left, 8.8 m)
-
-## Camera fight
-
-From (-3.0, 3.85, 2.8) looking at (-1.111, 0.6, -0.853), field of view 72 degrees vertical, 1920x1080. A fight camera: used while fighting in its zone (the room's middle), so it shows the whole floor from high up.
-
-A fight camera, wide. From high in the south-west corner, looking north-east: the sunk train and black water below, the platform with the bench, vending machine and mosaic, the turnstiles and stairs to the right.
-
-In view, nearest first:
-- rain pouring through a crack in the roof in a silver rope, a puddle spreading under it (centre, 3.2 m)
-- the flooded track bed, black water up to the platform edge (right, 3.8 m)
-- black cable bundles sagging along the ceiling (centre, 3.9 m)
-- a dead subway train sunk to its windows in the flooded track bed (right, 4.0 m)
-- the station name in chipped mosaic: LOWTIDE CENTRAL (left, 5.1 m)
-- a platform bench (centre, 6.5 m)
-- tiled stairs up to the market, rainwater running down them (centre, 6.8 m)
-- a vending machine, its pink screen still flickering (centre, 7.2 m)
-- ticket turnstiles in front of the stairs (right, 8.0 m)
-
-## Paint notes
-
-- Keep the greybox framing: the depth map (`cam_<id>_depth.png`) is made from these primitives, so walls, floor and large furniture must stay where they are. Detail, texture, dirt and light are free.
-- Doors are painted closed; the door transition shows them opening.
-- Glass props (see-through) need the glass layer in the PSD (D-042).
+The standard Blender build applies these corrections to depth automatically. For a depth-only refresh run `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/subway_gates.py` from the repository root and reimport in Godot. A change to camera pose or registered geometry invalidates the correction for that view. Recheck landmarks when changing a painting. The Blender source greybox remains the modelling reference.

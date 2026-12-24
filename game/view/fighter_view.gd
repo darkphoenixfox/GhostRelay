@@ -76,10 +76,23 @@ static func _moves() -> AnimationLibrary:
 		var scene: Node = load(ANIMS).instantiate()
 		var src: AnimationPlayer = scene.find_child("AnimationPlayer", true, false)
 		_library = AnimationLibrary.new()
+		var evade: Node = load("res://assets/models/anims/evade.glb").instantiate()
+		var followups: AnimationPlayer = evade.find_child("AnimationPlayer", true, false)
 		for n in src.get_animation_list():
+			if followups.has_animation(n):
+				continue
 			var a: Animation = src.get_animation(n).duplicate()
 			a.loop_mode = Animation.LOOP_LINEAR if n in LOOPS else Animation.LOOP_NONE
 			_library.add_animation(n, a)
+		for n in followups.get_animation_list():
+			var clip := followups.get_animation(n).duplicate() as Animation
+			clip.loop_mode = Animation.LOOP_NONE
+			_library.add_animation(n, clip)
+		evade.free()
+		var hammer: Node = load("res://assets/models/anims/hammer.glb").instantiate()
+		var ground: AnimationPlayer = hammer.find_child("AnimationPlayer", true, false)
+		_library.add_animation("hammer", ground.get_animation("hammer").duplicate())
+		hammer.free()
 		scene.free()
 		for side in ["left", "right"]:   # stepping sideways with the gun up (D-364)
 			if _library.has_animation("sidestep_" + side) and _library.has_animation("gun_aim"):

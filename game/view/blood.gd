@@ -1,5 +1,5 @@
-## Blood for hits on organic enemies (D-039): a spray of droplets thrown the
-## way the blow went, a fine spatter of specks, and splatters landing on the floor a
+## Blood for hits on organic enemies (D-039): a spray of droplets thrown
+## out from the impact side, a fine spatter of specks, and splatters landing on the floor a
 ## moment later (they stay until the room changes). A body that goes down
 ## bleeds a pool where it falls. CPUParticles3D, as PinGames learnt that small
 ## GPU emitters can stall in a SubViewport.
@@ -13,7 +13,12 @@ const FIGHTER_LAYER := 2          # droplets are lit like the characters, by the
 ## which glows (its drops are unlit and its floor splatters brighter).
 const RED := {"drop_a": Color(0.13, 0.004, 0.004), "drop_b": Color(0.26, 0.012, 0.01),
 	"streak": [Color(0.62, 0.035, 0.025), Color(0.24, 0.0, 0.0)],
-	"thin": Color(0.34, 0.015, 0.015), "thick": Color(0.12, 0.0, 0.005), "glow": false}
+	"thick": Color(0.12, 0.0, 0.005), "glow": false}
+# Floor marks are unshaded. Give the street fighters a readable red core
+# and let the particles carry their own colour without a second red filter.
+const FRESH := {"drop_a": Color(0.6, 0.015, 0.018), "drop_b": Color(0.88, 0.035, 0.027),
+	"streak": [Color(0.85, 0.03, 0.02), Color(0.52, 0.01, 0.014)],
+	"thick": Color(0.48, 0.005, 0.012), "glow": false}
 const NEON := {"drop_a": Color(0.05, 0.55, 1.0), "drop_b": Color(0.35, 0.9, 1.0),
 	"streak": [Color(0.5, 0.95, 1.0), Color(0.05, 0.45, 1.0)],
 	"thin": Color(0.25, 0.85, 1.0), "thick": Color(0.02, 0.4, 1.0), "glow": true}
@@ -23,6 +28,15 @@ const OIL := {"drop_a": Color(0.008, 0.008, 0.01), "drop_b": Color(0.03, 0.03, 0
 	"streak": [Color(0.09, 0.09, 0.11), Color(0.02, 0.02, 0.025)],
 	"thin": Color(0.045, 0.046, 0.055), "thick": Color(0.004, 0.004, 0.006), "glow": false}
 
+static func enemy_tint(base: String) -> Dictionary:
+	match base:
+		"boxer", "capoeira": return FRESH
+		"ninja": return OIL
+		"tenant", "alter_ego": return NEON
+		_: return RED
+
+
+var _fresh_mat: StandardMaterial3D
 var _drop_mat: StandardMaterial3D
 var _streak_mat: StandardMaterial3D   # a bullet's spurt (D-303): unlit streaks, coloured by their ramp
 var _glow_mat: StandardMaterial3D   # neon drops: unlit, so they glow in a dark room
@@ -38,6 +52,8 @@ func _ready() -> void:
 	_drop_mat.roughness = 0.4           # wet, but a dark drop must not read as metal (D-046)
 	_drop_mat.metallic_specular = 0.35
 	_drop_mat.vertex_color_use_as_albedo = true
+	_fresh_mat = _drop_mat.duplicate()
+	_fresh_mat.albedo_color = Color.WHITE
 	_glow_mat = StandardMaterial3D.new()
 	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_mat.vertex_color_use_as_albedo = true
@@ -51,29 +67,33 @@ func _ready() -> void:
 
 ## A hit at `at`, the blow travelling along `dir` (on the floor, unit).
 ## `floor_ok(x, z)` says whether a splat may land there.
-## `tint` is whose blood it is: RED, NEON or OIL.
+## `tint` selects RED, FRESH, NEON or OIL.
 func hit(at: Vector3, dir: Vector2, heavy: bool, floor_ok: Callable, tint: Dictionary = RED) -> void:
-	var d3 := Vector3(dir.x, 0.0, dir.y)
-	_spray(at, d3, heavy, tint)
-	_mist(at, d3, heavy, tint)
+	if dir.is_zero_approx():
+		return
+	var outward := -dir.normalized()
+	# Bias each burst to one side, keeping the entire cone outside the wound.
+	var spray := outward.rotated(randf_range(-0.55, 0.55))
+	_spray(at, Vector3(spray.x, 0.0, spray.y), heavy, tint)
+	_mist(at, Vector3(outward.x, 0.0, outward.y), heavy, tint)
 	# Few and small, so the pool under a fallen body still reads (director, D-041).
 	var n := 1 if heavy else randi() % 2
 	for i in n:
 		var dist := randf_range(0.35, 1.3 if heavy else 0.9)
 		var side := randf_range(-0.35, 0.35)
-		var p := Vector2(at.x, at.z) + dir * dist + Vector2(-dir.y, dir.x) * side
+		var p := Vector2(at.x, at.z) + spray * dist + Vector2(-spray.y, spray.x) * side
 		if floor_ok.call(p.x, p.y):
 			var size := randf_range(0.3, 0.5) * (1.25 if heavy else 1.0)
-			_splat(Vector3(p.x, 0.0, p.y), dir, size, 0.18 + dist * 0.12, 0.2, false, tint)
+			_splat(Vector3(p.x, 0.0, p.y), spray, size, 0.18 + dist * 0.12, 0.2, false, tint)
 
 
 ## A bullet goes in at `at` (D-303), flying along `dir` (on the floor, unit): a
 ## quick spurt of thin streaks, like sparks but blood and much shorter, mostly
-## back out of the wound and up, a few through and out the far side.
-func bullet(at: Vector3, dir: Vector2, tint: Dictionary = RED, through := true) -> void:
+## back out of the wound and up. Only a point-blank shotgun gets exit streaks.
+func bullet(at: Vector3, dir: Vector2, tint: Dictionary = RED, point_blank_blast := false) -> void:
 	var d3 := Vector3(dir.x, 0.0, dir.y)
-	_streaks(at, (-d3 + Vector3(0, 0.45, 0)).normalized(), 70.0, 26, tint)
-	if through:
+	_streaks(at, (-d3 + Vector3(0, 0.45, 0)).normalized(), 42.0, 26, tint)
+	if point_blank_blast:
 		_streaks(at + d3 * 0.3, (d3 + Vector3(0, 0.2, 0)).normalized(), 35.0, 10, tint)
 
 
@@ -183,7 +203,7 @@ func _spray(at: Vector3, d: Vector3, heavy: bool, tint: Dictionary, power: float
 	m.height = 0.06              # stretched along the flight
 	m.radial_segments = 6
 	m.rings = 3
-	m.material = _glow_mat if tint.glow else _drop_mat
+	m.material = _glow_mat if tint.glow else (_fresh_mat if tint == FRESH else _drop_mat)
 	p.mesh = m
 	p.layers = 1 | FIGHTER_LAYER
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -224,7 +244,7 @@ func _mist(at: Vector3, d: Vector3, heavy: bool, tint: Dictionary) -> void:
 	m.height = 0.022
 	m.radial_segments = 5
 	m.rings = 2
-	m.material = _glow_mat if tint.glow else _drop_mat
+	m.material = _glow_mat if tint.glow else (_fresh_mat if tint == FRESH else _drop_mat)
 	p.mesh = m
 	p.layers = 1 | FIGHTER_LAYER
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -245,7 +265,8 @@ func _splat(at: Vector3, dir: Vector2, size: float, delay: float, grow: float = 
 	mat.shader = SPLAT_SHADER
 	mat.set_shader_parameter("mask", _masks[randi() % _masks.size()])
 	mat.set_shader_parameter("fade", 0.0)
-	mat.set_shader_parameter("thin_color", tint.thin)
+	# Red splats fade by opacity alone to avoid a bright rim. Oil and neon override the edge.
+	mat.set_shader_parameter("thin_color", tint.get("thin", tint.thick))
 	mat.set_shader_parameter("thick_color", tint.thick)
 	mat.set_shader_parameter("glow", 1.0 if tint.glow else 0.0)
 	mi.material_override = mat

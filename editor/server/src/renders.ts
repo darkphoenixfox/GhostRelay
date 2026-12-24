@@ -13,7 +13,7 @@ const RECORD = "renders.json";
 const TIMEOUT_MS = 15 * 60 * 1000;
 
 /** Blender: $BLENDER, else the newest under Program Files, else `blender` on the PATH. */
-function findBlender(): string {
+export function findBlender(): string {
   if (process.env.BLENDER) return process.env.BLENDER;
   const base = "C:/Program Files/Blender Foundation";
   try {

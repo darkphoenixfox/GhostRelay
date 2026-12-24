@@ -40,6 +40,7 @@ const MATERIALS := {
 	"rubber": {"grip": 0.9, "bounce": 0.6, "roll": 1.2},
 }
 
+var rag: RefCounted
 var shape := "box"            # "box", "cylinder" or "ball"
 var material := ""
 var he := Vector3.ONE * 0.2   # half its size along its own x, y and z
@@ -51,6 +52,10 @@ var inv_i := Vector3.ONE      # 1 / its resistance to turning about each of its 
 var grip := 0.5
 var bounce := 0.2
 var roll := 0.8
+# A loose model draped over a fixed tabletop has contacts at two heights.
+var fitted_core := false
+var support: Array = []
+var support_y := 0.0
 var ground := 0.0             # the height of the floor under it
 var pts: Array = []           # a box's own outline, from its middle, as modelled (D-343); none: its corners
 var drop := 0.2               # how far its middle is over its base, standing as modelled (its weight may be low in it, D-345)
@@ -133,7 +138,10 @@ func wake() -> void:
 
 func state() -> Array:
 	var t := q.get_rotation_quaternion()
-	return [p.snappedf(0.0001), snappedf(t.x, 0.0001), snappedf(t.y, 0.0001), snappedf(t.z, 0.0001), snappedf(t.w, 0.0001), v.snappedf(0.0001), w.snappedf(0.0001), asleep]
+	var result := [p.snappedf(0.0001), snappedf(t.x, 0.0001), snappedf(t.y, 0.0001), snappedf(t.z, 0.0001), snappedf(t.w, 0.0001), v.snappedf(0.0001), w.snappedf(0.0001), asleep]
+	if rag != null:
+		result.append([rag.ticks, rag.points, rag.previous])
+	return result
 
 
 ## Its turn as [x, y, z, w], to keep.
@@ -193,6 +201,8 @@ func pill() -> Array:
 
 ## A push `j` (kg·m/s) at `r` from its middle: it moves and turns it.
 func punch(j: Vector3, r: Vector3) -> void:
+	if rag != null:
+		rag.hit(p + r, j * inv_m)
 	v += j * inv_m
 	w += _ii(r.cross(j))
 	wake()
@@ -527,6 +537,8 @@ func _walls(floor: Array, solids: Array) -> void:
 			c = Geom.nearest_edge(floor, x, z)
 		else:
 			for o in solids:
+				if not support.is_empty() and o == support and p.y + r.y >= support_y - 0.045:
+					continue
 				if Geom.inside(o, x, z):
 					c = Geom.nearest_edge(o, x, z)
 					break
@@ -543,8 +555,14 @@ func _walls(floor: Array, solids: Array) -> void:
 			deepest = depth
 			out = n * depth
 	p += out
-	var pl := pill()
-	var got: Array = Geom.push_pill(floor, solids, p.x, p.z, -pl[0], -pl[1], pl[0], pl[1], pl[2])
+	# An asymmetric pose has a long reach on only one side. Its sampled
+	# hull handles the extremities. A full symmetric pill dislodges the back.
+	var pl := [0.0, 0.0, minf(0.16, he.x)] if fitted_core else pill()
+	# The plan-view pill cannot distinguish the chest from the legs.
+	var sides := solids
+	if not support.is_empty():
+		sides = solids.filter(func(o): return o != support)
+	var got: Array = Geom.push_pill(floor, sides, p.x, p.z, -pl[0], -pl[1], pl[0], pl[1], pl[2])
 	var d := Vector3(got[0] - p.x, 0.0, got[1] - p.z)
 	if d.length() > 0.00001:
 		p += d
@@ -553,13 +571,17 @@ func _walls(floor: Array, solids: Array) -> void:
 		_bump(n, _support(n))
 
 
-## On the floor: it is lifted clear, and each point touching it is held up and
-## gripped, in a few passes so the points agree. A fast touch bounces.
+func _on_top(r: Vector3) -> bool:
+	return p.y + r.y >= support_y - 0.045 and Geom.inside(support, p.x + r.x, p.z + r.z)
+
+
+## Resolve simultaneous floor and tabletop contacts with friction.
 func _floor() -> void:
 	var pts := _floor_points()
 	var low := INF
 	for r in pts:
-		low = minf(low, (r as Vector3).y)
+		var lift := support_y - ground if not support.is_empty() and _on_top(r) else 0.0
+		low = minf(low, (r as Vector3).y - lift)
 	if p.y + low < ground:
 		p.y = ground - low
 	var rs: Array = []
@@ -568,7 +590,8 @@ func _floor() -> void:
 	var kx: Array = []
 	var kz: Array = []
 	for r in pts:
-		if p.y + r.y - ground >= SLOP:
+		var surface := support_y if not support.is_empty() and _on_top(r) else ground
+		if p.y + r.y - surface >= SLOP:
 			continue
 		var vn: float = v.y + w.cross(r).y
 		rs.append(r)

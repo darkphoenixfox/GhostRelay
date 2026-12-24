@@ -51,9 +51,26 @@ def targets():
         (.142, .44, base), (.217, .2, board))
 
 
+def flesh():
+    # Short wet transients over a pitch-dropping chest thump.
+    rng = np.random.default_rng(763)
+    for i, name in enumerate(("flesh", "flesh_1", "flesh_2")):
+        t = np.arange(round(.21 * RATE)) / RATE
+        low = np.sin(2*np.pi*((59+i*5)*t + 1.9*(1-np.exp(-56*t)))) * np.exp(-24*t)
+        wet = np.convolve(rng.normal(size=len(t)), np.hanning(12), mode="same")
+        wet *= sum(np.exp(-((t-at)/.003)**2) for at in rng.uniform(.009, .062, 7))
+        mix(name, (0, .85, take(f"hits/hit_0{i+1}", .17, 100, 3100, .73)),
+            (.005, .73, low), (.002, .33, wet / abs(wet).max()),
+            (.025, .48, take("impacts/floor_02", .19, 62, 650, .78)))
+    mix("flesh_fall", (0, 1, take("impacts/floor_02", .27, 45, 600, .78)),
+        (.062, .54, take("hits/hit_01", .19, 92, 1020, .65)),
+        (.111, .28, take("steps/step_08", .24, 200, 1900, .64)))
+
+
 def build():
     OUT.mkdir(exist_ok=True)
     targets()
+    flesh()
     # A muted tread for rubber, a clean heel for tile, short hardware on steel.
     click = take("gun/dry_fire", .06, 800, 4900, .76)
     for i, index in enumerate((2, 3, 9, 10)):

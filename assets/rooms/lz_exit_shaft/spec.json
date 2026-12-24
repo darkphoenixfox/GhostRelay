@@ -1,5 +1,10 @@
 {
  "id": "lz_exit_shaft",
+ "environment": {
+  "exposure": 0.16,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -2,
@@ -106,8 +111,8 @@
     0.1,
     0.12
    ],
-   "rot": 0,
-   "relief": "elevator"
+   "relief": "elevator",
+   "rot": 0
   }
  ],
  "lights": [
@@ -131,32 +136,64 @@
   {
    "id": "a",
    "pos": [
-    -3.75,
-    2.72,
-    0.24
+    -1.85,
+    1.25,
+    1.15
    ],
    "look": [
-    0.001,
-    0.223,
-    0.016
+    1.33,
+    0.88,
+    -0.13
    ],
-   "fov": 66.2,
+   "fov": 68,
+   "zone": [
+    [
+     -0.38,
+     -2
+    ],
+    [
+     2,
+     -2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     -0.38,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "b",
+   "pos": [
+    1.81,
+    2.55,
+    -1.47
+   ],
+   "look": [
+    -1.03,
+    0.62,
+    0.62
+   ],
+   "fov": 64,
    "zone": [
     [
      -2,
-     2
-    ],
-    [
-     2,
-     2
-    ],
-    [
-     2,
      -2
+    ],
+    [
+     -0.18,
+     -2
+    ],
+    [
+     -0.18,
+     2
     ],
     [
      -2,
-     -2
+     2
     ]
    ]
   }
@@ -194,6 +231,18 @@
    0
   ]
  },
+ "meshes": [
+  {
+   "id": "dispatch_board_abandoned",
+   "type": "dispatch_board",
+   "pos": [
+    -1.36,
+    0.008,
+    1.35
+   ],
+   "yaw": 25
+  }
+ ],
  "events": [
   {
    "name": "End of Act I: up to Lowtide",
@@ -244,21 +293,9 @@
   "sound": "motor",
   "pos": [
    1.9,
-   -1.0
+   -1
   ],
   "db": -20
  },
- "services": "power",
- "meshes": [
-  {
-   "id": "dispatch_board_abandoned",
-   "type": "dispatch_board",
-   "pos": [
-    -1.36,
-    0.008,
-    1.35
-   ],
-   "yaw": 25
-  }
- ]
+ "services": "power"
 }

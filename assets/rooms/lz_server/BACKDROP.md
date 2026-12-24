@@ -1,12 +1,12 @@
 # Server room (`lz_server`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled interior, pending director review.
 
 **In play**  Rest at the relay chair or read the terminal log about the training system.
 
 ## The room
 
-Two equipment banks sit side by side along the north wall. Cold air drifts through perforated tiles. A cable cage on the east wall catches blue status lights. A small terminal stands in the northwest corner.
+Two equipment banks sit side by side along the north wall. Cold air drifts through the cooling grille. A cable cage on the east wall catches blue status lights. A small terminal stands in the northwest corner.
 
 The floor spans 7 m east to west and 7 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -18,20 +18,30 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (0.22, 2.86, 6.69) looking at (0.01, -0.146, 0), field of view 66.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-1.85, 1.58, 3.32) looking at (0.89, 0.97, -1.47), vertical FOV 49 degrees. Zone from (-1.58, -3.5) to (3.5, 0.4) in (x, z).
 
-Keep a clear sightline across the raised floor to the terminal. Keep the west exit visible from the full floor. The relay tank, node and chair stand along the east wall, in that order from north to south. Leave the space west of the tank free for its door and the waking character.
+From the west entry, the rack faces lead to the relay cage. Keep the tank door and waking position clear.
 
-In view, nearest first
+## Camera b
 
-- raised floor (center, 7.3 m)
-- relay cage (right, 7.6 m)
-- B3 west corridor door (left, 7.8 m)
-- rack (center, 9.9 m)
-- rack (center, 9.9 m)
-- log terminal (center, 10.5 m)
+From (-1.42, 2.38, -2.36) looking at (0.8, 0.81, 1.81), vertical FOV 57 degrees. Zone from (-1.58, 0.28) to (3.5, 3.5) in (x, z).
+
+Look back from the racks to reveal the chair and cooling grille. Keep the route past the node visible.
+
+## Camera c
+
+From (1.66, 1.9, -0.47) looking at (-2.85, 0.99, 0.1), vertical FOV 65 degrees. Zone from (-3.5, -1.81) to (-1.34, 3.5) in (x, z).
+
+Frame the west return and log terminal between the rack ends and the duct. The relay is still out of view.
+
+## Camera d
+
+From (-2.28, 2.52, 0.07) looking at (-2.79, 0.94, -2.62), vertical FOV 61 degrees. Zone from (-3.5, -3.5) to (-1.34, -1.57) in (x, z).
+
+Look along the gap between the terminal and rack. Cut before the rack hides the player in C.
 
 ## Paint notes
 
+- Render at 2560x1440 with registered 1920x1080 depth.
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.

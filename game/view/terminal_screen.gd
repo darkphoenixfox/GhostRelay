@@ -28,38 +28,37 @@ const TEXT := Color(0.85, 0.95, 1.0)
 const SAY_TIME := 2.5
 
 var _frame: Control
-var _pages_controls: Control
-var _settings_summary: Label
+var _subject := Control.new()
+var settings := preload("res://game/view/settings_menu.gd").new()
 var _tabs: Array[Label] = []
 var _pages: Array[Control] = []
-var _header: Label
 # inventory
-var _gear_cells: Array[Control] = []
-var _gear_icons: Array = []
-var _gear_names: Array[Label] = []
-var _gear_tags: Array[Label] = []
-var _gear_ammo: Array[Label] = []   # a gun's rounds: in it | spare (D-175)
+var _gear_cells: Array = []
 var _belt_box: Control
 var _belt_label: Label
-var _belt_page: Label
-var _belt_cells: Array = []    # [{box, icon, name, count}]
-var _gear_quick: Array = []    # per gear slot: its D-pad badge (D-346)
-var _quick_hint: Control
-var _equip_icon: Dictionary
-var _equip_name: Label
-var _equip_desc: Label
+var _belt_cells: Array = []
 var _desc: RichTextLabel
 var _say_t := 0.0
 var _shown := ""               # the inventory last laid out, to redo only on change
 # status
 var _ecg: Line2D
-var _status: Label            # STATUS: FINE / CAUTION / DANGER, from her life points (D-109)
+var _status: Label            # FINE / CAUTION / DANGER, from her life points (D-109)
 var _pulse: Label
 var _ecg_t := 0.0
 var _portrait_vp: SubViewport
 var _portrait_actor: Node3D
 var _portrait_cam: Camera3D
-var _head := Vector3.ZERO
+var _portrait_body := -1
+var _portrait_rig: Skeleton3D
+var _damage := Control.new()
+# Cosmetic only. Each entry marks the midpoint of two joints as health drops.
+const DAMAGE_ZONES := [
+	["LeftArm", "LeftForeArm", 99],
+	["Spine", "Spine1", 75],
+	["RightUpLeg", "RightLeg", 50],
+	["RightArm", "RightForeArm", 30],
+	["LeftLeg", "LeftFoot", 15],
+]
 # maps
 var _minimap: Control
 var _bigmap: Control
@@ -79,7 +78,6 @@ func _init() -> void:
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
 	_build_chrome()
-	_build_status()
 	var map_page := Control.new()
 	var notes_page := Control.new()
 	var inv_page := Control.new()
@@ -91,30 +89,66 @@ func _init() -> void:
 		_pages.append(p)
 	_build_map(map_page)
 	_build_notes(notes_page)
+	_frame.add_child(_subject)
+	_build_status(_subject)
 	_build_inventory(inv_page)
-	_build_settings(settings_page)
+	settings_page.add_child(settings)
+	settings_page.visible = false
 	visible = false
 
 
 # --- building ----------------------------------------------------------------
 
-## Her portrait is built once in the tree: her moves only bind there. The
-## camera follows her head bone (her idle is a crouched guard).
 func _ready() -> void:
 	_portrait_actor = ActorView.new()
 	_portrait_vp.add_child(_portrait_actor)
 	_portrait_actor.setup("kunoichi")
-	_portrait_actor.rotation.y = deg_to_rad(20)
+	_portrait_actor._play("idle0", 0.0)
 	_portrait_cam = Camera3D.new()
-	_portrait_cam.fov = 26.0
+	_portrait_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_portrait_cam.size = 2.13
+	_portrait_cam.position = Vector3(0, 0.85, 3)
 	_portrait_vp.add_child(_portrait_cam)
 
 
-func _aim_portrait(dt: float) -> void:
-	_portrait_actor.show_armor(_sim.armored)   # the body she has (D-121)
-	var head: Vector3 = _portrait_actor.head_position() + Vector3(0, 0.06, 0)
-	_head = head if _head == Vector3.ZERO else _head.lerp(head, minf(1.0, dt * 6.0))
-	_portrait_cam.look_at_from_position(_head + Vector3(0.12, 0.02, 1.0), _head)
+func _update_portrait() -> void:
+	# The unarmored body is instantiated on demand. Shade each body once.
+	if _portrait_body != int(_sim.armored):
+		_portrait_actor.show_armor(_sim.armored)
+		_portrait_body = int(_sim.armored)
+		for mesh in _portrait_actor.find_children("*", "MeshInstance3D", true, false):
+			var mi := mesh as MeshInstance3D
+			if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+				continue
+			var current := mi.material_override as ShaderMaterial
+			if current == null or current.shader != Blueprint.NORMALS:
+				mi.material_override = Blueprint.source_material(mi)
+		_portrait_rig = _portrait_actor.body.skeleton if _sim.armored else _portrait_actor._bare.find_child("Skeleton3D", true, false)
+	_damage.queue_redraw()
+
+
+func _draw_damage() -> void:
+	if _portrait_rig == null:
+		return
+	var health: float = 100.0 * _sim.hp / _sim.MAX_HP
+	for zone in DAMAGE_ZONES:
+		if health > zone[2]:
+			continue
+		var point := Vector3.ZERO
+		for i in 2:
+			var bone := _portrait_rig.find_bone(ActorView.Body.BONE_PREFIX + zone[i])
+			if bone < 0:
+				return
+			point += _portrait_rig.get_bone_global_pose(bone).origin * 0.5
+		var center := _portrait_cam.unproject_position(_portrait_rig.global_transform * point)
+		center *= _damage.size / Vector2(_portrait_vp.size)
+		var severe: bool = health <= zone[2] - 35 or health <= 25
+		var tint := Color("ff4034") if severe else Color("ff982b")
+		var radius := 23.0 if severe else 19.0
+		_damage.draw_circle(center, radius + 5.0, Color(tint, 0.13))
+		_damage.draw_circle(center, radius, Color(tint, 0.38))
+		_damage.draw_arc(center, radius, 0, TAU, 48, tint, 2.5, true)
+		_damage.draw_circle(center, 4.0, tint)
 
 
 func _build_chrome() -> void:
@@ -123,8 +157,7 @@ func _build_chrome() -> void:
 	outer.position = Vector2(28, 28)
 	outer.size = Vector2(W - 56, H - 56)
 	_frame.add_child(outer)
-	_header = _label("", 24, TEXT, Vector2(76, 88), Vector2(700, 40), HORIZONTAL_ALIGNMENT_LEFT)
-	_frame.add_child(_header)
+	_frame.add_child(_label(tr("INV_HEADER"), 24, TEXT, Vector2(76, 88), Vector2(700, 40), HORIZONTAL_ALIGNMENT_LEFT))
 	var rule := ColorRect.new()
 	rule.color = LINE_DIM
 	rule.position = Vector2(76, 136)
@@ -146,87 +179,51 @@ func _build_chrome() -> void:
 		g.setup([[[side[0]], ""]], 1)
 		g.position = Vector2(side[1], 71)
 		_frame.add_child(g)
-	# What the buttons do: a panel of its own under her status, in the window's style.
-	var controls := _panel(Vector2(400, 452), Vector2(386, 82))
-	_pages_controls = controls
-	_frame.add_child(controls)
-	var hints := ButtonHints.new()
-	hints.setup([[["interact"], tr("INV_HINT_USE")], [["attack"], tr("INV_HINT_EXAMINE")],
-		[["special"], tr("INV_HINT_DROP")], [["cancel"], tr("INV_HINT_EXIT")]], 2)
-	hints.position = Vector2(26, 7)
-	controls.add_child(hints)
 
 
 func _settings_click(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		settings_requested.emit()
+		if not settings.editing_controls():
+			settings_requested.emit()
 
 
-func _build_settings(page: Control) -> void:
-	var box := _panel(Vector2(843, 182), Vector2(997, 820))
-	page.add_child(box)
-	box.add_child(_label(tr("SET_TITLE"), 36, TEXT, Vector2(60, 70), Vector2(877, 60)))
-	_settings_summary = _label("", 28, TEXT, Vector2(60, 226), Vector2(877, 310))
-	_settings_summary.add_theme_constant_override("line_spacing", 24)
-	box.add_child(_settings_summary)
-	var hint := ButtonHints.new()
-	hint.setup([[["interact"], tr("SET_HINT_SELECT")]], 1, 26)
-	hint.position = Vector2(415, 650)
-	box.add_child(hint)
-
-
-func _build_status() -> void:
-	# The portrait: her own model, live, in a ring.
+func _build_status(page: Control) -> void:
+	# The portrait: her own model, live, in the subject panel.
 	_portrait_vp = SubViewport.new()
-	_portrait_vp.size = Vector2i(360, 360)
+	_portrait_vp.size = Vector2i(480, 1200)
 	_portrait_vp.own_world_3d = true
 	_portrait_vp.transparent_bg = true
 	_portrait_vp.msaa_3d = Viewport.MSAA_4X
 	_frame.add_child(_portrait_vp)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.35, 0.45, 0.55)
-	var we := WorldEnvironment.new()
-	we.environment = env
-	_portrait_vp.add_child(we)
-	for l in [[Vector3(-25, 30, 0), 1.3, Color(1, 0.95, 0.9)], [Vector3(-10, 200, 0), 1.6, LINE]]:
-		var dl := DirectionalLight3D.new()
-		dl.rotation_degrees = l[0]
-		dl.light_energy = l[1]
-		dl.light_color = l[2]
-		_portrait_vp.add_child(dl)
-	var ring := Panel.new()
-	ring.position = Vector2(96, 186)
-	ring.size = Vector2(300, 300)
-	ring.add_theme_stylebox_override("panel", _box(Color(0.04, 0.12, 0.18, 0.9), LINE, 4, 150))
-	_frame.add_child(ring)
+	var portrait := _panel(Vector2(78, 166), Vector2(322, 838))
+	page.add_child(portrait)
 	var face := TextureRect.new()
 	face.texture = _portrait_vp.get_texture()
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # before the size, or the texture's own size wins
-	face.position = Vector2(100, 190)
-	face.size = Vector2(292, 292)
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tc.a *= step(length(UV - vec2(0.5)), 0.5);\n\tCOLOR = c;\n}\n"
-	mat.shader = sh
-	face.material = mat
-	_frame.add_child(face)
-	var panel := _panel(Vector2(400, 222), Vector2(386, 222))
-	_frame.add_child(panel)
-	_status = _label("", 24, LINE, Vector2(42, 20), Vector2(330, 36), HORIZONTAL_ALIGNMENT_LEFT)
+	face.material = Blueprint.line_material(1.0)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.position = Vector2(5, 29)
+	face.size = Vector2(312, 780)
+	portrait.add_child(face)
+	_damage.size = face.size
+	_damage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_damage.draw.connect(_draw_damage)
+	face.add_child(_damage)
+	var panel := _panel(Vector2(416, 166), Vector2(370, 334))
+	page.add_child(panel)
+	panel.add_child(_label(tr("INV_CONDITION"), 23, TEXT, Vector2(22, 16), Vector2(320, 32), HORIZONTAL_ALIGNMENT_LEFT))
+	_status = _label("", 24, LINE, Vector2(22, 70), Vector2(330, 36), HORIZONTAL_ALIGNMENT_LEFT)
 	panel.add_child(_status)
 	var graph := ColorRect.new()
 	graph.color = Color(0.02, 0.08, 0.12, 0.9)
-	graph.position = Vector2(42, 62)
-	graph.size = Vector2(318, 104)
+	graph.position = Vector2(24, 121)
+	graph.size = Vector2(318, 124)
 	graph.clip_contents = true
 	panel.add_child(graph)
 	_ecg = Line2D.new()
 	_ecg.width = 3.0
 	_ecg.default_color = LINE
 	graph.add_child(_ecg)
-	_pulse = _label("", 12, TEXT, Vector2(42, 176), Vector2(330, 28), HORIZONTAL_ALIGNMENT_LEFT)
+	_pulse = _label("", 17, TEXT, Vector2(22, 264), Vector2(330, 28), HORIZONTAL_ALIGNMENT_LEFT)
 	panel.add_child(_pulse)
 
 
@@ -259,65 +256,57 @@ func _build_notes(page: Control) -> void:
 
 
 func _build_inventory(page: Control) -> void:
-	var eq := _panel(Vector2(843, 182), Vector2(997, 190))
+	var eq := _panel(Vector2(822, 164), Vector2(1018, 216))
 	page.add_child(eq)
-	eq.add_child(_label(tr("INV_EQUIPPED_WEAPON"), 24, TEXT, Vector2(20, 10), Vector2(400, 36), HORIZONTAL_ALIGNMENT_LEFT))
-	_equip_icon = _icon(Vector2(20, 0), Vector2(420, 190), eq)   # the panel, top to bottom (D-181)
-	_equip_name = _label("", 24, TEXT, Vector2(450, 50), Vector2(530, 40), HORIZONTAL_ALIGNMENT_LEFT)
-	eq.add_child(_equip_name)
-	_equip_desc = _label("", 24, Color(0.7, 0.8, 0.86), Vector2(450, 96), Vector2(530, 80), HORIZONTAL_ALIGNMENT_LEFT)
-	_equip_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	eq.add_child(_equip_desc)
-	var slots := _panel(Vector2(843, 392), Vector2(997, 508))
+	eq.add_child(_label(tr("INV_LOADOUT"), 24, TEXT, Vector2(24, 12), Vector2(360, 32), HORIZONTAL_ALIGNMENT_LEFT))
+	for i in 2:
+		var box := _cell(Vector2(24 + i * 494, 54), Vector2(476, 142))
+		eq.add_child(box)
+		var icon := _icon(Vector2(64, 4), Vector2(348, 134), box)
+		box.add_child(_label(tr("INV_GUN" if i == 0 else "INV_SLOT_MELEE"), 17, TEXT, Vector2(14, 8), Vector2(140, 28), HORIZONTAL_ALIGNMENT_LEFT))
+		var title := _label("", 17, TEXT, Vector2(154, 8), Vector2(308, 28), HORIZONTAL_ALIGNMENT_RIGHT)
+		box.add_child(title)
+		var rounds := _label("", 22, UI.WHITE, Vector2(14, 102), Vector2(140, 32), HORIZONTAL_ALIGNMENT_LEFT)
+		box.add_child(rounds)
+		var tag := _label("", 16, LINE, Vector2(270, 104), Vector2(192, 26), HORIZONTAL_ALIGNMENT_RIGHT)
+		box.add_child(tag)
+		var quick := ButtonHints.new()
+		quick.position = Vector2(14, 47)
+		box.add_child(quick)
+		_gear_cells.append({"box": box, "icon": icon, "title": title, "rounds": rounds, "tag": tag, "quick": quick})
+	var slots := _panel(Vector2(822, 398), Vector2(1018, 462))
 	page.add_child(slots)
-	const RoomSim = preload("res://game/rooms/room_sim.gd")
-	const labels := {"handgun": "INV_SLOT_HANDGUN", "shotgun": "INV_SLOT_SHOTGUN", "melee": "INV_SLOT_MELEE"}
-	for i in RoomSim.GEAR_SLOTS.size():
-		var x := 26 + i * 322
-		slots.add_child(_label(tr(labels[RoomSim.GEAR_SLOTS[i]]), 24, TEXT, Vector2(x, 14), Vector2(300, 36), HORIZONTAL_ALIGNMENT_LEFT))
-		var cell := _cell(Vector2(x, 54), Vector2(300, 190))
-		slots.add_child(cell)
-		_gear_cells.append(cell)
-		_gear_icons.append(_icon(Vector2.ZERO, Vector2(300, 190), cell))   # the whole card (D-181)
-		var nm := _label("", 12, TEXT, Vector2(14, 10), Vector2(272, 26), HORIZONTAL_ALIGNMENT_LEFT)
-		cell.add_child(nm)
-		_gear_names.append(nm)
-		var tag := _label("", 12, LINE, Vector2(14, 156), Vector2(272, 26), HORIZONTAL_ALIGNMENT_RIGHT)
-		cell.add_child(tag)
-		_gear_tags.append(tag)
-		var rounds := _label("", 24, UI.WHITE, Vector2(14, 146), Vector2(160, 36), HORIZONTAL_ALIGNMENT_LEFT)
-		cell.add_child(rounds)
-		_gear_ammo.append(rounds)
-		var qb := ButtonHints.new()
-		qb.position = Vector2(300 - 44, 8)
-		cell.add_child(qb)
-		_gear_quick.append(qb)
-	_belt_label = _label("", 24, TEXT, Vector2(26, 262), Vector2(600, 36), HORIZONTAL_ALIGNMENT_LEFT)
+	_belt_label = _label("", 22, TEXT, Vector2(24, 13), Vector2(270, 36), HORIZONTAL_ALIGNMENT_LEFT)
 	slots.add_child(_belt_label)
-	_belt_page = _label("", 23, LINE, Vector2(554, 262), Vector2(170, 36))
-	slots.add_child(_belt_page)
-	# The D-pad's shortcuts (D-346): how to set one, at the right of the belt's heading.
-	_quick_hint = ButtonHints.new()
-	_quick_hint.setup([[["quick"], tr("INV_HINT_QUICK")]], 1, 24)
-	_quick_hint.position = Vector2(740, 262)
-	slots.add_child(_quick_hint)
+	var hints := ButtonHints.new()
+	hints.setup([[["interact"], tr("INV_HINT_USE")], [["attack"], tr("INV_HINT_EXAMINE")],
+		[["special"], tr("INV_HINT_DROP")], [["cancel"], tr("INV_HINT_EXIT")]], 4, 17)
+	hints.position = Vector2(331, 12)
+	slots.add_child(hints)
 	_belt_box = Control.new()
-	_belt_box.position = Vector2(26, 304)
-	_belt_box.size = Vector2(945, 184)
+	_belt_box.position = Vector2(24, 58)
+	_belt_box.size = Vector2(970, 388)
 	slots.add_child(_belt_box)
-	var desc := _panel(Vector2(843, 916), Vector2(997, 88))
+	var desc := _panel(Vector2(822, 878), Vector2(1018, 126))
 	page.add_child(desc)
-	_desc = PickupWindowText.make(24)
-	_desc.position = Vector2(24, 8)
-	_desc.size = Vector2(950, 72)
+	desc.add_child(_label(tr("INV_DETAILS"), 22, TEXT, Vector2(24, 10), Vector2(440, 32), HORIZONTAL_ALIGNMENT_LEFT))
+	var shortcut := ButtonHints.new()
+	shortcut.setup([[["quick"], tr("INV_HINT_QUICK")]], 1, 16)
+	shortcut.position = Vector2(778, 9)
+	desc.add_child(shortcut)
+	_desc = PickupWindowText.make(21)
+	_desc.position = Vector2(24, 49)
+	_desc.size = Vector2(970, 70)
 	desc.add_child(_desc)
-	var mini := _panel(Vector2(78, 540), Vector2(708, 464))
-	page.add_child(mini)
-	_minimap_title = _label("", 24, TEXT, Vector2(24, 12), Vector2(660, 36), HORIZONTAL_ALIGNMENT_LEFT)
+	var mini := _panel(Vector2(416, 520), Vector2(370, 484))
+	_subject.add_child(mini)
+	mini.add_child(_label(tr("INV_MINIMAP"), 20, TEXT, Vector2(20, 10), Vector2(330, 30), HORIZONTAL_ALIGNMENT_LEFT))
+	_minimap_title = _label("", 17, LINE, Vector2(20, 40), Vector2(330, 30), HORIZONTAL_ALIGNMENT_LEFT)
+	_minimap_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	mini.add_child(_minimap_title)
 	_minimap = _MapView.new()
-	_minimap.position = Vector2(24, 56)
-	_minimap.size = Vector2(660, 390)
+	_minimap.position = Vector2(20, 82)
+	_minimap.size = Vector2(330, 382)
 	mini.add_child(_minimap)
 
 
@@ -349,7 +338,11 @@ func change_floor(direction: int) -> bool:
 
 
 func close() -> void:
+	if settings.is_visible_in_tree():
+		Settings.save()
 	visible = false
+	_pages[3].visible = false
+	layer = 5
 
 
 ## A word from the sim (menu_say): in the description bar for a while.
@@ -362,30 +355,37 @@ func _process(dt: float) -> void:
 	if not visible or _sim == null:
 		_portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
-	_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_subject.visible = _sim.menu_tab in [1, 2]
+	_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _subject.visible else SubViewport.UPDATE_DISABLED
 	var vs := get_viewport().get_visible_rect().size
 	var k := minf(vs.x / W, vs.y / H)
 	_frame.scale = Vector2(k, k)
 	_frame.position = (vs - Vector2(W, H) * k) / 2.0
 	var here := _room_name().to_upper()   # its name from world.json, not its id (D-316)
-	_header.text = tr("INV_HEADER") % here
-	_minimap_title.text = tr("INV_MINIMAP") % here
-	_pages_controls.visible = _sim.menu_tab == 2
+	_minimap_title.text = here
 	for i in _tabs.size():
 		UI.set_color(_tabs[i], UI.WHITE if i == _sim.menu_tab else Color(0.7, 0.82, 0.88))
 		_tabs[i].add_theme_stylebox_override("normal", _box(CELL_ON if i == _sim.menu_tab else CELL, LINE if i == _sim.menu_tab else LINE_DIM, 2, 10))
+	if _pages[3].visible != (_sim.menu_tab == 3):
+		if _sim.menu_tab == 3:
+			layer = 30   # Esc can interrupt another panel
+			settings.open()
+		else:
+			layer = 5
+			Settings.save()
 	for i in _pages.size():
 		_pages[i].visible = i == _sim.menu_tab
 	# Her condition (D-109): the word, its colour and the pulse follow her life points.
 	var how: String = _sim.status()
 	var tint: Color = STATUS_COLORS[how]
-	_status.text = tr("INV_STATUS") % tr("INV_STATUS_" + how)
+	_status.text = tr("INV_STATUS_" + how)
 	UI.set_color(_status, tint)
 	_pulse.text = tr("INV_PULSE") % [_sim.pulse(), tr("INV_VITALS_" + how)]
 	_ecg.default_color = tint
 	_ecg_t += dt * _sim.pulse() / 72.0
-	_aim_portrait(dt)
-	_draw_ecg()
+	if _subject.visible:
+		_update_portrait()
+		_draw_ecg()
 	_minimap.set_her(_sim)
 	_bigmap.set_her(_sim)
 	match _sim.menu_tab:
@@ -393,13 +393,6 @@ func _process(dt: float) -> void:
 			_show_notes()
 		2:
 			_show_inventory(dt)
-		3:
-			var pixels := Settings.render_size()
-			_settings_summary.text = "%s   %d × %d\n%s   %d%%\n%s   %d%%\n%s   %s" % [
-				tr("SET_RESOLUTION"), pixels.x, pixels.y,
-				tr("SET_SFX"), roundi(100.0 * Settings.sfx / Settings.STEPS),
-				tr("SET_MUSIC"), roundi(100.0 * Settings.music / Settings.STEPS),
-				tr("SET_PICK_WAIT"), tr("SET_ON" if Settings.pick_wait else "SET_OFF")]
 
 
 func _show_inventory(dt: float) -> void:
@@ -407,21 +400,18 @@ func _show_inventory(dt: float) -> void:
 	if key != _shown:
 		_shown = key
 		_lay_out()
-	var n_gear: int = _sim.GEAR_SLOTS.size()
-	for i in n_gear:
-		_gear_cells[i].add_theme_stylebox_override("panel", _box(CELL_ON if _sim.menu_at == i else CELL, LINE if _sim.menu_at == i else LINE_DIM, 3 if _sim.menu_at == i else 2, 8))
-		_spin(_gear_icons[i], _sim.menu_at == i, dt)
-	var page: int = _belt_cells[clampi(_sim.menu_at - n_gear, 0, _belt_cells.size() - 1)].page
-	var pages: int = _belt_cells.back().page + 1
-	_belt_page.text = tr("INV_BELT_PAGE") % [page + 1, pages] if pages > 1 else ""
-	for j in _belt_cells.size():
-		_belt_cells[j].box.visible = _belt_cells[j].page == page
-		if not _belt_cells[j].box.visible:
-			continue
-		var on: bool = _sim.menu_at == n_gear + j
-		_belt_cells[j].box.add_theme_stylebox_override("panel", _box(CELL_ON if on else CELL, LINE if on else LINE_DIM, 3 if on else 2, 8))
-		_spin(_belt_cells[j].icon, on, dt)
-	_spin(_equip_icon, true, dt * 0.5)
+	var page := 0
+	for c in _belt_cells:
+		if c.cursor == _sim.menu_at:
+			page = c.page
+	for c in _gear_cells + _belt_cells:
+		c.box.visible = c.get("page", page) == page
+		var on: bool = c.cursor == _sim.menu_at
+		if on != c.get("selected"):
+			c.selected = on
+			c.box.add_theme_stylebox_override("panel", _box(CELL_ON if on else CELL, LINE if on else LINE_DIM, 3 if on else 1, 8 if on else 2))
+		if on and not c.icon.is_empty() and ItemKinds.type(c.icon.kind) != "ranged":
+			_spin(c.icon, true, dt)
 	if _say_t > 0.0:
 		_say_t -= dt
 		return
@@ -433,58 +423,49 @@ func _show_inventory(dt: float) -> void:
 		_desc.text = "%s — %s" % [tr(ItemKinds.name_key(kind)).to_upper(), ButtonHints.fill(tr(d)) if d != "" else ""]
 
 
+func _rounds(kind: String) -> String:
+	if kind == "" or ItemKinds.type(kind) != "ranged":
+		return ""
+	var slot := ItemKinds.slot(kind)
+	return "%d | %d" % [_sim.loaded(slot), _sim.reserve(slot)]
+
+
 func _lay_out() -> void:
-	var n_gear: int = _sim.GEAR_SLOTS.size()
-	for i in n_gear:
-		var slot: String = _sim.GEAR_SLOTS[i]
-		var kind: String = _sim.gear[slot]
-		_gear_names[i].text = tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY")
-		UI.set_color(_gear_names[i], TEXT if kind != "" else LINE_DIM)
-		_gear_tags[i].text = tr("INV_IN_HAND") if _sim.equipped == slot and kind != "" else ""
-		_gear_ammo[i].text = "%d | %d" % [_sim.loaded(slot), _sim.reserve(slot)] if kind != "" and ItemKinds.type(kind) == "ranged" else ""   # as the weapon panel shows it
-		_set_model(_gear_icons[i], kind)
-		_quick_badge(_gear_quick[i], kind)
-	var held: String = _sim.gear.get(_sim.equipped, "") if _sim.equipped != "" else ""
-	_set_model(_equip_icon, held)
-	_equip_name.text = tr("INV_EQUIPPED_NAME") % tr(ItemKinds.name_key(held)).to_upper() if held != "" else tr("INV_EQUIPPED_NONE")
-	_equip_desc.text = ButtonHints.fill(tr(ItemKinds.desc_key(held))) if held != "" and ItemKinds.desc_key(held) != "" else tr("INV_EQUIPPED_NONE_DESC") if held == "" else ""
+	for i in 2:
+		var c: Dictionary = _gear_cells[i]
+		c.cursor = _sim.gun_cursor() if i == 0 else 2
+		var kind: String = "" if c.cursor < 0 else _sim.gear[_sim.GEAR_SLOTS[c.cursor]]
+		c.title.text = tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY")
+		c.tag.text = tr("INV_IN_HAND") if kind != "" and _sim.equipped == _sim.GEAR_SLOTS[c.cursor] else ""
+		c.rounds.text = _rounds(kind)
+		_set_model(c.icon, kind)
+		_quick_badge(c.quick, kind)
 	for c in _belt_box.get_children():
 		c.queue_free()
 	_belt_cells.clear()
 	_belt_label.text = tr("INV_BELT") % _sim.belt_used()
-	var keys := 0
-	var page := 0
-	var used := 0
-	var unit: float = (945.0 + 14.0) / _sim.BELT_UNITS - 14.0
-	var x := 0.0
 	for c in _sim.belt_cells():
-		if used + c.units > _sim.BELT_UNITS:
-			page += 1
-			x = 0.0
-			used = 0
-		used += c.units
-		var w: float = unit * c.units + 14.0 * (c.units - 1)
-		var box := _cell(Vector2(x, 0), Vector2(w, 184))
+		var w: float = 194 * c.units
+		var box := _cell(Vector2(c.pos % 5, floori(c.pos / 5.0) % 2) * 194, Vector2(w, 194))
 		_belt_box.add_child(box)
-		var kind: String = _sim.belt[c.stack].kind if c.stack >= 0 else ""
-		var icon := _icon(Vector2.ZERO, Vector2(w, 184), box)
-		_set_model(icon, kind)
-		var name := _label(tr(ItemKinds.name_key(kind)).to_upper() if kind != "" else tr("INV_EMPTY"), 12, TEXT if kind != "" else LINE_DIM, Vector2(6, 148), Vector2(w - 12, 28))
-		name.clip_text = true
-		box.add_child(name)
-		var count := _label("x%d" % _sim.belt[c.stack].count if c.stack >= 0 and _sim.belt[c.stack].count > 1 else "", 24, UI.WHITE, Vector2(w - 90, 104), Vector2(80, 36), HORIZONTAL_ALIGNMENT_RIGHT)
-		box.add_child(count)
-		var qb := ButtonHints.new()
-		qb.position = Vector2(w - 44, 8)
-		box.add_child(qb)
-		_quick_badge(qb, kind)
-		if kind != "" and ItemKinds.type(kind) == "key":
-			keys += 1
-			name.add_theme_color_override("font_color", LINE)
-		_belt_cells.append({"box": box, "icon": icon, "page": page})
-		x += w + 14.0
-	if keys > 0:
-		_belt_label.text += "     " + tr("INV_KEY_STACKS") % keys
+		var kind: String = c.kind
+		var icon := {}
+		if kind != "":
+			icon = _icon(Vector2(2, 14), Vector2(w - 4, 155), box)
+			_set_model(icon, kind)
+			var title := _label(tr(ItemKinds.name_key(kind)).to_upper(), 16, TEXT, Vector2(7, 152), Vector2(w - 14, 40))
+			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			box.add_child(title)
+			var amount := _rounds(kind)
+			if c.stack >= 0 and _sim.belt[c.stack].count > 1:
+				amount = "×%d" % _sim.belt[c.stack].count
+			box.add_child(_label(amount, 21, UI.WHITE, Vector2(12, 7), Vector2(w - 62, 32), HORIZONTAL_ALIGNMENT_LEFT))
+			var quick := ButtonHints.new()
+			quick.position = Vector2(w - 43, 7)
+			box.add_child(quick)
+			_quick_badge(quick, kind)
+		_belt_cells.append({"box": box, "icon": icon, "cursor": c.cursor, "page": floori(c.pos / 10.0)})
 
 
 func _show_notes() -> void:
@@ -501,7 +482,7 @@ func _show_notes() -> void:
 			return
 		for i in _sim.notes.size():
 			var n: Dictionary = _sim.notes[i]
-			var title := tr(ItemKinds.name_key(n.get("title", ""))).replace("_", " ").to_upper()
+			var title := tr(str(n.get("subject", ItemKinds.name_key(n.get("title", ""))))).replace("_", " ").to_upper()
 			var l := UI.label("%s // %s" % [title, _minimap.room_label(str(n.room)).to_upper()], 24,
 				UI.WHITE if i == _sim.note_at else LINE_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -602,6 +583,9 @@ func _set_model(icon: Dictionary, kind: String) -> void:
 	var box: AABB = PickupWindow._bounds(m)
 	# Sized by its corner-to-corner length, so no turn of it reaches past the picture's edge (D-181).
 	var k := FIT / maxf(box.size.length(), 0.001)
+	if ItemKinds.type(kind) == "ranged" and icon.vp.size.x > 2 * icon.vp.size.y:
+		k *= 1.87 if ItemKinds.uses_slugs(kind) else 1.25
+		icon.yaw = 1.06 if ItemKinds.uses_slugs(kind) else 1.22
 	m.scale = Vector3.ONE * k
 	m.position = -box.get_center() * k
 	var shw: Dictionary = ItemKinds.show(kind, "inventory")   # the director's own framing (D-196)
@@ -686,17 +670,27 @@ class _MapView extends Control:
 	var _world := {}
 
 	var levels: Array[String] = []
+	const HERE := Color("58ffda")
+	const PENDING := Color("ffc15a")
 	var puzzles := {}
+	var pending := {}
+	var drops := {}
+	const DROP_TINT := Color("ddaaff")
+	var _drops := 0
 	var exits: Array[String] = []
 
 	func load_world(sim, selected = null) -> void:
 		levels.clear()
 		puzzles.clear()
+		pending.clear()
+		drops.clear()
 		exits.clear()
 		rooms.clear()
 		doors.clear()
 		var f := FileAccess.open("res://assets/rooms/world.json", FileAccess.READ)
 		_world = (JSON.parse_string(f.get_as_text()) if f != null else {}).get("rooms", {})
+		_drops = sim.drop_n
+		set_her(sim)
 		var seen: Array = sim.visits.keys()
 		if not seen.has(sim.room_id):
 			seen.append(sim.room_id)
@@ -736,6 +730,10 @@ class _MapView extends Control:
 						for door in room.get("doors", []):
 							if door.id == key and sim.door_state(id, door) == "locked":
 								puzzles[id] = true
+			if not sim.dropped.get(id, []).is_empty():
+				drops[id] = true
+			if puzzles.has(id) or _has_pickups(sim, id, room) or _has_unread(sim, id, room):
+				pending[id] = true
 			for d in room.get("doors", []):   # each door: a stretch of its wall, as wide as the doorway
 				var dest: Dictionary = _world.get(d.get("to", ""), {})
 				var changes: bool = dest.has("level") and dest.get("level") != w.get("level")
@@ -753,6 +751,35 @@ class _MapView extends Control:
 				if str(pr.get("name", "")).begins_with("shut_"):
 					_mark(id, room.floor, Vector2(pr.pos[0], pr.pos[2]), float(pr.size[0]), "shut")
 		queue_redraw()
+
+	static func _has_pickups(sim, id: String, room: Dictionary) -> bool:
+		# An offer that empties its container is still available if declined.
+		for event in room.get("events", []):
+			var offered := false
+			for action in event.get("do", []):
+				if action.do == "offer":
+					offered = true
+				elif offered and action.do == "state" and action.get("state") == "empty" and action.has("mesh"):
+					if sim.mesh_states.get(id + "/" + action.mesh, "") != "empty":
+						return true
+		if id == sim.room_id:
+			return sim.items.any(func(it): return it.index < sim.DROP_INDEX)
+		var taken: Array = sim.taken.get(id, [])
+		for i in room.get("items", []).size():
+			if not taken.has(i):
+				return true
+		return false
+
+	static func _has_unread(sim, id: String, room: Dictionary) -> bool:
+		for event in room.get("events", []):
+			for action in event.get("do", []):
+				if action.do != "read" or not action.get("note", true):
+					continue
+				var text := str(action.get("text", ""))
+				var subject := str(action.get("subject", "")).strip_edges()
+				if text != "" and not sim.notes.any(func(n): return n.room == id and n.text == text and n.get("subject", "") == subject):
+					return true
+		return false
 
 	static func _middle(zone: Array) -> Vector2:
 		var c := Vector2.ZERO
@@ -844,13 +871,29 @@ class _MapView extends Control:
 			var bounds := Rect2(poly[0], Vector2.ZERO)
 			for p in poly:
 				bounds = bounds.expand(p)
-			if puzzles.has(id):
-				var badge := _place(poly, bounds, Vector2(24, 24), blocked)
+			if pending.has(id) or drops.has(id):
+				var both := drops.has(id) and pending.has(id)
+				var badge := _place(poly, bounds, Vector2(56 if both else 26, 28), blocked)
+				# Reserve a side-by-side pair in small rooms with a numbered label.
+				if not both and bounds.size.x < 90 and bounds.size.y < 90:
+					var pair := _place(poly, bounds, Vector2(54, 28), blocked)
+					if pair.has_area():
+						badge.position = pair.position + Vector2(28, 1)
+						badge.size = Vector2(26, 26)
 				var point := badge.get_center() if badge.has_area() else bounds.position + Vector2(12, 12)
-				_badge(point, "!", Color("ffb64f"))
+				if drops.has(id):
+					if both and badge.has_area():
+						point.x -= 15
+					_drop_badge(point)
+					if both:
+						var other := point + (Vector2(30, 0) if badge.has_area() else Vector2(0, 27))
+						_badge(other, "?", PENDING)
+						blocked.append(Rect2(other - Vector2(14, 14), Vector2(28, 28)))
+				else:
+					_badge(point, "?", PENDING)
 				blocked.append(Rect2(point - Vector2(14, 14), Vector2(28, 28)))
 			var title := room_label(id)
-			var tint := Color("96faff") if id == here else Color("daedf5")
+			var tint := Color.WHITE if id == here else Color("daedf5")
 			var placed := false
 			var words := title.split(" ", false)
 			for turn in 2:
@@ -907,6 +950,13 @@ class _MapView extends Control:
 		draw_arc(p, 12, 0, TAU, 28, tint, 2, true)
 		draw_string(ThemeDB.fallback_font, p + Vector2(-13, 6), text, HORIZONTAL_ALIGNMENT_CENTER, 26, 17, tint)
 
+	func _drop_badge(p: Vector2) -> void:
+		draw_circle(p, 14, Color("10192c"))
+		draw_arc(p, 12, 0, TAU, 28, DROP_TINT, 2, true)
+		draw_line(p + Vector2(0, -8), p + Vector2(0, 3), DROP_TINT, 2, true)
+		draw_polyline(PackedVector2Array([p + Vector2(-5, -2), p + Vector2(0, 3), p + Vector2(5, -2)]), DROP_TINT, 2, true)
+		draw_line(p + Vector2(-6, 6), p + Vector2(6, 6), DROP_TINT, 2, true)
+
 	func _floor_icon(p: Vector2, color: Color) -> void:
 		draw_circle(p, 12, Color("071828"))
 		draw_arc(p, 11, 0, TAU, 28, color, 2, true)
@@ -916,6 +966,11 @@ class _MapView extends Control:
 			draw_line(p + Vector2(-4, y), p + Vector2(4, y), color, 2)
 
 	func set_her(sim) -> void:
+		if _drops != sim.drop_n:
+			_drops = sim.drop_n
+			if rooms.has(sim.room_id):
+				drops[sim.room_id] = true
+				queue_redraw()
 		var at := _to_map(sim.room_id, Vector2(sim.x, sim.z))
 		var d := _to_map(sim.room_id, Vector2(sim.x + sim.fx, sim.z + sim.fz)) - at
 		if at != her or d != her_dir or here != sim.room_id:
@@ -952,10 +1007,23 @@ class _MapView extends Control:
 			var pts := PackedVector2Array()
 			for p in rooms[id]:
 				pts.append(p * k + off)
-			var fill := Color(0.36, 0.78, 0.92, 0.28 if id == here else 0.1)
+			var fill := Color(HERE, 0.34) if id == here else Color(0.36, 0.78, 0.92, 0.1)
 			draw_colored_polygon(pts, fill)
 			pts.append(pts[0])
-			draw_polyline(pts, Color(0.36, 0.78, 0.92), 3.0 if id == here else 2.0)
+			draw_polyline(pts, HERE if id == here else Color("609db4"), 5.0 if id == here else 2.0)
+			if not legend and (pending.has(id) or drops.has(id)):
+				var bounds := Rect2(pts[0], Vector2.ZERO)
+				for p in pts:
+					bounds = bounds.expand(p)
+				var blocked := [Rect2(her * k + off - Vector2(13, 13), Vector2(26, 26))] if rooms.has(here) else []
+				var box := _place(pts, bounds, Vector2(16, 16), blocked)
+				if box.has_area():
+					if drops.has(id):
+						_drop_badge(box.get_center())
+					if pending.has(id):
+						var pt := box.get_center() + (Vector2(15, -8) if drops.has(id) else Vector2.ZERO)
+						draw_circle(pt, 10, Color("051729"))
+						draw_string(ThemeDB.fallback_font, pt + Vector2(-9, 6), "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 17, PENDING)
 		if legend:
 			_room_labels(k, off)
 		for dr in doors:
@@ -980,8 +1048,15 @@ class _MapView extends Control:
 				for dr in doors:
 					if dr[4]:
 						_badge(_exit_pos(dr, k, off), String.chr(64 + dr[4]), DOOR_COLORS[dr[2]])
-			_badge(Vector2(size.x - 265, size.y - 21), "!", Color("ffb64f"))
-			draw_string(font, Vector2(size.x - 242, size.y - 14), tr("INV_MAP_PUZZLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
+			if rooms.has(here):
+				var key := Rect2(size.x - 524, size.y - 30, 23, 18)
+				draw_rect(key, Color(HERE, 0.34))
+				draw_rect(key, HERE, false, 2)
+				draw_string(font, Vector2(size.x - 490, size.y - 14), tr("INV_MAP_HERE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
+			_drop_badge(Vector2(size.x - 716, size.y - 21))
+			draw_string(font, Vector2(size.x - 694, size.y - 14), tr("INV_MAP_DROP"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
+			_badge(Vector2(size.x - 308, size.y - 21), "?", PENDING)
+			draw_string(font, Vector2(size.x - 285, size.y - 14), tr("INV_MAP_PUZZLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, white)
 		if legend and floor_name != "":
 			var ff := ThemeDB.fallback_font
 			var fw := ff.get_string_size(floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x

@@ -41,6 +41,7 @@ export const TRIGGERS: Kind[] = [
   { v: "leave_area", label: "Player walks out of an area", group: "Places", fields: [{ k: "area", label: "Area", t: "id", ref: "area" }] },
   { v: "spawn_in_view", label: "Camera reveals an enemy spawn", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy" }], tip: "On room entry or a camera cut, when the spawn position comes into frame. Works with switched-off spawns. Ignores walls." },
   { v: "enemy_sees", label: "An enemy sees the player", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", optional: true, ref: "enemy", tip: "Empty = any" }] },
+  { v: "inspect_body", label: "Player presses X near a defeated enemy", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", ref: "enemy", tip: "Select one or more enemy spawns. Uses the body's final position." }] },
   { v: "enemy_dead", label: "An enemy dies", group: "Enemies", fields: [{ k: "enemy", label: "Enemy", t: "id", optional: true, ref: "enemy", tip: "Empty = any" }] },
   { v: "room_clear", label: "The last enemy in the room dies", group: "Enemies", fields: [] },
   { v: "panel_solved", label: "A panel is solved", group: "Results", fields: [{ k: "panel", label: "Panel", t: "id", ref: "panel" }] },
@@ -73,13 +74,20 @@ export const ACTIONS: Kind[] = [
   { v: "read", label: "Look at it and read", group: "Show", fields: [
     { k: "text", label: "What it shows", t: "long", tip: "_between underscores_ = written on it, in cyan" },
     { k: "note", label: "Keep it in NOTES", t: "bool", def: true },
+    { k: "sender", label: "Tablet sender", t: "text", optional: true, max: 32 },
+    { k: "subject", label: "Tablet subject", t: "text", optional: true, max: 48, tip: "Shown on the display and in Notes" },
+    { k: "summary", label: "Tablet preview", t: "text", optional: true, max: 64 },
     { k: "preview", label: "Preview", t: "id", optional: true, tip: "Item or mesh ID, PNG name in assets/scenes without extension, or paper, sticky, card, clipboard, screen, diagram, map, plaque. Leave blank for the original object." },
   ], tip: "Show the subject of a clue beside its text" },
   { v: "fade_out", label: "Fade to black", group: "Show", fields: [], tip: "Freeze the room and fade to black for 0.4 seconds. The following actions start under black, then fade into view." },
   { v: "cinematic", label: "Play a cinematic", group: "Show", fields: [{ k: "cinematic", label: "Cinematic", t: "id", ref: "cinematic" }, { k: "default_only", label: "Only in original outfit", t: "bool", def: false }] },
   { v: "panel", label: "Open a panel", group: "Show", fields: [{ k: "panel", label: "Panel", t: "id", ref: "panel" }] },
   { v: "sound", label: "Play a sound", group: "Show", fields: [{ k: "file", label: "Sound", t: "file", ref: "sound" }] },
-  { v: "music", label: "Change the music", group: "Show", fields: [{ k: "track", label: "Track", t: "file", optional: true, ref: "music", tip: "Empty = back to the usual music" }] },
+  { v: "music", label: "Change the music", group: "Show", fields: [
+    { k: "track", label: "Track", t: "file", optional: true, ref: "music", tip: "Empty = back to the usual music" },
+    { k: "cue", label: "Play once, then resume", t: "bool", def: false },
+    { k: "relay_hold", label: "Signal Lost cue length (seconds)", t: "num", min: 0, max: 300, def: 0, tip: "For a one-shot cue started at Signal Lost. Time includes the cinematic. Zero uses the default relay timing." },
+  ] },
   { v: "camera", label: "Hold the picture on a camera", group: "Show", fields: [{ k: "cam", label: "Camera", t: "id", optional: true, ref: "camera", tip: "Empty = let go. It also lets go when the player leaves the room" }] },
   { v: "backdrop", label: "Switch the room's paintings", group: "Show", fields: [{ k: "set", label: "Painting set", t: "id", optional: true, tip: "Its pictures are cam_<camera>_paint_<set>.png. Empty = the usual paintings" }] },
   { v: "ask", label: "Ask a question (YES / NO)", group: "Show", fields: [{ k: "text", label: "Question", t: "long", tip: "_between underscores_ = in cyan" }, { k: "no_var", label: "NO sets variable", t: "id", optional: true, ref: "var", tip: "Set to 1 when the player answers NO (empty = none)" }], tip: "YES goes on with this event's next actions; NO ends the event there. The thing it is about turns beside the question" },
@@ -152,7 +160,7 @@ function field(f: Field, v: unknown, path: string): unknown {
       if (typeof v !== "number" || !Number.isFinite(v) || v < (f.min ?? -1e6) || v > (f.max ?? 1e6)) fail(path, `expected a number in ${f.min ?? -1e6}..${f.max ?? 1e6}`);
       return f.t === "int" ? Math.round(v) : v;
     }
-    case "text": return text(v, path, 300);
+    case "text": return text(v, path, f.max ?? 300);
     case "long": return text(v, path, 2000);
     case "bool":
       if (typeof v !== "boolean") fail(path, "expected true or false");
@@ -172,8 +180,9 @@ function entry<T>(table: Kind[], key: "on" | "is" | "do", raw: unknown, path: st
   for (const f of kind.fields) {
     const v = o[f.k];
     if (f.k === "rise_skip" && v == null) continue;
-    if (f.k === "default_only" && (v == null || v === false)) continue;
-    if ((f.k === "preview" || f.k === "alternate") && (v == null || v === "")) continue;
+    if ((f.k === "default_only" || f.k === "cue") && (v == null || v === false)) continue;
+    if (f.k === "relay_hold" && (v == null || v === 0)) continue;
+    if (["preview", "alternate", "sender", "subject", "summary"].includes(f.k) && (v == null || v === "")) continue;
     if (many(f, key) && Array.isArray(v)) {
       if (v.length > 32) fail(`${path}.${f.k}`, "at most 32 names");
       const list = [...new Set(v.map((x, i) => field({ ...f, optional: false }, x, `${path}.${f.k}[${i}]`) as string))];

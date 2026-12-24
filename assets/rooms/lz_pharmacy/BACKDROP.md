@@ -1,6 +1,6 @@
 # Pharmacy store (`lz_pharmacy`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Descend from maintenance, collect medical supplies and unbolt the north corridor door.
 

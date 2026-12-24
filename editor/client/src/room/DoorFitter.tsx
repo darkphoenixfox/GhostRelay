@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ClipboardPaste, DoorClosed, Film, Frame, Move, Scaling, Upload } from "lucide-react";
 import { api, assetUrl, pastedImage, type Files } from "../api";
+import { ProjectDoor } from "./ProjectDoor";
 import { keyWhite } from "./keyWhite";
 import { DOOR_TYPES, doorImages, type DoorLook, type DoorType, type Vec2 } from "../../../shared/schema.ts";
 import { Hint, Label, Scrub, Section, Segmented, Select, Slider, Toggle } from "../ui";
@@ -183,6 +184,11 @@ export default function DoorFitter({ room, index, doorId, look, files, setFiles,
       {L.type === "video" && <VideoDoor room={room} name={names.video} has={names.video in files} length={L.length} onFiles={setFiles} onStatus={onStatus}
         onLength={(length) => set({ length })} />}
       {L.type !== "video" && <>
+      {L.type === "swing" && <ProjectDoor key={room+":"+doorId} room={room} id={doorId} files={files} saved={f => {
+        setFiles(f);
+        set({ offset: [0,0], scale: 1, hinge: hingedRight ? 625 : 95 });
+        onStatus("Fitted both layers from the room painting.");
+      }} />}
       <div className="grid grid-cols-2 gap-1.5">
         <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("frame")} onClick={() => frameIn.current?.click()} title="Upload the frame painting (PNG with a see-through opening)"><Frame size={13} /> Frame…</button>
         <button className="btn h-7 justify-center" onDragOver={(e) => e.preventDefault()} onDrop={drop("door")} onClick={() => doorIn.current?.click()} title="Upload the door painting"><Upload size={13} /> Door…</button>

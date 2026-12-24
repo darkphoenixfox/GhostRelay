@@ -6,7 +6,6 @@ from pathlib import Path
 import random
 
 import bpy
-from mathutils import Vector
 
 DEST = Path(__file__).resolve().parents[2] / "assets/models/props"
 rng = random.Random(147)
@@ -31,7 +30,6 @@ white = material("Card", "e1dbbe")
 red = material("Rescue", "bc3928")
 blood = material("Dried", "560d10", .05, .32)
 amber = material("Transit", "eca333")
-cyan = material("Seal", "54dce3", .28)
 parts = []
 
 
@@ -91,12 +89,6 @@ def stain(x, y, n):
         p.scale.x = 2.6-t
 
 
-def cross(x, y, z, scale):
-    for a in [0, math.pi/2]:
-        part((x,y,z), (scale,scale*.33,.002), white, a, 0)
-        z += .0003
-
-
 # A discarded radio on a striped dispatch clipboard and a trail of unsigned forms.
 part((0,0,.013),(.26,.35,.023),blue,.0,.009)
 paperwork(0,-.013,0,.026)
@@ -115,51 +107,3 @@ part((.155,.28,.04),(.012,.17,.012),rubber)
 part((.205,.18,.04),(.018,.035,.021),amber)
 stain(-.14,-.27,18)
 save("dispatch_board")
-
-# Clamshell trauma pack left open. Foam insert, compresses, sealed ampoules.
-part((0,0,.055),(.45,.295,.105),red,0,.022)
-part((0,0,.109),(.425,.273,.022),rubber,0,.009)
-part((0,.293,.03),(.45,.275,.052),red,0,.018)
-part((0,.293,.062),(.412,.24,.014),white)
-part((0,.293,.072),(.15,.15,.008),red)
-cross(0,.293,.078,.115)
-for x in [-.15,.15]:
-    part((x,.15,.057),(.084,.03,.044),steel)
-    part((x,-.15,.072),(.056,.015,.048),steel)
-    part((x,-.157,.068),(.038,.009,.023),rubber)
-for i in range(3):
-    part((-.11,-.071+i*.072,.14),(.148,.058,.045),white,0,.009)
-    part((-.11,-.071+i*.072,.164),(.048,.059,.006),red)
-for i in range(4):
-    x=.027+i*.046
-    part((x,.0,.136),(.026,.162,.026),steel)
-    part((x,.064,.14),(.032,.039,.032),cyan)
-    part((x,-.022,.15),(.028,.055,.006),white)
-for i in range(3):
-    p=part((-.31+i*.014,-.03-i*.105,.031),(.03,.03,.124),white,.22*i, .002,True)
-    p.rotation_euler.y=math.pi/2
-stain(-.18,-.265,26)
-save("trauma_pack")
-
-# Broken cold-chain carrier. Several sample tubes escaped their foam sockets.
-part((0,0,.066),(.394,.245,.13),blue,0,.016)
-part((0,0,.137),(.36,.222,.015),steel)
-for i in range(6):
-    for j in range(3):
-        x,y=-.147+i*.059,-.065+j*.065
-        part((x,y,.146),(.024,.024,.004),rubber,0,0,True)
-        if (i+j*3)%5 in [1,2]:
-            part((x,y,.163),(.019,.019,.037),white,0,.002,True)
-            part((x,y,.19),(.021,.021,.022),amber,0,.002,True)
-for i in range(5):
-    ang=rng.uniform(-1.6,1.3)
-    v=Vector((.034+i*.11,-.25+rng.uniform(-.08,.04),.021))
-    for offset, length, mat in [(0,.106,blood),(.06,.018,amber),(-.01,.036,white)]:
-        r=.018 if mat==blood else .021
-        p=part(v+Vector((math.cos(ang),math.sin(ang),0))*offset,(r,r,length),mat,ang,.001,True)
-        p.rotation_euler.y=math.pi/2
-part((0,-.125,.074),(.29,.006,.056),amber)
-for i in range(11):
-    part((-.122+i*.024,-.13,.074),(.013,.005,.054),rubber).rotation_euler.y=.38
-stain(-.045,-.31,20)
-save("specimen_carrier")

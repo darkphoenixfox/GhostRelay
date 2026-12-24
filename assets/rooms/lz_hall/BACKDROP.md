@@ -6,7 +6,7 @@ Act I, The Lazaret. Painted room.
 
 ## The room
 
-A steel dogleg connects the lab, service bay and office. Magenta light washes over stacked cargo and the vending machine. A cooler pool marks the turn. Amber lamps pick out the service door and the office at the far end.
+A steel dogleg connects the lab, service bay and office. A red warning tube lights the cargo and Med-Dose machine. Loose cable runs follow the inside bend above the sign. A cooler pool marks the turn. Amber lamps pick out the service door and the office at the far end.
 
 The L-shaped floor spans 12 m east to west and 9.5 m north to south. The walls are 3.2 m high. North is negative z. Coordinates are in metres.
 
@@ -16,11 +16,11 @@ The L-shaped floor spans 12 m east to west and 9.5 m north to south. The walls a
 - **Tank room** at (-5.6, 0)
 - **Service bay** at (5.725, -2.6) (initially locked)
 
-Leave enemies and pickups out of the painting. The game draws three freight cases at the bend (`freight_0`, `freight_2`, `freight_3`).
+Follow the blood from the office terminal around the inside bend to the seated staff member. The hall profile stores crawl_path in floor XZ coordinates, plus contact stains in incidents. Move the endpoint and pool with the authored body position if the column moves. Keep the west face of the lit pillar clear for the live seated staff body. Leave bodies, enemies and pickups out of the painting. The game draws three freight cases at the bend (`freight_0`, `freight_2`, `freight_3`).
 
 ## Camera a
 
-From (-5.75, 3, 1.35) looking at (0.5, 0.4, -0.3), field of view 56 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-5.9, 2.6, 1.17) looking at (-1, 1, -1.25), field of view 47 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Follow the floor past the cargo and vending machine. Keep the thin route past the pillar visible. The lit service door peeks past the far corner.
 
@@ -39,7 +39,7 @@ In view, nearest first
 
 From (5.7, 2.9, 1.3) looking at (2, 0.6, -2.6), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
-Show both arms of the bend. Keep the striped foot of the service door visible at the right edge before the terminal. Keep the corner clear for the live freight crates.
+Coming from the tank room, I can see the crates and pillar, but I have to pass the vending machine before I can tell what waits at the office. Show both arms of the bend. Keep the striped foot of the service door visible at the right edge before the terminal. Keep the corner clear for the live freight crates.
 
 In view, nearest first
 
@@ -74,7 +74,7 @@ In view, nearest first
 
 From (-2.8, 2.05, 0.95) looking at (-5, 1.45, 0), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
-Frame the tank room return door and reader in the spill from the pink tube.
+Frame the tank room return door and reader in the spill from the red tube.
 
 In view, nearest first
 
@@ -94,3 +94,7 @@ Frame the terminal on the left and the closed SERVICE BAY door straight ahead. T
 - Show functional doors closed and keep their thresholds clear.
 
 The Office swing door matches the reverse view in lz_office. Use pale steel, an amber header, OFFICE lettering, handle on the right and exposed hinges on the left.
+
+## Rebuild
+
+Use the saved hall environment with synced fixtures and low fill. Keep the two cold haze emitters under the duct and at the risers. The hall profile uses the sealed tile finish and hall_trim.py for wiring, labels, pillar conduit and cases. Render all five finals and door portraits with the local room art compiler, install the matching depth and refresh the environment map. Preserve the split lab door and bolted service shortcut.

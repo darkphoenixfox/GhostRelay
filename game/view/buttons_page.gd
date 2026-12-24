@@ -118,19 +118,19 @@ func tick(delta: float) -> bool:
 	var n := _rows.size()
 	if pressed & (Buttons.UP | Buttons.DOWN):
 		at = posmod(at + (1 if pressed & Buttons.DOWN else -1), n)
-		Audio.play_pool("beep", BEEP_DB - 7.0, 0.9)
+		Audio.terminal_beep(BEEP_DB - 7.0, 0.9)
 	if pressed & Buttons.JUMP:
 		if at == n - 1:
 			PlayerInput.pad = PlayerInputScript.PAD_DEFAULT.duplicate()
 			_say(tr("BTN_RESET_DONE"))
-			Audio.play_pool("beep", BEEP_DB)
+			Audio.terminal_beep(BEEP_DB)
 		elif Input.get_connected_joypads().is_empty():
 			_say(tr("BTN_NO_PAD"))
-			Audio.play_pool("beep", BEEP_DB - 4.0, 0.7)
+			Audio.terminal_beep(BEEP_DB - 4.0, 0.7)
 		else:
 			waiting = PlayerInputScript.BINDABLE[at]
 			_need_release = true
-			Audio.play_pool("beep", BEEP_DB)
+			Audio.terminal_beep(BEEP_DB)
 	_show()
 	return true
 
@@ -148,7 +148,7 @@ func _choose(action: String, control: int) -> void:
 		_say(tr("BTN_SWAPPED") % [tr(ACTION_KEYS[action]), tr(ACTION_KEYS[other])])
 	else:
 		_say(tr("BTN_SET") % tr(ACTION_KEYS[action]))
-	Audio.play_pool("beep", BEEP_DB, 1.2)
+	Audio.terminal_beep(BEEP_DB, 1.2)
 
 
 func _say(text: String) -> void:

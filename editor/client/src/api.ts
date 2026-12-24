@@ -23,7 +23,19 @@ export interface Media { scenes: string[]; sounds: string[]; music: string[] }
 
 import type { Tuning } from "../../shared/combat.ts";
 
+type ArtProfile = {key?: [number,number,number]; accent?: [number,number,number];
+  exposure?: number; door?: {lamp:[number,number,number]}; props?: Record<string,string>; sets?: Record<string,string[]>};
+export type ArtProfiles = {buildings: Record<string,ArtProfile>; rooms: Record<string,ArtProfile>};
+export type ArtJob = { key: string; mode: "preview" | "final"; running: boolean; files: string[];
+  warnings: string[]; error?: string; stale?: boolean };
+export const artUrl = (id: string, key: string, file: string) => BASE + ["room-art",id,key,file].join("/");
+
 export const api = {
+  artProfiles: () => call<ArtProfiles>("GET","room-art"),
+  installArt: (id: string, key: string) => call<{ files: Files; backup: string }>("POST", "room-art/"+id+"/"+key+"/install", {}),
+  art: (id: string) => call<ArtJob | null>("GET", "room-art/" + id),
+  buildArt: (id: string, mode: ArtJob["mode"], camera?: string) =>
+    call<ArtJob>("POST", "room-art/" + id, { mode, camera }),
   combat: () => call<Tuning>("GET", "combat"),
   saveCombat: (data: Tuning) => call<Tuning>("PUT", "combat", data),
   me: () => call<Me>("GET", "me"),

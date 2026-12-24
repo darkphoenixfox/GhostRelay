@@ -1,7 +1,7 @@
 """Act I, the Lazaret (D-290): Orison's sealed quarantine lab, four levels underground.
 
 The chain: armor (code 2142) -> hall -> office keycard -> Lab Storage, decontamination
-and the data core -> the B4 corridor -> three fuses (medbay cabinet 0417, kitchen,
+and the data core -> the B4 corridor -> three power cores (medbay cabinet 0417, kitchen,
 morgue drawer 2) -> generator: power -> the stairwell lift restarts -> B3 research
 -> the coolant levers (A down, B up, C down, from Observation) -> the tank hall: the
 paired Relapses, and the Orison security card -> the security wing: the armory (3091,
@@ -56,7 +56,7 @@ kitchen = R("lz_kitchen", "Kitchen", w=6, d=6, colors=LAZ_DARK,
                  "a walk-in freezer door on the east wall standing ajar with frost on its seal, pans on the floor. Dim, "
                  "one fluorescent tube buzzing over the counters, the freezer's pale blue light spilling out.")
 morgue = R("lz_morgue", "Morgue", w=6, d=8, colors=LAZ_DARK,
-           purpose="The third fuse in drawer 2 (the clipboard says so); drawer 3 holds a Grey.",
+           purpose="The third core in drawer 2 (the clipboard says so); drawer 3 holds a Grey.",
            look="The Lazaret morgue: a wall of eight square steel body drawers on the west wall, two steel autopsy "
                 "tables with drains, a hanging scale, a clipboard on a hook, tiled walls in pale green. Very cold, "
                 "breath-fog light: one surgical lamp over the tables, the rest dark.")
@@ -67,9 +67,9 @@ stairwell = R("lz_stairwell", "B4 stairwell", w=8, d=8, h=6.0, colors=LAZARET,
                    "conduit, level markers painted on the concrete (B4, B3), a fire hose cabinet. Red emergency light "
                    "from below; when the power returns, white light from the landing.")
 generator = R("lz_generator", "Generator room", w=7, d=9, h=4.0, colors=LAZ_DARK,
-              purpose="The fuse box: three fuses bring the power back, restart the stairwell lift and wake the corridor.",
+              purpose="The power array: three cores bring the power back, restart the stairwell lift and wake the corridor.",
               look="An industrial plant room: two big cylindrical backup generators in yellow-and-black housings, a "
-                   "steel catwalk along the east wall, thick cable trays overhead, a fuse box on the north wall, warning "
+                   "steel catwalk along the east wall, thick cable trays overhead, a power core array behind the column, warning "
                    "signage, an oil-stained floor with drain grates. Dark except a few red lamps; when powered, the "
                    "generators' status lights glow green and work lights come on.")
 
@@ -199,8 +199,8 @@ ec.enemy("zombie", -0.55, 4.35, yaw=180, body="decontamination_worker")
 
 # --- B4 content ----------------------------------------------------------------------------
 # Lab storage: the data core in its sealed case (story: the last clean biobank backup).
-lab_storage.mesh("data_case", "data_case", 0.85, -6.6, yaw=-90, state="sealed")
-lab_storage.on(when_mesh("data_case"), ask("Break the containment seal?"), state("data_case", "open"), sound("room/seal_hiss.mp3"),
+lab_storage.mesh("data_case", "data_case", 1.345, -6.6, y=1.28, yaw=-90, state="sealed")
+lab_storage.on(when_mesh("data_case"), ask("The data core is locked in place. Scan your fingerprint to release it?"), state("data_case", "open"), sound("room/seal_hiss.mp3"),
                {"do": "offer", "item": "data_core"}, state("data_case", "empty"), cond=[mesh_is("data_case", "sealed")], name="The data core")
 lab_storage.on(when_mesh("data_case"), {"do": "offer", "item": "data_core"}, state("data_case", "empty"), cond=[mesh_is("data_case", "open")])
 lab_storage.on(when_mesh("data_case"), read("CONTAINER_EMPTY", note=False), cond=[mesh_is("data_case", "empty")])
@@ -245,7 +245,7 @@ m.on(when_prop("drug_cabinet"), {"do": "panel", "panel": "drug_cabinet"}, cond=[
 m.on({"on": "panel_solved", "panel": "drug_cabinet"}, setv("med_open"), {"do": "offer", "item": "fuse"}, setv("med_fuse"))
 m.on(when_prop("drug_cabinet"), {"do": "offer", "item": "fuse"}, setv("med_fuse"), cond=[var("med_open"), var("med_fuse", neg=True)])
 m.on(when_prop("drug_cabinet"), read("Painkillers, all out of date. Nothing else I can use.", note=False), cond=[var("med_fuse")])
-note(m, "note_board", "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps taking the spare fuse for the kettle: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_", preview="sticky")
+note(m, "note_board", "A note in neat handwriting is pinned over the rota:\n\n_\"Whoever keeps borrowing the spare power core for the sterilizer: it's in the drug cabinet now. The code is my birthday, month first. Sorry, no cake. - I.O.\"_", preview="sticky")
 m.see = {"a": "The whole medbay from the door's corner: three beds with torn curtains, the nurse's station on the right, the glass drug cabinet glowing faintly on the far right wall, the cork board on the left wall."}
 
 cf = cafeteria
@@ -291,7 +291,7 @@ mg.prop("table_2", 0.4, 1.5, 0.9, 2.0, 0.9, STEEL, desc="a second autopsy table,
 mg.prop("clipboard", 2.95, -1.0, 0.04, 0.35, 0.45, WHITE, y=1.3, block=False, desc="a clipboard hanging on a hook")
 mg.light(0.4, 0, [0.85, 1.0, 0.95], power=200, energy=1.0)
 mg.enemy("zombie", -2.0, -1.65, yaw=90, id="drawer_grey", off=True, body="clinical_staff")
-note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_", preview="clipboard")
+note(mg, "clipboard", "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE POWER CORE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_", preview="clipboard")
 mg.on(when_prop("drawer_2"), {"do": "offer", "item": "fuse"}, setv("morgue_fuse"), cond=[var("morgue_fuse", neg=True)])
 mg.on(when_prop("drawer_2"), msg("Sergeant Pell's effects. Nothing else of use."), cond=[var("morgue_fuse")])
 mg.on(when_prop("drawer_3"), msg("Something inside slams against the door. It bursts open!"), spawn_enemy("drawer_grey"), setv("drawer3"), cond=[var("drawer3", neg=True)])
@@ -325,24 +325,25 @@ g.prop("gen_2", -1.5, 2.2, 2.2, 2.2, 2.4, AMBER, shape="cylinder", desc="a secon
 g.prop("catwalk", 2.9, 0, 1.2, 9.0, 0.1, STEEL, y=2.2, block=False, desc="a steel catwalk along the east wall with a railing")
 g.prop("trays", 0, 0, 7.0, 0.5, 0.2, DARK, y=3.4, block=False, desc="thick cable trays overhead")
 g.prop("drain", 0.6, 0.5, 1.0, 1.0, 0.01, DARK, block=False, desc="a drain grate in an oil stain")
-g.mesh("fuse_box", "fuse_box", 1.5, -4.2, yaw=0, state="dead")
+g.prop("array_column", -0.64, 0, 1.16, 1.16, 4, STEEL, block=True, desc="power array service column")
+g.mesh("fuse_box", "fuse_box", -1.42, 0, yaw=-90, state="dead")
 g.light(0, 0, EMERGENCY, power=180, energy=0.8, range_=8)
 g.light(1.5, -3.5, AMBER, power=120, energy=0.6)
 g.enemy("grey_guard", 1.6, 1.0, yaw=0, patrol=[[1.6, 3.5], [1.6, -3.0]], body="decontamination_worker")
 g.item("magazine", 2.6, 3.8, yaw=70)
-done = [state("fuse_box", "live"), setv("power"), unlock("to_lz_north_b3", "lz_stairwell"), unlock("to_lz_stairwell", "lz_north_b3"), sound("room/generator_start.mp3"), backdrop("powered"),
-        msg("The last fuse clicks home. The generators roar to life. The stairwell lift is back online.")]
+done = [state("fuse_box", "live"), setv("power"), unlock("to_lz_north_b3", "lz_stairwell"), unlock("to_lz_stairwell", "lz_north_b3"), {"do": "wait", "seconds": 0.25}, sound("room/generator_start.mp3"), backdrop("powered"),
+        msg("The third core locks in. The generators roar to life. The stairwell lift is back online.")]
 for count, stage in [(1, "one"), (2, "two")]:
     g.on({"on": "enter_room"}, state("fuse_box", stage), cond=[var("fuses", "==", count)])
-g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "one"), msg("The fuse clicks home. Two sockets are still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 0)])
-g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "two"), msg("The fuse clicks home. One socket is still empty."), stop(), cond=[has("fuse"), var("fuses", "==", 1)])
+g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "one"), msg("The core locks in. Two slots left."), stop(), cond=[has("fuse"), var("fuses", "==", 0)])
+g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), state("fuse_box", "two"), msg("The second core locks in. One slot left."), stop(), cond=[has("fuse"), var("fuses", "==", 1)])
 g.on(when_mesh("fuse_box"), take("fuse"), addv("fuses"), *done, stop(), cond=[has("fuse"), var("fuses", "==", 2)])
 g.on(when_mesh("fuse_box"), msg("The generators are running."), stop(), cond=[var("power")])
-g.on(when_mesh("fuse_box"), msg("The fuse box has three sockets, and they need fuses."), cond=[has("fuse", neg=True)])
+g.on(when_mesh("fuse_box"), msg("The array takes three power cores. I need to find more."), cond=[has("fuse", neg=True)])
 g.on({"on": "enter_room"}, backdrop("powered"), cond=[var("power")])
 g.see = {
-    "a": "From the south end high on the catwalk side: the two big generators on the left, the fuse box on the far north wall, cable trays overhead. Variant 'powered': status lights green, work lights on.",
-    "b": "From the north end looking south: the fuse box below the camera, the generators on the right, the catwalk on the left, the door to the stairwell on the far west wall.",
+    "a": "From the south end high on the catwalk side: the two big generators on the left, the power core array behind the column, cable trays overhead. Variant 'powered': status lights green, work lights on.",
+    "b": "From the north end looking south: the power array behind the column, the generators on the right, the catwalk on the left, the door to the stairwell on the far west wall.",
 }
 
 # --- B3 content ----------------------------------------------------------------------------
@@ -664,7 +665,7 @@ stairwell.see = {
     "b": "High in the south-east corner looking north-west: the B3 lift beside the B4 corridor door. The west stairs have a barricade, broken treads and a bent rail below an elevated exit. Variant 'powered' as for a.",
 }
 generator.see = {
-    "a": "High on the west wall at the middle, looking north-east: the first generator below, the fuse box on the north wall, the catwalk along the east wall, cable trays overhead. Variant 'powered': green status lights, work lights on, exhaust smoke from the generator.",
+    "a": "High on the west wall at the middle, looking north-east: the first generator below, the power core array behind the column, the catwalk along the east wall, cable trays overhead. Variant 'powered': green status lights, work lights on, exhaust smoke from the generator.",
     "b": "High in the south-east corner looking north-west: the steel drums and the catwalk on the right, both generators, the sparking cut cable, the plant room door on the west wall. Variant 'powered' as for a.",
 }
 research.see = {

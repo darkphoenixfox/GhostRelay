@@ -1,5 +1,10 @@
 {
  "id": "lz_morgue",
+ "environment": {
+  "exposure": 0.29,
+  "brightness": 0.84,
+  "lights": "sync"
+ },
  "floor": [
   [
    -3,
@@ -49,8 +54,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "cold"
+   "relief": "cold",
+   "block": true
   },
   {
    "name": "drawer_2",
@@ -69,8 +74,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "cold"
+   "relief": "cold",
+   "block": true
   },
   {
    "name": "drawer_3",
@@ -89,8 +94,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "cold"
+   "relief": "cold",
+   "block": true
   },
   {
    "name": "drawer_4",
@@ -109,8 +114,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "cold"
+   "relief": "cold",
+   "block": true
   },
   {
    "name": "drawer_5",
@@ -205,8 +210,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "bench"
+   "relief": "bench",
+   "block": true
   },
   {
    "name": "table_2",
@@ -225,8 +230,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "bench"
+   "relief": "bench",
+   "block": true
   },
   {
    "name": "clipboard",
@@ -287,99 +292,80 @@
  ],
  "lights": [
   {
+   "name": "postmortem_1",
    "pos": [
-    0.4,
-    2.7,
-    0
+    0.21,
+    1.96,
+    -1.7
    ],
    "color": [
-    0.85,
+    0.91,
     1,
-    0.95
+    0.92
    ],
-   "power": 200,
-   "energy": 1,
-   "range": 7
+   "energy": 0.74,
+   "range": 3.8
   },
   {
-   "name": "ceiling_0",
+   "name": "postmortem_2",
    "pos": [
-    -1.5,
-    2.8,
-    -2.2
+    0.08,
+    2.09,
+    1.42
    ],
    "color": [
     0.85,
-    1,
-    0.95
+    0.99,
+    1
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.57,
+   "range": 3.8
   },
   {
-   "name": "ceiling_1",
+   "name": "compressor",
    "pos": [
-    -1.5,
-    2.8,
-    2.2
+    -1.89,
+    2.65,
+    -1.25
    ],
    "color": [
-    0.85,
-    1,
-    0.95
+    0.63,
+    0.88,
+    0.94
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.71,
+   "range": 4.7
   },
   {
-   "name": "ceiling_2",
+   "name": "records",
    "pos": [
-    1.5,
-    2.8,
-    -2.2
+    1.88,
+    2.71,
+    -2.62
    ],
    "color": [
-    0.85,
-    1,
-    0.95
+    0.66,
+    0.86,
+    0.92
    ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
-  },
-  {
-   "name": "ceiling_3",
-   "pos": [
-    1.5,
-    2.8,
-    2.2
-   ],
-   "color": [
-    0.85,
-    1,
-    0.95
-   ],
-   "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.34,
+   "range": 4.6
   }
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    0.83,
-    2.7,
-    3.16
+    1.36,
+    2.1,
+    4.03
    ],
    "look": [
-    0.075,
-    0.191,
-    -2.211
+    -0.45,
+    0.79,
+    -1.62
    ],
-   "fov": 59.4,
+   "fov": 54,
    "zone": [
     [
      -3,
@@ -402,16 +388,16 @@
   {
    "id": "b",
    "pos": [
-    0.72,
-    2.84,
-    -3.16
+    1.86,
+    1.72,
+    -3.96
    ],
    "look": [
-    0.068,
-    0.214,
-    2.208
+    -0.42,
+    1.02,
+    1.58
    ],
-   "fov": 59.1,
+   "fov": 56,
    "zone": [
     [
      -3,
@@ -539,6 +525,67 @@
    "yaw": -47
   }
  ],
+ "emitters": [
+  {
+   "id": "cold_return",
+   "preset": "cold_haze",
+   "pos": [
+    -2.53,
+    0.29,
+    -2.83
+   ],
+   "normal": [
+    0.9285,
+    0,
+    0.3714
+   ]
+  },
+  {
+   "id": "cell_leak",
+   "preset": "cold_haze",
+   "pos": [
+    -2.54,
+    0.34,
+    -0.53
+   ],
+   "normal": [
+    0.963,
+    0,
+    0.2696
+   ],
+   "rate": 0.75
+  },
+  {
+   "id": "vent_condensation",
+   "preset": "cold_haze",
+   "pos": [
+    -2.46,
+    2.25,
+    -1.8
+   ],
+   "normal": [
+    0.8756,
+    -0.4831,
+    0
+   ],
+   "rate": 0.55
+  },
+  {
+   "id": "cold_store_seal",
+   "preset": "cold_haze",
+   "pos": [
+    -2.8,
+    0.24,
+    2.68
+   ],
+   "normal": [
+    0.9571,
+    0.0383,
+    -0.2871
+   ],
+   "rate": 0.65
+  }
+ ],
  "events": [
   {
    "when": {
@@ -549,7 +596,7 @@
    "do": [
     {
      "do": "read",
-     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE GENERATOR FUSE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
+     "text": "The mortuary log. The last entry is in a guard's block capitals:\n\n_\"DRAWER 2: SGT PELL'S EFFECTS. HIS TOOLS AND THE POWER CORE HE HAD ON HIM. DRAWER 3: DO NOT OPEN. IT WAS STILL MOVING.\"_",
      "note": true,
      "preview": "clipboard"
     }
@@ -599,7 +646,7 @@
    "do": [
     {
      "do": "message",
-     "text": "Sergeant Pell's effects. Nothing else of use.",
+     "text": "The tag reads ‘SGT PELL’. Nothing else here I can use.",
      "arg": ""
     }
    ]
@@ -740,6 +787,7 @@
  "map_goals": [
   "flag:morgue_fuse"
  ],
+ "sky_fill": 6,
  "foot_surface": "tile",
  "ambience": {
   "sound": "motor",
@@ -749,17 +797,17 @@
   ],
   "db": -20
  },
- "services": "clinic",
  "reflect": [
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.18,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "services": "clinic"
 }

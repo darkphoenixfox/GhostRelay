@@ -1,5 +1,10 @@
 {
  "id": "lz_research",
+ "environment": {
+  "exposure": 0.37,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -7.535,
@@ -49,8 +54,8 @@
     0.77,
     0.78
    ],
-   "block": true,
-   "relief": "lab"
+   "relief": "lab",
+   "block": true
   },
   {
    "name": "bench_1",
@@ -69,8 +74,8 @@
     0.77,
     0.78
    ],
-   "block": true,
-   "relief": "lab"
+   "relief": "lab",
+   "block": true
   },
   {
    "name": "bench_2",
@@ -89,8 +94,8 @@
     0.77,
     0.78
    ],
-   "block": true,
-   "relief": "lab"
+   "relief": "lab",
+   "block": true
   },
   {
    "name": "bench_3",
@@ -109,8 +114,8 @@
     0.77,
     0.78
    ],
-   "block": true,
-   "relief": "lab"
+   "relief": "lab",
+   "block": true
   },
   {
    "name": "hoods",
@@ -129,8 +134,8 @@
     0.34,
     0.37
    ],
-   "block": true,
-   "relief": "rack"
+   "relief": "rack",
+   "block": true
   },
   {
    "name": "fridges",
@@ -149,8 +154,8 @@
     0.77,
     0.78
    ],
-   "block": true,
-   "relief": "rack"
+   "relief": "rack",
+   "block": true
   },
   {
    "name": "terminal",
@@ -270,9 +275,9 @@
     1.594
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 250,
    "energy": 1,
@@ -318,9 +323,9 @@
     -4.425
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 210,
    "energy": 0.72,
@@ -366,9 +371,9 @@
     4.425
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 210,
    "energy": 0.72,
@@ -698,9 +703,9 @@
    ],
    "to": "lz_tank_hall",
    "spawn": "from_lz_research",
-   "locked": true,
    "passage": "split",
-   "sign": "TANK HALL"
+   "sign": "TANK HALL",
+   "locked": true
   }
  ],
  "spawns": {
@@ -1302,7 +1307,7 @@
    "do": [
     {
      "do": "message",
-     "text": "The pressure door is locked. I need the coolant bypass sequence from Observation.",
+     "text": "Locked. There's a note by the reader. ‘Coolant bypass sequence kept in Observation.’",
      "arg": ""
     },
     {
@@ -1323,17 +1328,17 @@
   ],
   "db": -20
  },
- "services": "clinic",
  "reflect": [
   {
    "id": "floor",
    "depthFloor": true,
-   "strength": 0.26,
-   "blur": 3,
+   "strength": 0.05,
+   "blur": 6,
    "rise": 8,
    "fade": 0.72,
    "tint": 0.55,
    "cover": 0.9
   }
- ]
+ ],
+ "services": "clinic"
 }

@@ -1,5 +1,10 @@
 {
  "id": "lz_decontamination",
+ "environment": {
+  "exposure": -0.25,
+  "brightness": 0.68,
+  "lights": "sync"
+ },
  "floor": [
   [
    -1.3,
@@ -125,6 +130,66 @@
     0.3
    ],
    "block": true
+  },
+  {
+   "name": "suit_rail",
+   "pos": [
+    1.22,
+    0,
+    -1.47
+   ],
+   "size": [
+    1.52,
+    2.24,
+    0.39
+   ],
+   "color": [
+    0.8,
+    0.34,
+    0.06
+   ],
+   "block": true,
+   "rot": -90
+  },
+  {
+   "name": "suit_spare",
+   "pos": [
+    1.22,
+    0,
+    -3.93
+   ],
+   "size": [
+    0.76,
+    2.24,
+    0.39
+   ],
+   "color": [
+    0.86,
+    0.18,
+    0.04
+   ],
+   "block": true,
+   "rot": -90
+  },
+  {
+   "name": "washbay",
+   "pos": [
+    -0.96,
+    0,
+    -1.31
+   ],
+   "size": [
+    1.64,
+    1.94,
+    0.56
+   ],
+   "color": [
+    0.38,
+    0.42,
+    0.44
+   ],
+   "block": true,
+   "rot": 90
   }
  ],
  "lights": [
@@ -135,12 +200,12 @@
     -2.5
    ],
    "color": [
-    0.638,
-    0,
-    0
+    1,
+    0.31,
+    0.22
    ],
    "power": 200,
-   "energy": 1,
+   "energy": 1.08,
    "range": 6
   },
   {
@@ -150,12 +215,12 @@
     -4.95
    ],
    "color": [
-    0.638,
-    0,
-    0
+    0.59,
+    0.77,
+    0.94
    ],
    "power": 200,
-   "energy": 1,
+   "energy": 0.88,
    "range": 6
   },
   {
@@ -165,13 +230,28 @@
     0.1
    ],
    "color": [
-    0.638,
-    0,
-    0
+    1,
+    0.3,
+    0.2
    ],
    "power": 200,
-   "energy": 1,
+   "energy": 0.93,
    "range": 6
+  },
+  {
+   "pos": [
+    -0.65,
+    1.66,
+    -1.34
+   ],
+   "color": [
+    0.6,
+    0.79,
+    0.89
+   ],
+   "energy": 0.18,
+   "range": 2.2,
+   "power": 20
   }
  ],
  "cameras": [
@@ -219,16 +299,16 @@
   {
    "id": "b",
    "pos": [
-    1.35,
-    1.05,
-    -0.6
+    0.41,
+    1.15,
+    0.04
    ],
    "look": [
-    0.05,
-    0.9,
+    -0.06,
+    1.01,
     -4.4
    ],
-   "fov": 55,
+   "fov": 56,
    "zone": [
     [
      -1.3,
@@ -247,15 +327,48 @@
      -2.25
     ],
     [
-     1.4,
-     -7.725
+     1.45,
+     -5.36
     ],
     [
      -1.3,
-     -7.725
+     -5.36
     ]
    ],
    "aim_zone": true,
+   "locked": true
+  },
+  {
+   "id": "c",
+   "pos": [
+    -1.23,
+    2.77,
+    -6.62
+   ],
+   "look": [
+    0.12,
+    0.64,
+    -6.5
+   ],
+   "fov": 72,
+   "zone": [
+    [
+     -1.3,
+     -5.13
+    ],
+    [
+     1.45,
+     -5.13
+    ],
+    [
+     1.45,
+     -7.75
+    ],
+    [
+     -1.3,
+     -7.75
+    ]
+   ],
    "locked": true
   }
  ],
@@ -282,13 +395,13 @@
    ],
    "to": "lz_tank_room",
    "spawn": "from_storage",
-   "sign": "04  /  LAB",
-   "hatch": "red",
    "look": {
     "type": "swing",
-    "hinge": 625,
-    "push": true
-   }
+    "push": true,
+    "hinge": 625
+   },
+   "hatch": "red",
+   "sign": "04  /  LAB"
   },
   {
    "id": "to_lz_corridor",
@@ -312,12 +425,12 @@
    ],
    "to": "lz_corridor",
    "spawn": "from_lab_storage",
-   "sign": "03  /  B4",
-   "hatch": "red",
    "look": {
     "type": "swing",
     "hinge": 95
-   }
+   },
+   "hatch": "red",
+   "sign": "03  /  B4"
   }
  ],
  "spawns": {
@@ -338,10 +451,10 @@
    "kind": "zombie",
    "body": "decontamination_worker",
    "pos": [
-    0,
-    -2.05
+    -0.31,
+    -5.89
    ],
-   "yaw": -180,
+   "yaw": 0,
    "down": true
   }
  ],
@@ -350,12 +463,22 @@
    "id": "data_case",
    "type": "data_case",
    "pos": [
-    0.85,
-    0,
+    1.345,
+    1.28,
     -6.6
    ],
    "yaw": -90,
    "state": "sealed"
+  },
+  {
+   "id": "wash_barrier",
+   "type": "pvc_strips",
+   "pos": [
+    0.075,
+    0,
+    -5.22
+   ],
+   "yaw": 0
   }
  ],
  "areas": [
@@ -386,9 +509,9 @@
    "id": "gas1",
    "preset": "gas",
    "pos": [
-    1.45,
-    1.17,
-    -6.62
+    1.29,
+    1.56,
+    -6.105
    ],
    "normal": [
     -1,
@@ -401,9 +524,9 @@
    "id": "gas2",
    "preset": "gas",
    "pos": [
-    1.45,
-    1.34,
-    -3.24
+    1.29,
+    1.56,
+    -2.875
    ],
    "normal": [
     -1,
@@ -416,9 +539,9 @@
    "id": "gas2_2",
    "preset": "gas",
    "pos": [
-    -1.3,
-    1.36,
-    -0.06
+    -1.14,
+    1.56,
+    0.355
    ],
    "normal": [
     1,
@@ -431,9 +554,9 @@
    "id": "gas2_3",
    "preset": "gas",
    "pos": [
-    1.45,
-    1.39,
-    0.23
+    1.29,
+    1.56,
+    0.355
    ],
    "normal": [
     -1,
@@ -446,9 +569,9 @@
    "id": "gas1_2",
    "preset": "gas",
    "pos": [
-    -1.3,
-    1.5,
-    -2.4
+    -1.14,
+    1.56,
+    -2.875
    ],
    "normal": [
     1,
@@ -461,9 +584,9 @@
    "id": "gas1_3",
    "preset": "gas",
    "pos": [
-    -1.3,
-    1.51,
-    -5.79
+    -1.14,
+    1.56,
+    -6.105
    ],
    "normal": [
     1,
@@ -493,19 +616,19 @@
     "what": "prop",
     "id": "decontamination_control_panel"
    },
-   "do": [
-    {
-     "do": "message",
-     "text": "DECON_ALREADY_RUN",
-     "arg": ""
-    }
-   ],
    "if": [
     {
      "is": "var",
      "var": "decontamination_activated",
      "op": "==",
      "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "DECON_ALREADY_RUN",
+     "arg": ""
     }
    ]
   },
@@ -515,6 +638,14 @@
     "what": "prop",
     "id": "decontamination_control_panel"
    },
+   "if": [
+    {
+     "is": "var",
+     "var": "decontamination_activated",
+     "op": "==",
+     "value": 0
+    }
+   ],
    "do": [
     {
      "do": "ask",
@@ -542,14 +673,6 @@
      ],
      "room": ""
     }
-   ],
-   "if": [
-    {
-     "is": "var",
-     "var": "decontamination_activated",
-     "op": "==",
-     "value": 0
-    }
    ]
   },
   {
@@ -570,7 +693,7 @@
    "do": [
     {
      "do": "ask",
-     "text": "Break the containment seal?",
+     "text": "The data core is locked in place. Scan your fingerprint to release it?",
      "no_var": ""
     },
     {
@@ -653,7 +776,7 @@
  "ambience": {
   "sound": "fluid",
   "pos": [
-   -1.0,
+   -1,
    -3.6
   ],
   "db": -15

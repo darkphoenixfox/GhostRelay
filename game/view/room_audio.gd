@@ -8,7 +8,8 @@ const LOOPS := ["server", "motor", "fluid", "vent"]
 const Library = preload("res://game/rooms/library.gd")
 const FOLEY := "res://assets/sfx/contacts/"
 const FLOORS := ["steel", "tile", "rubber", "concrete"]
-const IMPACTS := ["office_chair", "plastic_chair", "range_target"]
+const IMPACTS := ["office_chair", "plastic_chair", "range_target", "flesh"]
+var _last_flesh := -1
 var _last_step := -1
 var surface := ""
 var source := Vector2.ZERO
@@ -30,7 +31,7 @@ func _ready() -> void:
 			var id := "%s_%d" % [key, i]
 			samples[id] = load(FOLEY + id + ".wav")
 	for key in IMPACTS:
-		for suffix in ["", "_fall"]:
+		for suffix in (["", "_fall", "_1", "_2"] if key == "flesh" else ["", "_fall"]):
 			samples[key + suffix] = load(FOLEY + key + suffix + ".wav")
 	bed = _player()
 	for i in 16:
@@ -125,6 +126,15 @@ func impact(ev: Dictionary) -> void:
 	var energy := clampf(log(1.0 + 0.5 * mass * speed * speed) / log(201.0), 0.0, 1.0)
 	var db := lerpf(-18.0, -3.0, energy) - linear_to_db(maxf(1.0, _ear.distance_to(at) / 3.0))
 	var preset: String = Library.mesh(ev.get("mesh_kind", "")).get("impact_sound", "")
+	if ev.get("impact_sound", "") != "":
+		preset = ev.impact_sound
+	if preset == "flesh":
+		if ev.type == "mesh_hit":
+			_last_flesh = (_last_flesh + randi_range(1, 2)) % 3
+			_play(samples[["flesh", "flesh_1", "flesh_2"][_last_flesh]], at, db, randf_range(0.94, 1.04))
+		else:
+			_play(samples.flesh_fall, at, db - 4.0, randf_range(0.93, 1.02))
+		return
 	if preset in IMPACTS:
 		var fall: bool = ev.type == "mesh_knock" and speed >= 1.2
 		_play(samples[preset + ("_fall" if fall else "")], at, db, randf_range(0.985, 1.015))

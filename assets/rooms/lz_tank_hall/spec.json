@@ -1,5 +1,10 @@
 {
  "id": "lz_tank_hall",
+ "environment": {
+  "exposure": 0.16,
+  "brightness": 1,
+  "lights": "sync"
+ },
  "floor": [
   [
    -5,
@@ -49,9 +54,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "vat_01_base",
@@ -70,9 +75,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "vat_02_base",
@@ -91,9 +96,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "vat_10_base",
@@ -112,9 +117,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "vat_11_base",
@@ -133,9 +138,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "vat_12_base",
@@ -154,9 +159,9 @@
     0.34,
     0.37
    ],
-   "block": true,
    "relief": "vat",
-   "vessel": true
+   "vessel": true,
+   "block": true
   },
   {
    "name": "glass_floor",
@@ -257,9 +262,9 @@
     -0.932
    ],
    "color": [
-    0.6,
-    1,
-    0.55
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 250,
    "energy": 1.2,
@@ -305,9 +310,9 @@
     -3.763
    ],
    "color": [
-    0.6,
-    1,
-    0.55
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 150,
    "energy": 0.55,
@@ -353,9 +358,9 @@
     -3.763
    ],
    "color": [
-    0.6,
-    1,
-    0.55
+    0.98,
+    0.92,
+    0.84
    ],
    "power": 150,
    "energy": 0.55,
@@ -730,23 +735,6 @@
     "on": "enemy_dead",
     "enemy": ""
    },
-   "do": [
-    {
-     "do": "music",
-     "track": ""
-    },
-    {
-     "do": "message",
-     "text": "Under the grey wire, they both have your face.",
-     "arg": ""
-    },
-    {
-     "do": "set",
-     "var": "met_relapse",
-     "value": 1
-    }
-   ],
-   "once": true,
    "if": [
     {
      "is": "enemies",
@@ -759,7 +747,19 @@
      "op": "==",
      "value": 2
     }
-   ]
+   ],
+   "do": [
+    {
+     "do": "music",
+     "track": ""
+    },
+    {
+     "do": "set",
+     "var": "met_relapse",
+     "value": 1
+    }
+   ],
+   "once": true
   },
   {
    "when": {
@@ -848,7 +848,7 @@
     },
     {
      "do": "music",
-     "track": "boss_1.ogg"
+     "track": "born_twice.ogg"
     },
     {
      "do": "cinematic",
@@ -917,7 +917,7 @@
    "do": [
     {
      "do": "music",
-     "track": "boss_1.ogg"
+     "track": "born_twice.ogg"
     }
    ]
   },
@@ -933,6 +933,32 @@
      "track": ""
     }
    ]
+  },
+  {
+   "name": "Inspect either fallen Relapse",
+   "when": {
+    "on": "inspect_body",
+    "enemy": [
+     "relapse_1",
+     "relapse_2"
+    ]
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "met_relapse",
+     "op": "==",
+     "value": 1
+    }
+   ],
+   "do": [
+    {
+     "do": "message",
+     "text": "Under the grey wire, they both have your face.",
+     "arg": ""
+    }
+   ],
+   "once": true
   }
  ],
  "foot_surface": "steel",
@@ -944,6 +970,18 @@
   ],
   "db": -15
  },
+ "reflect": [
+  {
+   "id": "floor",
+   "depthFloor": true,
+   "strength": 0.05,
+   "blur": 6,
+   "rise": 8,
+   "fade": 0.72,
+   "tint": 0.55,
+   "cover": 0.9
+  }
+ ],
  "containment": {
   "subject": "vat_01_base",
   "enemy": "relapse_1",
@@ -956,17 +994,5 @@
    }
   ]
  },
- "services": "clinic",
- "reflect": [
-  {
-   "id": "floor",
-   "depthFloor": true,
-   "strength": 0.26,
-   "blur": 3,
-   "rise": 8,
-   "fade": 0.72,
-   "tint": 0.55,
-   "cover": 0.9
-  }
- ]
+ "services": "clinic"
 }

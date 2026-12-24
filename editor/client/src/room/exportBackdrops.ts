@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { DEPTH_FAR, H, W, type Camera, type RoomSpec } from "../../../shared/schema.ts";
 import { buildLights, buildRoom, cutWalls, dispose, gradientRig, type Shading } from "./scene";
+import { subwayDepth } from "./subwayDepth";
 
 const depthMaterial = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
@@ -130,14 +131,18 @@ export async function renderBackdrops(spec: RoomSpec, shading: Shading, onProgre
     const rig = gradient ? gradientRig(spec, c.pos, shading) : null;
     look.fog = rig?.fog ?? null;
     if (rig?.lamp) look.add(rig.lamp);
+    const restoreLook = subwayDepth(spec, c, room, cam);
     renderer.render(look, cam);
+    restoreLook?.();
     if (rig?.lamp) look.remove(rig.lamp);
     look.fog = null;
     const colour = await new Promise<Blob>((ok, bad) => renderer.domElement.toBlob((b) => (b ? ok(b) : bad(new Error("PNG failed"))), "image/png"));
     out.push({ name: `cam_${c.id}.png`, blob: colour });
     onProgress(`camera ${c.id}: depth`);
     exact.setSize(W, H, false);
+    const restore = subwayDepth(spec, c, depth, cam);
     out.push({ name: `cam_${c.id}_depth.png`, blob: await toPng(readExact(exact, depth, cam, W, H), W, H) });
+    restore?.();
     if (glassProps) {
       onProgress(`camera ${c.id}: glass`);
       exact.setSize(W * 2, H * 2, false);

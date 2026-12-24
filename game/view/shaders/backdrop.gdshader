@@ -6,6 +6,11 @@ render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled, fog_di
 
 uniform sampler2D backdrop : source_color, filter_linear;
 uniform sampler2D depth_map : filter_nearest;   // RGB = 24-bit planar depth, R high byte
+uniform bool dark_room = false;
+uniform bool torch_on = false;
+uniform vec3 torch_origin;
+uniform vec3 torch_direction;
+uniform bool floor_only_depth = false;
 uniform float depth_far = 64.0;
 uniform float depth_bias = 0.03;   // metres pushed back, so the shadow catcher's surfaces draw on top (D-033)
 // See-through glass (D-042): where the mask shows glass, the depth written is
@@ -86,6 +91,14 @@ void fragment() {
 		p = vec3(255.0);   // nothing is known to lie behind it: as far as the depth goes
 	}
 	float d = (p.r * 65536.0 + p.g * 256.0 + p.b) / 16777215.0 * depth_far + depth_bias;
+	// In open arenas the offline wall ends can occlude visible floor.
+	// Intersect the camera ray at unit axial depth with the y=0 plane.
+	if (floor_only_depth) {
+		vec4 r = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
+		float down = -(mat3(INV_VIEW_MATRIX) * (r.xyz / -r.z)).y;
+		surface = min(depth_far, CAMERA_POSITION_WORLD.y / max(0.00001, down));
+		d = surface + depth_bias;
+	}
 	// The map already stores axial distance, so view z = -d and clip w = d.
 	// Keep the same scalar calculation in the depth prepass and colour pass.
 	// Reconstructing a ray here can round differently between shader variants.
@@ -95,6 +108,17 @@ void fragment() {
 #else
 	DEPTH = z;
 #endif
+	if (dark_room) {
+		float light = 0.035;
+		if (torch_on) {
+			vec4 beam_ray = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
+			vec3 delta = (INV_VIEW_MATRIX * vec4(beam_ray.xyz / -beam_ray.z * surface, 1.0)).xyz - torch_origin;
+			float dist = max(length(delta), 0.001);
+			float cone = smoothstep(0.78, 0.97, dot(delta / dist, torch_direction));
+			light += 0.34 * (1.0 - smoothstep(1.0, 2.8, dist)) + 1.65 * cone * (1.0 - smoothstep(2.0, 9.0, dist));
+		}
+		ALBEDO *= light;
+	}
 	if (reflect_count > 0) {
 		float ms[4];
 		ms[0] = texture(reflect_mask0, uv).r;

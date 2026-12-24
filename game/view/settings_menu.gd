@@ -1,12 +1,5 @@
-## The settings menu (D-154), opened from the terminal or with Esc:
-## sound effects and music volume, how much your clothes reflect, the
-## antialiasing (D-342), the pad's buttons (D-351:
-## its own page, ButtonsPage),
-## the pickup window's wait on or off (D-278), restart the level,
-## exit. The game is paused under it (the tree's pause); this node and the
-## Audio autoload keep running. Up / down pick a row, left / right change it,
-## INTERACT chooses, CANCEL or BACK closes.
-extends CanvasLayer
+## Interactive Settings tab. The terminal owns navigation and the pause.
+extends Control
 
 const UI = preload("res://core/ui/ui.gd")
 const Buttons = preload("res://game/sim/buttons.gd")
@@ -14,22 +7,22 @@ const ButtonHints = preload("res://game/view/button_hints.gd")
 const NeonPanel = preload("res://game/view/neon_panel.gd")
 const ButtonsPage = preload("res://game/view/buttons_page.gd")
 
-signal closed
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_AA", "SET_RESOLUTION", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_OUTPUT", "SET_AA", "SET_RESOLUTION", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
-const AA := 3
-const RESOLUTION := 4
-const BUTTONS := 5
-const PICK_WAIT := 6
-const RESTART := 7
-const EXIT := 8
+const OUTPUT := 3
+const AA := 4
+const RESOLUTION := 5
+const BUTTONS := 6
+const PICK_WAIT := 7
+const RESTART := 8
+const EXIT := 9
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.061      # (nine rows between the title and the hints)
+const ROW_STEP := 0.066      # (ten rows between the title and the hints)
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
 const BEEP_DB := -8.0
@@ -39,6 +32,7 @@ const OFF := Color(0.55, 0.95, 1.0, 0.16)
 var at := 0
 var _names: Array[Label] = []
 var _bars: Array = []          # per volume row: its STEPS segments
+var _output: Label
 var _resolution: Label
 var _aa: Label
 var _pick_wait: Label
@@ -46,45 +40,46 @@ var _buttons: Label
 var _page: Control
 var _prev := 0
 var _held := 0.0
-var _opened := -1
+
 
 
 func _init() -> void:
-	layer = 30
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var box := NeonPanel.new()
-	_anchor(box, 0.27, 0.73, 0.16, 0.84)
+	size = Vector2(1920, 1080)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := NeonPanel.new(NeonPanel.SMALL)
+	box.position = Vector2(843, 182)
+	box.size = Vector2(997, 820)
 	add_child(box)
-	var title := UI.label(tr("SET_TITLE"), 48, ON)
-	_anchor(title, 0.0, 1.0, 0.09, 0.2)
+	var title := UI.label(tr("SET_TITLE"), 38, ON)
+	_anchor(title, 0.0, 1.0, 0.05, 0.135)
 	box.add_child(title)
 	for i in ROWS.size():
-		var top := 0.225 + i * ROW_STEP
+		var top := 0.17 + i * ROW_STEP
 		var action := i >= RESTART
-		var l := UI.label(tr(ROWS[i]), 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER if action else HORIZONTAL_ALIGNMENT_LEFT)
+		var l := UI.label(tr(ROWS[i]), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER if action else HORIZONTAL_ALIGNMENT_LEFT)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_anchor(l, 0.12, 0.88 if action else 0.55, top, top + ROW_STEP)
+		_anchor(l, 0.08, 0.92 if action else 0.555, top, top + ROW_STEP)
 		box.add_child(l)
 		_names.append(l)
 		if i <= SHINE:
 			var segs := []
 			for s in Settings.STEPS:
 				var r := ColorRect.new()
-				var x := 0.56 + s * 0.032
+				var x := 0.60 + s * 0.032
 				_anchor(r, x, x + 0.024, top + 0.013, top + 0.057)
 				box.add_child(r)
 				segs.append(r)
 			_bars.append(segs)
-		elif i == RESOLUTION or i == AA or i == PICK_WAIT or i == BUTTONS:
-			var v := UI.label("", 36, ON, HORIZONTAL_ALIGNMENT_RIGHT)
+		elif i == OUTPUT or i == RESOLUTION or i == AA or i == PICK_WAIT or i == BUTTONS:
+			var v := UI.label("", 22 if i == OUTPUT else 30, ON, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_anchor(v, 0.45 if i == AA else 0.5, 0.88, top, top + ROW_STEP)
+			_anchor(v, 0.37 if i == OUTPUT else (0.45 if i == AA else 0.5), 0.92, top, top + ROW_STEP)
 			box.add_child(v)
-			if i == AA:
+			if i == OUTPUT:
+				_output = v
+				v.clip_text = true
+				v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			elif i == AA:
 				_aa = v
 			elif i == RESOLUTION:
 				_resolution = v
@@ -96,12 +91,11 @@ func _init() -> void:
 	hints.setup([[["interact"], tr("SET_HINT_SELECT")], [["cancel"], tr("INV_HINT_BACK")]], 2)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_anchor(row, 0.0, 1.0, 0.83, 0.91)
+	_anchor(row, 0.0, 1.0, 0.86, 0.94)
 	row.add_child(hints)
 	box.add_child(row)
 	_page = ButtonsPage.new()
 	add_child(_page)
-	visible = false
 
 
 static func _anchor(c: Control, l: float, r: float, t: float, b: float) -> void:
@@ -118,52 +112,36 @@ static func _anchor(c: Control, l: float, r: float, t: float, b: float) -> void:
 
 func open() -> void:
 	at = 0
-	_prev = PlayerInput.menu_mask(0)   # what is held now is not a press
+	_prev = PlayerInput.menu_mask(0)
 	_held = 0.0
-	_opened = Engine.get_process_frames()
-	visible = true
 	_page.visible = false
-	get_tree().paused = true
 	_show()
 
 
-func close() -> void:
-	if not visible:
-		return
-	visible = false
-	Settings.save()
-	get_tree().paused = false
-	closed.emit()
+func editing_controls() -> bool:
+	return _page.visible
 
 
-func _process(delta: float) -> void:
-	if not visible or Engine.get_process_frames() == _opened:
-		return
+func tick(delta: float) -> void:
 	if _page.visible:
 		if not _page.tick(delta):
 			_prev = PlayerInput.menu_mask(0)
 			_show()
 		return
-	if PlayerInput.back_pressed():
-		close()
-		return
 	var m := PlayerInput.menu_mask(0)
 	var pressed := m & ~_prev
 	_prev = m
 	var dirs := Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT
-	if m & dirs and pressed & dirs == 0 and not (at == RESOLUTION and m & (Buttons.LEFT | Buttons.RIGHT)):   # a held direction repeats
+	if m & dirs and pressed & dirs == 0 and not (at in [RESOLUTION, OUTPUT] and m & (Buttons.LEFT | Buttons.RIGHT)):   # a held direction repeats
 		_held += delta
 		if _held >= REPEAT_AFTER:
 			_held -= REPEAT_EVERY
 			pressed |= m & dirs
 	elif pressed & dirs or m & dirs == 0:
 		_held = 0.0
-	if pressed & Buttons.CANCEL:
-		close()
-		return
 	if pressed & (Buttons.UP | Buttons.DOWN):
 		at = posmod(at + (1 if pressed & Buttons.DOWN else -1), ROWS.size())
-		Audio.play_pool("beep", BEEP_DB - 7.0, 0.9)
+		Audio.terminal_beep(BEEP_DB - 7.0, 0.9)
 	var step := (1 if pressed & Buttons.RIGHT else 0) - (1 if pressed & Buttons.LEFT else 0)
 	if step != 0:
 		match at:
@@ -173,6 +151,8 @@ func _process(delta: float) -> void:
 				Settings.music = clampi(Settings.music + step, 0, Settings.STEPS)
 			SHINE:
 				Settings.shine = clampi(Settings.shine + step, 0, Settings.STEPS)
+			OUTPUT:
+				Settings.step_output(step)
 			RESOLUTION:
 				_step_resolution(step)
 			AA:
@@ -181,28 +161,30 @@ func _process(delta: float) -> void:
 				Settings.pick_wait = not Settings.pick_wait
 		if at <= PICK_WAIT:
 			Settings.apply()
-			Audio.play_pool("beep", BEEP_DB)   # (at the new level, when it is the sound effects')
+			Audio.terminal_beep(BEEP_DB)   # (at the new level, when it is the sound effects')
 	if pressed & Buttons.JUMP:
 		match at:
+			OUTPUT:
+				Settings.step_output(1)
+				Audio.terminal_beep(BEEP_DB)
 			RESOLUTION:
 				_step_resolution(1)
 				Settings.apply()
-				Audio.play_pool("beep", BEEP_DB)
+				Audio.terminal_beep(BEEP_DB)
 			AA:
 				Settings.aa = posmod(Settings.aa + 1, Settings.AA_MODES.size())
 				Settings.apply()
-				Audio.play_pool("beep", BEEP_DB)
+				Audio.terminal_beep(BEEP_DB)
 			PICK_WAIT:
 				Settings.pick_wait = not Settings.pick_wait
 				Settings.apply()
-				Audio.play_pool("beep", BEEP_DB)
+				Audio.terminal_beep(BEEP_DB)
 			BUTTONS:
 				_page.open()
-				Audio.play_pool("beep", BEEP_DB)
+				Audio.terminal_beep(BEEP_DB)
 				_show()
 				return
 			RESTART:
-				close()
 				restart.emit()
 				return
 			EXIT:
@@ -218,6 +200,9 @@ func _step_resolution(step: int) -> void:
 
 
 func _show() -> void:
+	var device := AudioServer.output_device
+	_output.text = "<  %s  >" % (tr("SET_OUTPUT_DEFAULT") if device == "Default" else device)
+	_output.modulate.a = 1.0 if at == OUTPUT else 0.6
 	var pixels := Settings.render_size()
 	_resolution.text = "<  %d × %d  >" % [pixels.x, pixels.y]
 	_resolution.modulate.a = 1.0 if at == RESOLUTION else 0.6

@@ -18,3 +18,7 @@ reports/
 
 # Room builder data for the layered PSDs (D-032), rebuilt with the room
 assets/source/rooms/*/*.npz
+
+# Partial room image writes and Windows replacements of loaded extensions
+assets/rooms/*/*.png.tmp-*
+addons/dualsense/~*.dll~*.TMP

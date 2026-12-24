@@ -1,12 +1,12 @@
 # B3 north corridor (`lz_north_b3`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Links the B4 lift, observation, the west corridor, maintenance and the checkpoint.
 
 ## The room
 
-White research panels break at the junctions. A security camera hangs by its cable. Frosted door labels and dirty tracks distinguish the five branches.
+The B4 lift faces a north wing directory. An overturned instrument trolley and spilled vials interrupt the route to Observation. The broken north window opens onto the Lowtide lift shaft. The cold inspection light on the lintel catches fractured glass, guide rails and ropes. A caged amber marker lights the east return beside the counterweight. The rest falls into shadow. Two failed ceiling lights leave a gap between the lit ends. A blood trail crosses the broken glass and ends under the red Maintenance threshold.
 
 The floor spans 16 m east to west and 3.2 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -22,7 +22,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (0.183, 2.78, -0.82) looking at (-5.248, 0.01, 0.385), field of view 46.1 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (0.18, 2.4, -0.79) looking at (-5.24, 0.78, 0.28), field of view 48 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show observation at the west end and the nearby turn into the west corridor.
 
@@ -35,26 +35,19 @@ In view, nearest first
 
 ## Camera b
 
-From (-5.517, 2.55, 0.58) looking at (-0.043, 0.055, -0.273), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-5.517, 1.11, 0.75) looking at (-0.043, 0.76, -0.27), field of view 44 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Keep the stairwell threshold readable across the junction.
 
-In view, nearest first
-
-- camera (left, 3.2 m)
-- B4 lift (left, 4.0 m)
-- B3 ladder (right, 10.8 m)
-- Orison checkpoint door (center, 13.6 m)
-
 ## Camera c
 
-From (-0.183, 2.78, -0.38) looking at (5.315, 0.084, 0.179), field of view 44.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (0.64, 1.48, 0.24) looking at (5.47, 0.76, -0.07), field of view 48 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the checkpoint straight ahead with the maintenance turn on the right.
 
 In view, nearest first
 
-- B3 ladder (right, 5.9 m)
+- Maintenance door (right, 5.9 m)
 - Orison checkpoint door (center, 8.3 m)
 
 ## Paint notes

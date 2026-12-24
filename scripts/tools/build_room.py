@@ -170,14 +170,27 @@ def build(spec):
     face = list(range(len(verts)))
     if signed_area([(v.x, v.y) for v in verts]) < 0:
         face.reverse()
-    mesh_object("floor", verts, [tuple(face)], fmat)
+    baked = spec.get("baked", {})
+    if not any(step.get("cut") == "floor" for step in spec.get("architecture", {}).get("steps", [])):
+        mesh_object("floor", verts, [tuple(face)], fmat)
+    for i, surface in enumerate(baked.get("surfaces", [])):
+        points = [b(p) for p in surface["vertices"]]
+        triangles = [(j, j+1, j+2) for j in range(0, len(points), 3)]
+        mesh_object(surface["id"], points, triangles, material("guide%d" % i, surface["color"]))
     # Walls: a slab outside every edge of the outline; a ceiling on top.
     wall_h = spec.get("wall_h", 3.2)
     cmat = material("ceiling", cols.get("ceiling", (0.05, 0.05, 0.06)), rough=0.9)
     cverts = [b((x, wall_h, z)) for x, z in floor]
-    mesh_object("ceiling", cverts, [tuple(reversed(face))], cmat)
+    if not spec.get("outdoor"):
+        mesh_object("ceiling", cverts, [tuple(reversed(face))], cmat)
     ccw = signed_area(floor) > 0   # in x, z
+    walls = spec.get("architecture", {}).get("walls", [])
     for i in range(len(floor)):
+        wall = walls[i] if i < len(walls) else {}
+        height = wall.get("height", wall_h)
+        if not height:
+            continue
+        paint = material("wall%d" % i, wall["color"]) if "color" in wall else wmat
         (ax, az), (bx, bz) = floor[i], floor[(i + 1) % len(floor)]
         ex, ez = bx - ax, bz - az
         ln = math.hypot(ex, ez)
@@ -185,8 +198,8 @@ def build(spec):
         nx, nz = (ez / ln, -ex / ln) if ccw else (-ez / ln, ex / ln)
         t = 0.2
         p = [(ax, az), (bx, bz), (bx + nx * t, bz + nz * t), (ax + nx * t, az + nz * t)]
-        vs = [b((x, 0.0, z)) for x, z in p] + [b((x, wall_h, z)) for x, z in p]
-        w = mesh_object("wall%d" % i, vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], wmat)
+        vs = [b((x, 0.0, z)) for x, z in p] + [b((x, height, z)) for x, z in p]
+        w = mesh_object("wall%d" % i, vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], paint)
         w["edge"] = (ax, az, nx, nz)   # where it stands and which way is out: cut for a camera behind it (D-313)
     for i, pr in enumerate(spec.get("props", [])):
         m = material(pr.get("name", "prop%d" % i), pr.get("color", (0.3, 0.3, 0.3)), emit=pr.get("emit", 0.0),
@@ -255,7 +268,7 @@ def camera(c):
 NONE = 255   # no object hit (the sky beyond)
 
 
-def depth_png(cam, bvh, path, owner=None, layers=None, walkable=None):
+def depth_png(cam, bvh, path, owner=None, layers=None, walkable=None, reflection=None):
     """Planar depth per pixel by ray casts, packed 24-bit into RGB.
 
     With `layers` (a path), also saves for the layered PSD (D-032): which
@@ -277,14 +290,25 @@ def depth_png(cam, bvh, path, owner=None, layers=None, walkable=None):
         y = (py / H * 2.0 - 1.0) * ty
         return bvh.ray_cast(origin, (rot @ Vector((x, y, -1.0))).normalized(), 300.0)
 
+    mask = np.zeros((H, W), dtype=np.float32) if reflection else None
     for j in range(H):               # j = 0 is the bottom row (Blender's pixel order)
         for i in range(W):
             hit = cast(i + 0.5, j + 0.5)
             out[j, i] = (hit[0] - origin).dot(fwd) if hit[0] is not None else DEPTH_FAR
+            if reflection and hit[2] is not None:
+                mask[j, i] = reflection[0][hit[2]]
             if layers and hit[0] is not None:
                 ids[j, i] = owner[hit[2]]
                 if walkable is not None:
                     walk[j, i] = walkable(hit[0].x, -hit[0].y) and abs(hit[0].z) < 0.01
+    if reflection:
+        img = bpy.data.images.new("reflection", W, H, alpha=False, float_buffer=False)
+        img.colorspace_settings.name = "Non-Color"
+        img.pixels.foreach_set(np.repeat(mask.ravel(), 4))
+        img.filepath_raw = str(reflection[1])
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
     if layers:
         # Edges: where a neighbour shows another object, four sub-pixel rays.
         diff = np.zeros((H, W), dtype=bool)
@@ -442,6 +466,8 @@ def main():
     os.makedirs(src, exist_ok=True)
     obstacles = [_footprint(sd) for pr in spec.get("props", []) if pr.get("block", False) for sd in _solids(pr)]
 
+    obstacles.extend(spec.get("baked", {}).get("blocks", []))
+
     def walkable(x, z):
         return _inside(spec["floor"], x, z) and not any(_inside(o, x, z) for o in obstacles)
     sc = bpy.context.scene
@@ -467,11 +493,21 @@ def main():
             import_file(os.path.join(folder, "cam_%s%s.png" % (c["id"], kind)), folder)
         glass_pngs(co, spec, folder, c["id"])
         print("camera", c["id"], "done")
+    # Rebuild the approved painted gate depths after standard greybox exports.
+    if not json_only and spec["id"] == "lt_subway":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import subway_gates
+        for c in spec["cameras"]:
+            if renders_only and only is not None and c["id"] not in only:
+                continue
+            if subway_gates.matches(spec, c):
+                subway_gates.bake(spec, c, folder)
     if renders_only:
         return
     room = {
         "id": spec["id"],
         "floor": spec["floor"],
+        **({"walls": spec["architecture"]["walls"], "surfaces": spec["baked"]["surfaces"]} if "architecture" in spec else {}),
         "obstacles": obstacles,
         "cameras": cams,
         "doors": spec.get("doors", []),
@@ -479,9 +515,10 @@ def main():
         "items": spec.get("items", []),   # pickups (D-057): kind, pos [x, y, z], yaw
         # D-152: 3D meshes, areas, events and the room's own panels, as the editor wrote them;
         # D-202: particle emitters
-        **{k: spec[k] for k in ("meshes", "areas", "emitters", "events", "panels", "containment", "return_kind", "return_chance") if spec.get(k) or (k == "return_chance" and k in spec)},
+        **{k: spec[k] for k in ("outdoor", "light_item", "meshes", "areas", "emitters", "events", "panels", "containment", "return_kind", "return_chance") if spec.get(k) or (k == "return_chance" and k in spec)},
         "spawns": spec.get("spawns", {}),
-        "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0),
+        "lights": [{"pos": li["pos"], "color": li.get("color", [1, 1, 1]), "energy": li.get("energy", 1.0) * (spec["environment"].get("brightness", 1)
+                        if spec.get("environment", {}).get("lights") == "sync" else 1),
                     "range": li.get("range", 8.0)} for li in spec.get("lights", [])],
         "depth_far": DEPTH_FAR,
         # The room as boxes, for the shadow catcher (D-033).

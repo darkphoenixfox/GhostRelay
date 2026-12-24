@@ -11,7 +11,7 @@ import { deriveRoom, ID_RE, sanitizeSpec, sanitizeWorld, toJson, type RoomSpec, 
 import { renameInEvents } from "../../shared/events.ts";
 import { emptyLibrary, sanitizeLibrary, SCENE_RE, type Library } from "../../shared/library.ts";
 
-export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_glass|_behind|_paint|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$|^door_[a-z][a-z0-9_]{0,31}\.ogv$/;   // .ogv: a filmed door (D-300)
+export const PNG_RE = /^(cam_[a-z0-9]{1,16}(_depth|_art_depth|_glass|_behind|_paint(_[a-z0-9_]{1,32})?|_glassmask|_reflect(_[a-z][a-z0-9]{0,15})?)?|door_[a-z][a-z0-9_]{0,31}?(_frame)?)\.png$|^door_[a-z][a-z0-9_]{0,31}\.ogv$/;   // .ogv: a filmed door (D-300)
 // Door paintings named by the door's place in the list (D-053), from before
 // D-075: listed so the editor can show them, never written.
 const OLD_DOOR_RE = /^[a-z][a-z0-9_]{0,31}_door_\d+(_frame)?\.png$/;

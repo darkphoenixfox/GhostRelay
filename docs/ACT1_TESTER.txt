@@ -24,9 +24,9 @@ room name and the direction you entered from.
 [ ] Were any sounds too loud, missing or still playing in the next room?
 [ ] Did a door, video, fight or first visit pause or stutter?
 
-On a second pass, try dying while searching for fuses. Watch the whole
+On a second pass, try dying while searching for power cores. Watch the whole
 eye shot once, then skip it on another death using Interact. Check the
-fuses and cards, return for loose supplies, sync at a chair, quit, then
+power cores and cards, return for loose supplies, sync at a chair, quit, then
 Continue. Report anything missing, duplicated or left out of reach.
 
 FEEDBACK

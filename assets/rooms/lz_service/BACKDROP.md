@@ -1,49 +1,19 @@
-# Service bay (`lz_service`)
+# Service bay (lz_service)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Arriving from East B4, I can see the stripped compressor and the raised manifold. I have to round the machine to check the workbench. The bolted door on the west wall opens the shortcut into the Hall. The east pump shutter remains sealed.
 
-**In play**  Slide back the bolt to reopen the shortcut into the hall.
+## Layout and lighting
 
-## The room
+Camera A holds the west aisle past the compressor. B frames the chain hoist and Hall bolt from the east aisle. C cuts across the workbench when the player rounds the machine. Keep the two staggered cuts so the compressor cannot hide the player during the encounter.
 
-Tool racks line the east wall of a concrete service bay. An electric cart is parked at the south end. Coolant pipes disappear into the sealed pump access.
+Keep the service lane open on both sides of the machine. The editor owns the compressor, tool trolley, workbench, diagnostic cabinets, worker, magazine, lights and camera transforms. The 5.7 × 9.5 m footprint and door sockets are unchanged. The ceiling is 3.45 m high for hoist clearance. North is negative z.
 
-The floor spans 5.7 m east to west and 9.5 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
+Cold fluorescent strips above the drive, entry and workbench light the room. Amber lamps mark the Hall bolt and coolant riser. Keep the low haze by the east pipe. The bolt, worker and pickups are live objects.
 
-### Exits
+## Art sources
 
-- **Hall** at (-2.575, 0.65) (initially locked)
-- **B4 east service corridor** at (1.25, -4.475)
+Rebuild the bearing frame from the repo root with Forma using
+`forma eval --scene --out scripts/room_art/library/carrier.glb scripts/room_art/library/carrier.forma`.
+The frame and shared hoist are assembled in scripts/room_art/overhaul.py. The maintenance illustration supplied by the director is library/overhaul.png. It supplies the cabinet and pegboard faces. The machine and trolley are modelled in depth.
 
-Leave enemies and pickups out of the painting.
-
-## Camera a
-
-From (-0.5, 2.82, 3) looking at (-0.026, 0.174, -2.377), field of view 59.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Show the north exit past the end of the tool racks. Leave the strip beside the racks clear for supplies.
-
-In view, nearest first
-
-- hall door (left, 3.7 m)
-- sealed pumps access (right, 4.8 m)
-- tool racks (right, 6.6 m)
-- B4 east service corridor door (center, 8.1 m)
-
-## Camera b
-
-From (0.71, 2.73, -3.16) looking at (0.015, 0.153, 2.377), field of view 57 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Frame the parked cart beyond the west fire door and keep its approach clear.
-
-In view, nearest first
-
-- tool racks (left, 2.5 m)
-- sealed pumps access (left, 4.1 m)
-- hall door (right, 5.4 m)
-- cart (center, 6.9 m)
-
-## Paint notes
-
-- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
-- Show functional doors closed and keep their thresholds clear.
+Refresh guides with build_room.py --renders-only and follow the batch, installation and room_env steps in scripts/room_art/README.md. Check both door portraits and the pump shutter after rebuilding.

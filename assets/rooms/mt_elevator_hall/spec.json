@@ -1,5 +1,6 @@
 {
  "id": "mt_elevator_hall",
+ "map_goals": ["door:to_mt_rnd_lab"],
  "floor": [
   [
    -5.0,

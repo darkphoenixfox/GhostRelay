@@ -24,7 +24,37 @@ var _music_path := ""        # the track wanted
 var _voice_player: Array = []   # voice bus -> the player using it (null if free)
 
 
+const BEEP_FILES := "res://assets/sfx/beeps/beep_%02d.wav"
+var active_pad := -1
+var pad_health := 100
+var pad_mode := 0
+var _feedback: RefCounted
+
+
+func _input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		active_pad = event.device
+	elif event is InputEventKey and event.pressed:
+		active_pad = -1
+
+
+func dualsense_active() -> bool:
+	if _feedback == null or active_pad < 0 or not get_window().has_focus():
+		return false
+	if active_pad not in Input.get_connected_joypads():
+		return false
+	var pad_name := Input.get_joy_name(active_pad).to_lower()
+	var guid := Input.get_joy_guid(active_pad).to_lower()
+	return "dualsense" in pad_name or "ps5 controller" in pad_name or guid.substr(8, 12) in ["4c050000e60c", "4c050000f20d"]
+
+
 func _ready() -> void:
+	if ClassDB.class_exists("RelayFeedback"):
+		_feedback = ClassDB.instantiate("RelayFeedback")
+	var beeps := []
+	while ResourceLoader.exists(BEEP_FILES % (beeps.size() + 1)):
+		beeps.append(load(BEEP_FILES % (beeps.size() + 1)))
+	register_pool("beep", beeps)
 	process_mode = Node.PROCESS_MODE_ALWAYS   # the settings menu pauses the game, not the sound
 	for b in [SFX_BUS, MUSIC_BUS]:
 		if AudioServer.get_bus_index(b) < 0:
@@ -134,6 +164,34 @@ func play_pool(pool: String, volume_db: float = 0.0, pitch: float = 1.0) -> int:
 	return i
 
 
+## Only the player's four terminal tabs send beeps to the controller speaker.
+## Door panels, keypads and the title use the normal effect pool.
+func terminal_beep(volume_db: float, pitch := 1.0) -> void:
+	var i := _pick("beep")
+	if i < 0:
+		return
+	if dualsense_active() and _speaker_sample(_pools["beep"][i], volume_db, pitch):
+		return
+	play("beep#%d" % i, volume_db, pitch)
+
+
+func danger_heartbeat() -> void:
+	# No main-mix fallback for this repeating cue.
+	if dualsense_active():
+		_speaker_sample(preload("res://assets/sfx/danger_heartbeat.wav"), -9.0, 1.0)
+
+
+func _speaker_sample(stream: AudioStream, level: float, pitch: float) -> bool:
+	var wav := stream as AudioStreamWAV
+	if not wav or wav.format != AudioStreamWAV.FORMAT_16_BITS or wav.stereo or wav.mix_rate != 48000:
+		return false
+	for bus in [AudioServer.get_bus_index(SFX_BUS), 0]:
+		if AudioServer.is_bus_mute(bus):
+			return false
+		level += AudioServer.get_bus_volume_db(bus)
+	return _feedback.play_beep(wav.data, db_to_linear(level), pitch)
+
+
 ## A positional player uses the same no-repeat selection as the main mix.
 func pool_stream(pool: String) -> AudioStream:
 	var i := _pick(pool)
@@ -192,6 +250,8 @@ func music_level(path: String) -> float:
 
 
 func _process(delta: float) -> void:
+	if _feedback != null:
+		_feedback.update_pad(pad_health if dualsense_active() else -1, pad_mode)
 	for k in _tracks:
 		var t: Dictionary = _tracks[k]
 		var to := 1.0 if k == _music_path else 0.0

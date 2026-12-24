@@ -1,0 +1,3 @@
+def arch(w,h,k,d) = extrude2d([(-w,-h),(w,-h),(w,h-k),(w-k,h),(-w+k,h),(-w,h-k)],-d,d) | rot(90,0,0)
+frame = arch(1.11,0.572,0.16,0.058) | cut(arch(1.014,0.462,0.122,0.15)) | bevel(all,0.008,segs=2)
+liner = arch(1.012,0.46,0.122,0.055) | cut(arch(0.985,0.433,0.109,0.13)) | move(0,0.014,0)

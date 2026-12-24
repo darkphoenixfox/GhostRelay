@@ -1,0 +1,2 @@
+_hole = box(0.275,0.245,0.08) | bevel(vertical,0.035,segs=5)
+rim = box(0.335,0.305,0.03) | bevel(vertical,0.055,segs=5) | bevel(top_rim,0.006,segs=2) | cut(_hole)

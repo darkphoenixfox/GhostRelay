@@ -329,137 +329,11 @@
   },
   "lt_subway": {
    "pos": [
-    167,
-    9
+    175,
+    32
    ],
-   "act": "II"
-  },
-  "lt_market": {
-   "pos": [
-    167,
-    0
-   ],
-   "act": "II"
-  },
-  "lt_noodle_bar": {
-   "pos": [
-    170.5,
-    -9
-   ],
-   "act": "II"
-  },
-  "lt_pawnshop": {
-   "pos": [
-    177,
-    3
-   ],
-   "act": "II"
-  },
-  "lt_clinic": {
-   "pos": [
-    156.5,
-    -5
-   ],
-   "rot": 90,
-   "act": "II"
-  },
-  "lt_alley": {
-   "pos": [
-    163,
-    -13
-   ],
-   "act": "II"
-  },
-  "lt_rooftops": {
-   "pos": [
-    163,
-    -25
-   ],
-   "act": "II"
-  },
-  "lt_canal": {
-   "pos": [
-    153,
-    2
-   ],
-   "act": "II"
-  },
-  "lt_sluice": {
-   "pos": [
-    149.5,
-    -5.5
-   ],
-   "act": "II"
-  },
-  "lt_tram_depot": {
-   "pos": [
-    181,
-    -5
-   ],
-   "act": "II"
-  },
-  "lt_depot_office": {
-   "pos": [
-    185,
-    -12.5
-   ],
-   "act": "II"
-  },
-  "lt_church": {
-   "pos": [
-    141,
-    1
-   ],
-   "act": "II"
-  },
-  "lt_crypt": {
-   "pos": [
-    141,
-    -11
-   ],
-   "act": "II"
-  },
-  "lt_orison_post": {
-   "pos": [
-    141,
-    -21
-   ],
-   "act": "II"
-  },
-  "lt_apartments": {
-   "pos": [
-    131,
-    -21
-   ],
-   "act": "II"
-  },
-  "lt_server_cafe": {
-   "pos": [
-    148.6,
-    -29.5
-   ],
-   "act": "II"
-  },
-  "lt_cable_yard": {
-   "pos": [
-    141,
-    -39
-   ],
-   "act": "II"
-  },
-  "lt_bridge_gate": {
-   "pos": [
-    141,
-    -50
-   ],
-   "act": "II"
-  },
-  "lt_bridge": {
-   "pos": [
-    141,
-    -63
-   ],
-   "act": "II"
+   "act": "II",
+   "name": "Lowtide Subway"
   },
   "lz_north_b4": {
    "pos": [
@@ -627,6 +501,30 @@
    "act": "I",
    "level": "B4"
   },
+  "lz_atrium": {
+   "name": "Central atrium",
+   "kind": "sealed",
+   "poly": [
+    [
+     -5,
+     -2
+    ],
+    [
+     0.5,
+     -2
+    ],
+    [
+     0.5,
+     4
+    ],
+    [
+     -5,
+     4
+    ]
+   ],
+   "act": "I",
+   "level": "B4"
+  },
   "lz_air": {
    "name": "Air handling",
    "kind": "plant",
@@ -644,11 +542,11 @@
      -2
     ],
     [
-     0.5,
+     -5,
      -2
     ],
     [
-     0.5,
+     -5,
      4
     ],
     [

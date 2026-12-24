@@ -1,6 +1,6 @@
 # B4 east service corridor (`lz_east_b4`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Connects the north junction to the generator room and the service bay shortcut.
 
@@ -31,14 +31,9 @@ In view, nearest first
 
 ## Camera b
 
-From (0.58, 2.55, 0.379) looking at (-0.244, 0.13, -4.904), field of view 44.2 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (0.93, 1.14, 0.36) looking at (-0.16, 0.83, -4.7), field of view 45 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use pipe joints and the edge of the puddle to mark the approach to the generator.
-
-In view, nearest first
-
-- pipes (right, 0.9 m)
-- B4 north corridor door (center, 12.8 m)
 
 ## Camera c
 

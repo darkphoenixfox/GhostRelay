@@ -25,8 +25,10 @@
 <polygon points="350.6,261.9 469.6,261.9 469.6,428.5 350.6,428.5" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
 <polygon points="350.6,261.9 469.6,261.9 469.6,428.5 350.6,428.5" fill="url(#h_sealed)" stroke="none"/>
 <polygon points="469.6,261.9 592.5,261.9 592.5,394.5 469.6,394.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
-<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 456.5,580.0 456.5,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
-<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 456.5,580.0 456.5,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="url(#h_plant)" stroke="none"/>
+<polygon points="363.0,580.0 456.5,580.0 456.5,682.0 363.0,682.0" fill="#1b1b1f" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="363.0,580.0 456.5,580.0 456.5,682.0 363.0,682.0" fill="url(#h_sealed)" stroke="none"/>
+<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 363.0,580.0 363.0,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="#1d2420" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
+<polygon points="348.0,547.5 592.5,547.5 592.5,580.0 363.0,580.0 363.0,682.0 499.0,682.0 499.0,792.5 348.0,792.5" fill="url(#h_plant)" stroke="none"/>
 <polygon points="296.2,207.5 646.9,207.5 646.9,261.9 296.2,261.9" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
 <polygon points="592.5,261.9 646.9,261.9 646.9,682.0 592.5,682.0" fill="#26303d" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
 <polygon points="550.0,682.0 646.9,682.0 646.9,843.5 550.0,843.5" fill="#3a3f47" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
@@ -42,6 +44,7 @@
 <polygon points="432.2,70.0 720.0,70.0 720.0,207.5 500.2,207.5 500.2,139.5 432.2,139.5" fill="#2a1a18" stroke="#0b0b0d" stroke-width="2" fill-opacity="1"/>
 <polygon points="432.2,70.0 720.0,70.0 720.0,207.5 500.2,207.5 500.2,139.5 432.2,139.5" fill="url(#h_collapsed)" stroke="none"/>
 <rect x="40.0" y="70.0" width="680.0" height="773.5" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+<rect x="452.5" y="595.1" width="8" height="71.7" fill="#7dd3fc"/>
 <rect x="342.0" y="807.8" width="8" height="20.4" fill="#4ade80"/>
 <rect x="313.4" y="708.6" width="20.4" height="8" fill="#4ade80"/>
 <rect x="514.3" y="678.0" width="20.4" height="8" fill="#4ade80"/>
@@ -92,6 +95,8 @@
 <text x="410.1" y="342.7" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Sterile lab 4B</text>
 <text x="410.1" y="357.7" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
 <text x="531.0" y="333.2" font-size="13" fill="#e8e8ea" text-anchor="middle" font-family="Segoe UI, Arial">Pharmacy store</text>
+<text x="409.8" y="628.5" font-size="13" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">Central atrium</text>
+<text x="409.8" y="643.5" font-size="11" fill="#8a8a92" text-anchor="middle" font-family="Segoe UI, Arial">sealed</text>
 <text x="422.5" y="722.0" font-size="13" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">Air handling</text>
 <text x="422.5" y="737.0" font-size="11" fill="#86a08e" text-anchor="middle" font-family="Segoe UI, Arial">plant, no access</text>
 <text x="471.5" y="239.7" font-size="13" fill="#9fb2c8" text-anchor="middle" font-family="Segoe UI, Arial">North corridor</text>

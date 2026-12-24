@@ -1,12 +1,14 @@
 # Decontamination (`lz_decontamination`)
 
-Act I, The Lazaret. Painted room.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Use the wall control and collect the data core from the case before leaving B4.
 
 ## The room
 
-Red emergency strips run across the narrow metal airlock. Six pressure outlets connect to vertical pipes on the walls. Edge drains follow the passage between the numbered doors. A cold lamp picks out the purge control.
+Coming from the Tank Room I can see the purge switch and hanging suits, but I have to pass the strip curtain to see inside the case.
+
+Red emergency strips run across the narrow metal airlock. Two stainless basins sit beneath the inspection light on the west wall. The two suit rails hang on the east wall. Leave the passage between them clear. Six pressure outlets connect to vertical pipes on the walls. Edge drains follow the passage between the numbered doors. A cold lamp picks out the purge control.
 
 The floor spans 2.75 m east to west and 9.75 m north to south. The walls are 3 m high. North is negative z. Coordinates are in metres.
 
@@ -31,16 +33,17 @@ In view, nearest first
 
 ## Camera b
 
-From (1.35, 1.05, -0.6) looking at (0.05, 0.9, -4.4), field of view 55 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (0.41, 1.15, 0.04) looking at (-0.06, 1.01, -4.4), field of view 56 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 The low reverse view faces door 03. The active face of the control panel is on the left. Leave space by the far door for the case.
 
-In view, nearest first
+## Camera c
 
-- decontamination control panel (left, 3.8 m)
-- control pedestal (left, 3.9 m)
-- door trim (right, 4.3 m)
-- B4 corridor door (center, 7.3 m)
+From (-1.23, 2.77, -6.62) looking at (0.12, 0.64, -6.5), 72 degrees vertical. Keep door 03 on the left, the case against the far wall and the live curtain on the right. B holds until z = -5.36 on entry. C holds until z = -5.13 on return. The worker starts down on the B4 side and wakes at the controls.
+
+## Rebuilding the washbay
+
+The compiler uses `scripts/room_art/washbay.py` and the room profile. To update the bowl run `forma eval --scene --strict --out scripts/room_art/library/wash.glb scripts/room_art/library/wash.forma`. Rebuild the live curtain with `blender -b --factory-startup --python scripts/tools/pvc_strips.py`. Keep it out of the baked depth and paintings. The curtain at z = -5.22 parts in play and cuts away near Camera A.
 
 ## Paint notes
 

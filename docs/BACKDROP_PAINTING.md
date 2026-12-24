@@ -1,5 +1,19 @@
 # Ghost Relay backdrop painting
 
+Choose and test the camera first using [Fixed cameras for survival horror](SURVIVAL_HORROR_CAMERAS.md). Once the view is approved, keep its projection fixed through painting and export.
+
+## Before the first ImageGen call
+
+1. Colour the scene in the editor as you build. Use plausible material colours with enough value contrast to read each plane. Give corners distinct shades of the same material. Keep bright diagnostic masks in review only, including red floor checks. Never send these to ImageGen.
+2. Run `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/backdrop_guides.py -- lt_subway` with the saved room ID. Inspect each image under `temp/guides/<room>/` against its current greybox. Append `--floor-check` for separate diagnostics. The subway script projects approximate painted landmarks into both views. Recheck their placement whenever the room changes.
+3. Inventory the approved view before requesting another. For each fixture, record its physical face, count, text, orientation, state and visibility in the new camera. Project distinctive details into the guide from shared positions. Resolve conflicts before generating. Identify what the frame crops or hides.
+4. Supply the target material guide first and approved painting second. Start the prompt with “Paint directly over image 1. Keep its exact frame, projected edges, floor contacts, face widths and openings. Use image 2 for the same physical set and lighting only.” Describe each colour, location and finish, then include the visibility inventory. Forbid added signs, props and openings in shared areas.
+5. Check every shared detail against the inventory and overlay geometry before installation. Check the floor seam, upper edge, verticals and tile convergence on **both** faces of every corner. A matching silhouette alone can conceal a rotated wall. Fix missing guide information before retrying.
+
+## Static scenery geometry
+
+For each fixed camera, trace the player's reachable positions and poses within its activation area, including transitions. Model only the silhouettes that can realistically pass in front of the character. Paint the remaining static detail in ImageGen, including unreachable scenery. A foreground object can still occlude the player even when it is out of reach. Keep movement surfaces, collision and interactive elements as simple as gameplay allows (D-512).
+
 ## Interior design review
 
 Plan the room for the people who worked there before the disaster. Trace an ordinary shift from the entrance to each workstation. Check door swings, storage access, equipment service aisles, seating, knee space and reach to controls. Orient seats toward their keyboards and screens. Account for adjacent spaces when drawing windows. Keep movable furniture in the live layer. Check both faces of each door against its transition, including reversed handles and release-side bolts.
@@ -27,14 +41,14 @@ Use this rule together with the room's `assets/rooms/<room>/BACKDROP.md`. It tak
 
 - Render colour at **2560 × 1440**. Keep the 1920 × 1080 greybox, depth and glass guides registered by normalized screen coordinates. Existing 1080p paintings remain supported. Lock camera position, angle, focal length, horizon and perspective. Never crop, reframe, zoom, tilt or distort the lens.
 - Trace the floor edges, walls, corners, ceiling and door openings exactly. Keep continuous walls continuous. Preserve foreground edges wherever a live actor or prop can pass behind them.
-- Use distinct flat colors as object IDs. Replace them completely with the specified materials and lighting. Remove all placeholder color spill. Use the brief and setting references for illumination.
+- Use flat approximations of the final material colours. Separate similar surfaces with shading and thin edges. Use the brief and setting references for illumination.
 - Keep light-blue transparent forms transparent, including the view behind them. Preserve the glass layer and its registered mask. Keep emissive surfaces luminous.
 - Keep walkable space clear. Use dimensional scenery in protected space. An apparent opening must never expose an area where the depth map would hide a character. Keep the registered outline where an actor can cross it.
 - Leave out people, creatures, bodies, volumetric blood and all live meshes and pickups. The director approved one static body in the inaccessible Tank Hall booth behind the glass. If a placeholder conflicts with this rule, preserve its registered boundary and flag the conflict. Never silently remove, reshape or reinterpret it.
 
 ## Room continuity
 
-Paint every camera of a room in one session. Consult `assets/source/rooms/<room>/reference.png` for the setting and mood. Invent original surface details, lighting and signage within the locked geometry. Keep the reference itself out of shipped assets. Target realistic PS3–PS4 detail with worn mechanisms, readable instruments, varied materials and believable signs of use. Default to industrial cyberpunk with muted teal and grey, cold fluorescent light, sickly highlights, deep shadows and clinical decay. Use short fictional facility labels only. Exclude real brands and logos.
+Paint every camera of a room in one session. Consult `assets/source/rooms/<room>/reference.png` for the setting and mood. Establish original surface details, lighting and signage in the first view. Preserve them in every overlapping view. Keep the reference itself out of shipped assets. Target realistic PS3–PS4 detail with worn mechanisms, readable instruments, varied materials and believable signs of use. Default to industrial cyberpunk with muted teal and grey, cold fluorescent light, sickly highlights, deep shadows and clinical decay. Use short fictional facility labels only. Exclude real brands and logos.
 
 Compare each new view with the preceding views. Track the same panel seams, floor pattern, wear, dents, grime and markings in room coordinates. Keep fixtures fixed and match color temperature and shadow direction across cuts.
 

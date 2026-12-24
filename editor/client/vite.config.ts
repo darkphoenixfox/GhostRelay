@@ -7,6 +7,10 @@ const base = (process.env.BASE ?? "/").replace(/\/?$/, "/");
 export default defineConfig({
   base,
   plugins: [react()],
-  server: { port: 5173, proxy: { [`${base}api`]: "http://localhost:8090" } },
+  server: {
+    port: 5173,
+    // Preserve the browser Host so the room-art POST origin check also works in dev.
+    proxy: { [`${base}api`]: { target: "http://localhost:8090", changeOrigin: false } },
+  },
   build: { chunkSizeWarningLimit: 2000 },
 });

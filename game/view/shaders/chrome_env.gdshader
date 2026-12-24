@@ -36,15 +36,18 @@ void fragment() {
 	// directions where the panorama has only the painting's average colour.
 	float overhead = smoothstep(0.18, 0.29, r.y) * (1.0 - smoothstep(0.38, 0.86, r.y));
 	float floor_bounce = 1.0 - smoothstep(-0.88, -0.22, r.y);
-	vec3 reflection = pow(room * 5.8, vec3(1.7)) + room * (14.0 * overhead + 3.2 * floor_bounce);
+	// Preserve dark beams against bright windows. Compress highlights
+	// by luminance so a warm panorama retains its colour under linear tonemapping.
+	float luminance = dot(room, vec3(0.213, 0.715, 0.072));
+	vec3 reflection = room * (2.1 + 1.2 * overhead + 0.35 * floor_bounce);
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = min(reflection + 6.0 * rim * room, vec3(2.3));
+	ALBEDO = (reflection + 0.9 * rim * room) / (1.0 + 1.85 * luminance);
 	// Keep the room's light/dark pattern. Warm lights should not turn silver into brass.
 	vec3 neutral = vec3(dot(ALBEDO, vec3(0.213, 0.715, 0.072)));
 	if (gold) {
 		ALBEDO = mix(ALBEDO, neutral, 0.55) * vec3(1.24, 0.76, 0.25) + base * 0.13;
 	} else {
-		ALBEDO = mix(ALBEDO, neutral, 0.84);
+		ALBEDO = mix(ALBEDO, neutral, 0.59) * 1.12;
 	}
 	ALPHA = has_room ? mask * min(0.92, strength * (1.4 + 0.3 * rim)) : 0.0;
 }

@@ -109,7 +109,6 @@ TURN_RATE = 3.0        # degrees a tick a "turn" clip turns on the spot (no clip
 KIP_SPEED = 1.8        # the kip up from the floor (D-362)
 ROLL_SPEED = 1.6       # the roll forward (D-363)
 DODGE_SPEED = 1.25     # her dodges (D-159)
-DROP_SPEED = 1.5       # the drop kick after a perfect dodge (D-246)
 REACT_SPEED = 1.4      # her hit reactions, a little quicker than the mocap
 
 
@@ -153,10 +152,14 @@ MIXAMO = {
     # clip stands still until frame 12; the foot is furthest ahead on frame 29
     # (tick 24) and she is back in her stance by frame 50.
     "sweep": {"file": "kuno_leg_sweep.fbx", "map": _even(12, 50, KICK_SPEED)},
-    # The drop kick (D-246), after a perfect dodge: a step, a leap, both feet
-    # out (furthest on frame 43), a landing in a crouch and up into a stance.
-    # Its forward travel (out and back) goes to the game.
-    "drop_kick": {"file": "kuno_drop_kick.fbx", "map": _even(7, 88, DROP_SPEED), "root": True},
+    # Keep the existing kick ID for saved combat profiles. The elbow, six
+    # alternating punches and uppercut end before the left elbow hook.
+    # Compress the planted hold (10-18) into two ticks and cut the idle tail.
+    # Right toe sweeps through at 45, left follows at 51, landing at 54.
+    "drop_kick": {"file": "kuno_butterfly_twirl.fbx", "map": [
+        (4, 0), (10, 6), (18, 8), (26, 16), (37, 27), (45, 36),
+        (51, 45), (54, 49), (65, 63), (79, 78)], "root": True},
+    "punch_elbow": {"file": "kuno_punch_elbow.fbx", "map": [(1, 0), (19, 23), (29, 39), (31, 43), (33, 47), (34, 50), (36, 54), (39, 60), (46, 71), (47, 79)], "root": True},
     # Fighting stance and footwork (D-247): a guarded idle loop while she faces
     # an enemy, one sidestep each way (each ends as it starts, so it loops;
     # all its sideways travel goes to the game as the strafe's stride), and the
@@ -624,4 +627,5 @@ def _sheet(arm, body, actions, folder):
         track.mute = False
 
 
-main()
+if __name__ == "__main__":
+    main()

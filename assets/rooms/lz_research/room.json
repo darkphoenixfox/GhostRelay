@@ -453,9 +453,9 @@
    ],
    "to": "lz_tank_hall",
    "spawn": "from_lz_research",
-   "locked": true,
    "passage": "split",
-   "sign": "TANK HALL"
+   "sign": "TANK HALL",
+   "locked": true
   }
  ],
  "enemies": [
@@ -1046,7 +1046,7 @@
    "do": [
     {
      "do": "message",
-     "text": "The pressure door is locked. I need the coolant bypass sequence from Observation.",
+     "text": "Locked. There's a note by the reader. ‘Coolant bypass sequence kept in Observation.’",
      "arg": ""
     },
     {
@@ -1089,9 +1089,9 @@
     1.594
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "energy": 1,
    "range": 7
@@ -1131,9 +1131,9 @@
     -4.425
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "energy": 0.72,
    "range": 7
@@ -1173,9 +1173,9 @@
     4.425
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    0.98,
+    0.92,
+    0.84
    ],
    "energy": 0.72,
    "range": 7

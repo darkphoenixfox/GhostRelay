@@ -54,25 +54,43 @@
     -3.54,
     4.405
    ]
+  ],
+  [
+   [
+    -1.22,
+    -0.58
+   ],
+   [
+    -0.06000000000000005,
+    -0.58
+   ],
+   [
+    -0.06000000000000005,
+    0.58
+   ],
+   [
+    -1.22,
+    0.58
+   ]
   ]
  ],
  "cameras": [
   {
    "id": "a",
    "pos": [
-    1.3,
-    3.17,
-    3.42
+    3.28,
+    2.86,
+    2.39
    ],
    "look": [
-    0.237,
-    0.096,
-    -2.294
+    -0.55,
+    0.66,
+    -1.72
    ],
-   "fov": 62,
+   "fov": 67,
    "zone": [
     [
-     -3.615,
+     -0.52,
      0
     ],
     [
@@ -86,38 +104,86 @@
     [
      -3.615,
      -4.5
+    ],
+    [
+     -3.615,
+     -1.96
+    ],
+    [
+     -0.52,
+     -1.96
     ]
    ]
   },
   {
    "id": "b",
    "pos": [
-    1.3,
-    3.17,
-    -3.42
+    3.28,
+    1.54,
+    -2.39
    ],
    "look": [
-    0.237,
-    0.096,
-    2.294
+    -0.55,
+    1.15,
+    1.72
    ],
-   "fov": 62,
+   "fov": 65,
+   "zone": [
+    [
+     -0.52,
+     0
+    ],
+    [
+     3.615,
+     0
+    ],
+    [
+     3.615,
+     4.5
+    ],
+    [
+     -3.615,
+     4.5
+    ],
+    [
+     -3.615,
+     1.96
+    ],
+    [
+     -0.52,
+     1.96
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "pos": [
+    -5.51,
+    1.94,
+    1.47
+   ],
+   "look": [
+    -1.56,
+    1.19,
+    -0.25
+   ],
+   "fov": 53,
    "zone": [
     [
      -3.615,
-     4.5
+     1.96
     ],
     [
-     3.615,
-     4.5
+     -0.52,
+     1.96
     ],
     [
-     3.615,
-     0
+     -0.52,
+     -1.96
     ],
     [
      -3.615,
-     0
+     -1.96
     ]
    ]
   }
@@ -194,11 +260,11 @@
    "id": "fuse_box",
    "type": "fuse_box",
    "pos": [
-    1.564,
+    -1.42,
     0,
-    -4.2
+    0
    ],
-   "yaw": 0,
+   "yaw": -90,
    "state": "dead"
   },
   {
@@ -270,24 +336,24 @@
    "id": "cut_cable",
    "preset": "sparks",
    "pos": [
-    2.085,
-    0.2,
-    1.5
+    -0.96,
+    0.49,
+    2.46
    ],
    "normal": [
-    0,
-    1,
-    0
+    0.8639,
+    0.4319,
+    -0.2592
    ],
-   "rate": 0.8
+   "rate": 0.53
   },
   {
    "id": "gen_exhaust",
    "preset": "smoke",
    "pos": [
-    -1.564,
-    2.4,
-    -1.5
+    -1.6,
+    2.14,
+    -2.46
    ],
    "normal": [
     0,
@@ -296,6 +362,36 @@
    ],
    "off": true,
    "cold": true
+  },
+  {
+   "id": "coolant_north",
+   "preset": "cold_haze",
+   "pos": [
+    -1.57,
+    0.24,
+    -2.6
+   ],
+   "normal": [
+    0.9903,
+    0.1386,
+    0
+   ],
+   "rate": 0.85
+  },
+  {
+   "id": "coolant_south",
+   "preset": "cold_haze",
+   "pos": [
+    -1.57,
+    0.24,
+    2.6
+   ],
+   "normal": [
+    0.9903,
+    0.1386,
+    0
+   ],
+   "rate": 0.85
   }
  ],
  "events": [
@@ -337,7 +433,7 @@
     },
     {
      "do": "message",
-     "text": "The fuse clicks home. Two sockets are still empty.",
+     "text": "The core locks in. Two slots left.",
      "arg": ""
     },
     {
@@ -383,7 +479,7 @@
     },
     {
      "do": "message",
-     "text": "The fuse clicks home. One socket is still empty.",
+     "text": "The second core locks in. One slot left.",
      "arg": ""
     },
     {
@@ -443,6 +539,10 @@
      "room": "lz_north_b3"
     },
     {
+     "do": "wait",
+     "seconds": 0.25
+    },
+    {
      "do": "sound",
      "file": "room/generator_start.mp3"
     },
@@ -452,7 +552,7 @@
     },
     {
      "do": "message",
-     "text": "The last fuse clicks home. The generators roar to life. The stairwell lift is back online.",
+     "text": "The third core locks in. The generators roar to life. A green light comes on beside ‘STAIRWELL LIFT’.",
      "arg": ""
     },
     {
@@ -502,7 +602,7 @@
    "do": [
     {
      "do": "message",
-     "text": "The fuse box has three sockets, and they need fuses.",
+     "text": "The array takes three power cores. I need to find more.",
      "arg": ""
     }
    ]
@@ -551,6 +651,11 @@
      "do": "emitter_off",
      "emitter": "shutter_motor",
      "room": "lz_stairwell"
+    },
+    {
+     "do": "emitter_off",
+     "emitter": "cut_cable",
+     "room": ""
     }
    ],
    "once": true
@@ -600,6 +705,7 @@
    ]
   }
  ],
+ "sky_fill": 5,
  "spawns": {
   "from_lz_east_b4": [
    2.715,
@@ -610,72 +716,86 @@
  "lights": [
   {
    "pos": [
-    0,
-    3.7,
-    0
+    -0.88,
+    2.28,
+    -2.36
    ],
    "color": [
     1,
-    0.18,
-    0.12
+    0.205,
+    0.115
    ],
-   "energy": 0.8,
-   "range": 8
+   "energy": 0.7332,
+   "range": 4.4
   },
   {
    "pos": [
-    1.564,
-    3.7,
-    -3.5
+    -0.9,
+    2.28,
+    2.38
    ],
    "color": [
     1,
+    0.19,
+    0.09
+   ],
+   "energy": 0.7332,
+   "range": 4.4
+  },
+  {
+   "pos": [
+    -2.17,
+    2.38,
+    0.08
+   ],
+   "color": [
+    0.66,
+    0.86,
+    0.98
+   ],
+   "energy": 0.6956,
+   "range": 3.8
+  },
+  {
+   "pos": [
+    2.73,
+    2.64,
+    0.24
+   ],
+   "color": [
+    1,
+    0.23,
+    0.1
+   ],
+   "energy": 0.7332,
+   "range": 4.4
+  },
+  {
+   "pos": [
     0.6,
-    0.15
+    3.54,
+    2.3
    ],
-   "energy": 0.6,
-   "range": 7
+   "color": [
+    0.47,
+    0.74,
+    0.87
+   ],
+   "energy": 0.5922,
+   "range": 5
   },
   {
    "pos": [
-    -1.808,
-    3.8,
-    -3
+    1,
+    3.52,
+    -2.36
    ],
    "color": [
-    1,
-    0.18,
-    0.12
+    0.54,
+    0.8,
+    0.89
    ],
-   "energy": 0.55,
-   "range": 6
-  },
-  {
-   "pos": [
-    -1.808,
-    3.8,
-    3
-   ],
-   "color": [
-    1,
-    0.18,
-    0.12
-   ],
-   "energy": 0.55,
-   "range": 6
-  },
-  {
-   "pos": [
-    1.808,
-    3.8,
-    3
-   ],
-   "color": [
-    1,
-    0.18,
-    0.12
-   ],
-   "energy": 0.55,
+   "energy": 0.7143999999999999,
    "range": 6
   }
  ],
@@ -760,6 +880,19 @@
     0.08
    ],
    "rot": 90
+  },
+  {
+   "name": "array_column",
+   "pos": [
+    -0.64,
+    0,
+    0
+   ],
+   "size": [
+    1.16,
+    4,
+    1.16
+   ]
   }
  ],
  "size": [

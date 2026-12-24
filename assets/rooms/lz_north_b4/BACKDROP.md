@@ -1,6 +1,6 @@
 # B4 north corridor (`lz_north_b4`)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. Compiled facility pass, pending director review.
 
 **In play**  Links the clinical corridor, stairwell, pharmacy and eastern service route.
 
@@ -33,17 +33,9 @@ In view, nearest first
 
 ## Camera b
 
-From (4.65, 2.55, 0.58) looking at (-1.617, -0.257, -0.397), field of view 45.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (4.65, 1.35, 0.78) looking at (-1.617, 0.73, -0.37), field of view 44 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Let the sealed shaft panels contrast with the working junctions at either end.
-
-In view, nearest first
-
-- Pharmacy store door (left, 2.1 m)
-- sealed exit shaft access (right, 5.6 m)
-- B4 stairwell door (center, 11.3 m)
-- B4 east corridor door (left, 13.5 m)
-- sealed coolant access (center, 15.0 m)
 
 ## Camera d
 

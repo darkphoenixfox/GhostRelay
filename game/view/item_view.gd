@@ -22,6 +22,9 @@ var mesh_id := ""             # a 3D mesh's id in its room ("" for an item)
 var kind := ""
 var _glint: ShaderMaterial
 var _t := 0.0
+const StripCurtain = preload("res://game/view/strip_curtain.gd")
+var curtain: StripCurtain
+var _rig: Skeleton3D
 var _model: Node3D            # its own model
 var _swap: Node3D             # another type's model standing in for it in a state (D-124)
 var _state := "?"
@@ -33,6 +36,12 @@ var _layers := 1 | FIGHTER_LAYER
 ## fall through it onto the floor and slide about as she moves (D-231).
 var _shadowless := false
 const RAISED := 0.05   # m above the floor: on something
+
+
+func pose_ragdoll(rag) -> void:
+	if _rig == null:
+		_rig = _model.find_children("*", "Skeleton3D", true, false)[0]
+	rag.pose(_rig, transform)
 
 
 ## An item lying in the room (D-057), or a 3D mesh standing in it (D-152: `it`
@@ -47,6 +56,10 @@ func setup(it: Dictionary) -> void:
 	rotation.y = deg_to_rad(float(it.get("yaw", 0)))
 	if it.has("scale"):   # a placed mesh's size (D-195): its model, its floor shadow and its block alike
 		scale = Vector3(it.scale[0], it.scale[1], it.scale[2])
+	var pickup_scale := 1.0
+	if not is_mesh and (ItemKinds.type(kind) == "ammo" or ItemKinds.heal(kind) > 0):
+		pickup_scale = 1.1
+		scale *= pickup_scale
 	var path := ItemKinds.model(kind)
 	var block: Array = ItemKinds.block(kind)
 	if path != "" and ResourceLoader.exists(path):
@@ -69,12 +82,15 @@ func setup(it: Dictionary) -> void:
 			(mi as MeshInstance3D).layers = _layers
 			if _shadowless:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind in ["pvc_strips", "pvc_clear", "pvc_torn"]:
+			curtain = StripCurtain.new(m, kind != "pvc_strips", mesh_id == "wash_barrier", kind == "pvc_clear")
 		if fixed:
 			_ground_shade(block)
 			_reflect_room(m, ItemKinds.tint(kind))
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2.ONE * GLINT_SIZE
+	# The billboard shader replaces the model basis, so size the quad explicitly.
+	qm.size = Vector2.ONE * GLINT_SIZE * pickup_scale
 	q.mesh = qm
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glint = ShaderMaterial.new()

@@ -39,6 +39,10 @@
   "sweep_active": 6,
   "sweep_rec": 22,
   "sweep_stop": 9,
+  "hammer_start": 12,
+  "hammer_active": 3,
+  "hammer_rec": 28,
+  "hammer_stop": 5,
   "follow": 7,
   "ninjas": 1
 }
