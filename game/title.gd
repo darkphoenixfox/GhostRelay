@@ -20,7 +20,8 @@ const INTRO_DB := -10.0      # the file averages -16 dB, as loud as the rooms' t
 ## Done: the game can load.
 signal done
 
-enum Step { LOGO, LEAVING }
+enum Step { LOGO, GUIDE, LEAVING }
+var _guide: Control
 
 var _step := Step.LOGO
 var _t := 0.0
@@ -88,9 +89,21 @@ func _process(dt: float) -> void:
 				Audio.play_pool("beep", BEEP_DB)
 				SaveGame.continuing = not _menu.is_empty() and _at == 0
 				_t = 0.0
+				if SaveGame.continuing:
+					_step = Step.LEAVING
+				else:
+					_step = Step.GUIDE
+					_logo_page.hide()
+					_guide = preload("res://game/view/start_guide.gd").new()
+					add_child(_guide)
+		Step.GUIDE:
+			if _guide.confirmed:
 				_step = Step.LEAVING
+				_t = 0.0
+				Audio.play_pool("beep", BEEP_DB)
 		Step.LEAVING:
-			_logo_page.modulate.a = 1.0 - minf(_t / FADE, 1.0)
+			var page := _guide if _guide != null else _logo_page
+			page.modulate.a = 1.0 - minf(_t / FADE, 1.0)
 			if _t >= FADE:
 				set_process(false)
 				done.emit()

@@ -84,6 +84,12 @@ static func fill(text: String) -> String:
 ## the button the player put it on.
 static func name_of(action: String, on := "") -> String:
 	var st := on if on != "" else current()
+	if st == "keys":
+		var key := "jump" if action == "interact" else action
+		if PlayerInput.keyboard.has(key):
+			return PlayerInput.key_label(key)
+		if action == "quick":
+			return "/".join(["quick_l", "quick_u", "quick_r", "quick_d"].map(func(a): return PlayerInput.key_label(a)))
 	if st != "keys":
 		var bound := "jump" if action == "interact" else action
 		if PlayerInput.pad.has(bound):
@@ -108,7 +114,7 @@ static func style_of(pad_name: String) -> String:
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		style = style_of(Input.get_joy_name(event.device))
-	elif event is InputEventKey:
+	elif event is InputEventKey or event is InputEventMouseButton:
 		style = "keys"
 
 
@@ -119,7 +125,7 @@ func _process(_dt: float) -> void:
 
 ## What the glyphs depend on: the device, and the pad's layout (D-351).
 func _key() -> String:
-	return "%s %d" % [style, PlayerInput.pad.hash()]
+	return "%s %s %d" % [style, PlayerInput.keyboard_layout, PlayerInput.keyboard.hash() if style == "keys" else PlayerInput.pad.hash()]
 
 
 func _build() -> void:

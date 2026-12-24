@@ -27,22 +27,23 @@ See [DualSense on Windows](native/dualsense/README.md) for USB setup, adaptive t
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Move | WASD or arrows | Left stick |
+| Move | WASD (ZQSD on AZERTY) or arrows | Left stick |
 | Run | Shift | RT / R2 |
-| Interact | K or X | A / Cross |
-| Punch | J or Z | X / Square |
-| Kick (reload while aiming) | L or C | Y / Triangle |
-| Aim the gun (hold) | Q | LT / L2 |
-| Block (hold) | F | LB / L1 |
-| Dodge sideways or back | Direction + B or Backspace | Direction + RB / R1 |
-| Item shortcuts | 1, 2, 3 | D-pad |
-| Inventory | Enter or Space | Menu / Options |
+| Interact / confirm | F | A / Cross |
+| Punch / fire | Left mouse or J | X / Square |
+| Kick | C | Y / Triangle |
+| Reload while aiming | R | Y / Triangle |
+| Aim (hold) | Right mouse or Ctrl | LT / L2 |
+| Block (hold) | V | LB / L1 |
+| Dodge | Direction + Space | Direction + RB / R1 |
+| Item shortcuts | 1–4 | D-pad |
+| Inventory | Tab or Enter | Menu / Options |
 | Map | M | Back / Share |
-| Settings | Esc | Inventory → R1 / RB → Confirm |
-| Examine item | J or Z | Square / X |
-| Drop selected stack | L or C | Triangle / Y |
+| Settings | Esc | Inventory → R1 / RB |
+| Examine item | J | Square / X |
+| Drop selected stack | C | Triangle / Y |
 
-The pad's buttons can be changed in Settings > Controls (D-351). In menus, LB / RB (L1 / R1) also switch tabs.
+Select Keyboard Controls or Gamepad Controls in Settings to change bindings. In menus Q/E (A/E on AZERTY) or LB/RB switch tabs. Use Z/X (Y/X on QWERTZ, W/X on AZERTY) while aiming to change target.
 
 Movement follows the screen. The original street prototype is available with `scripts\run.ps1 --gr-street`.
 

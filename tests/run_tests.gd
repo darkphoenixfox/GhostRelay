@@ -109,6 +109,7 @@ func _initialize() -> void:
 	test_pickup_wait()
 	test_antialiasing()
 	test_direct_settings()
+	test_start_guide()
 	test_quick_shortcuts()
 	test_program_after()
 	test_wave_difficulty()
@@ -6408,10 +6409,42 @@ func test_quick_shortcuts() -> void:
 	check(sim.state_hash() != mark, "and are part of the sim's state")
 
 
+func test_start_guide() -> void:
+	var guide = load("res://game/view/start_guide.gd").new()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	guide._process(4.99)
+	guide._input(key)
+	check(not guide.confirmed, "a new game shows the default controls for five seconds")
+	guide._process(0.02)
+	key.echo = true
+	guide._input(key)
+	check(not guide.confirmed, "held Enter cannot dismiss the guide")
+	key.echo = false
+	check(guide.accepts(key), "fresh Enter continues")
+	var cross := InputEventJoypadButton.new()
+	cross.button_index = JOY_BUTTON_A
+	cross.pressed = true
+	check(guide.accepts(cross), "gamepad Cross continues")
+	guide.free()
+
+
 func test_direct_settings() -> void:
 	var wait_before := RoomSim.pick_wait
 	var settings = root.get_node("Settings")
 	var player = root.get_node("PlayerInput")
+	# This suite runs during SceneTree initialization before autoload _ready.
+	if not InputMap.has_action("p1_reload"):
+		player._ready()
+	check(player.identify_layout(KEY_W, KEY_A, KEY_Z) == "QWERTY", "standard keyboard")
+	check(player.identify_layout(KEY_W, KEY_A, KEY_Y) == "QWERTZ", "German keyboard uses physical WASD and Y/X")
+	check(player.identify_layout(KEY_Z, KEY_Q, KEY_W) == "AZERTY", "French keyboard uses physical ZQSD")
+	player.keyboard_layout = "AZERTY"
+	player.set_keyboard({})
+	check(player.keyboard.map == KEY_SEMICOLON and player.saved_keyboard().is_empty(), "French M opens map without locking the detected layout")
+	player.keyboard_layout = "QWERTY"
+	player.set_keyboard({})
 	var menu = load("res://game/view/settings_menu.gd").new()
 	var previous: int = player.forced[0]
 	var original: bool = settings.fullscreen
@@ -6430,6 +6463,22 @@ func test_direct_settings() -> void:
 	player.forced[0] = Buttons.LEFT
 	menu.tick(0.016)
 	check(settings.fullscreen == original, "left restores the previous window mode")
+	player.forced[0] = Buttons.DOWN
+	menu.tick(0.016)
+	player.forced[0] = Buttons.JUMP
+	menu.tick(0.016)
+	check(menu._keyboard.visible and menu._keyboard.at == 0 and not menu._page.visible, "keyboard guide opens independently of gamepad bindings")
+	var original_keys: Dictionary = player.keyboard.duplicate()
+	player.bind_key("jump", KEY_R)
+	check(player.keyboard.jump == KEY_R and player.keyboard.reload == KEY_F, "keyboard conflicts swap")
+	player.set_keyboard(player.keyboard.duplicate())
+	check(player.keyboard.jump == KEY_R and InputMap.action_get_events("p1_jump").any(func(e): return e is InputEventKey and e.physical_keycode == KEY_R), "reload custom bindings")
+	player.set_keyboard({"jump": KEY_ESCAPE})
+	check(player.keyboard == player.DEFAULT_KEYS, "malformed keyboard settings restore defaults")
+	player.set_keyboard(original_keys)
+	player.forced[0] = Buttons.CANCEL
+	menu.tick(0.016)
+	check(not menu.editing_controls() and menu.at == menu.KEYBOARD, "back returns to the keyboard row")
 	player.forced[0] = previous
 	RoomSim.pick_wait = wait_before
 	menu.free()

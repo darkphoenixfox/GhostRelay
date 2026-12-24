@@ -4386,3 +4386,9 @@ Roll once on defeat in normal play. A handgun magazine has a 7% chance, shotgun 
 ## D-647 - Direct Settings tab and borderless fullscreen
 
 The terminal focuses an editable settings row on entry. Left and right change values immediately. Confirm remains available for controller mapping and actions. Borderless fullscreen uses Godot MODE_FULLSCREEN independently of render size. The preference persists in settings.cfg. Window memory retains the windowed geometry and maximized state while fullscreen is active.
+
+## D-648 - Keyboard bindings and the New Game controls guide
+
+Keyboard Controls lists current physical bindings and swaps conflicts. Save custom keys in settings.cfg. Keep arrows, Enter and Escape available for navigation. Detect AZERTY and QWERTZ by key positions, keep movement under the same fingers and follow the printed M for Map. The mouse adds fixed aim and attack inputs during gameplay.
+
+New Game displays the default bindings for both devices for at least five seconds. Continue bypasses the guide. The generated blank device artwork is assets/textures/ui/control_devices.png. Godot draws the callouts and localized key labels in game/view/start_guide.gd. Keep the 1254 square framing when replacing the artwork.

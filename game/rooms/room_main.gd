@@ -899,6 +899,13 @@ func _gun_feedback() -> int:
 
 
 func _combat_input(mask: int) -> int:
+	if not sim._modal():
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			mask |= Buttons.AIM
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			mask |= Buttons.ATTACK
+		if mask & Buttons.AIM and Input.is_action_pressed("p1_reload"):
+			mask |= Buttons.SPECIAL
 	# A held run must never become a shot when L2 is pressed.
 	if not Audio.dualsense_active() or PlayerInput.pad.run != PlayerInput.R2 or not (mask & Buttons.AIM) or (_gun_feedback() & 3) == 0:
 		_r2_ready = false

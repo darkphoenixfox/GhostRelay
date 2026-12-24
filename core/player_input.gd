@@ -7,17 +7,109 @@ extends Node
 const Buttons = preload("res://game/sim/buttons.gd")
 const DEADZONE := 0.35
 
-const KEYS := {
-	"map": [KEY_M],
-	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-	"attack": [KEY_J, KEY_Z], "jump": [KEY_K, KEY_X], "special": [KEY_L, KEY_C], "start": [KEY_ENTER, KEY_SPACE],
-	"run": [KEY_SHIFT], "aim": [KEY_Q],   # held: aim (D-166); Q also turns the menu's tabs
-	"cancel": [KEY_BACKSPACE, KEY_B], "tab_l": [KEY_Q], "tab_r": [KEY_E],   # the menu's (D-089)
-	"aim_l": [KEY_COMMA], "aim_r": [KEY_PERIOD],   # aiming: the next enemy to the left / right (D-172)
-	"quick_l": [KEY_1], "quick_u": [KEY_2], "quick_r": [KEY_3], "quick_d": [KEY_4],   # the D-pad's shortcuts (D-346)
-	"block": [KEY_F],   # held: block (D-349)
-	"evade": [KEY_BACKSPACE, KEY_B],   # with a direction: dodge (D-159); the cancel keys, as before
+# Editable physical keys. Arrows, Enter and Esc stay available for navigation.
+const DEFAULT_KEYS := {
+ "up": KEY_W, "left": KEY_A, "down": KEY_S, "right": KEY_D,
+ "run": KEY_SHIFT, "jump": KEY_F, "evade": KEY_SPACE, "block": KEY_V,
+ "attack": KEY_J, "special": KEY_C, "aim": KEY_CTRL, "reload": KEY_R,
+ "aim_l": KEY_Z, "aim_r": KEY_X, "start": KEY_TAB, "map": KEY_M,
+ "tab_l": KEY_Q, "tab_r": KEY_E, "cancel": KEY_BACKSPACE,
+ "quick_l": KEY_1, "quick_u": KEY_2, "quick_r": KEY_3, "quick_d": KEY_4,
 }
+const FIXED_KEYS := {"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "start": KEY_ENTER}
+var keyboard := DEFAULT_KEYS.duplicate()
+var keyboard_layout := "QWERTY"
+var _layout_id := -1
+var _custom_keys := false
+
+
+static func identify_layout(w: int, a: int, z: int) -> String:
+	if w == KEY_Z and a == KEY_Q:
+		return "AZERTY"
+	if z == KEY_Y:
+		return "QWERTZ"
+	return "QWERTY"
+
+
+static func default_keys(layout: String) -> Dictionary:
+	# Physical WASD already gives ZQSD on AZERTY. Keep the two target
+	# keys adjacent (Z/X, Y/X or W/X), but follow the printed M for Map.
+	var keys := DEFAULT_KEYS.duplicate()
+	if layout == "AZERTY":
+		keys.map = KEY_SEMICOLON
+	return keys
+
+
+func _refresh_layout() -> void:
+	_layout_id = DisplayServer.keyboard_get_current_layout()
+	keyboard_layout = identify_layout(DisplayServer.keyboard_get_keycode_from_physical(KEY_W),
+		DisplayServer.keyboard_get_keycode_from_physical(KEY_A),
+		DisplayServer.keyboard_get_keycode_from_physical(KEY_Z))
+	if not _custom_keys:
+		set_keyboard({})
+
+
+func _process(_delta: float) -> void:
+	if _layout_id != DisplayServer.keyboard_get_current_layout():
+		_refresh_layout()
+
+
+func saved_keyboard() -> Dictionary:
+	return keyboard if _custom_keys else {}
+
+
+static func allowed_key(code: int) -> bool:
+	return code > 0 and code not in [KEY_ESCAPE, KEY_ALT, KEY_META, KEY_KP_ENTER, KEY_UNKNOWN] and not FIXED_KEYS.values().has(code) and not (code >= KEY_F1 and code <= KEY_F12) and OS.get_keycode_string(code) != ""
+
+
+func set_keyboard(saved: Variant) -> void:
+	var layout := {}
+	if saved is Dictionary:
+		for action in DEFAULT_KEYS:
+			var code = saved.get(action)
+			if not code is int or not allowed_key(code) or layout.values().has(code):
+				break
+			layout[action] = code
+	_custom_keys = layout.size() == DEFAULT_KEYS.size() and layout != default_keys(keyboard_layout)
+	keyboard = layout if _custom_keys else default_keys(keyboard_layout)
+	for action in keyboard:
+		var name_id := _action(0, action)
+		for old in InputMap.action_get_events(name_id):
+			if old is InputEventKey:
+				InputMap.action_erase_event(name_id, old)
+		var codes := [keyboard[action]]
+		if FIXED_KEYS.has(action):
+			codes.append(FIXED_KEYS[action])
+		for code in codes:
+			var event := InputEventKey.new()
+			event.physical_keycode = code
+			InputMap.action_add_event(name_id, event)
+
+
+func bind_key(action: String, code: int) -> void:
+	if not keyboard.has(action) or not allowed_key(code):
+		return
+	var layout := keyboard.duplicate()
+	var other = layout.find_key(code)
+	if other != null:
+		layout[other] = layout[action]
+	layout[action] = code
+	set_keyboard(layout)
+
+
+func key_label(action: String) -> String:
+	return physical_label(keyboard[action])
+
+
+func physical_label(code: int) -> String:
+	if keyboard_layout == "AZERTY" and code in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		return OS.get_keycode_string(code)
+	var local := DisplayServer.keyboard_get_label_from_physical(code) if _layout_id >= 0 else code
+	if local >= 33 and local <= 255:
+		return String.chr(local).to_upper()
+	return OS.get_keycode_string(local if local else code).to_upper()
+
+
 ## The pad's fixed buttons (Godot's SDL layout). The D-pad is the item
 ## shortcuts (D-346): the left stick walks, and menus read the D-pad as
 ## directions (menu_mask). L1 / R1 also turn a menu's tabs, whatever else
@@ -58,6 +150,8 @@ var forced_back := false   # --press=back: BACK, once
 
 
 func _ready() -> void:
+	if InputMap.has_action("p1_reload"):
+		return
 	for p in 2:
 		for b in Buttons.NAMES:
 			var action := _action(p, b)
@@ -65,10 +159,6 @@ func _ready() -> void:
 				InputMap.add_action(action, DEADZONE)
 	for b in Buttons.NAMES:
 		var action := _action(0, b)
-		for k in KEYS[b]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = k
-			InputMap.action_add_event(action, ev)
 		for btn in PAD_BUTTONS[b]:
 			var ev := InputEventJoypadButton.new()
 			ev.device = -1
@@ -82,6 +172,13 @@ func _ready() -> void:
 			InputMap.action_add_event(action, ev)
 
 
+	InputMap.add_action("p1_reload")
+	if DisplayServer.get_name() in ["headless", "Web"]:
+		set_process(false)
+		set_keyboard({})
+	else:
+		_refresh_layout()
+
 	# BACK: leave the game for the title, or the title for the desktop.
 	InputMap.add_action("back")
 	var esc := InputEventKey.new()
@@ -91,6 +188,24 @@ func _ready() -> void:
 	pad_back.device = -1
 	pad_back.button_index = JOY_BUTTON_BACK
 	InputMap.action_add_event("back", pad_back)
+
+
+# Polled actions ignore handled events. Remember the modifier from key-down
+# even if Alt is released before Enter, or both keys change in one frame.
+var _fullscreen_enter := false
+
+
+func _input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	var shortcut: bool = event is InputEventKey and event.alt_pressed and (
+		event.keycode in [KEY_ENTER, KEY_KP_ENTER] or event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER])
+	if event.is_action("p1_start"):
+		_fullscreen_enter = shortcut
+	if shortcut:
+		get_viewport().set_input_as_handled()
+		Settings.toggle_fullscreen()
+		Settings.save()
 
 
 func back_pressed(include_pad := true) -> bool:
@@ -109,6 +224,8 @@ func _action(player: int, button: String) -> String:
 func mask(player: int) -> int:
 	var m: int = forced[player]
 	for b in Buttons.NAMES:
+		if player == 0 and b == "start" and _fullscreen_enter:
+			continue
 		if Input.is_action_pressed(_action(player, b)):
 			m |= Buttons.NAMES[b]
 	if player == 0 and m & (Buttons.UP | Buttons.DOWN | Buttons.LEFT | Buttons.RIGHT):
@@ -182,4 +299,4 @@ func menu_mask(player: int) -> int:
 
 
 func any_start() -> bool:
-	return Input.is_action_just_pressed(_action(0, "start")) or Input.is_action_just_pressed(_action(1, "start"))
+	return (not _fullscreen_enter and Input.is_action_just_pressed(_action(0, "start"))) or Input.is_action_just_pressed(_action(1, "start"))

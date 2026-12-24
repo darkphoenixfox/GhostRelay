@@ -88,6 +88,7 @@ func _ready() -> void:
 			_aa_standard = aa_index(str(cfg.get_value(SECTION, "aa", "")))
 			var fallback := str(AA_MODES[_aa_standard][0]) if AA_MODES[_aa_standard][1] == Viewport.MSAA_DISABLED else "smaa"
 			_aa_uhd = aa_index(str(cfg.get_value(SECTION, "aa_uhd", fallback)))
+			PlayerInput.set_keyboard(cfg.get_value(SECTION, "keyboard", {}))
 			PlayerInput.set_pad(cfg.get_value(SECTION, "pad", {}) as Dictionary)
 	if Config.value("gr-height") != "":
 		render_height = valid_height(Config.value("gr-height"))
@@ -166,5 +167,6 @@ func save() -> void:
 	cfg.set_value(SECTION, "render_height", render_height)
 	cfg.set_value(SECTION, "aa", AA_MODES[_aa_standard][0])
 	cfg.set_value(SECTION, "aa_uhd", AA_MODES[_aa_uhd][0])
+	cfg.set_value(SECTION, "keyboard", PlayerInput.saved_keyboard())
 	cfg.set_value(SECTION, "pad", PlayerInput.pad)
 	cfg.save(PATH)

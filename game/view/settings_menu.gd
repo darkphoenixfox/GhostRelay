@@ -10,7 +10,7 @@ const ButtonsPage = preload("res://game/view/buttons_page.gd")
 signal restart
 signal exit
 
-const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_OUTPUT", "SET_AA", "SET_RESOLUTION", "SET_FULLSCREEN", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
+const ROWS := ["SET_SFX", "SET_MUSIC", "SET_SHINE", "SET_OUTPUT", "SET_AA", "SET_RESOLUTION", "SET_FULLSCREEN", "SET_KEYBOARD", "SET_BUTTONS", "SET_PICK_WAIT", "SET_RESTART", "SET_EXIT"]
 const SFX := 0
 const MUSIC := 1
 const SHINE := 2
@@ -18,12 +18,13 @@ const OUTPUT := 3
 const AA := 4
 const RESOLUTION := 5
 const FULLSCREEN := 6
-const BUTTONS := 7
-const PICK_WAIT := 8
-const RESTART := 9
-const EXIT := 10
+const KEYBOARD := 7
+const BUTTONS := 8
+const PICK_WAIT := 9
+const RESTART := 10
+const EXIT := 11
 const AA_NAMES := ["SET_AA_OFF", "SET_AA_FXAA", "SET_AA_SMAA", "SET_AA_MSAA2", "SET_AA_MSAA4", "SET_AA_MSAA8", "SET_AA_MSAA4_SMAA"]   # (Settings.AA_MODES' order)
-const ROW_STEP := 0.07
+const ROW_STEP := 0.064
 const ROW_TOP := 0.05
 const REPEAT_AFTER := 0.4    # s a direction is held before it repeats
 const REPEAT_EVERY := 0.09
@@ -43,6 +44,8 @@ var _select: Control
 var _aa: Label
 var _pick_wait: Label
 var _buttons: Label
+var _keyboard := preload("res://game/view/keyboard_page.gd").new()
+var _keyboard_link: Label
 var _page: Control
 var _prev := 0
 var _held := 0.0
@@ -90,6 +93,9 @@ func _init() -> void:
 				_resolution = v
 			elif i == FULLSCREEN:
 				_fullscreen = v
+			elif i == KEYBOARD:
+				_keyboard_link = v
+				v.text = ">"
 			elif i == BUTTONS:
 				_buttons = v
 			else:
@@ -110,6 +116,9 @@ func _init() -> void:
 	box.add_child(row)
 	_page = ButtonsPage.new()
 	add_child(_page)
+	_keyboard.size = size
+	_keyboard.hide()
+	add_child(_keyboard)
 
 
 static func _anchor(c: Control, l: float, r: float, t: float, b: float) -> void:
@@ -129,11 +138,12 @@ func open() -> void:
 	_prev = PlayerInput.menu_mask(0)
 	_held = 0.0
 	_page.visible = false
+	_keyboard.hide()
 	_show()
 
 
 func editing_controls() -> bool:
-	return _page.visible
+	return _page.visible or _keyboard.visible
 
 
 func tick(delta: float) -> void:
@@ -141,6 +151,11 @@ func tick(delta: float) -> void:
 		if not _page.tick(delta):
 			_prev = PlayerInput.menu_mask(0)
 			_show()
+		return
+	if _keyboard.visible:
+		_keyboard.tick()
+		_prev = PlayerInput.menu_mask(0)
+		_show()
 		return
 	var m := PlayerInput.menu_mask(0)
 	var pressed := m & ~_prev
@@ -195,6 +210,9 @@ func tick(delta: float) -> void:
 				Settings.pick_wait = not Settings.pick_wait
 				Settings.apply()
 				Audio.terminal_beep(BEEP_DB)
+			KEYBOARD:
+				_keyboard.open()
+				Audio.terminal_beep(BEEP_DB)
 			BUTTONS:
 				_page.open()
 				Audio.terminal_beep(BEEP_DB)
@@ -218,7 +236,7 @@ func _step_resolution(step: int) -> void:
 func _show() -> void:
 	var top := ROW_TOP + at * ROW_STEP
 	_anchor(_highlight, 0.045, 0.955, top, top + ROW_STEP)
-	_select.visible = at in [BUTTONS, RESTART, EXIT]
+	_select.visible = at in [KEYBOARD, BUTTONS, RESTART, EXIT]
 	_adjust.visible = not _select.visible
 	_fullscreen.text = "<  %s  >" % tr("SET_ON" if Settings.fullscreen else "SET_OFF")
 	_fullscreen.modulate.a = 1.0 if at == FULLSCREEN else 0.6
@@ -240,6 +258,7 @@ func _show() -> void:
 	_pick_wait.text = "<  %s  >" % tr("SET_ON" if Settings.pick_wait else "SET_OFF")
 	_pick_wait.modulate.a = 1.0 if at == PICK_WAIT else 0.6
 	_buttons.text = ">"
+	_keyboard_link.modulate.a = 1.0 if at == KEYBOARD else 0.6
 	_buttons.modulate.a = 1.0 if at == BUTTONS else 0.6
 	var box: Control = _names[0].get_parent()
-	box.visible = not _page.visible
+	box.visible = not editing_controls()
