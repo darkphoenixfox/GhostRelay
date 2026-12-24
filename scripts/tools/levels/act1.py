@@ -517,11 +517,11 @@ ck.enemy("alter_ego", 0.0, -2.0, yaw=180, id="first_hollow_meet", body="kunoichi
 ck.enemy("grey_guard", -2.0, 0.5, yaw=90)
 ck.enemy("grey_guard", 2.5, -1.0, yaw=-90)
 ck.on({"on": "enemy_sees", "enemy": "first_hollow_meet"}, msg("She moves just like me."), once=True)
-ck.on(when_prop("gate_controls"), unlock("to_lz_lift_lobby"), sound("beeps/beep_02.wav"), msg("Lift lobby door unlocked. It's on the wall beside the sandbags."), stop(),
+ck.on(when_prop("gate_controls"), unlock("to_lz_lift_lobby"), sound("beeps/beep_02.wav"), msg("Door unlocked."), stop(),
       cond=[{"is": "enemies", "op": "==", "value": 0}, door_locked("to_lz_lift_lobby")])
-ck.on(when_prop("gate_controls"), msg("I need to clear the checkpoint before I can use the panel."), cond=[{"is": "enemies", "op": ">", "value": 0}])
-ck.on(when_prop("gate_controls"), msg("The lift lobby door is already unlocked."), cond=[door_locked("to_lz_lift_lobby", False)])
-ck.on(when_door("to_lz_lift_lobby"), msg("The lift lobby door is locked. The control panel is between the sandbags."), stop(), cond=[door_locked("to_lz_lift_lobby")])
+ck.on(when_prop("gate_controls"), msg("Lockdown active."), cond=[{"is": "enemies", "op": ">", "value": 0}])
+ck.on(when_prop("gate_controls"), msg("Already unlocked."), cond=[door_locked("to_lz_lift_lobby", False)])
+ck.on(when_door("to_lz_lift_lobby"), msg("Locked."), stop(), cond=[door_locked("to_lz_lift_lobby")])
 ck.see = {
     "a": "From the south-east corner: the floodlit checkpoint, sandbag walls flanking the lift lobby controls on the north side under an Orison banner, the burned bodies, the lift lobby control panel.",
     "b": "From the north-west corner looking back: the guard booth, the floodlight stands, the scorch marks, the door to security in the south wall.",
@@ -536,7 +536,7 @@ ll.prop("plant", 3.4, 2.3, 0.6, 0.6, 1.2, [0.2, 0.3, 0.15], shape="cylinder", de
 ll.prop("map", -3.95, -0.5, 0.02, 1.2, 0.8, WHITE, y=1.2, block=False, desc="an evacuation map on the west wall")
 ll.light(0, 0, COLD)
 ll.enemy("termininja", -1.5, -1.5, yaw=180)
-ll.enemy("zombie", 2.0, 0.5, yaw=-90, id="ll_down", down=True, wake_sees=True, body="decontamination_worker")
+ll.enemy("zombie", 0.45, 1.05, yaw=-90, id="ll_down", down=True, wake_sees=True, body="decontamination_worker")
 ll.on(when_door("to_lz_exit_shaft"), msg("BIOBANK EVACUATION MODE. Lift locked until the sealed data core is aboard. Last scan at B4 Decontamination."), stop(), cond=[has("data_core", neg=True)])
 item_door(ll, "to_lz_exit_shaft", "lift_key", used="LOCK_USED")
 note(ll, "map", "An evacuation map of the Lazaret: B4 labs and storage, B3 research and vats, B2 security, the service lift up to the surface. Someone has scratched over the lift: _\"WELDED. THEY WELDED IT.\"_ Someone else has scratched under it: _\"Not the top hatch.\"_", preview="map")

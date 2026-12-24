@@ -39,7 +39,7 @@ Let the sealed shaft panels contrast with the working junctions at either end.
 
 ## Camera d
 
-From (-1.092, 2.78, -0.38) looking at (6.002, -0.565, 0.341), field of view 46.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-1.092, 2.78, -0.38) looking at (6.002, 0.08, 0.341), field of view 46.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show the pharmacy threshold clear of the trolley and the turn into the service corridor beyond it.
 
@@ -54,3 +54,13 @@ In view, nearest first
 
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera d](../../../scripts/room_art/library/inset_study_north_b4.png)
+
+North B4. Long narrow low hospital corridor. Recessed quarantine doors. Red emergency lamps above conduit, cool end lights. A small abandoned medical trolley against one wall, vials and bloody dressing on floor, industrial hazard stripes at sealed coolant doors. Tense visibility, no barricades.
+
+Frame the trolley under the cold light and keep the red lamps off the door heads. The discarded gauze leads back toward Pharmacy.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.

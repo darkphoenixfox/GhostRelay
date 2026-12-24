@@ -93,7 +93,8 @@ export const ACTIONS: Kind[] = [
   { v: "ask", label: "Ask a question (YES / NO)", group: "Show", fields: [{ k: "text", label: "Question", t: "long", tip: "_between underscores_ = in cyan" }, { k: "no_var", label: "NO sets variable", t: "id", optional: true, ref: "var", tip: "Set to 1 when the player answers NO (empty = none)" }], tip: "YES goes on with this event's next actions; NO ends the event there. The thing it is about turns beside the question" },
   { v: "offer", label: "Offer an item", group: "Items", fields: [
     { k: "item", label: "Item", t: "id", ref: "item" },
-    { k: "alternate", label: "Alternate armor folder", t: "id", optional: true, tip: "For armor, offer two suits. Use a compatible character folder with full.gltf, e.g. noor_field. Empty keeps YES / NO." }
+    { k: "alternate", label: "Alternate armor folder", t: "id", optional: true, tip: "For armor, offer a second suit. Use a compatible character folder with full.gltf, e.g. noor_field. Empty keeps YES / NO." },
+    { k: "third", label: "Third armor folder", t: "id", optional: true, tip: "Optional third suit, e.g. noor_third. Requires an alternate armor folder." }
   ], tip: "Declining ends the event. On an armor choice, Cancel leaves both in the locker." },
   { v: "give", label: "Give an item", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
   { v: "take", label: "Take an item away", group: "Items", fields: [{ k: "item", label: "Item", t: "id", ref: "item" }, { k: "count", label: "How many", t: "int", def: 1, min: 1, max: 99 }] },
@@ -182,7 +183,7 @@ function entry<T>(table: Kind[], key: "on" | "is" | "do", raw: unknown, path: st
     if (f.k === "rise_skip" && v == null) continue;
     if ((f.k === "default_only" || f.k === "cue") && (v == null || v === false)) continue;
     if (f.k === "relay_hold" && (v == null || v === 0)) continue;
-    if (["preview", "alternate", "sender", "subject", "summary"].includes(f.k) && (v == null || v === "")) continue;
+    if (["preview", "alternate", "third", "sender", "subject", "summary"].includes(f.k) && (v == null || v === "")) continue;
     if (many(f, key) && Array.isArray(v)) {
       if (v.length > 32) fail(`${path}.${f.k}`, "at most 32 names");
       const list = [...new Set(v.map((x, i) => field({ ...f, optional: false }, x, `${path}.${f.k}[${i}]`) as string))];

@@ -15,6 +15,10 @@ const SOFT := 0.35           # m: how far from a surface a particle fades into i
 const POOL := 4              # burst systems taking turns, so a burst doesn't cut off the one before
 
 var lit := true              # emitting now (an event can switch it off)
+var _water: MultiMeshInstance3D
+var _flow_time := 0.0
+var _cutoff := 0.0
+var _drain := 0.0
 var _warm := true            # already going when she comes in (set in setup)
 var _systems: Array = []     # CPUParticles3D
 var _light: OmniLight3D
@@ -39,6 +43,9 @@ func setup(spec: Dictionary) -> void:
 		return
 	var rate := float(spec.get("rate", 1.0))
 	var size := float(spec.get("size", 1.0))
+	if spec.get("preset") == "pipe_leak" and n.y < -0.99 and position.y > 0.1:
+		_pipe_water(def, rate, size)
+		return
 	if def.get("burst") is Array and (def.burst as Array).size() == 2:
 		_burst = [maxi(int(def.burst[0]), 1), maxi(maxi(int(def.burst[1]), int(def.burst[0])), 1)]
 		var g: Array = def.get("gap", [0.5, 2.0])
@@ -64,12 +71,54 @@ func setup(spec: Dictionary) -> void:
 		add_child(_light)
 
 
+## One instanced draw for the stream, spray and rings on the painted runoff.
+func _pipe_water(def: Dictionary, rate: float, size: float) -> void:
+	var height := position.y - 0.016
+	var speed := float(def.speed) * sqrt(size)
+	var gravity := maxf(-float(def.rise), 0.1)
+	var flight := (sqrt(speed * speed + 2.0 * gravity * height) - speed) / gravity
+	var count := clampi(roundi(def.amount * rate), 1, 512)
+	var spray := maxi(1, count / 2)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://game/view/shaders/pipe_water.gdshader")
+	mat.set_shader_parameter("flight", flight)
+	mat.set_shader_parameter("height", height)
+	mat.set_shader_parameter("speed", speed)
+	mat.set_shader_parameter("radius", float(def.area) * size)
+	mat.set_shader_parameter("spread", sin(deg_to_rad(float(def.spread))) * speed)
+	mat.set_shader_parameter("width", float(def.size[0]) * size)
+	mat.set_shader_parameter("drops", count)
+	mat.set_shader_parameter("spray", spray)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = count + spray + 4
+	for i in batch.instance_count:
+		batch.set_instance_transform(i, Transform3D.IDENTITY)
+	batch.custom_aabb = AABB(Vector3(-0.7, -height - 0.1, -0.7), Vector3(1.4, height + 0.2, 1.4))
+	_water = MultiMeshInstance3D.new()
+	_water.multimesh = batch
+	_water.material_override = mat
+	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_water.visible = lit
+	add_child(_water)
+	_drain = flight + 0.85
+	_flow_time = _drain if _warm else 0.0
+	mat.set_shader_parameter("elapsed", _flow_time)
+
+
 ## On or off (an event): switched off, the particles in the air finish their lives;
 ## switched on, it starts from nothing and builds up at its rate.
 func set_lit(on: bool) -> void:
 	if on == lit:
 		return
 	lit = on
+	if _water:
+		_cutoff = _flow_time
+		if on:
+			_flow_time = 0.0
+			_water.visible = true
+		return
 	if _burst:   # bursts already in the air finish; the next comes when it is due
 		if _light:
 			_light.visible = on
@@ -83,6 +132,13 @@ func set_lit(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	if _water:
+		if _water.visible:
+			_flow_time += dt
+			_water.visible = lit or _flow_time < _cutoff + _drain
+			_water.material_override.set_shader_parameter("elapsed", _flow_time)
+			_water.material_override.set_shader_parameter("stopped", -1.0 if lit else _flow_time - _cutoff)
+		return
 	if _burst:
 		_bursts(dt)
 		return

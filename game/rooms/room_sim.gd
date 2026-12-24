@@ -412,6 +412,7 @@ var dead_t := 0               # ticks since her life ran out, 0 while she lives
 var signal_lost_until := 0    # cue deadline on the clock that also advances through cinematics
 var dead_said := false        # the events "she dies" have happened
 var god := false              # dev (--gr-god, F4): blows take no life
+var enemies_frozen := false  # debug F2, independent of combat hit-stop
 var infinite_enemy_life := false:
 	set(enabled):
 		infinite_enemy_life = enabled
@@ -440,8 +441,11 @@ var ev_n := 0                 # events set off so far: each one's actions carry 
 var _doing := 0               # the number of the event whose action is being done
 var timers := {}              # timer id -> ticks left
 var panel := ""               # the puzzle panel that is up (a keypad), "" for none
+var third := ""
+var suit_index := 0
 var alternate := ""           # optional second body for an armor offer
 var offer := ""               # the item kind an event offers her in the pickup window, "" for none
+var loot_source: Zombie
 var ask := ""                 # a YES / NO question an event asks her (D-201), "" for none
 var ask_no := ""              # the variable a NO sets to 1 ("" for none)
 ## The neural training (D-257): the menu of the Library's combat programs, and
@@ -471,10 +475,9 @@ var hp_was := MAX_HP          # her life last tick, for the trigger "life falls 
 var danger_hits := 0          # blows taken while in DANGER (D-244): the second one can kill her
 # The relay (D-288): dying doesn't end the game. Her old body stays where it
 # fell, with what it carried that a new body doesn't bring (healing items and
-# spare magazines, lying beside it), and her mind wakes in a fresh body at the
-# relay node she last synced with (an event's action "sync"), or where the game
-# began. Every relay counts: corruption builds with it (the condition "relays").
-var relay_room := ""          # where a new body wakes: the room...
+# spare magazines, lying beside it). Death and Continue share the last
+# synced destination. Only Continue restores the saved inventory.
+var relay_room := ""          # last healing chair, initially the starting pod
 var relay_spawn := ""         # ...and its spawn
 var relays := 0               # bodies lost so far
 var corpses := {}             # room id -> her old bodies there: [{x, z, fx, fz, armored, n}]
@@ -799,7 +802,10 @@ func enter(id: String, spawn: String, at: Array = []) -> void:
 	opening_kick = false
 	pickup = -1
 	offer = ""
+	loot_source = null
 	alternate = ""
+	third = ""
+	suit_index = 0
 	ask = ""
 	ask_no = ""
 	panel = ""
@@ -923,6 +929,8 @@ func _fallen_snapshot() -> Array:
 			continue
 		var data := {"kind":e.kind, "body":e.body, "id":e.id, "index":e.index, "fell":e.fell,
 			"pos":[e.x + e.settle.x,e.z + e.settle.y], "face":[e.fx,e.fz]}
+		if e.loot != "":
+			data["loot"] = e.loot
 		if not e.remains.is_empty():
 			var b = e.remains.body
 			data["p"] = [b.p.x,b.p.y,b.p.z]
@@ -939,6 +947,7 @@ func _restore_fallen() -> void:
 		var e := Zombie.new(data)
 		e.dead = true
 		e.dead_said = true
+		e.loot = data.get("loot", "")
 		e.index = int(data.index)
 		e.fx = data.face[0]
 		e.fz = data.face[1]
@@ -958,7 +967,7 @@ func _remember_fallen() -> void:
 ## Leaving a room: who is dead for good is remembered (D-043), each of its
 ## dead counts one more time she has left (for those that come back, D-152),
 ## and the room's "she leaves" events happen.
-func _leave(same_room_relay := false) -> void:
+func _leave() -> void:
 	_remember_fallen()
 	for e in enemies:
 		if wanderers.has(room_id) and e.index == room.get("enemies", []).size():
@@ -976,8 +985,6 @@ func _leave(same_room_relay := false) -> void:
 				killed[room_id] = []
 			if not killed[room_id].has(e.index):
 				killed[room_id].append(e.index)
-	if same_room_relay:
-		return
 	for i in killed.get(room_id, []):
 		var k := "%s/%d" % [room_id, i]
 		dead_exits[k] = int(dead_exits.get(k, 0)) + 1
@@ -1265,9 +1272,7 @@ func reload_room() -> void:
 ## Her body is lost (D-288): it stays where it fell, and what a new body
 ## doesn't bring lies beside it (healing and other single-use items, spare
 ## magazines). Keys, weapons, armor and the rounds in the gun come with her
-## mind. She wakes at full life in a fresh body at the relay node she last
-## synced with, the room's events "she wakes in a new body" go off, and the
-## count of relays (corruption) goes up.
+## mind. The synced pod wakes her at full life and the relay count goes up.
 const CORPSE_RING := [[0.55, 0.0], [-0.55, 0.0], [0.0, 0.55], [0.0, -0.55], [0.4, 0.4], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4]]
 func _relay() -> void:
 	relays += 1
@@ -1341,14 +1346,34 @@ func _relay() -> void:
 	cine_line = false
 	control = true
 	still_t = IDLE_RELAX
-	var to := relay_room
-	if to == room_id:
-		_leave(true)
-		room_id = ""   # (a death in the node's own room: no "she leaves" events)
-		enemies.clear()
-	enter(to, relay_spawn)
+	if training_count < 0 and program == "":
+		_reset_encounters()
+	enter(relay_room, relay_spawn)
 	events.append({"type": "relay", "n": relays})
 	_trigger({"on": "relay"}, {})
+
+
+func _reset_encounters() -> void:
+	# Don't let enter() record the defeated enemies again or fire door-exit events.
+	# Clear the old room's track here since its leave_room cue won't run.
+	music = ""
+	room_id = ""
+	enemies.clear()
+	killed.clear()
+	fallen_rooms.clear()
+	dead_exits.clear()
+	wanderers.clear()
+	awakened.clear()
+	# Keep scripted spawn switches and puzzle flags, including released enemies.
+	for id in taken:
+		var placed: Array = RoomData.load_room(id).get("items", [])
+		for i in taken[id].duplicate():
+			if i >= 0 and i < placed.size() and _supply(placed[i].kind):
+				taken[id].erase(i)
+
+
+static func _supply(kind: String) -> bool:
+	return ItemKinds.type(kind) == "ammo" or ItemKinds.heal(kind) > 0
 
 
 ## What a save holds (D-288): everything that lasts, and where she wakes.
@@ -1871,6 +1896,8 @@ func _after_tick() -> void:
 			_trigger({"on": "enemy_sees", "enemy": e.id}, {})
 		if e.dead and not e.dead_said:
 			e.dead_said = true
+			if program == "" and training_count < 0 and e.look != "hologram":
+				e.loot = _body_loot(hash([room_id, visits.get(room_id, 0), relays, e.index, e.id, tick]) % 100)
 			any = true
 			_trigger({"on": "enemy_dead", "enemy": e.id}, {})
 	if any and enemies.all(func(e): return e.dead):
@@ -1921,7 +1948,7 @@ func _next_wave() -> void:
 	var its: Array = room.get("items", [])
 	for i in taken.get(room_id, []).duplicate():
 		var kind := str(its[i].get("kind", "")) if i < its.size() else ""
-		if ItemKinds.type(kind) == "ammo" or ItemKinds.heal(kind) > 0:
+		if _supply(kind):
 			taken[room_id].erase(i)
 			var it: Dictionary = its[i].duplicate()
 			it["index"] = i
@@ -1978,10 +2005,17 @@ func _on_surface(p: Array) -> float:
 	return best
 
 
-## What the interact button would act on: the nearest thing within PICK_RANGE
-## that she roughly faces, {} for none, and none in a door's zone (D-305). An item always counts; a 3D mesh or a
-## static mesh (a prop) only when an event answers to it.
-## {what: "item" | "mesh" | "prop", id, kind, i, x, z}
+## One percentile roll on defeat, independent of patrol and combat RNG.
+static func _body_loot(roll: int) -> String:
+	if roll < 7:
+		return "magazine"
+	if roll < 11:
+		return "slugs"
+	return "blodex" if roll < 15 else ""
+
+
+## The nearest interaction within PICK_RANGE outside door zones (D-305).
+## Bodies can be searched from either side. Meshes and props need events.
 func _target_in_reach() -> Dictionary:
 	if room.doors.any(func(d): return Geom.inside(d.zone, x, z)):   # in a door's zone the button is the door's (D-305)
 		return {}
@@ -2011,11 +2045,16 @@ func _target_in_reach() -> Dictionary:
 	# Inspect the actual fallen body from either side. An inactive or spent
 	# event must never swallow the press meant for another object.
 	for e in enemies + fallen:
-		if not e.dead or e.blast_left > 0 or e.id == "":
+		if not e.dead or e.blast_left > 0 or (e.id == "" and e.loot == ""):
 			continue
 		var point: Vector2 = e.body_near(x, z)
 		var distance := point.distance_to(Vector2(x, z))
 		if distance >= bd:
+			continue
+		if e.loot != "" and not e.remains.is_empty():
+			bd = distance
+			best = {"what": "loot", "kind": e.loot, "source": e, "x": point.x, "z": point.y}
+		if e.id == "":
 			continue
 		var sig := {"on": "inspect_body", "enemy": e.id}
 		for pair in _all_events():
@@ -2033,6 +2072,11 @@ func _target_in_reach() -> Dictionary:
 ## don't say stop, the usual happens: an item is offered in the pickup window
 ## (or she says she has no room for it, D-090).
 func _use(t: Dictionary) -> void:
+	if t.what == "loot":
+		_do({"do": "offer", "item": t.kind}, {})
+		if offer != "":
+			loot_source = t.source
+		return
 	if t.what == "body":
 		_trigger({"on": "inspect_body", "enemy": t.id}, t)
 		return
@@ -3251,12 +3295,14 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 				_read(kind, "", "INV_NO_ROOM" if ItemKinds.slot(kind) == "belt" or not carries(kind) else "INV_SLOT_FULL")
 			else:
 				alternate = str(a.get("alternate", "")) if ItemKinds.type(kind) == "armor" else ""
+				third = str(a.get("third", "")) if alternate != "" else ""
+				suit_index = 0
 				offer = kind
 				pick_yes = true
 				pick_t = 0
 				moving = false
 				running = false
-				events.append({"type": "pickup_open", "kind": kind, "alternate": alternate})
+				events.append({"type": "pickup_open", "kind": kind, "alternate": alternate, "third": third})
 		"ask":   # a YES / NO question (D-201), beside the thing the event is about
 			var kind := str(about.get("kind", ""))
 			var spent := bool(a.get("spent", false))
@@ -3270,7 +3316,7 @@ func _do(a: Dictionary, about: Dictionary) -> void:
 			pick_t = 0
 			moving = false
 			running = false
-			events.append({"type": "ask_open", "kind": kind, "text": ask, "look": display.get("look", "same"), "anim": display.get("anim", "")})
+			events.append({"type": "ask_open", "kind": kind, "text": ask, "look": display.get("look", "same"), "anim": display.get("anim", ""), "source": about.get("id", "")})
 		"give":
 			_give(str(a.get("item", "")), maxi(int(a.get("count", 1)), 1), {})
 		"take":
@@ -3750,7 +3796,10 @@ func _pickup_tick(pressed: int) -> void:
 	if pick_t < pick_wait:   # not yet (D-173): the view shows a bar filling where YES / NO will be
 		pick_t += 1
 		return
-	if pressed & Buttons.LEFT:
+	if alternate != "":
+		var direction := int(bool(pressed & Buttons.RIGHT)) - int(bool(pressed & Buttons.LEFT))
+		suit_index = clampi(suit_index + direction, 0, 1 if third == "" else 2)
+	elif pressed & Buttons.LEFT:
 		pick_yes = true
 	elif pressed & Buttons.RIGHT:
 		pick_yes = false
@@ -3758,6 +3807,8 @@ func _pickup_tick(pressed: int) -> void:
 		events.append({"type": "pickup_leave", "kind": offer})
 		offer = ""
 		alternate = ""
+		third = ""
+		suit_index = 0
 		_rest_of_event()
 		return
 	if not pressed & INTERACT:
@@ -3774,8 +3825,14 @@ func _pickup_tick(pressed: int) -> void:
 	if offer != "":   # an event's offer: NO ends the event there
 		var kind := offer
 		offer = ""
+		if loot_source != null:
+			if pick_yes:
+				loot_source.loot = ""
+			loot_source = null
 		if alternate != "":
-			costume = "" if pick_yes else alternate
+			costume = ["", alternate, third][suit_index]
+			third = ""
+			suit_index = 0
 			alternate = ""
 			pick_yes = true
 		if pick_yes:
@@ -5047,6 +5104,10 @@ func _step_enemies() -> void:
 		if not fighting:
 			focus_t = 0
 	var rate := focus_enemy if focus_t > 0 else 1.0
+	if enemies_frozen:
+		for e in enemies:
+			e.pace = 0.0
+		return
 	for e in enemies:
 		e.pace = rate * e.tempo
 		if n == 0 and e.freeze > 0 and e.tempo == 1.0:   # its hit-stop runs on her clock, so a blow reads at once (D-250)
@@ -5069,6 +5130,8 @@ func _step_enemies() -> void:
 ## Whether a dodge begun now slips a blow (D-233): an enemy's swipe lands
 ## within perfect_window ticks, and she stands in its reach, in front of it.
 func _slips_blow() -> bool:
+	if enemies_frozen:
+		return false
 	for e in enemies:
 		var h: Array = e.next_blow()   # [tick, reach, cone, share] (D-272)
 		if h.is_empty() or e.attack_t >= h[0] or h[0] - e.attack_t > perfect_window:
@@ -5122,7 +5185,7 @@ func in_combat() -> bool:
 func state_hash() -> int:
 	return hash([room_id, tick, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001),
 		snappedf(fz, 0.0001), cam, prev_cam, cut_cool, cut_wait, hold_cam, hold_angles, snappedf(walk_x, 0.0001), snappedf(walk_z, 0.0001), walk_tick, snappedf(move_speed, 0.0001), door_t, door_len, running, back, dir_tick, snappedf(dir_fx, 0.0001), snappedf(dir_fz, 0.0001), dodge, dodge_t, dodge_n, dodge_cool, perfect, perfect_n, counter_t, counter, danger_hits, drop_t, strafe, snappedf(strafe_pos, 0.0001), stop_t, focus_t, snappedf(focus_acc, 0.0001), switched, dodge_buf_t, dodge_buf_dirs, switch_to, switch_t, snappedf(dodge_x, 0.0001), snappedf(dodge_z, 0.0001), action, action_t, action_n, queued, opening_kick, snappedf(aim_pos, 0.0001), melee_target, guard_index, engage_t, slip_index, slip_tick, parry_t, parry_cool, parry_n, block_press, evade_t, evade_dirs, evade_cam, run_t, still_t, relaxed, hit_win, hit_t, snappedf(lunge, 0.0001), buf, buf_t, snappedf(knock, 0.0001), freeze, hp, hurt, kip_t, kip_n, kip_buf, hurt_chain, clone_hit if hurt > 0 else 0, guard_t, blocking, snappedf(block_bar, 0.0001), block_rest, block_n, floored, hurt_n, dead_t, armored, costume, aiming, aim_t, aim_move, aim_at, shot_cool, shot_n, reload_t, ammo, mags, tube, slugs, dropped, drop_n, pick_t,
-		vars, fired, door_locks, mesh_states, enemy_on, awakened, slug_queue, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, alternate, ask, ask_no, programs, prog_at, prog_t, prog_choices, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, fade_out_t, warp_t, warp, cinematic, cine_t, cine_line, signal_lost_until,
+		vars, fired, door_locks, mesh_states, enemy_on, awakened, slug_queue, emitter_on, dead_exits, areas_in, queue, later, ev_n, _doing, timers, panel, offer, alternate, third, suit_index, ask, ask_no, programs, prog_at, prog_t, prog_choices, program, prog_back, prog_left, wave_t, wave_n, wave_menu, wave_pause, forced_cam, control, backdrops, music, fade_out_t, warp_t, warp, cinematic, cine_t, cine_line, signal_lost_until,
 		think_n, think_gap, think_t, mesh_at, meshes.map(func(m): return m.body.state() if m.has("body") else null), shove.snappedf(0.0001), pickup, pick_yes, belt, gear, quick, menu, menu_tab, menu_at, note_at, examine, drop_confirm, equipped, notes, taken, visits, wanderers, pin, pad_at, reading, message, message_arg, maxi(0, dialog_ready_tick - tick), items.map(func(it): return it.index),
 		enemies.map(func(e): return e.state()), killed, beaten, relay_room, relay_spawn, relays, corpses, fallen_rooms, _remains.map(func(m): return m.body.state())])
 

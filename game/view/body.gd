@@ -27,6 +27,7 @@ static var _shine_level := 0.6      # the reflection's strength (the settings me
 
 var skeleton: Skeleton3D
 var parts := {}             # part -> MeshInstance3D
+var _knee_shapes := {}
 var cloth: SkeletonModifier3D   # spring bones on the cloth chains (D-044), if the body has any
 
 ## Cloth chains (cloth_rig.py) swing as spring bones (D-044). By chain name
@@ -55,7 +56,7 @@ func build(from: Dictionary, default: String = "kunoichi") -> void:
 	add_child(base)
 	skeleton = _skeleton_in(base)
 	parts["torso"] = _meshes_in(skeleton)[0]
-	_shine("torso")
+	_shine("torso", from.get("torso", default))
 	for p in PARTS:
 		if p != "torso":
 			swap(p, from.get(p, default))
@@ -135,11 +136,33 @@ func swap(part: String, who: String) -> void:
 	mesh.skeleton = NodePath("..")
 	parts[part] = mesh
 	scene.free()
-	_shine(part)
+	if part in ["leg_l", "leg_r"]:
+		_knee_shapes.erase(part)
+		var shape := mesh.find_blend_shape_by_name("KneeFlex")
+		if shape >= 0:
+			var bone := skeleton.find_bone(BONE_PREFIX + ("LeftLeg" if part == "leg_l" else "RightLeg"))
+			if bone >= 0:
+				_knee_shapes[part] = [bone, shape, skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()]
+		if _knee_shapes.is_empty():
+			if skeleton.skeleton_updated.is_connected(_bend_knees):
+				skeleton.skeleton_updated.disconnect(_bend_knees)
+		elif not skeleton.skeleton_updated.is_connected(_bend_knees):
+			skeleton.skeleton_updated.connect(_bend_knees)
+	_shine(part, who)
+
+
+## Linear skinning loses depth in proportion to the cosine of half the bend.
+## Cap the correction beyond a right angle to keep deep crouches stable.
+func _bend_knees() -> void:
+	for part in _knee_shapes:
+		var data: Array = _knee_shapes[part]
+		var angle := skeleton.get_bone_pose_rotation(data[0]).angle_to(data[2])
+		var amount := clampf((1.0 / cos(minf(angle, PI * .5) * .5) - 1.0) / .414214, 0.0, 1.0)
+		parts[part].set_blend_shape_value(data[1], amount)
 
 
 ## Cache each finish independently, even when two outfits share a mesh.
-func _shine(part: String) -> void:
+func _shine(part: String, who: String) -> void:
 	if part in NO_LATEX and finish == Finish.LATEX:
 		return
 	var mesh: MeshInstance3D = parts[part]
@@ -148,10 +171,13 @@ func _shine(part: String) -> void:
 		return
 	var cache: Dictionary = _materials[finish]
 	var keep_latex := finish == Finish.GOLD and part not in NO_LATEX
-	var key := [base, keep_latex]
+	var use_roughness := who == "noor_third" and finish == Finish.LATEX
+	var key := [base, keep_latex, use_roughness]
 	if not cache.has(key):
 		var material: BaseMaterial3D = base.duplicate()
 		material.next_pass = _reflection(base, finish)
+		if finish == Finish.LATEX:
+			material.next_pass.set_shader_parameter("respect_roughness", use_roughness)
 		if keep_latex:
 			material.next_pass.next_pass = _reflection(base, Finish.LATEX)
 		cache[key] = material

@@ -1,8 +1,8 @@
 {
  "id": "lz_north_b4",
  "environment": {
-  "exposure": 0.22,
-  "brightness": 1,
+  "exposure": -0.48,
+  "brightness": 0.8,
   "lights": "sync"
  },
  "floor": [
@@ -209,17 +209,17 @@
   },
   {
    "pos": [
-    5.008,
-    2.7,
-    0
+    6.94,
+    2.4,
+    0.15
    ],
    "color": [
-    0.72,
-    0.84,
-    0.96
+    0.74,
+    0.9,
+    1
    ],
    "power": 120,
-   "energy": 0.8,
+   "energy": 0.75,
    "range": 6
   },
   {
@@ -241,50 +241,50 @@
   {
    "name": "ceiling_1",
    "pos": [
-    -1.719,
-    2.8,
-    0
+    3,
+    2.12,
+    -1.23
    ],
    "color": [
     1,
-    0.33,
-    0.2
+    0.23,
+    0.13
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.54,
+   "range": 4
   },
   {
    "name": "ceiling_2",
    "pos": [
-    1.719,
-    2.8,
-    0
+    -1.6,
+    2.25,
+    1.26
    ],
    "color": [
-    0.72,
-    0.84,
-    0.96
+    1,
+    0.23,
+    0.13
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.57,
+   "range": 5
   },
   {
    "name": "ceiling_3",
    "pos": [
-    8.596,
-    2.8,
-    0
+    8.6,
+    2.72,
+    0.4
    ],
    "color": [
-    1,
-    0.33,
-    0.2
+    0.74,
+    0.9,
+    1
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.5,
+   "range": 4
   }
  ],
  "cameras": [
@@ -361,7 +361,7 @@
    ],
    "look": [
     6.002,
-    -0.565,
+    0.08,
     0.341
    ],
    "fov": 46.7,
@@ -628,6 +628,7 @@
    ]
   }
  ],
+ "sky_fill": 7,
  "foot_surface": "steel",
  "ambience": {
   "sound": "vent",

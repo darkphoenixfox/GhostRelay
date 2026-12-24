@@ -30,7 +30,7 @@ Look between the rails toward the nursing counter and the note board beside the 
 
 ## Live isolation curtains
 
-Two adjacent light-frost PVC strip meshes span the foot of the beds at z = -1.15. Both shots show the strips. Keep the IV stands at the head of the beds and the two prone zombies in the aisles. Approaching within 63 cm of the curtain wakes the pair. Sky fill is 5%.
+Two adjacent light-frost PVC strip meshes span the foot of the beds at z = -1.15. Both shots show the strips. Keep the IV stands at the head of the beds and the two prone zombies in the aisles. Taking the cabinet Power Core wakes both zombies. Sky fill is 5%.
 
 The industrial profile sets broken_lights and powered_from_z in metres. Only keep editor lights on the powered side. Rebuild both views with the editor's final room art command and refresh the panorama with `python scripts/tools/room_env.py lz_medbay`.
 

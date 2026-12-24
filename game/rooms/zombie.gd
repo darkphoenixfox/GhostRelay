@@ -61,6 +61,7 @@ const PUSH_STEP := 0.085    # maximum knockback travel per tick
 const CORRECTION := 0.025   # maximum extra separation or wall correction per tick
 const APART := 0.6          # m: two enemies on their feet keep at least this far apart, centre to centre (D-163)
 const PILL_BACK := 0.1
+const RECOIL_BACK := 0.32   # the stagger twists the shoulders behind the standing footprint
 const FALL_LEN := 1.45 * SCALE   # its fall carries the body this far back: kept clear of scenery
 const FALL_R := 0.32
 const SETTLE := 0.12             # share of its shift toward room for the fall made each tick
@@ -129,6 +130,7 @@ const BODY_AT := Vector2(-0.02, -1.275) * SCALE       # the middle of the lying 
 const KICK_FLY := 1.2
 const BLAST_FLY := 3.4
 const BLAST_LIFT := 0.72
+const NOOR_SLIDE_TICKS := 22  # final part of the 70-tick shotgun knockback
 const KICK_FALL_TICKS := 50                # its body on the floor (frame 45, from frame 20)
 const KICK_BACK := 0.41 * SCALE            # how much less far back it lies than after the death clip
 const KICK_BODY_AT := BODY_AT + Vector2(0.0, KICK_BACK)
@@ -294,6 +296,7 @@ var view_cos := cos(deg_to_rad(55.0))   # cos of half its field of view
 var hear := 3.0              # m it hears her running from (walking: half)
 var seen_said := false       # the room's "it sees her" events have happened
 var dead_said := false       # and its "it dies" events
+var loot := ""
 # Patrol (D-152): a spawn with an area walks it until it sees her: to a spot
 # inside the area it can walk straight to, a pause there, then the next.
 const PATROL_PAUSE := [60, 200]   # ticks standing at each spot, least and most
@@ -332,7 +335,7 @@ var push_x := 0.0
 var push_z := 0.0
 var aggro := false           # has seen her (or been hit): hunts her from now on
 var roar := 0                # ticks of its first scream left
-var blast_left := 0          # ticks until the airborne shotgun fall lands
+var blast_left := 0          # remaining shotgun travel, including any floor slide
 var settle := Vector2.ZERO   # still to slide (m) so the fall lands clear of scenery
 var fell := "death"          # the clip it fell with: "death" or "kick_fall" (D-248)
 var detour: Array[Vector2] = []
@@ -668,7 +671,7 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 ## Preserve the complete fall, including the longer airborne clips.
 func down_ticks() -> int:
 	var fall := kick_fall_t if fell == "kick_fall" else death_ticks
-	return fall + (ceili(ALTER_GROUNDED_TICKS * tempo) if base == "alter_ego" else 1)
+	return fall + (ceili(ALTER_GROUNDED_TICKS * tempo) if her_body() else 1)
 
 
 ## Ticks from the blow that drops it until its body is on the floor.
@@ -844,7 +847,7 @@ func step(sim, dt: float) -> void:
 		z += part.y
 		settle -= part
 		blast_left -= 1
-		if blast_left == 0:
+		if blast_left == blast_slide_ticks():
 			sim.events.append({"type": "blast_land"})
 	elif settle.length() > 0.0005:   # eases out of the way before it lands
 		var part := (settle * SETTLE).limit_length(PUSH_STEP) if settle.length() > 0.01 else settle
@@ -1451,10 +1454,15 @@ func _blast_clearance(sim, reach: float) -> float:
 	return limit - reach
 
 
+func blast_slide_ticks() -> int:
+	return NOOR_SLIDE_TICKS if her_body() else 0
+
+
 func blast_height() -> float:
-	if blast_left <= 0:
+	var slide := blast_slide_ticks()
+	if blast_left <= slide:
 		return 0.0
-	var t := float(blast_left) / fall_ticks()
+	var t := float(blast_left - slide) / (fall_ticks() - slide)
 	return BLAST_LIFT * 4.0 * t * (1.0 - t)
 
 
@@ -1488,8 +1496,13 @@ func _slide(sim, dx: float, dz: float) -> bool:
 			side = signf(lateral)
 		var offset := normal * minf(APART, dist + CORRECTION) + tangent * side * stride.length()
 		dest = centre + offset.limit_length(APART)
+	var back := RECOIL_BACK if stun > 0 else PILL_BACK
 	var p: Array = Geom.push_pill(sim.room.floor, sim.room.obstacles, dest.x, dest.y,
-		-fx * PILL_BACK, -fz * PILL_BACK, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
+		-fx * back, -fz * back, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
+	if stun > 0 and sim.room.obstacles.size() > sim._fixed_solids.size():
+		# A loose prop against a counter can undo the final wall correction.
+		p = Geom.push_pill(sim.room.floor, sim._fixed_solids, p[0], p[1],
+			-fx * back, -fz * back, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
 	var bounded := origin + (Vector2(p[0], p[1]) - origin).limit_length(stride.length() + CORRECTION)
 	var nx := bounded.x
 	var nz := bounded.y
@@ -1511,4 +1524,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, down_age, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), detour.duplicate(), repath, blast_left, settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, recovery_hits, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, braced, step_pending, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell]
+		id, seen_said, dead_said, intent, hold, counter, braced, step_pending, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell, loot]

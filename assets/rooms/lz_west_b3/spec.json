@@ -1,8 +1,8 @@
 {
  "id": "lz_west_b3",
  "environment": {
-  "exposure": 0.22,
-  "brightness": 1,
+  "exposure": -0.08,
+  "brightness": 0.93,
   "lights": "sync"
  },
  "floor": [
@@ -170,17 +170,17 @@
   },
   {
    "pos": [
-    0,
-    2.7,
-    5
+    0.1,
+    2.67,
+    5.75
    ],
    "color": [
-    0.98,
-    0.92,
-    0.84
+    0.74,
+    0.9,
+    1
    ],
    "power": 130,
-   "energy": 0.6,
+   "energy": 0.67,
    "range": 6
   },
   {
@@ -290,7 +290,7 @@
    ],
    "look": [
     0.122,
-    0.307,
+    0.86,
     2.088
    ],
    "fov": 43.7,
@@ -513,6 +513,7 @@
    ]
   }
  ],
+ "sky_fill": 10,
  "foot_surface": "concrete",
  "ambience": {
   "sound": "vent",

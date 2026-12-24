@@ -202,6 +202,21 @@ def _split(src, out, args, cloth, tex_max):
         bm.to_mesh(dup.data)
         bm.free()
         counts[part] = len(dup.data.polygons)
+        if os.path.basename(src) == "noor_third_rigged.glb" and part in ("leg_l", "leg_r"):
+            # The live skeleton supplies the flexion angle independently per leg.
+            side = "Left" if part == "leg_l" else "Right"
+            pivot = arm.matrix_world @ arm.data.bones["mixamorig:" + side + "Leg"].head_local
+            dup.shape_key_add(name="Basis")
+            bend = dup.shape_key_add(name="KneeFlex")
+            for point in bend.data:
+                delta = point.co - pivot
+                h = delta.z - .14 * (abs(point.co.x) - abs(pivot.x))
+                t = max(0., 1. - abs(h) / .094)
+                w = t * t * (3. - 2. * t)
+                # Counter the loss of depth under linear skinning, with
+                # less expansion inside the crease than over the patella.
+                point.co.y += w * (min(delta.y, 0.) * .45 + max(delta.y, 0.) * .15)
+                point.co.x += w * delta.x * .10
         _export(arm, [dup], os.path.join(out, part + ".glb"))
         mat = bpy.data.materials.new(part)
         mat.diffuse_color = COLOURS[part]

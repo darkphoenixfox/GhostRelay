@@ -961,7 +961,8 @@
     {
      "do": "offer",
      "item": "armor",
-     "alternate": "noor_field"
+     "alternate": "noor_field",
+     "third": "noor_third"
     },
     {
      "do": "state",
@@ -994,7 +995,8 @@
     {
      "do": "offer",
      "item": "armor",
-     "alternate": "noor_field"
+     "alternate": "noor_field",
+     "third": "noor_third"
     },
     {
      "do": "state",

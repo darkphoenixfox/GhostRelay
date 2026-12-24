@@ -1,8 +1,8 @@
 {
  "id": "lz_exit_shaft",
  "environment": {
-  "exposure": 0.16,
-  "brightness": 1,
+  "exposure": -0.16,
+  "brightness": 0.94,
   "lights": "sync"
  },
  "floor": [
@@ -119,7 +119,7 @@
   {
    "pos": [
     0,
-    2.7,
+    2.67,
     0
    ],
    "color": [
@@ -128,7 +128,7 @@
     0.62
    ],
    "power": 190,
-   "energy": 0.8,
+   "energy": 0.91,
    "range": 7
   }
  ],
@@ -142,7 +142,7 @@
    ],
    "look": [
     1.33,
-    0.88,
+    1.23,
     -0.13
    ],
    "fov": 68,
@@ -288,6 +288,7 @@
    ]
   }
  ],
+ "sky_fill": 8,
  "foot_surface": "steel",
  "ambience": {
   "sound": "motor",

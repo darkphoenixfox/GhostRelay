@@ -69,6 +69,7 @@ signal stepped
 var _player: AnimationPlayer
 var _step_at := -1.0            # how far into its moving clip it was last frame, -1 when not walking
 const ALTER_LANDED := 90.0 / 60.0  # both boots back down after the fall recoil
+const BLAST_RECOIL := 14.0 / 60.0  # end of the forward weight shift
 
 var _anim := ""
 const FacingBlend = preload("res://game/view/facing_blend.gd")
@@ -367,9 +368,18 @@ func show_enemy(e) -> void:
 			Afterimage.of(self, get_parent(), shadow)
 	else:
 		_shadow_t = 0.0
-	if e.pace < 1.0 and e.freeze == 0:
+	if e.pace > 0.0 and e.pace < 1.0 and e.freeze == 0:
 		var k := 1.0 - exp(-SLOWED_EASE * get_process_delta_time())
 		position = was.lerp(position, k)
+
+
+## Lead with the torso recoil, then ease back into the regular landing pose.
+static func blast_pose(ticks_left: int) -> float:
+	var contact := Zombie.TENANT_FALL_TICKS / 60.0
+	if ticks_left <= Zombie.NOOR_SLIDE_TICKS:
+		return lerpf(ALTER_LANDED, contact, float(ticks_left) / Zombie.NOOR_SLIDE_TICKS)
+	var left := float(ticks_left - Zombie.NOOR_SLIDE_TICKS) / (Zombie.TENANT_FALL_TICKS - Zombie.NOOR_SLIDE_TICKS)
+	return lerpf(BLAST_RECOIL, contact, (1.0 - left) * (1.0 + left * left * left))
 
 
 func _show_enemy(e) -> void:
@@ -381,7 +391,8 @@ func _show_enemy(e) -> void:
 	var dt: float = 0.0 if e.freeze > 0 else get_process_delta_time() * e.pace
 	rotation.y = _facing.step(yaw, dt, e.hits != _hits, e.lying())
 	_player.speed_scale = 0.0 if e.freeze > 0 else 1.0
-	_flinch.hold = e.freeze > 0
+	_flinch.hold = e.freeze > 0 or e.pace == 0.0
+	_sway.hold = e.pace == 0.0
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
@@ -397,8 +408,7 @@ func _show_enemy(e) -> void:
 		# including when a camera cut or hit-stop interrupts the rise.
 		_player.speed_scale = 0.0
 		var progress: float = 1.0 - float(e.floor_t) / e.rise_t
-		var landed: float = ALTER_LANDED if base == "alter_ego" else e.fall_ticks() / 60.0
-		_player.seek(lerpf(landed, Zombie.ALTER_RISE_FROM, progress), true)
+		_player.seek(lerpf(ALTER_LANDED, Zombie.ALTER_RISE_FROM, progress), true)
 		_hits = e.hits
 		return
 	if e.rising():   # gets up where the body lies (D-040)
@@ -409,13 +419,19 @@ func _show_enemy(e) -> void:
 		return
 	if e.lying():   # falls back (and, the last time, stays down: D-038)
 		_hits = e.hits   # (the blow that dropped it is not a fresh hit when it is up again)
+		if e.her_body() and e.blast_left > 0:
+			# The simulation clock carries both the position and pose through hit-stop.
+			if _anim != e.fell:
+				_play(e.fell, 0.05)
+			_player.seek(blast_pose(e.blast_left), true)
+			return
 		if _anim != e.fell:
 			_play(e.fell, 0.0 if e.asleep else FacingBlend.HIT_BLEND, 2.0 if base in ["capoeira", "boxer"] and e.fell == "kick_fall" else 1.0)
 			if e.fell == "kick_fall" and not e.her_body() and base not in ["capoeira", "boxer"]:   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
-		if base == "alter_ego" and not e.dead and not e.asleep:
+		if e.her_body() and not e.dead and not e.asleep:
 			# Fit the recoil into the fall, then hold the pose the reverse clip starts from.
 			if e.grounded():
 				_player.speed_scale = 0.0

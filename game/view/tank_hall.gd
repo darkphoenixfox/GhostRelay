@@ -22,7 +22,7 @@ var _fragments: Array = []
 var _steel := _metal("778383",.72)
 var _seal := _metal("1c252a",.38)
 var _teal := _metal("144643",.52)
-var _lamp := _metal("78ffce",.0,1.35)
+var _lamp := _metal("80c9ce",.0,.48)
 var _open := false
 var _settled := false
 var _duration := 2.4
@@ -111,7 +111,7 @@ func _build_vat(p: Dictionary, number: int) -> void:
 	var glass := ShaderMaterial.new()
 	glass.shader = Glass
 	glass.set_shader_parameter("phase", number*19.7)
-	glass.set_shader_parameter("level", .9+.05*sin(number*1.6))
+	glass.set_shader_parameter("level", .983+.007*sin(number*1.6))
 	if subject:
 		_origin = vat.position
 		_glass = glass
@@ -177,9 +177,8 @@ func _prepare_actor(sim) -> void:
 				var r := .86+.12*sin(5*a)+.08*cos(9*a)+.045*sin(19*a)
 				puddle.surface_add_vertex(Vector3(cos(a),0,sin(a))*r)
 		puddle.surface_end()
-		var wet := _metal("10463f",.26)
-		wet.cull_mode = BaseMaterial3D.CULL_DISABLED
-		wet.roughness = .18
+		var wet := ShaderMaterial.new()
+		wet.shader = preload("res://game/view/shaders/vat_spill.gdshader")
 		var spill := _origin + _exit * minf(1.82, offset.length())
 		spill.y = .009
 		_pool = _part(self, puddle, spill, wet)
@@ -196,8 +195,8 @@ func _burst() -> void:
 	var drop := SphereMesh.new()
 	drop.radius = .025
 	drop.height = .115
-	var ice := _metal("b6f8f2",.6,.48)
-	var fluid := _metal("55d69a",.25,.25)
+	var ice := _metal("9ebfc4",.6,.2)
+	var fluid := _metal("65a9af",.25,.25)
 	for i in 114:
 		var water := i >= 54
 		var across := _exit.cross(Vector3.UP)
@@ -218,11 +217,12 @@ func update_scene(sim) -> void:
 	var age := t-BREAK
 	_glass.set_shader_parameter("charge",smoothstep(.41,.54,t))
 	_glass.set_shader_parameter("opening",smoothstep(0,.1,age))
-	_glass.set_shader_parameter("level",.93-.96*smoothstep(.0,.65,age))
+	_glass.set_shader_parameter("level",.983-1.03*smoothstep(.0,.65,age))
 	_alarm.emission = Color("ff4522") if t >= 0 else Color("ffaa32")
 	_alarm.emission_energy_multiplier = 1.2+.65*sin(sim.tick*.13)
 	if age >= 0.0:
 		_pool.visible = true
+		_pool.material_override.set_shader_parameter("age", age)
 		_pool.scale = Vector3(.85,1,1.24)*maxf(.001,smoothstep(.1,1.25,age))
 		if not _open:
 			_open = true

@@ -1,8 +1,8 @@
 {
  "id": "lz_maintenance",
  "environment": {
-  "exposure": 0.48,
-  "brightness": 1,
+  "exposure": 0.04,
+  "brightness": 0.93,
   "lights": "sync"
  },
  "floor": [
@@ -171,13 +171,14 @@
    "pos": [
     -2.5,
     0,
-    -2.86
+    -2.45
    ],
    "size": [
-    1.2,
-    2.2,
-    0.08
+    1.14,
+    0.05,
+    0.9
    ],
+   "block": true,
    "color": [
     0.1,
     0.1,
@@ -189,18 +190,18 @@
  "lights": [
   {
    "pos": [
-    0,
-    2.7,
-    -1.212
+    0.44,
+    2.45,
+    -2.36
    ],
    "color": [
     1,
-    0.6,
-    0.15
+    0.64,
+    0.31
    ],
    "power": 150,
-   "energy": 0.7,
-   "range": 7
+   "energy": 0.92,
+   "range": 6
   },
   {
    "pos": [
@@ -216,6 +217,37 @@
    "power": 150,
    "energy": 0.7,
    "range": 7
+  },
+  {
+   "name": "pump",
+   "pos": [
+    -2.94,
+    2.38,
+    0.05
+   ],
+   "color": [
+    1,
+    0.64,
+    0.31
+   ],
+   "power": 90,
+   "energy": 0.54,
+   "range": 4
+  },
+  {
+   "pos": [
+    2.05,
+    1.65,
+    -1.72
+   ],
+   "color": [
+    0.27,
+    0.83,
+    1
+   ],
+   "power": 65,
+   "energy": 0.44,
+   "range": 2.8
   }
  ],
  "cameras": [
@@ -340,19 +372,19 @@
    "zone": [
     [
      -3.1,
-     -2.9
+     -2
     ],
     [
      -1.9,
-     -2.9
+     -2
     ],
     [
      -1.9,
-     -2.35
+     -1.48
     ],
     [
      -3.1,
-     -2.35
+     -1.48
     ]
    ],
    "to": "lz_pharmacy",
@@ -362,8 +394,8 @@
  ],
  "spawns": {
   "relay": [
-   -1.36,
-   0.6,
+   -1.4,
+   2.13,
    90
   ],
   "from_lz_north_b3": [
@@ -378,7 +410,7 @@
   ],
   "from_lz_pharmacy": [
    -2.5,
-   -2,
+   -1.4,
    0
   ]
  },
@@ -418,9 +450,9 @@
    "id": "canister_1",
    "type": "gas_canister",
    "pos": [
-    -3.015,
+    -2.98,
     0,
-    1.454
+    0.85
    ],
    "yaw": 0,
    "dynamic": true,
@@ -439,9 +471,9 @@
    "id": "relay_tank",
    "type": "relay_tank",
    "pos": [
-    -2.51,
+    -2.55,
     0,
-    0.6
+    2.13
    ],
    "yaw": 90
   },
@@ -449,11 +481,11 @@
    "id": "relay_chair",
    "type": "relay_chair",
    "pos": [
-    -2.39,
+    2,
     0,
-    2.15
+    -2.09
    ],
-   "yaw": 90
+   "yaw": 0
   }
  ],
  "emitters": [
@@ -489,6 +521,7 @@
    ]
   }
  ],
+ "sky_fill": 9,
  "foot_surface": "steel",
  "ambience": {
   "sound": "vent",

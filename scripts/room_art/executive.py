@@ -5,6 +5,7 @@ import random
 from math import pi, radians, sin, cos
 from materials import incidents
 from geometry import mat, pipe, make, loc
+from orison import insignia
 
 
 class Suite:
@@ -13,6 +14,8 @@ class Suite:
         self.black, self.steel = black, steel
         self.gold = mat("Brushed champagne", (.49,.292,.132), .34,.82,.0,.001)
         self.cream = mat("Vellum", (.69,.59,.42),.72)
+        self.print_ink = mat("Orison letterpress", (.81,.8,.71),.58,0,.43)
+        self.print_stock = mat("Orison navy", (.016,.026,.037),.55)
         self.light = mat("Dead diffuser", (.067,.062,.054),.57)
         self.hide = mat("Cigar leather", (.058,.034,.027),.46,0,0,.002)
         self.rng = random.Random(920)
@@ -116,6 +119,15 @@ class Suite:
             p(x,.045,1.16,.679,.05,.994,self.black)
             p(x,.072,1.19,.624,.012,.93,self.cream)
             self.picture("Orison",x,.081,1.656,.578,.875,prints[j],.49,True)
+            # Cover the stock illustration's badges without modifying the source.
+            if j==1:
+                p(x,.083,1.887,.196,.003,.137,self.print_stock,0)
+                insignia(x,.087,1.955,.177,self.print_ink)
+            else:
+                y=1.968 if j==0 else 1.315
+                p(x,.083,y-.068,.577,.003,.136,self.print_stock,0)
+                insignia(x-.183,.087,y,.173,self.print_ink)
+                self.label(x+.089,.086,y,"ORISON" if j==0 else "ORISON CORP",.066 if j==0 else .048,self.print_ink)
             if j==1:
 
                 pivot=Matrix.Translation(loc(x,0,2.1))

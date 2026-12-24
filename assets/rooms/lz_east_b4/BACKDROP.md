@@ -1,6 +1,6 @@
 # B4 east service corridor (`lz_east_b4`)
 
-Act I, The Lazaret. Compiled facility pass, pending director review.
+Act I, The Lazaret. Chilled-water return, interrupted repair.
 
 **In play**  Connects the north junction to the generator room and the service bay shortcut.
 
@@ -16,63 +16,20 @@ The floor spans 3.2 m east to west and 24.71 m north to south. The walls are 3 m
 - **Generator room** at (-1.325, -0.055)
 - **Service bay** at (0, 12.08)
 
-Leave enemies and pickups out of the painting. The game also draws `bucket`.
+The game draws the worker, specimen carrier and movable bucket.
 
-## Camera a
+## Sightlines
 
-From (-0.82, 2.78, -4.563) looking at (0.344, 0.088, -9.808), field of view 45.8 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+Coming from Service, I can see the red return alarm but I have to pass the cart and the leaking joint before I can tell which door leads to the generator.
 
-Lead into the north junction door.
+- A frames the cold north threshold and specimen spill.
+- B keeps a low sightline toward the worker with red light crossing the passage.
+- C shows the generator opposite the water shutter.
+- D is a close cut under the broken flange, looking toward Service.
+- E holds the approach to the Service Bay.
 
-In view, nearest first
+## Rebuild
 
-- pipes (right, 5.1 m)
-- B4 north corridor door (center, 8.0 m)
+Save the room in the editor. Keep the cart footprint clear of the drains and the full central lane open. The rupture emitter positions the pipe end, rings and runoff mesh. Move the mist, vapor, bucket and ambience with it if relocating the leak. The deck, valve stations, distribution panels and light housings are assembled in scripts/room_art/utilities.py with the Service Bay trolley and East B3 coolant assembly. The editor lights drive both actors and the bake.
 
-## Camera b
-
-From (0.93, 1.14, 0.36) looking at (-0.16, 0.83, -4.7), field of view 45 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Use pipe joints and the edge of the puddle to mark the approach to the generator.
-
-## Camera c
-
-From (-0.38, 2.78, -5.321) looking at (0.16, 0.162, -0.016), field of view 44.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Show the generator entrance on the west side opposite the sealed water access.
-
-In view, nearest first
-
-- pipes (left, 5.6 m)
-- Generator room door (right, 5.7 m)
-- sealed water access (left, 5.9 m)
-- puddle (center, 8.8 m)
-- Service bay door (center, 17.7 m)
-
-## Camera d
-
-From (0.88, 2.55, -0.379) looking at (-0.369, 0.085, 4.854), field of view 44.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Follow the pipe run south toward the service bay.
-
-In view, nearest first
-
-- pipes (left, 0.7 m)
-- puddle (center, 4.3 m)
-- Service bay door (center, 12.8 m)
-
-## Camera e
-
-From (-0.75, 2.78, 4.563) looking at (0.315, 0.098, 9.82), field of view 45.6 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Frame the southern service bay door at the end of the passage.
-
-In view, nearest first
-
-- pipes (left, 5.1 m)
-- Service bay door (center, 8.0 m)
-
-## Paint notes
-
-- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
-- Show functional doors closed and keep their thresholds clear.
+Refresh guides with build_room.py --renders-only, then use scripts/room_art/README.md for the final batch, install and environment refresh. Install all five reflect_runoff masks alongside art depth, including black masks for angles outside the spill. Verify the low shot and the cart approach from both directions.

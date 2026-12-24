@@ -1,94 +1,32 @@
-# Orison checkpoint (`lz_checkpoint`)
+# Orison checkpoint (lz_checkpoint)
 
-Act I, The Lazaret. Painted pass, pending director review.
+Act I, The Lazaret. The 7 m inspection hall keeps the original floor outline and three links. The upper galleries are scenic. The playable floor stays at ground level.
 
-**In play**  The first camera that frames the white Alter Ego’s position starts her cinematic and the boss theme. Defeat her alone, then use the console between the sandbags to unlock the lift lobby door on the west wall. The red security shutter stays shut.
+## Movement and encounter
 
-## The room
+North B3 enters under the west mezzanine. Walk along the shutter side of the baggage conveyor and through either security arch. From East B3, take the wide aisle east of the destroyed turret. Keep both paths clear for the full player capsule. The lift lobby door is west of reception. The shutter with three red lights stays closed.
 
-Orison floodlights rake a scorched concrete floor from wall brackets. A low guard station stands on the west side. Sandbags flank the lift lobby console under the Orison sign. A raised metal vent blocks the south approach at (0.873, 1.73). Keep the 2 m by 1 m footprint clear of extra details. The fire and smoke are live.
+The first camera that frames the white Alter Ego spawn starts the cinematic and music. Defeat her, then operate gate_controls beside the turret to unlock the lift lobby. The legacy bodies block keeps the original 2 by 1 m combat footprint at (0.873, 1.73). Its gun, ammunition and tripod are static. Godot supplies the damaged receiver's fire, smoke and sparks, two seated guards, the chair and the ammunition pickup. Leave the pre-rendered reveal movie independent of room art.
 
-The floor spans 8.93 m east to west and 11.29 m north to south. The walls are 3.5 m high. North is negative z. Coordinates are in metres.
+## Views
 
-### Exits
+- Entry and Queue cut through the west wall under the gallery to keep the player in front of the metal detectors.
+- C faces the entrance and keeps the boss off camera during the south approach.
+- B shows the screening lane, barricade, reception and Orison sign together.
+- A covers reception. The Lift camera takes over inside the west alcove from both A and Queue. Keep it on the room side of the west wall so the lift door stays visible when the player interacts.
+- Fight provides overhead coverage between the scanner lane and the east aisle.
 
-- **B3 north corridor** at (-4.19, 4.045)
-- **B3 east corridor** at (-1.435, 5.37)
-- **Lift lobby** at (-4.19, -3.6) (initially locked)
+## Rebuild
 
-Leave enemies and pickups out of the painting. The game also draws `barrel`, `crate`, `traffic_cone`.
+Save the room in the editor. Keep the two lintels centred over their posts, and the gallery pieces above head height with blocking disabled. The booth, banner, columns, arches, luggage scanner, kiosks, cases, barricade and gallery dimensions live in spec.json. The checkpoint facility in scripts/room_art/checkpoint.py adds trim, glass, localized damage and seeded debris. The director's checkpoint.png supplies the display inserts. The sign and its light falloff share orison.py with the other corporate marks.
 
-## Camera a
+Render Final in Backdrops and install the complete job including all camera depths and door portraits. Alternatively, run the following from the project root using an unused job ID.
 
-From (0.3, 3.31, 2.24) looking at (0.099, 0.509, -3.767), field of view 65.5 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Separate the control pedestal from the sandbag lines. The lift lobby exit is on the west wall.
-
-In view, nearest first
-
-- flood (left, 5.8 m)
-- Lift lobby door (left, 7.8 m)
-- banner (center, 7.9 m)
-- lift lobby console (center, 8.0 m)
-- sandbags e (right, 8.3 m)
-- sandbags w (left, 8.3 m)
-
-## Camera b
-
-From (-0.32, 2.74, 5.5) looking at (-0.127, 0.462, -0.004), field of view 74.4 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Keep the center of the firefight clear between the wall lamps and the low station.
-
-In view, nearest first
-
-- unresolved low volume (center, 4.7 m)
-- low guard counter (left, 5.3 m)
-- flood (right, 5.8 m)
-- sealed sec lock access (left, 6.7 m)
-- flood (left, 7.9 m)
-- Lift lobby door (left, 10.1 m)
-- sandbags w (center, 11.0 m)
-- lift lobby console (center, 11.0 m)
-- banner (center, 11.1 m)
-- sandbags e (center, 11.3 m)
-
-## Camera c
-
-From (0.48, 3.2, -2.38) looking at (0.149, 0.485, 3.772), field of view 64.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
-
-Show the southern arrivals from both corridors. The counter stays below eye level on the turn.
-
-In view, nearest first
-
-- unresolved low volume (center, 5.1 m)
-- flood (left, 5.5 m)
-- sealed sec lock access (right, 6.0 m)
-- low guard counter (right, 6.2 m)
-- B3 north corridor door (right, 8.4 m)
-- B3 east corridor door (center, 8.5 m)
-
-## Camera fight
-
-From (0.4, 3.35, 6.55) looking at (0.696, -0.282, -0.148), field of view 55.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid. Combat view.
-
-Frame the console, the open fighting floor and both flanks of the station in one view.
-
-In view, nearest first
-
-- unresolved low volume (center, 5.8 m)
-- flood (right, 6.1 m)
-- low guard counter (left, 6.7 m)
-- sealed sec lock access (left, 8.1 m)
-- flood (left, 9.2 m)
-- Lift lobby door (left, 11.5 m)
-- lift lobby console (center, 12.1 m)
-- banner (center, 12.2 m)
-- sandbags e (center, 12.2 m)
-- sandbags w (left, 12.3 m)
-
-## Paint notes
-
-The legacy prop `bodies` is the raised metal vent. Preserve its silhouette and leave the flames to the game.
-
-- Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
-- Show functional doors closed and keep their thresholds clear.
+```powershell
+python scripts/room_art/batch.py --job inspection01 --final lz_checkpoint
+Push-Location editor
+node --import tsx server/src/installArt.ts lz_checkpoint inspection01
+Pop-Location
+python scripts/tools/room_env.py lz_checkpoint --force
+powershell -ExecutionPolicy Bypass -File scripts/test.ps1
+```

@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting.
 
 ## Camera a
 
-From (0.42, 2.83, 3.76) looking at (0.087, 0.433, -1.955), field of view 60.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (0.42, 2.83, 3.76) looking at (0.087, 0.7, -1.955), field of view 60.9 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Show both northern approaches above the low shelves and the lane alongside the ladder.
 
@@ -46,3 +46,13 @@ In view, nearest first
 
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera a](../../../scripts/room_art/library/inset_study_pharmacy.png)
+
+Pharmacy. Two long low refrigerated glass front medicine islands across the frame filled with boxed medicines and amber vials, front one cut by frame. A yellow ladder in rear left up to open ceiling hatch, steel door centered. Wall racks of medicines and pharmacy signs. Emergency inventory left unfinished, loose cartons, prescription slips, one small dark blood transfer, open carton, cool white under shelf lights with soft amber task light at ladder. Leave counter space for pickups.
+
+Keep both Blodex pickup positions and the live bolt clear. Use the generated stock and inventory cards on the side walls. Open the two cartons away from the pickup silhouettes.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.

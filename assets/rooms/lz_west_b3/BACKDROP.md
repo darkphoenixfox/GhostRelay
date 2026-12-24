@@ -38,7 +38,7 @@ Show the lab threshold on the west wall from beneath the intact ceiling.
 
 ## Camera c
 
-From (-0.38, 2.78, -2.85) looking at (0.122, 0.307, 2.088), field of view 43.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (-0.38, 2.78, -2.85) looking at (0.122, 0.86, 2.088), field of view 43.7 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Use the damaged overhead panel as a landmark on the way to the dorms.
 
@@ -65,3 +65,13 @@ In view, nearest first
 - Show the sealed records entrance as solid double doors with a red reader and a matching red light above.
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera c](../../../scripts/room_art/library/inset_study_west_b3.png)
+
+West B3. Long narrow research corridor. Cold white light, white steel wall panels, continuous handrails, sealed records archive door at end. Torn foil faced yellow insulation hanging from exposed right ceiling cable tray and chunks below. Color coded direction signs DORMS and SERVER, bundled exposed wiring.
+
+Use the east cable bay for the foil tear and floor fragments. Keep the existing west dorms and east server doors. The shot looks south, which reverses their screen positions relative to the concept.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.

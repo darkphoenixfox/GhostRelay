@@ -20,7 +20,7 @@ You are **Noor**, a human whose mind was erased and placed in a Tenant body to t
 
 Resting in a relay chair heals you and syncs the node. The screen dims, "You lie back…" waits for X, then the upload plays as a comic page at the video's pace: three cuts up your body, the whole picture, and UPLOAD COMPLETE inked (D-327).
 
-When your body is destroyed, the screen shows SIGNAL LOST. Your last neural snapshot travels the relay to a fresh body in the last **relay node** you synced. The nodes are this game's save rooms: you start with the Lazaret's tank, and reaching a node in the world syncs it.
+After SIGNAL LOST, you wake at the relay tank linked to the last healing chair you used. Before your first sync, you wake in the Lazaret’s starting pod. The wake-up sequence plays again. You keep your equipment, loaded rounds, progress items, notes and puzzle progress. Enemies return and the rooms replenish their ammunition and healing pickups. Continue loads the last synced relay node.
 
 - **Your old bodies stay where they died.** You can find them and take back what they carried.
 - **Every relay uploads a little more of someone else.** Corruption builds with your deaths: glitches in the HUD, a voice in the static, notes you don't remember writing. It never takes control away from you.

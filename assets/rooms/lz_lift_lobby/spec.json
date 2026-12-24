@@ -1,8 +1,8 @@
 {
  "id": "lz_lift_lobby",
  "environment": {
-  "exposure": 0.22,
-  "brightness": 1,
+  "exposure": -0.34,
+  "brightness": 0.83,
   "lights": "sync"
  },
  "floor": [
@@ -192,34 +192,34 @@
   {
    "name": "ceiling_0",
    "pos": [
-    -2,
-    2.8,
-    -1.022
+    -3.4,
+    2.39,
+    -0.3
    ],
    "color": [
-    0.98,
-    0.92,
-    0.84
+    0.74,
+    0.9,
+    1
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.52,
+   "range": 3
   },
   {
    "name": "ceiling_1",
    "pos": [
-    -2,
-    2.8,
-    1.022
+    -1.89,
+    2.24,
+    1.4
    ],
    "color": [
-    0.75,
-    0.88,
-    1
+    1,
+    0.64,
+    0.31
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 1.28,
+   "range": 4
   },
   {
    "name": "ceiling_2",
@@ -264,7 +264,7 @@
    ],
    "look": [
     -1.947,
-    0.135,
+    0.51,
     0.172
    ],
    "fov": 47.3,
@@ -399,8 +399,8 @@
    "kind": "zombie",
    "body": "decontamination_worker",
    "pos": [
-    2,
-    0.283
+    0.45,
+    1.05
    ],
    "yaw": -90,
    "down": true,
@@ -576,6 +576,7 @@
  "map_goals": [
   "door:to_lz_exit_shaft"
  ],
+ "sky_fill": 9,
  "foot_surface": "tile",
  "ambience": {
   "sound": "motor",

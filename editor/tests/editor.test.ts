@@ -793,6 +793,17 @@ test("a camera behind a wall sees the room through it: that wall alone is left o
   }
 });
 
+test("the armor case keeps all three suit choices on unlock and reopen", () => {
+  const dir = "assets/rooms/lz_tank_room/";
+  const saved = JSON.parse(JSON.stringify(sanitizeSpec(read(dir + "spec.json"))));
+  const reloaded = sanitizeSpec(saved);
+  const room = deriveRoom(reloaded);
+  assert.deepEqual(room, read(dir + "room.json"));
+  const offers = (reloaded.events ?? []).flatMap(event => event.do).filter(action => action?.alternate === "noor_field");
+  assert.equal(offers.length, 2);
+  assert.ok(offers.every(action => action.third === "noor_third"));
+});
+
 test("Lazaret travel, scenery and settings survive an editor save", () => {
   const rooms = fs.readdirSync(path.join(ROOT,"assets/rooms")).filter(id=>id.startsWith("lz_"));
   const seen = new Set(["lz_tank_room"]);

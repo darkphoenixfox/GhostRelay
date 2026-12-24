@@ -1,8 +1,8 @@
 {
  "id": "lz_server",
  "environment": {
-  "exposure": -0.25,
-  "brightness": 1,
+  "exposure": -0.54,
+  "brightness": 0.84,
   "lights": "sync"
  },
  "floor": [
@@ -182,24 +182,24 @@
     1
    ],
    "power": 120,
-   "energy": 0.9,
+   "energy": 0.62,
    "range": 7
   },
   {
    "name": "ceiling_0",
    "pos": [
-    -1.75,
-    2.8,
-    -1.75
+    -2.8,
+    1.72,
+    -2.8
    ],
    "color": [
-    0.97,
-    0.79,
-    0.64
+    1,
+    0.64,
+    0.31
    ],
    "power": 150,
-   "energy": 0.55,
-   "range": 6
+   "energy": 0.45,
+   "range": 3
   },
   {
    "name": "ceiling_1",
@@ -227,8 +227,8 @@
     3.32
    ],
    "look": [
-    0.89,
-    0.97,
+    0.24,
+    1.03,
     -1.47
    ],
    "fov": 49,
@@ -525,6 +525,7 @@
    ]
   }
  ],
+ "sky_fill": 6,
  "foot_surface": "steel",
  "ambience": {
   "sound": "server",

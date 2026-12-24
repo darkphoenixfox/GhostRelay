@@ -219,7 +219,33 @@
     },
     {
      "id": "empty",
-     "look": "dark_glass"
+     "look": "armor_case_empty"
+    }
+   ]
+  },
+  "armor_case_empty": {
+   "name": "ITEM_ARMOR_CASE",
+   "desc": "DESC_ARMOR_CASE",
+   "model": "assets/models/items/armor_case_empty.glb"
+  },
+  "armor_case_field": {
+   "name": "ITEM_ARMOR_CASE_FIELD",
+   "desc": "DESC_ARMOR_CASE",
+   "model": "assets/models/items/armor_case_field.glb",
+   "block": [
+    1.23,
+    0.78
+   ],
+   "states": [
+    {
+     "id": "closed"
+    },
+    {
+     "id": "open"
+    },
+    {
+     "id": "empty",
+     "look": "armor_case_empty"
     }
    ]
   },
@@ -269,6 +295,33 @@
    "block": [
     0.9,
     0.9
+   ]
+  },
+  "coolant_lever": {
+   "name": "MESH_LEVER",
+   "model": "assets/models/props/coolant_lever.glb",
+   "desc": "DESC_LEVER",
+   "block": [
+    0.46,
+    0.36
+   ],
+   "states": [
+    {
+     "id": "up"
+    },
+    {
+     "id": "down",
+     "look": "coolant_lever_down"
+    }
+   ]
+  },
+  "coolant_lever_down": {
+   "name": "MESH_LEVER_DOWN",
+   "model": "assets/models/props/coolant_lever_down.glb",
+   "desc": "DESC_LEVER_DOWN",
+   "block": [
+    0.46,
+    0.36
    ]
   },
   "lever": {
@@ -2090,6 +2143,10 @@
      "mesh": "relay_tank",
      "state": "open",
      "room": ""
+    },
+    {
+     "do": "cinematic",
+     "cinematic": "intro"
     }
    ]
   },

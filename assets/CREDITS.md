@@ -208,3 +208,19 @@ Director-supplied Standing To Crouched.fbx and Crouched To Standing.fbx are stor
 `models/props/specimen_carrier.glb` uses the director-supplied case and vials from `specimen carrier.glb`. The fitted, color-adjusted source is preserved in `source/props/specimen_carrier_tray.glb`, with the larger textures downsampled to 2K with Lanczos. `scripts/tools/specimen_carrier.py` removes the tray and authors the emissive splatter. Original provider and redistribution license for the supplied case and vials are unconfirmed.
 
 `models/items/lab_access_card.glb` uses the director-supplied badge mesh and front/back reference in `source/items/access_card.glb` and `source/items/access_card_reference.png`. The mesh is reduced to 14,940 triangles and the reference is projected onto its two printed faces. Original provider and redistribution license unconfirmed.
+
+`models/props/bucket.glb` uses the director-supplied `bucket.glb`, fitted to the existing dimensions and floor pivot. Original provider and redistribution license unconfirmed.
+
+`models/props/iv_stand.glb` uses the director-supplied `iv stand.glb`, fitted to the existing dimensions and floor pivot. The earlier stand is recorded above. Original provider and redistribution license for the supplied model are unconfirmed.
+
+`models/items/armor_case.glb` and `models/items/armor_case_empty.glb` use the director’s `source/items/armor_case_empty_source.glb` and `source/items/armor_1.glb`. The fitted blue pane and display-only helmet retouch are authored in `scripts/tools/build_armor_display.py`. Original providers and redistribution licenses for the supplied models are unconfirmed.
+
+`models/items/armor_case_field.glb` displays the director’s `source/items/armor_2.glb` inside the same case shell and blue pane. Rebuild with `scripts/tools/build_armor_display.py`. Original provider and redistribution license unconfirmed.
+
+`source/characters/noor_costume_3.glb` uses the director-supplied Meshy asset in `source/characters/noor_costume_3_input.glb`, a clean projection reference edited with built-in OpenAI imagegen from the director’s portrait, and the atlas bake in `scripts/tools/noor_costume_3_textures.py`. See D-624 for the prompt.
+
+`source/characters/noor_costume_3_v2.glb` uses the director’s revised Meshy source in `source/characters/noor_costume_3_v2_input.glb`, the D-624 projection reference, and the director’s `source/characters/noor_costume_3_ear_reference.png`. See D-625 for the v2 material and atlas bake.
+
+The v2 Noor texture and material update (D-627) uses the director’s original five costume 4 JPEGs in `source/characters/noor_costume_4_refs/`. The project scripts bake them locally with NumPy and Pillow.
+
+Suit III (`models/characters/noor_third` and `source/characters/noor_third_rigged.glb`) combines the director’s `noor_costume_3_v2.glb` with the existing Noor skeleton and articulated gloves from `kunoichi`. See D-629 for the Blender build.

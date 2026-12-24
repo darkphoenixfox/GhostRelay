@@ -28,6 +28,7 @@ var _panel: Control
 var _text: Label
 var _yes: Label
 var _no: Label
+var _third: Label
 var _wait: Panel              # the bar that fills before YES / NO show (D-173)
 var _wait_fill: Panel
 var _read: RichTextLabel     # reading (D-085, D-088): what it shows, right of the model
@@ -95,6 +96,9 @@ func _init() -> void:
 	add_child(_text)
 	_yes = UI.label(tr("PICKUP_YES"), 48)
 	_no = UI.label(tr("PICKUP_NO"), 48)
+	_third = UI.label(tr("OUTFIT_THIRD"), 48)
+	_third.hide()
+	add_child(_third)
 	for pair in [[_yes, 0.3], [_no, 0.52]]:
 		var l: Label = pair[0]
 		l.anchor_left = pair[1]
@@ -230,7 +234,7 @@ func open(kind: String, look: String = "same", anim: String = "") -> void:
 
 
 ## Show both suits at equal scale. Each turns about its own centre.
-func open_outfits(alternate: String) -> void:
+func open_outfits(alternate: String, third := "") -> void:
 	open("")
 	_text.text = tr("OUTFIT_SELECT")
 	_text.anchor_top = .075
@@ -239,10 +243,22 @@ func open_outfits(alternate: String) -> void:
 	_view.anchor_bottom = .78
 	_view.texture = _vp.get_texture()
 	_outfit_hints.show()
-	for folder in ["kunoichi", alternate]:
+	var folders := ["kunoichi", alternate]
+	if third != "":
+		folders.append(third)
+		_vp.size = Vector2i(1620, 1080)
+		_third.show()
+	var labels := [_yes, _no, _third]
+	for folder in folders:
 		var stand := Node3D.new()
 		_pivot.add_child(stand)
-		stand.position.x = -.286 if _outfits.is_empty() else .286
+		var offset := float(_outfits.size()) - (folders.size() - 1) * .5
+		stand.position.x = offset * .572
+		var label: Label = labels[_outfits.size()]
+		label.anchor_left = .414 + offset * .176
+		label.anchor_right = .586 + offset * .176
+		label.anchor_top = .795
+		label.anchor_bottom = .87
 		_outfits.append(stand)
 		var path := "res://assets/models/characters/%s/full.gltf" % folder
 		if not folder.is_valid_identifier() or not ResourceLoader.exists(path):
@@ -253,11 +269,6 @@ func open_outfits(alternate: String) -> void:
 		model.position.y = -.51
 	_yaw = 0
 	_pitch = 0
-	for pair in [[_yes, .412], [_no, .588]]:
-		pair[0].anchor_left = pair[1] - .086
-		pair[0].anchor_right = pair[1] + .086
-		pair[0].anchor_top = .795
-		pair[0].anchor_bottom = .87
 
 
 ## Opens on something to read where it lies (D-085): the device turns above
@@ -293,6 +304,17 @@ func open_ask(kind: String, text: String, look: String = "same", anim: String = 
 	_close.visible = false
 
 
+func open_prompt(question: String) -> void:
+	open_ask("", question)
+	_panel.anchor_left = 0.24
+	_panel.anchor_right = 0.76
+	_panel.anchor_top = 0.73
+	_read.anchor_left = 0.26
+	_read.anchor_right = 0.74
+	_read.anchor_top = 0.75
+	_read.anchor_bottom = 0.85
+
+
 ## The editor's text as shown (D-088): _between underscores_ is what is written
 ## on the thing itself, in cyan (the pixel font has no italics).
 static func markup(text: String) -> String:
@@ -305,8 +327,16 @@ static func markup(text: String) -> String:
 
 
 func _mode(read: bool) -> void:
+	_panel.anchor_left = 0.05
+	_panel.anchor_right = 0.95
+	_panel.anchor_top = 0.05
+	_read.anchor_right = 0.93
+	_read.anchor_top = 0.12
+	_read.anchor_bottom = 0.82
 	_text.anchor_top = .75
 	_text.anchor_bottom = .82
+	_third.hide()
+	_vp.size = Vector2i(1080, 1080)
 	for pair in [[_yes, .30], [_no, .52]]:
 		pair[0].anchor_left = pair[1]
 		pair[0].anchor_right = pair[1] + .18
@@ -347,7 +377,7 @@ static func _bar_box(bg: Color, border: Color, w: int) -> StyleBoxFlat:
 	return s
 
 
-func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
+func show_choice(yes: bool, dt: float, ready := 1.0, suit_index := 0) -> void:
 	if not visible:
 		return
 	_wait.modulate.a = 1.0 if ready < 1.0 else 0.0   # (alpha, so nothing in the layout jumps)
@@ -355,10 +385,13 @@ func show_choice(yes: bool, dt: float, ready := 1.0) -> void:
 	_wait_fill.offset_right = -5.0 * clampf(ready, 0.0, 1.0)   # (inside the frame at the full end too)
 	_yes.modulate.a = 0.0 if ready < 1.0 else 1.0
 	_no.modulate.a = _yes.modulate.a
-	UI.set_color(_yes, CHOSEN if yes else SOFT)
-	UI.set_color(_no, SOFT if yes else CHOSEN)
-	_yes.text = ("> %s <" if yes else "%s") % tr("PICKUP_YES" if _outfits.is_empty() else "OUTFIT_FIRST")
-	_no.text = ("%s" if yes else "> %s <") % tr("PICKUP_NO" if _outfits.is_empty() else "OUTFIT_SECOND")
+	_third.modulate.a = _yes.modulate.a
+	var labels := [_yes, _no, _third]
+	var titles := [tr("PICKUP_YES"), tr("PICKUP_NO")] if _outfits.is_empty() else [tr("OUTFIT_FIRST"), tr("OUTFIT_SECOND"), tr("OUTFIT_THIRD")]
+	var selected := int(not yes) if _outfits.is_empty() else suit_index
+	for i in titles.size():
+		UI.set_color(labels[i], CHOSEN if i == selected else SOFT)
+		labels[i].text = ("> %s <" if i == selected else "%s") % titles[i]
 	var sx := 0.0
 	var sy := 0.0
 	for d in Input.get_connected_joypads():

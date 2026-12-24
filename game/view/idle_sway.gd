@@ -22,6 +22,7 @@ const TWITCH := 14.0         # degrees: the head's sudden jerk
 const TWITCH_HZ := 0.11
 
 var target := 1.0
+var hold := false
 var _w := 0.0
 var _t := 0.0
 var _bones: Array = []       # [bone index, axis, waves]
@@ -39,7 +40,7 @@ func setup(prefix: String, seed_phase: float) -> void:
 
 
 func _process_modification() -> void:
-	var dt := get_process_delta_time()
+	var dt := 0.0 if hold else get_process_delta_time()
 	_t += dt
 	_w = move_toward(_w, target, FADE * dt)
 	if _w <= 0.0:

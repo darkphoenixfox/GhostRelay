@@ -183,6 +183,12 @@ def build(s, sc, D, profile, warnings):
             floor["mess"] = True
         if profile.get("facility") == "kitchen":
             floor["mess"] = True
+    routes = profile.get("facility") in {
+        "pharmacy", "north_b4", "west_b3", "maintenance", "server", "lift_lobby", "exit_shaft"
+    }
+    if routes:
+        floor["clean_lab"] = True
+        floor["weathering"] = .53 if profile["facility"] == "maintenance" else .42
     if profile.get("clean_lab"):
         wall["painted_panel"] = True
         wall["clean_lab"] = True
@@ -407,7 +413,8 @@ def build(s, sc, D, profile, warnings):
                     part(side * 0.628, 0.204, y, 0.102, 0.017, 0.041, dark)
             part(0, 0.143, 2, 1.39, 0.155, 0.237, gun, 0.018)
             part(0, 0.225, 2.026, 1.06, 0.027, 0.175, black, 0.012)
-            label(0, 0.246, 2.114, "LIFT    /    " + destination, 0.141, status)[
+            caption = "EXIT SHAFT" if s["id"] == "lz_exit_shaft" else "LIFT    /    " + destination
+            label(0, 0.246, 2.114, caption, 0.141, status)[
                 "powered_lamp"
             ] = True
             part(0, 0.17, 0.002, 1.05, 0.212, 0.025, steel)
@@ -479,6 +486,16 @@ def build(s, sc, D, profile, warnings):
     classic = profile.get("facility") not in (None, "exit_shaft", "server")
 
     custom_room = None
+    if profile.get("facility") == "tank_hall":
+        from containment import TankHall
+        custom_room = TankHall(sc, s, D, part, group, image, label, material, wall, steel, gun, black, bronze, yellow)
+    if profile.get("facility") == "research":
+        from research import Research
+        custom_room = Research(sc, s, D, part, group, image, label, material, wall, steel, gun, black, bronze, yellow)
+    if profile.get("facility") == "checkpoint":
+        from checkpoint import Checkpoint
+        custom_room = Checkpoint(sc, s, D, part, group, image, label, material, wall, steel, gun, black, bronze, yellow)
+        custom_room.bags = lambda prop: sandbags(prop)
     if profile.get("facility") == "office":
         from executive import Suite
         custom_room = Suite(sc, part, group, image, label, black, steel)
@@ -991,7 +1008,10 @@ def build(s, sc, D, profile, warnings):
             custom_room.wall(tag, length, H)
             for u, (shut, text, key, dr) in openings.items():
                 anchor = len(sc.objects)
-                door(shut, text, dr)
+                if profile.get("facility") in ("research","tank_hall"):
+                    custom_room.door(text)
+                else:
+                    door(shut, text, dr)
                 group(anchor, u, 0, 0, "door")
                 for obj in list(sc.objects)[anchor:]:
                     obj["door_id"] = key
@@ -1170,13 +1190,9 @@ def build(s, sc, D, profile, warnings):
                     lit=0.5,
                 )
             if facility == "maintenance" and tag == "North":
-                u = -2.5
-                label(u, 0.103, 2.34, "B4", 0.255, white)
-                for a in [-0.45, 0.45]:
-                    pipe((u + a, 0.126, 0.04), (u + a, 0.126, 1.02), 0.044, yellow)
-                part(u, 0.41, 0.005, 0.84, 0.71, 0.009, black)
-                for j in range(6):
-                    part(u, 0.081, 1.03 + j * 0.16, 0.73, 0.027, 0.077, steel)
+                u = props["door_lz_pharmacy"]["pos"][0]
+                part(u, .113, 1.46, 1.03, .055, .27, gun)
+                label(u, .145, 1.60, "B4   /   PHARMACY", .098, white)
             sign = {
                 ("cafeteria", "South"): "MESS     /     04",
 
@@ -1442,6 +1458,11 @@ def build(s, sc, D, profile, warnings):
         if detailed:
             unit = 0.697 if s["id"] == "lz_cafeteria" else 1.26
             nx, nz = round(2 * X / unit), round(2 * Z / unit)
+        if routes:
+            nx, nz = round(2 * X / .45), round(2 * Z / .45)
+            if profile["facility"] == "server":
+                nx, nz = 16, 15  # Match the punched deck panels.
+        deck_start = len(sc.objects)
         for i in range(nx):
             for j in range(nz):
                 part(
@@ -1455,6 +1476,10 @@ def build(s, sc, D, profile, warnings):
                     0.002,
                 )
         part(cx, cz, -0.15, 2 * X, 2 * Z, 0.065, black)
+        if profile.get("facility") == "maintenance":
+            import service_routes
+            service_routes.open_hatch(props["door_lz_pharmacy"], list(sc.objects)[deck_start:],
+                                      bore, steel, gun, black, yellow)
         part(cx, cz, H, 2 * X, 2 * Z, 0.08, ceiling)
         for i in range(-4, 5):
             part(cx + i * X / 5, cz, H - 0.008, 0.013, 2 * Z, 0.009, dark)
@@ -1470,6 +1495,8 @@ def build(s, sc, D, profile, warnings):
     if synced and not custom_room and profile.get("facility") not in ("dorms", "armory", "security"):
         for i, source in enumerate(s.get("lights", [])):
             x, h, z = source["pos"]
+            if profile.get("facility") == "exit_shaft":
+                continue  # Caged bulb below the mesh in service_routes.
             if h < H - 0.65 or h > H or source.get("energy", 1) <= 0:
                 continue
             bulb = mat(
@@ -1570,18 +1597,14 @@ def build(s, sc, D, profile, warnings):
                 cu.materials.append(seam)
 
     def banner(p):
+        from orison import insignia
         x, h, z = p["pos"]
         w, t, d = p["size"]
         part(x, z + 0.05, h, w, 0.105, t, blue, 0.023)
         part(x, z + 0.109, h + 0.042, w - 0.09, 0.019, t - 0.084, blue)
-        label(
-            x,
-            z + 0.131,
-            h + t / 2,
-            "O R I S O N",
-            0.142,
-            mat("Sign", (0.59, 0.62, 0.65), 0.4, 0.15, 0.23),
-        )
+        porcelain = mat("Orison opal glass", (.77,.89,1), .26, .18, 1.65)
+        insignia(x, z+.149, h+.616*t, .36*w, porcelain)
+        label(x, z+.139, h+.247*t, "O R I S O N", .142*t, porcelain)
         for dx in [-1.4, 1.4]:
             for dh in [0.09, 1.41]:
                 pipe(
@@ -3921,7 +3944,11 @@ def build(s, sc, D, profile, warnings):
             and asset in profile.get("props", {}).values()
             and asset not in builders
         ):
+            first = len(sc.objects)
             fixture(p)
+            if profile.get("facility") == "tank_hall" and asset == "viewport":
+                for ob in list(sc.objects)[first:]:
+                    ob["module"] = "South"
         elif asset in builders:
             builders[asset](p)
         else:
@@ -4106,6 +4133,9 @@ def build(s, sc, D, profile, warnings):
         spall = wall.copy()
         finish_surface(spall, stock, (1, 1), 1.77, (.29,.265,.23), (.63,.84), .008)
         evacuation.dress(s, props, steel, gun, black, spall, yellow, label, group)
+    if routes:
+        import service_routes
+        service_routes.dress(profile["facility"], steel, gun, black, wall, white, yellow, label, inset, group)
     if profile.get('broken_lights'):
         worksite.blackout(sc, s, profile['broken_lights'], profile.get('powered_from_z'))
     return None if env.get("floor") and env["floor"] != "concrete" else floor

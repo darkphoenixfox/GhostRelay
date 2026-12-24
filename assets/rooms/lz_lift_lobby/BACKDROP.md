@@ -19,7 +19,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (2.65, 2.68, -1.23) looking at (-1.947, 0.135, 0.172), field of view 47.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
+From (2.65, 2.68, -1.23) looking at (-1.947, 0.51, 0.172), field of view 47.3 degrees vertical. Render colour at 2560x1440 against the registered 1920x1080 depth grid.
 
 Draw attention to the actual lift opening and switch beside the waiting bench.
 
@@ -48,3 +48,13 @@ In view, nearest first
 
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera a](../../../scripts/room_art/library/inset_study_lift_lobby.png)
+
+Lift Lobby. Long shallow waiting area. A heavy gated industrial elevator with glowing amber key switch at left of far wall. Number B3, evacuation map above steel bench on adjacent wall, abandoned luggage, evacuation tickets, empty steel planter near checkpoint doorway, soft cold fluorescent light interrupted by amber over lift.
+
+The switch and map must read independently of the lift indicator. Keep the bench ammunition and the combat floor clear. The live box and loose papers mark the abandoned queue.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.

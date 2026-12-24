@@ -18,7 +18,7 @@ Leave enemies and pickups out of the painting. The game also draws `cardboard_bo
 
 ## Camera a
 
-From (-1.85, 1.58, 3.32) looking at (0.89, 0.97, -1.47), vertical FOV 49 degrees. Zone from (-1.58, -3.5) to (3.5, 0.4) in (x, z).
+From (-1.85, 1.58, 3.32) looking at (0.24, 1.03, -1.47), vertical FOV 49 degrees. Zone from (-1.58, -3.5) to (3.5, 0.4) in (x, z).
 
 From the west entry, the rack faces lead to the relay cage. Keep the tank door and waking position clear.
 
@@ -45,3 +45,13 @@ Look along the gap between the terminal and rack. Cut before the rack hides the 
 - Render at 2560x1440 with registered 1920x1080 depth.
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera a](../../../scripts/room_art/library/inset_study_server.png)
+
+Server. Cold dark square data vault. Two broad tall dense banks of vertical equipment racks against far wall, precise pinlights, network wires braided from trays above. Cyan-lit relay chair inside a mesh enclosure right, amber log terminal on left near door. Raised steel perforated floor and low cooling mist, bundled patch cables.
+
+Use the generated diagnostic display at the log terminal. Mesh guards the cable wall behind the live relay equipment, leaving the chair accessible.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.

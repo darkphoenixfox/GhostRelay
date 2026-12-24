@@ -250,6 +250,7 @@ var _slow_end := 0            # ms (real) when slow motion ends, 0 when time run
 var _door_n := 0              # doors opened, to take the door sounds in turn (D-129)
 var _dev_god := false         # dev, F4: no damage, kept across restarts (D-302)
 var _dev_enemy_life := false
+var _dev_freeze_enemies := false
 var _dev_ammo := false        # dev, F6: infinite ammo
 var _dev_label: Label         # shows active debug toggles
 var _cursor := []             # where the keypad's and the terminal's cursors were last tick, for the beeps (D-130)
@@ -341,9 +342,14 @@ func _start_sim() -> void:
 	if not spawns.has(spawn) and not spawns.is_empty():
 		spawn = spawns.keys()[0]   # dev: a room without a "start" spawn starts at its first
 	sim = RoomSim.new(rid, spawn, training)
+	# A debug room jump doesn't count as having used its chair.
+	if training == null and Config.value("gr-room", "") != "":
+		sim.relay_room = RoomData.start_room()
+		sim.relay_spawn = "start"
 	sim.god = Config.flag("gr-god") or (_training() and training.get("god", 0) == 1) or _dev_god   # (F4 and F6 outlast a restart, D-302)
 	sim.infinite_ammo = _dev_ammo
 	sim.infinite_enemy_life = _dev_enemy_life
+	sim.enemies_frozen = _dev_freeze_enemies
 	_dev_god = sim.god
 	_show_dev()
 	# A new game starts with or without her armor as the editor's world file says (D-124). Dev:
@@ -669,6 +675,8 @@ func _dev_flash(text: String) -> void:
 ## Dev (D-302): show active combat toggles at top right.
 func _show_dev() -> void:
 	var on: PackedStringArray = []
+	if sim.enemies_frozen:
+		on.append(tr("DEV_ENEMIES_FROZEN"))
 	if sim.infinite_enemy_life:
 		on.append(tr("DEV_ENEMY_LIFE"))
 	if sim.god:
@@ -923,6 +931,10 @@ func _input(event: InputEvent) -> void:
 			sim.open_doors()
 			Audio.play_pool("beep", BEEP_MOVE_DB, 1.2)
 			_dev_flash(tr("DEV_DOORS_OPEN"))
+		KEY_F2:
+			_dev_freeze_enemies = not sim.enemies_frozen
+			sim.enemies_frozen = _dev_freeze_enemies
+			_show_dev()
 		KEY_F3:
 			_dev_enemy_life = not sim.infinite_enemy_life
 			sim.infinite_enemy_life = _dev_enemy_life
@@ -1101,7 +1113,7 @@ func _on_events() -> void:
 				_combat_bridge = 0.35 if _fighting_music else 0.0
 			"pickup_open":
 				if ev.get("alternate", "") != "":
-					_pickup.open_outfits(ev.alternate)
+					_pickup.open_outfits(ev.alternate, ev.third)
 				else:
 					_pickup.open(ev.kind)
 			"drop_prompt":
@@ -1122,7 +1134,10 @@ func _on_events() -> void:
 					if sim.count_of(ev.kind) > 1:
 						title += " Ã—%d" % sim.count_of(ev.kind)
 					question = question % title
-				_pickup.open_ask(ev.kind, question, ev.get("look", "same"), ev.get("anim", ""))
+				if ev.get("source", "") == "decontamination_control_panel":
+					_pickup.open_prompt(question)
+				else:
+					_pickup.open_ask(ev.kind, question, ev.get("look", "same"), ev.get("anim", ""))
 			"pickup_take", "pickup_leave", "read_close", "ask_close":
 				_pickup.close()
 			"programs_open":   # the neural training's programs (D-257)
@@ -1293,8 +1308,10 @@ func _on_events() -> void:
 			"game_over":   # the game starts over (D-109)
 				get_tree().reload_current_scene()
 				return
-			"relay":   # a new body wakes at the last relay node (D-288): the room is shown afresh, her old body in it
+			"relay":   # rebuild the synced room, even if Noor died there
 				_music_cue.stop()
+				_combat_bridge = 0.0
+				_fighting_music = false
 				_pickup.close()
 				_keypad.close()
 				_message.close()
@@ -1559,7 +1576,7 @@ func _draw() -> void:
 			_swap_t = -1.0
 	# A window that waits for the player holds the whole room still (D-176): bodies, effects and glints stop mid-motion.
 	_world.process_mode = Node.PROCESS_MODE_DISABLED if sim.waiting() else Node.PROCESS_MODE_INHERIT
-	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), _waited(sim.pick_t))
+	_pickup.show_choice(sim.pick_yes, get_process_delta_time(), _waited(sim.pick_t), sim.suit_index)
 	if sim.programs:
 		_programs.show_choice(sim.prog_at, _waited(sim.prog_t), sim.program_enemy(sim.prog_options()[sim.prog_at]))
 	_keypad.show_state(sim.pin, sim.pad_at, get_process_delta_time())

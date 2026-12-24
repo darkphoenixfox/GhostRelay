@@ -14,7 +14,7 @@ The floor spans 7.23 m east to west and 5.8 m north to south. The walls are 3 m 
 
 - **B3 north corridor** at (-0.715, -2.625)
 - **B3 east corridor** at (3.34, 0)
-- **Pharmacy store** at (-2.5, -2.625)
+- **Pharmacy store** via the open floor hatch at (-2.5, -2.45). Approach from the south and return at (-2.5, -1.4).
 
 Leave enemies and pickups out of the painting. The game also draws `bucket`, `gas_canister`, `relay_chair`, `relay_node`, `relay_tank`.
 
@@ -55,3 +55,13 @@ In view, nearest first
 
 - Keep the render and its depth map aligned. Preserve the floor outline, wall edges and furniture silhouettes.
 - Show functional doors closed and keep their thresholds clear.
+
+## Act I visual target
+
+[ImageGen study for camera a](../../../scripts/room_art/library/inset_study_maintenance.png)
+
+Maintenance. A squat pump room with two closely spaced doors at back left, a side exit on right. Huge insulated pipework and red handwheels down left side, a luminous cyan relay chair in a service alcove. Grated rectangular sump midfloor with an oily wet edge, slim tall grey lockers along right, warning yellow edge paint, industrial gauges and hot amber practical lighting.
+
+Keep the pharmacy descent and its yellow posts. Keep the relay tank and respawn in the southwest, with the chair lit separately by the northeast lockers. Place pressure gauges and return valves by the west risers, with oily seepage only against the sump.
+
+Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail. Its open_hatch function cuts the floor tiles and underlay inside the door_lz_pharmacy blocker and builds the shaft, ladder and raised lid. Keep the interaction zone outside the south rim. Refresh the guides, compile both views with depth, install the final job and rebuild env.png.

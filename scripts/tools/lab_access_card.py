@@ -1,6 +1,7 @@
 """Fit the director's access card and project its two reference faces in Blender."""
 
 from pathlib import Path
+import sys
 
 import bpy
 from mathutils import Matrix, Vector
@@ -8,6 +9,8 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/room_art"))
+from orison import strokes
 SOURCE = ROOT / "assets/source/items/access_card.glb"
 REFERENCE = ROOT / "assets/source/items/access_card_reference.png"
 OUTPUT = ROOT / "assets/models/items/lab_access_card.glb"
@@ -33,6 +36,42 @@ def project(corners, image_size):
         return (a * u + b * v + c) / w, (d * u + e * v + f) / w
 
     return uv
+
+
+def badge(card):
+    """Print the shared eye over the old R&D seal in unscaled card coordinates."""
+    verts, faces = [], []
+    def add(points, z):
+        i = len(verts)
+        verts.extend((x-.804, y+.155, z) for x,y in points)
+        faces.append(tuple(range(i,len(verts))))
+
+    add([(-.117,-.114),(.117,-.114),(.117,.114),(-.117,.114)], .036)
+    for weight, points in strokes():
+        path = np.array(points)*.221
+        tangent = np.gradient(path, axis=0)
+        offset = tangent[:,::-1]*(-1,1)*(.221*weight/2)/np.linalg.norm(tangent, axis=1)[:,None]
+        left, right = path+offset, path-offset
+        for i in range(len(path)-1):
+            add([right[i],right[i+1],left[i+1],left[i]], .037)
+    ring = [(.012*np.cos(a),.012*np.sin(a)) for a in np.linspace(0,2*np.pi,24,endpoint=False)]
+    for i,point in enumerate(ring):
+        add([(0,0),ring[i-1],point],.037)
+    mesh = bpy.data.meshes.new("Orison foil")
+    mesh.from_pydata(verts,[],faces)
+    for name,color in [("Slate",(.029,.048,.061,1)),("Ivory",(.84,.86,.88,1))]:
+        ink = bpy.data.materials.new(name)
+        ink.diffuse_color = color
+        ink.use_nodes = True
+        ink.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = color
+        mesh.materials.append(ink)
+    for face in mesh.polygons:
+        face.material_index = int(face.index != 0)
+    foil = bpy.data.objects.new("Orison foil",mesh)
+    bpy.context.scene.collection.objects.link(foil)
+    foil.select_set(True)
+    bpy.context.view_layer.objects.active = card
+    bpy.ops.object.join()
 
 
 def build():
@@ -82,6 +121,8 @@ def build():
             v = min(1, max(0, (.448 - point.y) / 1.333))
             printed_uv.data[loop_index].uv = front_uv(u, v) if front else back_uv(1 - u, v)
 
+    badge(card)
+    mesh = card.data
     low = Vector(tuple(min(vertex.co[i] for vertex in mesh.vertices) for i in range(3)))
     high = Vector(tuple(max(vertex.co[i] for vertex in mesh.vertices) for i in range(3)))
     floor = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))

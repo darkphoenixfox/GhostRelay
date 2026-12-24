@@ -660,11 +660,19 @@
    ]
   },
   {
-   "name": "Disturb the bed bays",
+   "name": "Taking the cabinet Power Core wakes both patients",
    "when": {
-    "on": "enter_area",
-    "area": "bed_screen"
+    "on": "var",
+    "var": "med_fuse"
    },
+   "if": [
+    {
+     "is": "var",
+     "var": "med_fuse",
+     "op": "==",
+     "value": 1
+    }
+   ],
    "do": [
     {
      "do": "wake",
@@ -674,8 +682,32 @@
      "do": "wake",
      "enemy": "med_aisle_east"
     }
+   ]
+  },
+  {
+   "name": "Wake respawned patients if the cabinet is empty",
+   "when": {
+    "on": "enter_room",
+    "room": "lz_medbay"
+   },
+   "if": [
+    {
+     "is": "var",
+     "var": "med_fuse",
+     "op": "==",
+     "value": 1
+    }
    ],
-   "once": true
+   "do": [
+    {
+     "do": "wake",
+     "enemy": "med_aisle_west"
+    },
+    {
+     "do": "wake",
+     "enemy": "med_aisle_east"
+    }
+   ]
   }
  ],
  "panels": {

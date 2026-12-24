@@ -4239,3 +4239,146 @@ Give the Lab Keycard item the director’s clipped badge and project the supplie
 While aiming the handgun, project a white-core red beam from the under-barrel attachment using the final wrist pose. Fade with distance and mark the nearest room surface, model, vinyl link or animated body proxy. Hide during reload. This sight does not change ballistics.
 
 The DualSense light bar follows the two existing heartbeat impacts in Danger. Use mode bit 8 for dim red between flashes, independent of trigger settings and combat rumble. Rebuild with native/dualsense/build.cmd.
+
+## D-615 - East B4 chilled-water return
+
+Give the route between Service and the generator a failed coolant repair. Share the East B3 rupture geometry and reflection mask bake, anchored on the editor emitter. Keep the cart as an editor obstacle and the bucket dynamic. Use D for the close cut by the leak and preserve B for the approaching worker. See assets/rooms/lz_east_b4/BACKDROP.md.
+
+## D-616 - Bucket model
+
+Use the director’s model for the shared bucket. Fit it to 0.32 × 0.35 × 0.32 m with a centered floor pivot to match the existing placements and physics dimensions.
+
+## D-617 - IV stand model
+
+Use the director’s model for the shared IV stand. Fit it to the previous model’s 1.895 m height and horizontal bounds, with the casters on the floor and centered on the pivot.
+
+## D-618 - Orison corporate eye
+
+Use White Alter Ego’s forehead emblem as the Orison corporate mark. The playable head texture supplies the orbit lines and central pupil. The kneeling cinematic shows the eye horizontally. Use the same geometry for the illuminated checkpoint sign, office posters and Vance’s printed R&D seal. Keep the original illustrations intact underneath. Plain lettering and transit wayfinding can stand alone.
+
+The master is scripts/room_art/orison.py. Run `python scripts/room_art/orison.py` to export library/orison.svg. Rebuild lz_checkpoint and lz_office with the normal final room batch and installer, and the lab card with the D-613 command. Reimport Godot after baking.
+
+## D-619 - Tank Room armor case display
+
+Use the director’s new case shell with transparent blue glass in all three existing states. Show the fitted Armor 1 display before the pickup and swap to the glass-fronted empty case after it. Reshape the fused goggles into the matte cowl for this display model. Keep the case’s existing position, blocking footprint, keypad and pickup events. Rebuild with `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/build_armor_display.py` and reimport in Godot.
+
+## D-620 - Clearer electric-blue armor case glass
+
+Use the same electric-blue pane in the filled and empty displays. Lower the flat tint from 15% to 4.5% opacity and use a brighter emissive rim so the color reads in the Tank Room’s dim light.
+
+## D-621 - Suit II display case
+
+Prepare the director’s Armor 2 model for a later unlock with the Library’s Suit II armor case. Use the same glass, collision footprint and empty look as the Tank Room case. Leave its room and unlock event for a later design pass. The opening case’s Suit II offer remains available as a temporary testing option.
+
+## D-622 - Double-height visitor screening hall
+
+Build lz_checkpoint as a 7 m hall with glazed mezzanines, two walk-through arches, a baggage conveyor and a chamfered security counter beneath the Orison eye. Keep the galleries scenic and use the original ground-floor links and boss trigger. Two west cutaways cover the scanner lane. Preserve the burning obstacle footprint as a wrecked turret, with the console just west of it and an open eastern bypass. Use the saved room and the checkpoint facility compiler to regenerate all six views and depth maps together. See assets/rooms/lz_checkpoint/BACKDROP.md for the rebuild and traversal checks.
+
+## D-623 - Keep the checkpoint exit visible
+
+The queue cutaway removes the west wall, including the lift lobby door. Give the alcove a seventh view from inside the room. Switch before the player reaches the door from either the scanner lane or reception, and retain the original interaction zone and boss reveal.
+
+## D-624 - Noor Costume III texture repair
+
+Bake the face and strap reference onto the supplied Costume III UVs. Treat the front hair locks separately to remove skin-colored projection streaks and keep the hairpin material. Rebuild the 4K albedo and local material-map corrections with `python scripts/tools/noor_costume_3_textures.py`. The fitted texture source is a standalone GLB with the supplied mesh and UV layout.
+
+The built-in imagegen edit used the director’s portrait and this prompt.
+
+> Edit this supplied fictional adult game character reference into a clean front-projection facial albedo source. Keep portrait composition/aspect, face pose strictly frontal, face dimensions and screen-space landmarks (eyes and irises, nose tip, lips, chin, hairline) pixel-aligned to the original as far as possible. Identity is exactly this East Asian woman, with red irises, dark red eyeliner and dark crimson lipstick. Remove only the two narrow foreground strands running across the brows and eyes and down the cheeks and uncover both outer brows, eyelids and cheeks by sweeping side fringe to behind the temples. Preserve the recognizable central part, hairline and hairstyle above the forehead, and retain the ears and choker where visible. Do not shift the face or redesign makeup. Neutralize photographic highlights and strongly directional or hair cast shadows on the face with soft even diffuse illumination, but retain natural pore detail and shading around the eye, nose and mouth. The face is the deliverable area for a texture projector, not a new character design. No text, labels, collage or UV layout.
+
+## D-625 - Noor Costume III v2 texture repair
+
+Bake the clean D-624 face and strap reference and the director’s side-ear reference into the v2 UV layout. Restore the dark front locks independently, keep the hairpin and earpiece detail, and suppress baked streaks on the inward-facing leather. Use a diffuse lip color and a local material roughness of about 0.22 for the gloss. Rebuild with `python scripts/tools/noor_costume_3_textures.py --v2`. Keep the v2 mesh, UVs and 8K albedo size.
+
+## D-625 - Research bypass and clinical finishes
+
+Research keeps both split-door connections and the Observation clue. Put the pressure manifold and gauges in the compiled room, and use the mesh positions for the sockets. The two Forma exports supply raised and lowered live coolant handles. Keep the existing lever IDs so the bypass sequence and saves continue to work. Other rooms keep their own switch models.
+
+Use the director's 25-tile reference on the laboratory floor. Vary tile selection and orientation with a fixed seed, use the joints for subtle relief and keep spills, glass and blood at the incident sites. The wall panels use a smooth finish. See assets/rooms/lz_research/BACKDROP.md for the rebuild steps.
+
+## D-626 - Noor Costume III ear and nape separation
+
+The v2 nape charts include both hair and skin. Separate their texels using the source skin values before grading the hair, and carry the ear reference across the lower concha onto the adjoining chart. This removes the baked dark patch while retaining the hair silhouette. Rebuild with `python scripts/tools/noor_costume_3_textures.py --v2`.
+
+## D-627 - Noor v2 costume 4 texture and material pass
+
+Keep the v2 geometry and UVs. Rebuild with `python scripts/tools/noor_costume_3_textures.py --v2`. The finish pass uses four registered body views for colour and the close-up for facial and chest detail. It limits studio highlights in the colour texture so scene lights drive the reflections. The 4K material map uses separate roughness for black latex trousers, boots, red leather, jacket, hair, skin and lip gloss. The inputs are in `assets/source/characters/noor_costume_4_refs/`. This changes the source model only.
+
+## D-628 - Tank Hall containment shell
+
+Keep all six tank bodies, fluids and occupants in the live renderer. Build the foundations, ceiling couplers, service lines and glazed pipe trench around the live geometry. Preserve both release positions and the sole exit. The south window cuts away with the wall for the aisle camera. The two sides of the Research connection use one split-door builder.
+
+The laboratory and hall share clinical tiles and a panel finish with subdued colour variation across flat faces and heavier wear near the edges. Project marks at work and impact sites separately. See the two room BACKDROP files for the bake and in-game checks.
+
+## D-629 - Suit III on the shared Noor skeleton
+
+Fit the director’s v2 costume to Noor’s 1.70 m bind pose and reuse the articulated gloves for the existing firearm grips. Keep the 75 bones and six swappable parts. The ponytail follows the head. Export a 4K PNG albedo for Godot. Rebuild with the two Suit III commands in `scripts/tools/noor_suit.py`.
+
+Armor offers can set an optional third character folder alongside the alternate folder. Both the keypad unlock and reopening the tank room case offer all three suits. The default suit keeps its masked cinematic. Save the selected folder with the existing costume field.
+
+## D-630 - Relapse knockdown timing
+
+Use the shared Noor body check for the landing pose and the half-second ground window. Relapse and Elder Relapse now settle and rise from the same frame as Alter Ego and Uber Ego. A low hit still starts recovery immediately.
+
+## D-631 - Suit III knee deformation
+
+Subdivide long edges near both knees in the Suit III branch of `scripts/tools/noor_suit.py`. Align the thigh and shin blend with each leg’s bind pivot, spread compression behind the knee and retain depth over the kneecap. Keep the shared skeleton and boot cuffs unchanged. After rebuilding, reimport both legs and the full model even if only their external binary buffers changed.
+## D-632 - Tank Hall lateral release
+
+Both Relapses land at their own vessel's Z and face across the aisle, at X = ±1.08 m. Keep these coordinates and yaws on the editable enemy spawns. The live opening, leap, fragments and spill follow the resulting direction. Test both plinths and the card for combat activation. The fluid, glass residue and settling spill remain runtime shaders so the same tanks can drain during the breach.
+
+## D-633 - Point-blank shotgun fall on Noor rigs
+
+Start the shared fall at clip tick 14, near the end of its forward weight shift. Advance quickly into recoil and ease into the existing tick-90 landing pose using the remaining shotgun flight time. Keep the 70-tick launch, damage, ground window and ordinary melee falls unchanged.
+
+## D-634 - Earlier shotgun landing and slide
+
+Noor-based enemies hit the floor at tick 48 of the 70-tick knockback. Play the last 22 ticks of travel at floor height as the boots settle. Keep the swept destination and the full ground attack window after the slide.
+
+## D-635 - Suit III leg silhouette in motion
+
+The fitted mesh carries a fuller taper from thigh to calf. The D-629 split command adds a KneeFlex blend shape to each Suit III leg. The body reads the rotation from the shared rest pose after the skeleton updates and applies each correction independently, capped at 90 degrees. Straight legs retain the fitted shape. The adjustment leaves simulation, bone positions, animation clips and boot placement unchanged.
+
+## D-636 - Freeze enemies with F2
+
+In debug rooms, F2 pauses enemy simulation and animation across all tempos while Noor stays playable. Keep the toggle across F10 and show it alongside F3. Damage protection remains a separate toggle.
+
+## D-637 - Suit III inner thigh and shin contour
+
+Fade pelvis influence out of the inner thigh below the crotch. Mid-thigh vertices were following the pelvis when Noor raised her leg. Reshape the front of the shin below the knee to meet the boot cuff smoothly. Use the D-629 build for both sides. Check the planted leg in profile with the other knee bent to 90 degrees.
+
+## D-638 - Suit III waist taper and material response
+
+Start the outer thigh curve at the waist, carrying belt and holster with it. Taper the boot shafts around the calves without changing the foot positions. Rebuild with the D-629 commands. Use the packed roughness map to keep matte leather out of the training room reflection pass on Suit III. Soften the reflection colour and add a view-dependent highlight on the latex. The existing shine setting controls both contributions. Suits I and II keep their original response.
+
+## D-639 - Act I service rooms and relay access
+
+Pharmacy, Maintenance, North B4, West B3, Server, Lift Lobby and Exit Shaft each have a generated camera study linked in their BACKDROP.md. Keep the studies with the compiler library. Build fixed details through service_routes.py so they share the rendered camera depth. Keep the editor responsible for cameras, lights, doors and live props. Maintenance separates the northeast rest chair from the southwest reconstruction tank and its relay spawn. Keep both approaches open.
+
+## D-640 - Death returns Noor to the starting pod
+
+After signal loss, restore full health and enter the Tank Room at its starting spawn. The room’s relay event plays the existing wake sequence before the relay messages. Continue still uses the synced node. Keep progression, equipment, loaded rounds and existing corpse recovery. Clear enemy kills and remains, reset ambushes and replenish placed ammunition and healing across rooms. Preserve scripted spawn switches and unique pickups.
+
+## D-641 - Decontamination confirmation and Medbay ambush
+
+Use the panel ID to show the decontamination question and choices at the bottom of the picture. Taking the Medbay cabinet Power Core sets med_fuse and wakes both patients together. On return after death, wake the replacement pair if the core was already collected.
+
+## D-642 - Stagger clearance at furniture
+
+Reserve 32 cm behind the enemy’s centre before adding the collision radius during a stagger. Resolve fixed scenery again after contact with loose props. Keep the standing footprint for ordinary movement.
+
+## D-643 - Pipe leaks above reflective runoff
+
+The downward pipe_leak emitters in East B3 and East B4 share one instanced water shader. Compute travel from nozzle height, gravity and speed. Delay the floor spray and expanding rings until the first drops reach the painted pool surface. Keep existing room switches and particle controls.
+
+## D-644 - Maintenance descent to Pharmacy
+
+Use the editor's door_lz_pharmacy footprint to cut the deck and underlay. The fixed ladder continues into a lined shaft with a raised cover, yellow grab rails and a hazard curb. The same rectangle blocks walking over the opening. Use the clear floor directly south for interaction and return from B4.
+
+## D-645 - Wake at the last synchronized healing chair
+
+Supersedes D-640 for the wake location. Death uses the most recently synchronized chair's room and spawn, with the original pod as fallback. The shared relay event plays the wake sequence. Keep progress acquired since synchronization while resetting encounters and supplies. Clear the encounter music override before entering the checkpoint and cancel combat music carryover because death skips the normal room exit.
+
+## D-646 - Supplies on defeated enemies
+
+Roll once on defeat in normal play. A handgun magazine has a 7% chance, shotgun slugs 4% and Blodex 4%. The result travels with the fallen body across visits and saves. X opens the existing pickup window after any scripted body inspection takes priority. Only accepting consumes the supplies. Training, programs and holograms are excluded.
