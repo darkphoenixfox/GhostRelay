@@ -1,4 +1,4 @@
-"""Blender finishing pass for the Forma sidearm case. See assets/CREDITS.md."""
+"""Blender finishing pass for the original Forma sidearm case. See assets/CREDITS.md."""
 from pathlib import Path
 from math import sin, cos, pi
 import bpy
@@ -153,10 +153,8 @@ for moving in [False,True]:
     part=bpy.context.object
     part.name='Lid' if moving else 'Chassis'
     ops.object.transform_apply(location=True,rotation=True,scale=True)
-for suffix in ['', '_open']:
-    if suffix:
-        h=Matrix.Translation((0,.212,.149))
-        part.matrix_world=h @ Matrix.Rotation(-1.43,4,'X') @ h.inverted()
-    ops.export_scene.gltf(filepath=str(Path('assets/models/items/gun_locker'+suffix+'.glb').resolve()),
-        export_format='GLB',export_yup=True)
+h=Matrix.Translation((0,.212,.149))
+part.matrix_world=h @ Matrix.Rotation(-1.43,4,'X') @ h.inverted()
+ops.export_scene.gltf(filepath=str(Path('assets/source/items/gun_locker_legacy_open.glb').resolve()),
+    export_format='GLB',export_yup=True)
 

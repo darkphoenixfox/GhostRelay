@@ -224,3 +224,29 @@ Director-supplied Standing To Crouched.fbx and Crouched To Standing.fbx are stor
 The v2 Noor texture and material update (D-627) uses the director’s original five costume 4 JPEGs in `source/characters/noor_costume_4_refs/`. The project scripts bake them locally with NumPy and Pillow.
 
 Suit III (`models/characters/noor_third` and `source/characters/noor_third_rigged.glb`) combines the director’s `noor_costume_3_v2.glb` with the existing Noor skeleton and articulated gloves from `kunoichi`. See D-629 for the Blender build.
+
+Containment Officer (`models/characters/containment_officer/containment_officer.glb`) uses the director-supplied kicking rig, textured officer, riot shield, baton and Sword and Shield Pack clips in `source/characters/containment_officer`. The two standing shield clips supply the block and its hold. The officer also uses the existing Boxer fall and get-up sources. Original providers and redistribution licenses for the supplied assets are unconfirmed.
+
+The officer's shield bash uses the opening shield strike from the director's Sword and Shield Pack `sword and shield attack (4).fbx`, saved as `source/characters/containment_officer/bash.fbx`.
+
+The officer's shield recoil uses the director's Sword and Shield Pack `sword and shield impact (2).fbx`, saved as `source/characters/containment_officer/guard_recoil.fbx`. The open shield arm motion is authored in `scripts/tools/build_containment_officer.py`.
+
+`models/items/orison_card.glb` uses the existing clipped badge source and the director's Chief Garrison reference in `source/items/orison_card_reference.png`. Built-in OpenAI ImageGen produced the matte front and back atlas `source/items/orison_card_faces.png` from that reference. See D-652.
+
+The Containment Officer's zombie albedo uses the director's `source/characters/containment_officer/zombie_reference.png` and an orthographic render of the existing mesh. Built-in OpenAI ImageGen produced the aligned `zombie_projection.png`, baked back to the existing atlas as `zombie_albedo.png`. See D-654.
+
+`models/props/relay_node.glb` uses the director-supplied `relay_node.glb`, fitted to the previous model’s dimensions and floor pivot. The normal and base-color textures were resized to 2K with Lanczos, and the original 2K metallic-roughness map was retained. Original provider and redistribution license unconfirmed.
+
+`models/props/trash_can.glb` uses the director-supplied `trash can.glb`, fitted to the existing 0.46 m footprint and 0.75 m height with its wheels on the floor. The supplied 2K PBR textures are retained. Original provider and redistribution license unconfirmed.
+
+The standalone staff bunk variants and Security Wing workstation meshes listed in the December 20 credits were retired in D-665. The room-specific dorm furniture is built separately.
+
+`models/props/dispatch_board.glb` uses the director-supplied replacement `dispatch_board.glb`, fitted to the original bounds and floor pivot. The original 2K PBR textures are retained. Original provider and redistribution license unconfirmed.
+
+`models/items/lift_key.glb` and `models/items/exec_key.glb` use the director-supplied chip in `source/items/access_chip.glb`. The Executive variant’s front and back labels are baked onto the supplied UVs by `scripts/tools/build_access_chips.py`. The former Lift Key mesh is retained as `models/items/tram_key.glb`. Original provider and redistribution license for the supplied chip are unconfirmed.
+
+The Executive Key now uses the director’s `source/items/executive_lift_key.glb`, superseding the locally relabelled variant. Its supplied maps are preserved by `scripts/tools/build_access_chips.py`. Original provider and redistribution license unconfirmed.
+
+`models/items/gun_locker.glb` uses the director-supplied closed housing in `source/items/gun_locker_closed.glb`. `scripts/tools/build_closed_gun_locker.py` fits the housing, authors the blue pane, and resizes its 4K albedo and normal maps to 2K with Lanczos. The original provider and redistribution license are unconfirmed.
+
+`models/items/gun_locker_open.glb` uses the director-supplied open housing in `source/items/gun_locker_open.glb`. `scripts/tools/build_gun_lockers.py` now builds both locker states and fits the same blue glass into their respective lid frames. The original provider and redistribution license for the supplied open housing are unconfirmed.

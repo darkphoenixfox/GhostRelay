@@ -4392,3 +4392,105 @@ The terminal focuses an editable settings row on entry. Left and right change va
 Keyboard Controls lists current physical bindings and swaps conflicts. Save custom keys in settings.cfg. Keep arrows, Enter and Escape available for navigation. Detect AZERTY and QWERTZ by key positions, keep movement under the same fingers and follow the printed M for Map. The mouse adds fixed aim and attack inputs during gameplay.
 
 New Game displays the default bindings for both devices for at least five seconds. Continue bypasses the guide. The generated blank device artwork is assets/textures/ui/control_devices.png. Godot draws the callouts and localized key labels in game/view/start_guide.gd. Keep the 1254 square framing when replacing the artwork.
+
+## D-649 - Containment Officer enemy
+
+The enemy library provides a Containment Officer for room placement. Its rig comes from the supplied kicking FBX, with material maps transferred from the textured GLB. The left hand carries the riot shield by its rear handle and the right hand carries the baton by its lower grip. Both props export with the character and follow the hand bones for every clip.
+
+Use the supplied Sword and Shield Pack for stance, walk, run, baton strike, kick and hit reaction. Retarget the Boxer's fall and get-up for defeat and optional recovery. Gameplay uses the existing melee hit and movement rules. A new encounter can place the officer through the room editor.
+
+Rebuild with Blender in background mode using `--python scripts/tools/build_containment_officer.py -- assets/source/characters/containment_officer/build.json` from the repository root.
+
+## D-650 - Containment Officer shield guard
+
+The shield catches frontal melee and handgun fire within 60 degrees of the officer's facing. The Sword and Shield Pack's standing block and block idle play while he plants his feet and holds that facing for 0.9 seconds. Side and rear attacks reach him during the hold. He is open while swinging and while staggered. A frontal running kick or shotgun slug drives the shield aside into a stagger. Perfectly evading his attack leaves a counter opening through his follow-through.
+
+## D-651 - Officer shield effects and attack contact
+
+Every shield contact absorbs the damage and emits sparks from the shield mesh. A running kick or shotgun slug can still stagger him through the shield and expose him to a follow-up. Flesh impacts still produce blood. Keep the baton opener within the distance its forward step and contact can cover. Both attacks track through more of the wind-up and commit their direction for the final ten ticks before contact.
+
+## D-652 - Chief Garrison's Orison Security Card
+
+The Orison Security Card uses the existing clipped badge mesh with the director's Garrison Level 05 artwork on both faces. Built-in ImageGen straightens the front and back into a matte atlas while preserving the portrait, labels and printed details. The mesh supplies the clip and bevel, and its materials supply the reflections. Rebuild with `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/lab_access_card.py -- orison`.
+
+## D-653 - Defeated officer drops his gear
+
+On defeat, release the shield and baton from the hands and let them settle beside the landing position. They remain floor scenery when the body is restored. The officer's landing and kick-fall poses are baked for the existing corpse system. Rebuild them with `--headless --script res://scripts/tools/bake_fallen.gd -- containment_officer`.
+
+## D-654 - Containment Officer zombie face
+
+Use the director's infected officer concept to turn the face and broken amber visor into a local albedo update. The ImageGen projection follows an unlit orthographic guide taken from the officer mesh. It paints cloudy eyes, grey skin, exposed teeth and dried blood while matching the existing helmet and visor contours. The Blender bake fades the projection around the cheek, throat and helmet brim into the original UV atlas.
+
+Run `blender -b --factory-startup --python-exit-code 1 --python scripts/tools/bake_containment_officer_face.py` to recreate the albedo, then rebuild the officer as in D-649.
+
+## D-655 - Officer baton grip and guard frequency
+
+Seat the baton grip between the right thumb and index finger and turn the guard around the knuckles. The officer covers 70 degrees on each side and can cancel the opening of a swing to raise his shield. He stays committed through contact and recovery, preserving the perfect-evade opening. Set his default health to 24 and make clean point-blank slugs stagger him upright. Frontal hits on the shield still absorb their damage.
+
+## D-656 - Baton placement at the fingers
+
+Follow the director's grip markup by moving the baton toward the curled fingers along the right-hand bone. In the resting stance its knuckle guard sits beyond the glove.
+
+## D-657 - The raised shield stops movement and answers repeated blows
+
+The officer's raised shield has a capsule footprint fitted to the block and hold poses. Noor's movement tests the sweep of her own capsule against it, including rolls and attack steps. She can slide along the shield edge to flank him. The footprint clears when the guard breaks or the shield comes down.
+
+Three closely spaced blocked melee blows trigger a shield bash if Noor is in front and in reach. Light frontal hits still meet his shield during the bash wind-up and cannot freeze it. Guard breaks and flank hits can interrupt the wind-up. The bash can be parried or perfectly evaded and shoves Noor back if it connects.
+
+## D-658 - Fast shield bash and close shotgun openings
+
+Use the opening shield strike from the director's Sword and Shield Pack `sword and shield attack (4).fbx`. Keep source frames 0 through 10 and place the hit at tick 12, about 0.2 seconds into the bash.
+
+A shotgun slug from within 1.8 m forces an upright stagger and opens the officer's guard. The shield absorbs the damage if it catches the slug. The opened guard lasts 84 enemy ticks and lets follow-up hits through. A shield catches longer-range slugs without breaking.
+
+## D-659 - Visible shield recoil
+
+An officer's close shotgun stagger plays a dedicated recoil clip in place of the ordinary impact. The officer recoils with the shield arm out to his side and holds the open pose through the stagger. Use the same clip when a running kick breaks the guard. It starts with frames 0 through 16 of the supplied Sword and Shield Pack impact (2), with the exposed arm pose authored in the officer's Blender build.
+
+## D-660 - Baton contact follows the swing
+
+The officer's baton tests its sweep against Noor's capsule on attack ticks 34 through 42. A swing can connect once. Perfect-evade prediction looks ahead through the same contact samples, and the view seeks to the simulation pose during those frames, including hit-stop. Re-sample the baton after a rig or animation change using `--headless --script res://scripts/tools/sample_officer_baton.gd`.
+
+## D-661 - Officer side carry and close baton contact
+
+The officer carries his shield beside his left hip while ready, moving or striking with the baton or kick. Bring it across the chest for blocks and shield bashes. The shield stays on the hand bone. Cover the full length of the baton from pommel to tip so a close hit can land. The officer's movement, including wall clearance, cannot move his body farther into Noor's.
+
+## D-662 - Only a raised shield stops shotgun launch
+
+A shotgun slug can only be caught if the officer already has the shield raised in the shot's direction. A close blocked blast knocks the shield aside into an upright stagger without damaging the officer. A clean close blast damages and launches him with the standard shotgun knockdown and flight rules. At longer range the usual projectile rules apply.
+
+## D-663 - Relay node model replacement
+
+Use the director’s relay node model for the four existing room placements. Fit the base to the floor at the centre of its 0.864 m square footprint and retain the 1.65 m height and facing. Keep the supplied PBR maps embedded and resize the two 4K maps to 2K for the in-game prop.
+
+## D-664 - Trash can model replacement
+
+Use the director’s wheeled waste container for the existing trash can placements. Preserve the centred floor pivot, the 0.46 m square footprint, the 0.75 m height and the room physics.
+
+## D-665 - Retire unplaced furniture models
+
+Remove the standalone staff bunk variants and the dispatch and booking desk meshes from the Library. The current dorm room uses furniture built for its painted backdrop. Remove the retired model exports, their exclusive textures and sources, and the obsolete draft placements. Keep the unplaced Lowtide pickups and later Suit II display available for future review.
+
+## D-666 - Evacuation manifest and radio replacement
+
+Use the director’s replacement at the three existing evacuation scenery placements. Fit the new assembly to the original footprint and height and put its underside on the floor. Retain the supplied 2K material maps.
+
+## D-667 - Lift keys become access chips
+
+Use the supplied B3 Lift chip for the service lift and the same housing with Mast executive markings for both Act III executive pickups. Keep the existing item IDs and the 0.125 m pickup length. Retain the former mechanical key mesh for the deferred Lowtide tram. Rebuild both chips with `python scripts/tools/build_access_chips.py`.
+
+## D-668 - Supplied Executive Lift chip
+
+Use the director’s finished Executive Lift GLB for both Mast pickups. Fit it to the same pickup dimensions as the B3 Lift chip and retain its original textures. The build tool fits both supplied models directly.
+
+## D-669 - Closed sidearm locker with a blue glass lid
+
+Fit the director’s closed locker to the Tank Room workbench and add a lightly tinted blue pane inside its lid frame. Seat the existing issued sidearm in the new recess so it can be seen through the glass. Retain the original open mesh for the empty state. Rebuild the closed model with `python scripts/tools/build_closed_gun_locker.py`.
+
+## D-670 - Matching open sidearm locker and fitted pistol display
+
+Use the director’s raised-lid model as the empty Tank Room locker. Match the closed housing at its feet and seat the same lightly tinted blue glass in the raised frame. Rebuild both models with `python scripts/tools/build_gun_lockers.py`. Enlarge the placed pistol along the foam tray using per-item display scale and expose that scale in the room editor.
+
+## D-671 - Service room equipment and sightlines
+
+Maintenance reserves pump_skid for the pump motor. Server reserves diagnostic_wing for the terminal desk extension. Both use editor collision footprints and the room compiler builds the detailed assembly at the prop position. Leave the relay chair approach clear. North B4 keeps the dropped dressing and tray on the pharmacy side of the trolley, with light above the cart. See each BACKDROP.md for the matching generated study.

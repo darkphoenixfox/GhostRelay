@@ -188,6 +188,7 @@ ENEMY_VR_ZOMBIE,Training hologram
 ENEMY_VR_NINJA,Training hologram (Hollow)
 ENEMY_BOXER,Axel
 ENEMY_CAPOEIRA,Luzia
+ENEMY_CONTAINMENT_OFFICER,Containment Officer
 ENEMY_ALTER_EGO,AlterEgo
 ENEMY_UBER_EGO,UberEgo
 TRAINING_ASK,The screen says 'Neural Training'. Try it?
@@ -239,7 +240,7 @@ DESC_FUSE,A sealed energy cell with copper contacts. The casing is marked B4 GEN
 ITEM_ORISON_CARD,Orison Security Card
 DESC_ORISON_CARD,A security card with the Orison mark. Opens the security wing.
 ITEM_LIFT_KEY,Lift Key
-DESC_LIFT_KEY,A heavy key on a lanyard marked SERVICE LIFT.
+DESC_LIFT_KEY,An Orison maintenance chip marked B3 LIFT.
 ITEM_FLASHLIGHT,Flashlight
 DESC_FLASHLIGHT,Waterproof inspection light. Activates automatically in dark passages.
 ITEM_VALVE_HANDLE,Valve Handle
@@ -251,7 +252,7 @@ DESC_BOLT_CUTTERS,Long-handled bolt cutters. They will go through a chain.
 ITEM_BRIDGE_PASS,Bridge Pass
 DESC_BRIDGE_PASS,An Orison checkpoint pass for the Mast bridge.
 ITEM_EXEC_KEY,Executive Key
-DESC_EXEC_KEY,One of the two executive keys for the Mast's private lift.
+DESC_EXEC_KEY,One of two access chips for the Mast's private lift.
 ITEM_VEY_BADGE,Vey's Badge
 DESC_VEY_BADGE,"Halden Vey's own badge. It opens the Choir."
 MESH_RELAY_NODE,relay node
@@ -294,11 +295,8 @@ DESC_CRATE,A wooden supply crate.
 MESH_CARDBOARD_BOX,cardboard box
 DESC_CARDBOARD_BOX,A taped-up cardboard box.
 MESH_TRASH_CAN,trash can
-MESH_DORM_BUNK,staff bunk
 MESH_RANGE_TARGET,practice target
 DESC_RANGE_TARGET,A portable target stand. The paper is torn through the middle.
-DESC_DORM_BUNK,A towel folded neatly at the foot of the bunk.
-DESC_DORM_BUNK_USED,Someone left a pad on the rumpled blanket.
 DESC_TRASH_CAN,A sealed waste unit with a recessed lid and a cyan status strip.
 MESH_BARREL,barrel
 DESC_BARREL,A steel drum.

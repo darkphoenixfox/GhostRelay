@@ -11,7 +11,9 @@ The spec (paths from the project root):
               clip's forward travel (loops the sim moves itself, like walk);
               "root": true to take out its travel on the floor exactly, frame by
               frame (a lunge the sim carries along its own curve, D-272): it
-              prints that curve as [[s, m], ...] for the sim}}
+              prints that curve as [[s, m], ...] for the sim;
+              "frames": [first, last] to keep part of a clip, zero-based
+              relative to the source action's first frame}}
 
 Every rig is Mixamo's (same bones), but each upload binds in its own pose, so
 clips are retargeted in world space: each bone turns from its rest the way the
@@ -84,7 +86,7 @@ def load_source(src):
 catalogs = {}
 
 
-def main():
+def main(prepare_export=None):
     spec_path = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
     with open(spec_path, encoding="utf-8") as fh:
         spec = json.load(fh)
@@ -167,10 +169,20 @@ def main():
         ratio = leg(body, tb) / leg(src, sb)            # the clip's body to this one
         fps = sc.render.fps
         f0, f1 = (int(round(v)) for v in act.frame_range)
+        source_start = f0
+        if "frames" in c:
+            first, last = c["frames"]
+            if not 0 <= first < last <= f1 - f0:
+                raise ValueError(f"{clip}: invalid source frame range {c['frames']}")
+            f0, f1 = f0 + first, f0 + last
         hips_w = []
         for f in range(f0, f1 + 1):
             sc.frame_set(f)
             hips_w.append((src.matrix_world @ sb["Hips"].head) * ratio)
+        root_origin = hips_w[0]
+        if c.get("root") and f0 != source_start:
+            sc.frame_set(source_start)
+            root_origin = (src.matrix_world @ sb["Hips"].head) * ratio
         travel = hips_w[-1] - hips_w[0]
         travel.z = 0.0
         secs = (f1 - f0) / fps
@@ -223,7 +235,7 @@ def main():
                     elif c.get("inplace"):
                         pos -= travel * ((f - f0) / max(f1 - f0, 1))
                     elif c.get("root"):   # its travel on the floor, as it goes
-                        pos -= Vector((hips_w[f - f0].x - hips_w[0].x, hips_w[f - f0].y - hips_w[0].y, 0.0))
+                        pos -= Vector((pos.x - root_origin.x, pos.y - root_origin.y, 0.0))
                 else:
                     pos = pb.matrix.to_translation()
                 if c["src"].partition("#")[0].endswith(".blend"):
@@ -262,6 +274,8 @@ def main():
         tr = body.animation_data.nla_tracks.new()
         tr.name = act.name
         tr.strips.new(act.name, 0, act)
+    if prepare_export:
+        meshes.extend(prepare_export(body, made))
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
     for o in meshes:
@@ -273,4 +287,5 @@ def main():
     print("ENEMY wrote", os.path.abspath(out), "%.1f MB" % (os.path.getsize(out) / 1e6))
 
 
-main()
+if __name__ == "__main__":
+    main()

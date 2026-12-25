@@ -64,3 +64,7 @@ North B4. Long narrow low hospital corridor. Recessed quarantine doors. Red emer
 Frame the trolley under the cold light and keep the red lamps off the door heads. The discarded gauze leads back toward Pharmacy.
 
 Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.
+
+## Geometry and dressing
+
+Camera D looks down the ward at the directory. The dropped tray and gauze run back from the trolley toward Pharmacy. Keep the trauma pickup visible beside the trolley. Rebuild with the service_routes module through the room art compiler. Regenerate projection guides after camera edits.

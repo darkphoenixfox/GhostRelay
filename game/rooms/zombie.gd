@@ -245,7 +245,8 @@ const WHOOSH_AHEAD := 8         # ticks before a blow its whoosh sounds (D-274)
 # Awareness by base (D-301): [sight m, view degrees across, hear m (running; walking half)]
 const Boxer = preload("res://game/rooms/boxer.gd")
 const Capoeira = preload("res://game/rooms/capoeira.gd")
-const AWARE := {"boxer": [10.0, 140.0, 5.0], "capoeira": [10.0, 140.0, 5.0], "zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
+const Officer = preload("res://game/rooms/containment_officer.gd")
+const AWARE := {"boxer": [10.0, 140.0, 5.0], "capoeira": [10.0, 140.0, 5.0], "containment_officer": [10.0, 140.0, 5.0], "zombie": [7.0, 110.0, 3.0], "ninja": [12.0, 150.0, 5.0], "tenant": [9.0, 130.0, 4.0], "alter_ego": [10.0, 140.0, 5.0]}
 const CHARGE_STOP := 0.7         # m: a charge or a leap carries it no closer to her than this
 # (Each long move starts only from where its blow can land: the charge's first
 # slash comes 1.6 m into its travel with 1.3 m of reach, the leap lands 1.55 m
@@ -291,6 +292,11 @@ var counter := false         # its stagger just ran out: it swipes at once if sh
 var again := {}              # move name -> ticks before it may come again (D-334)
 var landed_n := 0            # its move's blows that have landed so far (D-337)
 var braced := false          # its stagger from her hook was short (D-332): its counter comes through her blows
+var shield_t := 0            # planted in the direction in which it caught the blow
+var shield_open_t := 0       # open after a perfect evade or a shield-breaking hit
+var shield_recoil_t := 0
+var shield_pressure := 0
+var shield_pressure_t := 0
 var sight := 7.0             # m it sees her from, before it is aggroed (D-301)
 var view_cos := cos(deg_to_rad(55.0))   # cos of half its field of view
 var hear := 3.0              # m it hears her running from (walking: half)
@@ -378,7 +384,7 @@ func _init(spec: Dictionary) -> void:
 		kick_rise_shift = KICK_RISE_SHIFT * NINJA_GEO
 		moves = [NINJA_SLASH, NINJA_LEAP, NINJA_CHARGE]
 		move = NINJA_SLASH
-	elif base in ["capoeira", "boxer"]:
+	elif base in ["capoeira", "boxer", "containment_officer"]:
 		size = 1.0
 		walk = 1.095
 		fall_len = 0.82
@@ -391,17 +397,20 @@ func _init(spec: Dictionary) -> void:
 		kick_fall_t = 93
 		rise_t = 115
 		rise_blend = 12
-		if base == "boxer":
-			walk = 0.554
+		if base in ["boxer", "containment_officer"]:
+			walk = Officer.WALK if base == "containment_officer" else 0.554
 			death_body = kick_body
 			death_ticks = 156
 			kick_fall_t = 78
-			moves = []
-			for clip in Boxer.OPENERS:
-				moves.append(Boxer.strike(clip))
+			if base == "containment_officer":
+				moves = [Officer.KICK, Officer.BATON_STRIKE]
+			else:
+				moves = []
+				for clip in Boxer.OPENERS:
+					moves.append(Boxer.strike(clip))
 		else:
 			moves = Capoeira.strikes()
-		move = moves[0]
+		move = Officer.BATON_STRIKE if base == "containment_officer" else moves[0]
 	elif base == "tenant":
 		size = 1.0
 		walk = TENANT_WALK
@@ -479,7 +488,7 @@ func _init(spec: Dictionary) -> void:
 		asleep = true
 		wake_sees = bool(spec.get("wake_sees", false))
 		floor_t = rise_t + 1
-		if base in ["ninja", "capoeira", "boxer"]:   # its own death pose isn't where the stand clip (the zombie's) starts: it lies as a kick leaves it (D-272)
+		if base in ["ninja", "capoeira", "boxer", "containment_officer"]:   # use the fall that matches its rise clip
 			fell = "kick_fall"
 
 
@@ -527,6 +536,8 @@ func next_blow() -> Array:
 
 ## Before the last blow of its move: it has the turn to attack (D-225).
 func winding() -> bool:
+	if attack_t > 0 and move.name == "baton_strike":
+		return landed_n == 0 and attack_t <= Officer.BATON_LAST_TICK
 	if attack_t > 0 and move.hits.is_empty() and move.has("then"):   # a lead-in (its crouch, D-335, D-336) holds the turn too
 		return true
 	return attack_t > 0 and not move.hits.is_empty() and attack_t <= int(move.hits[-1][0])
@@ -563,6 +574,54 @@ func parried(from_x: float, from_z: float, push_m: float, stun_t: int) -> void:
 	take_hit(from_x, from_z, push_m, stun_t, 0)
 
 
+func shield_faces(source: Vector2) -> bool:
+	if base != "containment_officer" or lying() or stun > 0 or shield_open_t > 0:
+		return false
+	# He can put the shield back up until the strike commits its direction.
+	if attack_t > 0 and attack_t >= int(move.track) and not shield_bash_windup():
+		return false
+	var to := source - Vector2(x, z)
+	return not to.is_zero_approx() and Vector2(fx, fz).dot(to.normalized()) >= Officer.SHIELD_CONE
+
+
+func shield_bash_windup() -> bool:
+	return attack_t > 0 and attack_t < Officer.BASH_HIT and move.name == "shield_bash"
+
+
+func shield_raised() -> bool:
+	return shield_t > 0 or shield_bash_windup()
+
+
+func shield_footprint() -> Array[Vector2]:
+	var bashing := shield_bash_windup()
+	if lying() or (shield_t == 0 and not bashing):
+		return []
+	var progress := float(attack_t) / Officer.BASH_HIT if bashing else float(Officer.BLOCK_TICKS - shield_t) / Officer.BLOCK_CLIP_TICKS
+	var weight := smoothstep(0.0, 1.0, progress)
+	var reach := Officer.SHIELD_BASH_EDGE if bashing else Officer.SHIELD_PLANTED
+	return [
+		local_to_world(Officer.SHIELD_START[0].lerp(reach[0], weight)),
+		local_to_world(Officer.SHIELD_START[1].lerp(reach[1], weight)),
+	]
+
+
+func brace_shield(melee := false) -> void:
+	if shield_bash_windup():
+		return
+	if melee:
+		shield_pressure = mini(shield_pressure + 1, Officer.BASH_BLOCKS)
+		shield_pressure_t = Officer.BASH_PRESSURE_TICKS
+	if shield_t == 0:
+		shield_t = Officer.BLOCK_TICKS
+	aggro = true
+	roar = 0
+	attack_t = 0
+	intent = ""
+	hold = 0
+	moving = false
+
+
+
 ## A punch or kick from (from_x, from_z) connects; `push` metres of knockback
 ## and `stun_t` ticks of stagger.
 func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, damage: int = 1, ender := false) -> void:
@@ -584,6 +643,9 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 		return
 	aggro = true
 	roar = 0
+	shield_t = 0
+	shield_pressure = 0
+	shield_pressure_t = 0
 	attack_t = 0   # a swipe under way is knocked off
 	intent = ""
 	hold = 0
@@ -601,7 +663,7 @@ func take_hit(from_x: float, from_z: float, push_m: float, stun_t: int = STUN, d
 	if hp <= 0:
 		stun = 0
 		push = 0.0
-		fell = "kick_fall" if base in ["capoeira", "boxer"] and getups > 0 else "death"
+		fell = "kick_fall" if base in ["capoeira", "boxer", "containment_officer"] and getups > 0 else "death"
 		if getups > 0:
 			getups -= 1
 			floor_t = down_ticks() + rise_t
@@ -626,6 +688,14 @@ func react_to_slug() -> void:
 		stun = mini(stun, 12)
 
 
+func stagger_shield(from_x: float, from_z: float, push_m: float, damage: int) -> void:
+	braced = false
+	take_hit(from_x, from_z, push_m, Officer.BREAK_STUN, damage)
+	if not lying():
+		shield_open_t = Officer.OPEN_TICKS
+		shield_recoil_t = Officer.BREAK_STUN
+
+
 ## The share of a blow's stagger it takes, this far into a beating (D-241).
 func beat_share() -> float:
 	return maxf(1.0 - BEAT_DROP * maxi(beat_n - BEAT_FREE, 0), BEAT_LEAST)
@@ -645,6 +715,9 @@ func kick_down(from_x: float, from_z: float, damage: int) -> void:
 		return
 	aggro = true
 	roar = 0
+	shield_t = 0
+	shield_pressure = 0
+	shield_pressure_t = 0
 	attack_t = 0
 	intent = ""
 	hold = 0
@@ -678,7 +751,7 @@ func down_ticks() -> int:
 func fall_ticks() -> int:
 	if base == "capoeira" and fell == "kick_fall":
 		return Capoeira.LAND_TICK
-	if base == "boxer" and fell == "kick_fall":
+	if base in ["boxer", "containment_officer"] and fell == "kick_fall":
 		return Boxer.LAND_TICK
 	return kick_fall_t if fell == "kick_fall" else death_ticks
 
@@ -838,6 +911,12 @@ func step(sim, dt: float) -> void:
 	if freeze > 0:   # hit-stop: the blow's push, stagger and fall all wait
 		freeze -= 1
 		return
+	shield_open_t = maxi(0, shield_open_t - 1)
+	shield_recoil_t = maxi(0, shield_recoil_t - 1)
+	if shield_pressure_t > 0:
+		shield_pressure_t -= 1
+		if shield_pressure_t == 0:
+			shield_pressure = 0
 	if dead and remains.is_empty():
 		down_age += 1
 	if blast_left > 0:
@@ -891,6 +970,10 @@ func step(sim, dt: float) -> void:
 		stun -= 1
 		counter = stun == 0   # a gap in her blows: its chance to hit back
 		return
+	if shield_t > 0:
+		if not _try_shield_bash(sim):
+			shield_t -= 1
+		return  # keep the shield pointed at the original threat while braced
 	var hit_back := counter
 	counter = false
 	if braced and not hit_back and attack_t == 0:   # (its braced counter is over, or never came)
@@ -921,6 +1004,7 @@ func step(sim, dt: float) -> void:
 		cool -= 1
 	if attack_t > 0:   # a move: it follows it through (a swipe stands, a charge carries it)
 		attack_t += 1
+		var before := Vector2(x, z)
 		if move.has("steps"):
 			if attack_t == 2:
 				step_gap = her.distance_to(Vector2(x, z))
@@ -959,22 +1043,10 @@ func step(sim, dt: float) -> void:
 		if move.get("finisher", false) and attack_t <= move.track:
 			var advance := clampf(her.distance_to(Vector2(x, z)) - float(move.far) + 0.2, 0.0, 0.055)
 			_slide(sim, fx * advance, fz * advance)
-		for hi in move.hits.size():
-			var h: Array = move.hits[hi]
-			if attack_t == int(h[0]) - WHOOSH_AHEAD:   # the blade's whoosh, just before it arrives (D-274)
-				sim.events.append({"type": "enemy_whoosh", "base": base, "x": x, "z": z})
-			if attack_t == h[0]:
-				var to := her - Vector2(x, z)
-				var d := to.length()
-				var landed: bool = sees and d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]) and not sim.guarded()   # (her guard after a stagger, D-348)
-				if landed:
-					# A heavy blow floors her only if the move's earlier blows landed too (D-337): the flip's both.
-					sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1), float(h[3]) if landed_n == hi else minf(float(h[3]), 1.0), 1 if move.has("link_at") else (2 if move.get("finisher", false) else 0))
-					landed_n += 1
-				sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
-				sim.enemy_blow(self, h)   # loose things in its reach are knocked too (D-341)
-				if move.hits.is_empty():   # A perfect block changed the flip to its recovery.
-					break
+		if move.name == "baton_strike":
+			_baton_tick(sim, before)
+		else:
+			_attack_contacts(sim, her)
 		if attack_t < int(move.track):
 			_turn_to(sim.x, sim.z)   # it tracks her through the wind-up only
 		if attack_t == move.get("link_at", -1) and landed_n > 0 and sim.hp > 0:
@@ -1064,6 +1136,87 @@ func step(sim, dt: float) -> void:
 	_walk(sim, t.x, t.y, REACH if trail.size() == 1 else 0.0, dt)
 
 
+func _attack_contacts(sim, her: Vector2) -> void:
+	for hi in move.hits.size():
+		var h: Array = move.hits[hi]
+		if attack_t == int(h[0]) - WHOOSH_AHEAD:
+			sim.events.append({"type": "enemy_whoosh", "base": base, "x": x, "z": z})
+		if attack_t != h[0]:
+			continue
+		var to := her - Vector2(x, z)
+		var d := to.length()
+		var landed: bool = sees and d <= h[1] and (d < 0.001 or (fx * to.x + fz * to.y) / d >= h[2]) and not sim.guarded()
+		if landed:
+			# A heavy blow floors her only if the earlier blows landed too (D-337).
+			sim.take_hit(self, maxi(roundi(damage * float(h[3])), 1), float(h[3]) if landed_n == hi else minf(float(h[3]), 1.0), 1 if move.has("link_at") else (2 if move.get("finisher", false) else 0), float(move.get("shove", 0.0)))
+			landed_n += 1
+		sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
+		sim.enemy_blow(self, h)
+		if move.hits.is_empty():   # A perfect block changed the flip to its recovery.
+			break
+
+
+func _baton_tick(sim, before: Vector2) -> void:
+	var hit: Array = move.hits[0]
+	if attack_t == Officer.BATON_FIRST_TICK - WHOOSH_AHEAD:
+		sim.events.append({"type": "enemy_whoosh", "base": base, "x": x, "z": z})
+	if attack_t == hit[0]:
+		sim.enemy_blow(self, hit)
+	if landed_n > 0 or attack_t < Officer.BATON_FIRST_TICK or attack_t > Officer.BATON_LAST_TICK:
+		return
+	var landed: bool = sees and not sim.guarded() and _baton_sweep(sim, attack_t, before, Vector2(x, z))
+	if landed:
+		landed_n = 1
+		sim.take_hit(self, damage)
+	if landed or attack_t == Officer.BATON_LAST_TICK:
+		sim.events.append({"type": "enemy_blow", "base": base, "landed": landed, "x": x, "z": z})
+
+
+## Test the whole baton swept between one pair of authored poses against Noor's pill.
+func _baton_sweep(sim, at: int, from: Vector2, to: Vector2) -> bool:
+	var index := at - Officer.BATON_FIRST_TICK
+	var last: Array = Officer.BATON_SWEEP[index]
+	var next: Array = Officer.BATON_SWEEP[index + 1]
+	var origin := Vector2(x, z)
+	var sweep := [
+		local_to_world(last[0]) + from - origin,
+		local_to_world(last[1]) + from - origin,
+		local_to_world(next[1]) + to - origin,
+		local_to_world(next[0]) + to - origin,
+	]
+	var player := Vector2(sim.x, sim.z)
+	var face := Vector2(sim.fx, sim.fz)
+	var front := player + face * float(sim.PILL_FRONT)
+	var back := player - face * float(sim.PILL_BACK)
+	if Geom.inside(sweep, player.x, player.y):
+		return true
+	var radius := float(sim.RADIUS) + Officer.BATON_RADIUS
+	for i in sweep.size():
+		var closest := Geom.segments_nearest(back, front, sweep[i], sweep[(i + 1) % sweep.size()])
+		if closest[0].distance_squared_to(closest[1]) <= radius * radius:
+			return true
+	return false
+
+
+func baton_threatens(sim, window: int) -> bool:
+	if attack_t <= 0 or landed_n > 0:
+		return false
+	if not Geom.clear_line(sim.sight_walls, x, z, sim.x, sim.z):
+		return false
+	var first := maxi(attack_t + 1, Officer.BATON_FIRST_TICK)
+	var last := mini(attack_t + window, Officer.BATON_LAST_TICK)
+	var origin := Vector2(x, z)
+	var forward := Vector2(fx, fz)
+	var clearance := maxf(origin.distance_to(Vector2(sim.x, sim.z)) - CHARGE_STOP, 0.0)
+	var travel := _travel(clip_pos(attack_t))
+	for at in range(first, last + 1):
+		var before := minf(_travel(clip_pos(at - 1)) - travel, clearance)
+		var after := minf(_travel(clip_pos(at)) - travel, clearance)
+		if _baton_sweep(sim, at, origin + forward * before, origin + forward * after):
+			return true
+	return false
+
+
 ## Down her string (D-325): at the end of a move, the first of its `then` that
 ## comes up (its chance) and whose reach holds her follows at once.
 func _go_on(sim, her: Vector2) -> void:
@@ -1079,6 +1232,21 @@ func _go_on(sim, her: Vector2) -> void:
 			return
 		_begin(sim, nxt)
 		return
+
+
+func _try_shield_bash(sim) -> bool:
+	if shield_pressure < Officer.BASH_BLOCKS or sim.hp <= 0 or not _has_turn(sim):
+		return false
+	var target := Vector2(sim.x, sim.z)
+	if target.distance_to(Vector2(x, z)) > Officer.SHIELD_BASH.far or not shield_faces(target):
+		return false
+	if not Geom.clear_line(sim.sight_walls, x, z, target.x, target.y):
+		return false
+	shield_t = 0
+	shield_pressure = 0
+	shield_pressure_t = 0
+	_begin(sim, Officer.SHIELD_BASH)
+	return true
 
 
 func _begin(sim, m: Dictionary) -> void:
@@ -1337,6 +1505,9 @@ func _head(sim, tx: float, tz: float, stop: float, dt: float) -> void:
 	if base == "boxer":
 		gait = "run" if aggro and d > 2.45 else "walk"
 		gait_speed = 4.545 if gait == "run" else walk  # planted toe speed in Wave’s in-place run
+	elif base == "containment_officer":
+		gait = "run" if aggro and d > 3.2 else "walk"
+		gait_speed = Officer.RUN if gait == "run" else walk
 	elif base == "capoeira":
 		gait = "walk"
 		if aggro and d > 3.2:
@@ -1504,6 +1675,11 @@ func _slide(sim, dx: float, dz: float) -> bool:
 		p = Geom.push_pill(sim.room.floor, sim._fixed_solids, p[0], p[1],
 			-fx * back, -fz * back, fx * PILL_FRONT, fz * PILL_FRONT, RADIUS)
 	var bounded := origin + (Vector2(p[0], p[1]) - origin).limit_length(stride.length() + CORRECTION)
+	if base == "containment_officer":
+		var target := Vector2(sim.x, sim.z)
+		var space := RADIUS + float(sim.RADIUS)
+		if bounded.distance_squared_to(target) < minf(space * space, origin.distance_squared_to(target)):
+			return false
 	var nx := bounded.x
 	var nz := bounded.y
 	for obstacle in sim.room.obstacles:
@@ -1524,4 +1700,4 @@ func state() -> Array:
 	return [kind, snappedf(x, 0.0001), snappedf(z, 0.0001), snappedf(fx, 0.0001), snappedf(fz, 0.0001), moving, sees,
 		hp, stun, hits, dead, down_age, snappedf(push, 0.0001), floor_t, getups, aggro, roar, trail.size(), detour.duplicate(), repath, blast_left, settle.snappedf(0.0001),
 		(trail[-1] as Vector2).snappedf(0.0001) if not trail.is_empty() else Vector2.ZERO, freeze, attack_t, attacks, cool, ground_hp, recovery_hits, base, move.name, her_blows,
-		id, seen_said, dead_said, intent, hold, counter, braced, step_pending, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell, loot]
+		id, seen_said, dead_said, intent, hold, counter, braced, step_pending, again, landed_n, snappedf(tempo_acc, 0.0001), patrol_on, patrol_wait, patrol_to.snappedf(0.0001), rng.state, asleep, wake_sees, snappedf(flank, 0.0001), flank_t, beat_n, beat_t, fell, loot, shield_t, shield_open_t, shield_pressure, shield_pressure_t, shield_recoil_t]

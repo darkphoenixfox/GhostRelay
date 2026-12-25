@@ -12,8 +12,13 @@ func _initialize() -> void:
 
 
 func _bake() -> void:
-	var poses := {}
-	for kind in ["zombie","ninja","tenant","alter_ego","boxer","capoeira"] + Zombie.STAFF_BODIES:
+	const FILE := "res://assets/models/anims/fallen.json"
+	var selection := OS.get_cmdline_user_args()
+	var poses: Dictionary = {} if selection.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	var all_kinds := ["zombie", "ninja", "tenant", "alter_ego", "boxer", "capoeira", "containment_officer"] + Zombie.STAFF_BODIES
+	for kind in all_kinds:
+		if not selection.is_empty() and not kind in selection:
+			continue
 		var v := View.new()
 		if kind in Zombie.STAFF_BODIES:
 			v.model = kind
@@ -36,6 +41,6 @@ func _bake() -> void:
 			poses[kind + "/" + clip] = points
 			print(kind, " ", clip, " ", points[0], " ", points[2])
 		v.free()
-	var file := FileAccess.open("res://assets/models/anims/fallen.json", FileAccess.WRITE)
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string(JSON.stringify(poses, "\t") + "\n")
 	quit()

@@ -2,7 +2,7 @@
 
 Act I, The Lazaret. Compiled facility pass, pending director review.
 
-**In play**  A Termininja guards the lift while a zombie lies near the checkpoint entrance. Biobank evacuation mode requires the lift key and the sealed data core. The scanner directs the player to B4 Decontamination if the core is missing.
+**In play**  A Termininja guards the lift while a Containment Officer watches the checkpoint entrance. Biobank evacuation mode requires the lift key and the sealed data core. The scanner directs the player to B4 Decontamination if the core is missing.
 
 ## The room
 

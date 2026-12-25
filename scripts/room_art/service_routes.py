@@ -11,60 +11,87 @@ def open_hatch(prop, deck, bore, steel, gun, black, yellow):
     """Use the editor's blocked rectangle as the outside of the B4 access frame."""
     x, _, z = prop["pos"]
     w, _, d = prop["size"]
-    a, b = w / 2 - .085, d / 2 - .075
-    cutter = box(x, z, -.35, 2*a, 2*b, .52, black, 0)
+    a, b = w / 2 - 0.085, d / 2 - 0.075
+    cutter = box(x, z, -0.35, 2 * a, 2 * b, 0.52, black, 0)
     for tile in deck:
         xs, zs, _ = zip(*(v.co for v in tile.data.vertices))
-        if min(xs) < x+a and max(xs) > x-a and min(zs) < -z+b and max(zs) > -z-b:
+        if (
+            min(xs) < x + a
+            and max(xs) > x - a
+            and min(zs) < -z + b
+            and max(zs) > -z - b
+        ):
             bore(tile, cutter)
     bpy.data.objects.remove(cutter, do_unlink=True)
 
     # A deep lined well, with a steel curb and tread markings on the approach.
-    box(x, z, -2.54, w, d, .04, black)
-    guide = mat("Shaft marker", (.95, .29, .046), .32, 0, 3.2)
+    box(x, z, -2.54, w, d, 0.04, black)
+    guide = mat("Shaft marker", (0.95, 0.29, 0.046), 0.32, 0, 3.2)
     for side in (-1, 1):
-        box(x+side*(a+.02), z, -2.5, .04, d, 2.50, gun)
-        box(x, z+side*(b+.02), -2.5, 2*a, .04, 2.50, gun)
-        box(x+side*(a+.04), z, .001, .094, d, .046, steel)
-        box(x, z+side*(b+.032), .001, 2*a, .08, .046, steel)
-        box(x+side*(a-.012), z, -.115, .024, 2*b, .046, guide)
+        box(x + side * (a + 0.02), z, -2.5, 0.04, d, 2.50, gun)
+        box(x, z + side * (b + 0.02), -2.5, 2 * a, 0.04, 2.50, gun)
+        box(x + side * (a + 0.04), z, 0.001, 0.094, d, 0.046, steel)
+        box(x, z + side * (b + 0.032), 0.001, 2 * a, 0.08, 0.046, steel)
+        box(x + side * (a - 0.012), z, -0.115, 0.024, 2 * b, 0.046, guide)
         for i in range(4):
-            box(x+side*(a+.04), z-.33+i*.22, .048, .073, .125, .003, yellow, 0)
+            box(
+                x + side * (a + 0.04),
+                z - 0.33 + i * 0.22,
+                0.048,
+                0.073,
+                0.125,
+                0.003,
+                yellow,
+                0,
+            )
     for i in range(9):
-        u = x - .47 + i*.105
-        slab("Hazard tread", [(u,z+b), (u+.058,z+b), (u+.115,z+b+.069),
-                              (u+.057,z+b+.069)], .048, .003, yellow, b=0)
+        u = x - 0.47 + i * 0.105
+        slab(
+            "Hazard tread",
+            [
+                (u, z + b),
+                (u + 0.058, z + b),
+                (u + 0.115, z + b + 0.069),
+                (u + 0.057, z + b + 0.069),
+            ],
+            0.048,
+            0.003,
+            yellow,
+            b=0,
+        )
 
     # The open lid is pinned upright against the wall, behind the handholds.
     first = len(bpy.context.scene.objects)
-    rear = z-b+.025
-    box(x, rear, .05, 2*a, .06, .85, steel, .015)
-    box(x, rear+.035, .105, 2*a-.10, .026, .74, gun)
+    rear = z - b + 0.025
+    box(x, rear, 0.05, 2 * a, 0.06, 0.85, steel, 0.015)
+    box(x, rear + 0.035, 0.105, 2 * a - 0.10, 0.026, 0.74, gun)
     for side in (-1, 1):
-        u = x+side*.36
-        pipe((u-.078,rear,.066), (u+.078,rear,.066), .048, black)
+        u = x + side * 0.36
+        pipe((u - 0.078, rear, 0.066), (u + 0.078, rear, 0.066), 0.048, black)
         # Continuous grab rails bend back into sockets on the rim.
-        rail = z-b+.19
-        pipe((u,rail,-2.46), (u,rail,.89), .039, yellow)
-        def bend(i):
-            t = pi*i/16
-            return (u, rail+.157*(1-cos(t)), .89+.157*sin(t))
+        rail = z - b + 0.19
+        pipe((u, rail, -2.46), (u, rail, 0.89), 0.039, yellow)
+
+        def bend(i, u=u, rail=rail):
+            t = pi * i / 16
+            return (u, rail + 0.157 * (1 - cos(t)), 0.89 + 0.157 * sin(t))
+
         for i in range(16):
-            pipe(bend(i), bend(i+1), .039, yellow)
-        pipe(bend(16), (u,rail+.314,.05), .039, yellow)
-        box(u+side*.06,rail+.314,.04,.206,.105,.044,gun)
-        pipe((u,rail+.314,.05), (u,rail+.314,.14), .056, steel)
+            pipe(bend(i), bend(i + 1), 0.039, yellow)
+        pipe(bend(16), (u, rail + 0.314, 0.05), 0.039, yellow)
+        box(u + side * 0.06, rail + 0.314, 0.04, 0.206, 0.105, 0.044, gun)
+        pipe((u, rail + 0.314, 0.05), (u, rail + 0.314, 0.14), 0.056, steel)
     for i in range(11):
-        y = .603 - i*.286
-        pipe((x-.362,rail,y), (x+.362,rail,y), .032, steel)
-        box(x,rail,y+.025,.59,.056,.012,black,.002)
+        y = 0.603 - i * 0.286
+        pipe((x - 0.362, rail, y), (x + 0.362, rail, y), 0.032, steel)
+        box(x, rail, y + 0.025, 0.59, 0.056, 0.012, black, 0.002)
         for side in (-1, 1):
-            pipe((x+side*.30,rail,y), (x+side*.36,rail,y), .037, gun)
+            pipe((x + side * 0.30, rail, y), (x + side * 0.36, rail, y), 0.037, gun)
     for obj in list(bpy.context.scene.objects)[first:]:
         obj["module"] = "North"
 
 
-def dress(room, steel, gun, black, wall, white, yellow, label, inset, group):
+def dress(room, steel, gun, black, wall, white, yellow, label, inset, group, props):
     rng = Random(107)
     brass = mat("Valve brass", (0.43, 0.23, 0.061), 0.39, 0.68)
     red = mat("Fire enamel", (0.3, 0.017, 0.007), 0.39, 0.42)
@@ -180,15 +207,115 @@ def dress(room, steel, gun, black, wall, white, yellow, label, inset, group):
             pipe((x - 0.1, z, 1.242), (x + 0.063, z + 0.05, 1.242), 0.006, black)
 
     if room == "maintenance":
+        if "pump_skid" in props:
+            x, _, z = props["pump_skid"]["pos"]
+            n = start()
+            cast = mat("Cast iron", (0.076, 0.092, 0.084), 0.47, 0.7, 0, 0.002)
+            box(0, 0, 0, 0.85, 1.05, 0.14, gun, 0.024)
+            for u in (-0.35, 0.35):
+                box(u, 0, 0.14, 0.08, 1, 0.04, yellow)
+                for v in (-0.45, 0.45):
+                    pipe((u, v, 0.18), (u, v, 0.208), 0.024, steel)
+            # Axial motor with cooling fins and a bolted impeller cover.
+            for a, b, r, m in [
+                (-0.48, 0.46, 0.212, cast),
+                (-0.49, -0.41, 0.25, gun),
+                (0.14, 0.40, 0.274, cast),
+                (0.38, 0.435, 0.291, steel),
+                (0.435, 0.48, 0.235, gun),
+                (0.48, 0.52, 0.112, brass),
+            ]:
+                pipe((0.06, a, 0.46), (0.06, b, 0.46), r, m)
+            for i in range(24):
+                a = i * tau / 24
+                u, v = cos(a), sin(a)
+                pipe(
+                    (0.06 + 0.215 * u, -0.39, 0.46 + 0.215 * v),
+                    (0.06 + 0.215 * u, 0.1, 0.46 + 0.215 * v),
+                    0.014,
+                    steel,
+                )
+                if i % 2 == 0:
+                    pipe(
+                        (0.06 + 0.261 * u, 0.434, 0.46 + 0.261 * v),
+                        (0.06 + 0.261 * u, 0.46, 0.46 + 0.261 * v),
+                        0.019,
+                        gun,
+                    )
+            for v in (-0.28, 0.27):
+                box(0.06, v, 0.14, 0.45, 0.12, 0.17, cast)
+            pipe((0.06, 0.27, 0.54), (0.06, 0.27, 1.81), 0.106, steel)
+            for y in (0.8, 0.89, 1.52, 1.74):
+                pipe(
+                    (0.06, 0.27, y),
+                    (0.06, 0.27, y + 0.044),
+                    0.146,
+                    brass if y == 1.52 else gun,
+                )
+            pipe((0.06, 0.27, 1.8), (-0.43, 0.27, 1.8), 0.117, steel)
+            pipe((0.06, 0.27, 1.18), (0.34, 0.27, 1.18), 0.034, brass)
+            for j in range(32):
+
+                def wheel(i):
+                    return (
+                        0.34,
+                        0.27 + 0.204 * cos(i * tau / 32),
+                        1.18 + 0.204 * sin(i * tau / 32),
+                    )
+
+                pipe(wheel(j), wheel(j + 1), 0.019, red)
+                if j % 8 == 0:
+                    pipe((0.34, 0.27, 1.18), wheel(j), 0.014, red)
+            group(n, x, z, 0, "Pump return")
+        # Return header and split collars sit above the relay node.
+        for u, y, r in [(-3.13, 2.38, 0.208), (-2.71, 2.64, 0.114)]:
+            pipe((u, -2.86, y), (u, 2.87, y), r, steel)
+            for v in (-2.05, -0.36, 1.48):
+                for dz in (0, 0.075):
+                    pipe((u, v + dz, y), (u, v + dz + 0.065, y), r + 0.039, gun)
+                box(u, v + 0.07, y, 0.046, 0.048, 2.98 - y, brass)
+        for u in (1.29, 2.71):
+            box(u, -2.62, 0, 0.121, 0.46, 2.22, gun)
+            box(u, -2.38, 0.16, 0.052, 0.025, 1.85, steel)
+        box(2, -2.81, 0.04, 1.36, 0.1, 2.07, black)
+        box(2, -2.55, 2.07, 1.54, 0.66, 0.17, gun)
+        box(2, -2.34, 2.05, 1.16, 0.065, 0.028, ice)
+        for y in (0.25, 1.78, 1.88):
+            box(2, -2.745, y, 1.32, 0.04, 0.034, steel)
+        for u in (0.33, 0.68, 0.99):
+            pipe((u, -2.83, 1.47), (u, -2.64, 1.47), 0.119, gun)
+            pipe((u, -2.64, 1.47), (u, -2.633, 1.47), 0.094, paper)
+            pipe((u, -2.63, 1.47), (u + 0.06 * sin(8 * u), -2.63, 1.52), 0.008, black)
+            pipe((u, -2.73, 0.19), (u, -2.73, 1.38), 0.023, brass)
+        for j in range(3):
+            for i in range(32):
+
+                def hose(k, j=j):
+                    return (
+                        2.64 + 0.27 * cos(k * tau / 32),
+                        -1.24 + 0.23 * sin(k * tau / 32),
+                        0.018 + 0.032 * j,
+                    )
+
+                pipe(hose(i), hose(i + 1), 0.017, red if j == 2 else black)
         edge_start = start()
         for x in [-1.88, 0.44, 2.77]:
             guard(x, -2.81, 2.3, amber)
         for x, w in [(-3.31, 0.48), (-1.61, 0.39), (1.54, 2.93)]:
             box(x, -2.87, 0.74, w, 0.016, 0.083, yellow)
-        sign(1.38, -2.78, 2.044, 1.97, 0.16, "B3   /   PUMP RETURN", 0, yellow, black)
+        sign(2, -2.19, 2.155, 1.45, 0.144, "B3   /   RELAY", 0, yellow, black)
         for obj in list(bpy.context.scene.objects)[edge_start:]:
             obj["module"] = "North"
-        for i, z in enumerate([-0.12, 1.15, 2.63]):
+        edge_start = start()
+        for y, r in [(0.37, 0.154), (0.74, 0.098), (2.14, 0.085)]:
+            pipe((-3.5, 2.69, y), (3.48, 2.69, y), r, steel)
+            for u in (-1.35, 0.04, 1.56, 2.82):
+                pipe((u, 2.69, y), (u + 0.08, 2.69, y), r + 0.028, gun)
+                pipe((u + 0.08, 2.69, y), (u + 0.1, 2.69, y), r + 0.018, brass)
+        sign(0.1, 2.78, 1.55, 1.9, 0.34, "04   /   SERVICE RETURN", pi)
+        for obj in list(bpy.context.scene.objects)[edge_start:]:
+            obj["module"] = "South"
+        for i, z in enumerate([1.15, 2.63]):
             x = -3.37
             pipe((x, z, 0), (x, z, 2.94), 0.141, steel)
             for y in [0.18, 0.87, 1.23, 1.93, 2.5]:
@@ -244,18 +371,84 @@ def dress(room, steel, gun, black, wall, white, yellow, label, inset, group):
                 make("Overflow", pts, [list(reversed(range(36)))], oil, 0)
 
     if room == "north_b4":
+        # Backlit directory at the blind end, beyond the East turn.
+        n = start()
+        box(0, 0, 0.47, 2.66, 0.08, 1.66, gun, 0.024)
+        box(0, 0.046, 0.53, 2.56, 0.014, 1.53, black)
+        for h in (0.64, 1.32, 1.94):
+            box(0, 0.06, h, 2.4, 0.011, 0.014, steel)
+        label(-0.43, 0.063, 1.68, "THE LAZARET", 0.18, white)
+        label(-0.43, 0.063, 0.99, "NORTH   B4", 0.18, ice)
+        for j, t in enumerate(("PHARMACY", "EAST B4   >", "STAIRWELL")):
+            label(0.78, 0.063, 1.69 - j * 0.33, t, 0.082, white)
+        box(0, 0.075, 2.03, 1.92, 0.1, 0.036, ice)
+        group(n, 10.14, 0, -pi / 2, "Ward directory")
+        # Dress the cart shelves, leaving the pickup at the near end clear.
+        for y in (0.16, 0.54):
+            box(5.65, 1.19, y, 0.92, 0.54, 0.028, steel)
+            for x in (5.39, 5.86):
+                box(x, 1.23, y + 0.03, 0.354, 0.38, 0.21, kraft if y < 0.3 else wall)
+                box(x, 1.032, y + 0.08, 0.22, 0.01, 0.095, paper)
+                box(x, 1.02, y + 0.136, 0.17, 0.008, 0.018, red)
+        for x in (5.22, 6.08):
+            for z in (0.97, 1.43):
+                pipe((x, z, 0.09), (x, z, 1.16), 0.018, steel)
+            pipe((x, 0.97, 1.16), (x, 1.43, 1.16), 0.021, steel)
+        for x in (5.27, 5.35, 5.99):
+            for z in (1.22, 1.31, 1.4):
+                vial(x, z, 1.025)
+        for j in range(4):
+            box(5.71, 1.35, 1.023 + j * 0.039, 0.26, 0.14, 0.037, paper)
+        for j in range(8):
+            x, z = 4.55 + rng.uniform(-0.45, 0.42), rng.uniform(0.52, 1.18)
+            a = rng.random() * tau
+            pipe(
+                (x, z, 0.023),
+                (x + 0.12 * cos(a), z + 0.12 * sin(a), 0.023),
+                0.022,
+                paper,
+            )
+            pipe(
+                (x, z, 0.023),
+                (x + 0.028 * cos(a), z + 0.028 * sin(a), 0.023),
+                0.023,
+                red,
+            )
         for x, s in [(-8, -1), (-4, 1), (-1.6, 1), (3, -1), (6.37, 1), (8.64, -1)]:
             guard(x, s * 1.50, 2.13, alarm, pi if s == 1 else 0)
         for s in [-1, 1]:
             pipe((-10, s * 1.43, 2.39), (10, s * 1.43, 2.39), 0.036, gun)
             for x in range(-9, 10, 2):
                 pipe((x, s * 1.43, 2.39), (x + 0.048, s * 1.43, 2.39), 0.051, steel)
-        sign(10.24, 0, 0.98, 2.43, 0.34, "NORTH  B4   /   EAST  >", -pi / 2)
-        sign(10.15, 0, 1.31, 1.8, 0.17, "THE LAZARET", -pi / 2, wall, black)
         sign(4.67, 1.55, 1.82, 1.04, 0.18, "+  PHARMACY", pi)
         for j in range(4):
             vial(5.47 + j * 0.097, 1.17 + 0.083 * sin(j * 2), 1.02)
         blood = mat("Discarded gauze", (0.145, 0.012, 0.007), 0.51)
+        # A dropped kidney tray and a trailing strip of bloodied dressing.
+        n = start()
+        box(0, 0, 0.005, 0.325, 0.215, 0.012, steel)
+        for side in (-1, 1):
+            box(0, side * 0.102, 0.016, 0.32, 0.01, 0.031, steel)
+            box(side * 0.156, 0, 0.016, 0.012, 0.2, 0.031, steel)
+        group(n, 4.32, 0.48, 0.41, "Spill tray")
+        for i in range(23):
+            x = 4.36 - i * 0.044
+            z = 0.49 + 0.119 * sin(i * 0.36)
+            h = (
+                0.025 + 0.048 * abs(cos(i * 0.53))
+                if i < 6
+                else 0.009 + 0.025 * abs(cos(i * 0.53))
+            )
+            o = box(x, z, h, 0.085, 0.123, 0.012, paper if i % 7 > 1 else blood, 0.003)
+            o.rotation_euler.z = 0.72 * cos(i * 0.36)
+        for j in range(33):
+            x, z = rng.gauss(3.75, 0.175), rng.gauss(0.42, 0.083)
+            pipe(
+                (x, z, 0.001),
+                (x, z, 0.002 + j * 0.00005),
+                rng.uniform(0.016, 0.065),
+                blood,
+            )
         for j in range(91):
             f = rng.random()
             x = 2.27 + f * 1.16
@@ -328,6 +521,122 @@ def dress(room, steel, gun, black, wall, white, yellow, label, inset, group):
             )
 
     if room == "server":
+        if "diagnostic_wing" in props:
+            n = start()
+            x, _, z = props["diagnostic_wing"]["pos"]
+            box(0, 0, 0.745, 0.83, 0.648, 0.046, steel)
+            box(0, 0, 0.791, 0.8, 0.62, 0.009, black)
+            for u in (-0.37, 0.37):
+                for v in (-0.26, 0.26):
+                    box(u, v, 0, 0.047, 0.05, 0.75, gun)
+            box(0, -0.238, 0.09, 0.78, 0.062, 0.28, gun)
+            for i in range(3):
+                box(0.22, -0.09, 0.8 + i * 0.091, 0.286, 0.28, 0.085, gun)
+                for j in range(6):
+                    box(
+                        0.115 + j * 0.039,
+                        0.054,
+                        0.83 + i * 0.091,
+                        0.023,
+                        0.011,
+                        0.016,
+                        amber if j == i else steel,
+                    )
+            box(-0.115, 0.207, 0.8, 0.434, 0.166, 0.024, gun)
+            for i in range(12):
+                for j in range(4):
+                    box(
+                        -0.304 + i * 0.034,
+                        0.148 + 0.034 * j,
+                        0.824,
+                        0.03,
+                        0.029,
+                        0.009,
+                        steel,
+                        0.002,
+                    )
+            for j in range(6):
+                box(
+                    -0.28 + j * 0.053,
+                    -0.205,
+                    0.8,
+                    0.048,
+                    0.21,
+                    0.272 - (j % 2) * 0.04,
+                    gun if j % 3 else kraft,
+                )
+                box(-0.28 + j * 0.053, -0.095, 0.864, 0.033, 0.01, 0.087, paper)
+            pipe((0.27, 0.21, 0.8), (0.27, 0.21, 0.94), 0.051, steel)
+            pipe((0.27, 0.21, 0.94), (0.27, 0.21, 0.943), 0.043, black)
+            pipe((0.29, -0.245, 0.81), (0.29, -0.245, 1.45), 0.019, gun)
+            pipe((0.29, -0.245, 1.45), (-0.11, -0.13, 1.36), 0.022, gun)
+            pipe((-0.11, -0.13, 1.29), (-0.11, -0.13, 1.38), 0.104, gun)
+            pipe((-0.11, -0.13, 1.284), (-0.11, -0.13, 1.29), 0.088, amber)
+            group(n, x, z, 0, "Diagnostic wing")
+        # Open-front security bay. Side return stops short of the chair approach.
+        for v in (0.87, 2.43):
+            box(3.28, v, 0.02, 0.08, 0.08, 2.13, gun)
+            box(2.84, v, 2.07, 1.02, 0.08, 0.09, steel)
+            for j in range(13):
+                u = 2.41 + j * 0.069
+                pipe((u, v, 1.83), (u, v, 2.08), 0.009, gun)
+            box(2.85, v, 1.8, 0.98, 0.041, 0.039, gun)
+        box(2.86, 1.65, 2.14, 1.1, 1.69, 0.062, gun)
+        box(2.57, 1.65, 2.116, 0.065, 1.29, 0.025, ice)
+        for j in range(32):
+            v = 0.91 + j * 0.047
+            pipe((3.275, v, 0.13), (3.275, v, 2.09), 0.008, steel)
+        for h in (0.14, 0.84, 1.66, 2.09):
+            box(3.256, 1.65, h, 0.05, 1.57, 0.045, gun)
+        for u in (-1.05, 1.12):
+            box(u, -2.945, 2.005, 1.68, 0.46, 0.095, gun)
+            for j in range(12):
+                box(u - 0.743 + 0.135 * j, -2.708, 2.025, 0.105, 0.02, 0.04, black)
+        for j in range(9):
+            x = -0.09 + 0.018 * j
+            prev = (x, -2.63, 0.32)
+            for k in range(1, 21):
+                f = k / 20
+                cur = (
+                    x + 0.42 * sin(f * pi) + 0.072 * j * f,
+                    -2.16 - 0.47 * cos(tau * f),
+                    0.021 + 0.299 * (1 - f) ** 12,
+                )
+                pipe(prev, cur, 0.012, brass if j % 4 == 0 else black)
+                prev = cur
+        # The return lines rise behind the tank and feed a ceiling manifold.
+        for i in range(4):
+            u = 2.27 + 0.241 * i
+            pipe((u, -3.28, 0.04), (u, -3.28, 2.77), 0.086, steel)
+            pipe((u, -3.28, 2.76), (u, 2.14, 2.76), 0.09, gun)
+            for h in (0.18, 0.94, 1.98, 2.65):
+                pipe(
+                    (u, -3.28, h),
+                    (u, -3.28, h + 0.072),
+                    0.114,
+                    brass if h == 0.94 else gun,
+                )
+        for v in (-1.88, -0.25, 1.6):
+            box(2.64, v, 2.63, 1.1, 0.063, 0.045, steel)
+        for j in range(3):
+            box(-2.51, -2.79, 0.009 + j * 0.065, 0.42, 0.29, 0.061, gun)
+            box(-2.51, -2.64, 0.025 + j * 0.065, 0.36, 0.018, 0.022, steel)
+            for k in range(3):
+                box(
+                    -2.66 + k * 0.024, -2.628, 0.03 + j * 0.065, 0.013, 0.008, 0.01, ice
+                )
+        for j in range(4):
+            o = box(
+                -2.89 + j * 0.088,
+                -2.32 + 0.14 * sin(j * 4),
+                0.004 + j * 0.002,
+                0.156,
+                0.211,
+                0.002,
+                paper,
+                0,
+            )
+            o.rotation_euler.z = j * 1.72
         # Cooling deck perforations share a single mesh.
         vs, fs = [], []
         for i in range(16):

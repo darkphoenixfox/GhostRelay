@@ -76,7 +76,7 @@ export interface MeshDef {
   show?: Show;          // how its model is shown when looked at (D-196)
 }
 
-export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "boxer", label: "Axel (Boxer)" }, { v: "capoeira", label: "Luzia (Capoeira)" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
+export const ENEMY_BASES = [{ v: "zombie", label: "Cyber zombie" }, { v: "ninja", label: "Termininja" }, { v: "tenant", label: "Tenant (her own body, D-289)" }, { v: "boxer", label: "Axel (Boxer)" }, { v: "capoeira", label: "Luzia (Capoeira)" }, { v: "containment_officer", label: "Containment Officer" }, { v: "alter_ego", label: "AlterEgo (her body in blue, her moves, D-325)" }] as const;
 /** Each base's awareness when its type doesn't set its own: the same as AWARE in game/rooms/zombie.gd (D-301). */
 export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: number }> = {
   zombie: { sight: 7, view: 110, hear: 3 },
@@ -84,6 +84,7 @@ export const ENEMY_AWARE: Record<string, { sight: number; view: number; hear: nu
   tenant: { sight: 9, view: 130, hear: 4 },
   boxer: { sight: 10, view: 140, hear: 5 },
   capoeira: { sight: 10, view: 140, hear: 5 },
+  containment_officer: { sight: 10, view: 140, hear: 5 },
   alter_ego: { sight: 10, view: 140, hear: 5 },
 };
 export interface EnemyDef {

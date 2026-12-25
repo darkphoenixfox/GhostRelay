@@ -634,7 +634,10 @@ export function buildHelpers(spec: RoomSpec, sel: Sel, show: Show, onLoad: () =>
         m.rotation.z = Math.PI / 2;
         m.position.y = 0.018;
       }
-      g.add(m);
+      const placed = new THREE.Group();
+      if (it.scale) placed.scale.set(...it.scale);
+      placed.add(m);
+      g.add(placed);
     }
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), flat(is("item", i) ? HELPER.sel : HELPER.item, 0.6));
     marker.position.y = 0.15;

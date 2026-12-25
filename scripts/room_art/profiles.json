@@ -243,6 +243,7 @@
       "lab": true,
       "facility": "server",
       "props": {
+        "diagnostic_wing": "omit",
         "raised_floor": "omit",
         "rack_0": "server_bank",
         "rack_1": "server_bank",
@@ -801,6 +802,7 @@
       "lab": true,
       "facility": "maintenance",
       "props": {
+        "pump_skid": "omit",
         "pipes_w": "bundle",
         "ducts_e": "bundle",
         "lockers": "lockers",

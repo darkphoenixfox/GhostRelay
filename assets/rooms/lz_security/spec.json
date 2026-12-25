@@ -685,12 +685,13 @@
  },
  "enemies": [
   {
-   "kind": "grey_guard",
+   "id": "security_officer",
+   "kind": "containment_officer",
    "pos": [
-    1.32,
+    0.1,
     -0.87
    ],
-   "yaw": 180
+   "yaw": 90
   },
   {
    "id": "cell_guard",

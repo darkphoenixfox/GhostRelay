@@ -1,0 +1,62 @@
+{
+  "body": "assets/source/characters/containment_officer/rig.fbx",
+  "materials": "assets/source/characters/containment_officer/textured.glb",
+  "out": "assets/models/characters/containment_officer/containment_officer.glb",
+  "tex_max": 2048,
+  "clips": {
+    "idle": {
+      "src": "assets/source/characters/containment_officer/idle.fbx",
+      "inplace": true
+    },
+    "walk": {
+      "src": "assets/source/characters/containment_officer/walk.fbx",
+      "inplace": true
+    },
+    "run": {
+      "src": "assets/source/characters/containment_officer/run.fbx",
+      "inplace": true
+    },
+    "baton_strike": {
+      "src": "assets/source/characters/containment_officer/slash.fbx",
+      "root": true
+    },
+    "shield_kick": {
+      "src": "assets/source/characters/containment_officer/kick.fbx",
+      "root": true
+    },
+    "hit": {
+      "src": "assets/source/characters/containment_officer/impact.fbx",
+      "inplace": true
+    },
+    "shield_block": {
+      "src": "assets/source/characters/containment_officer/block.fbx",
+      "inplace": true
+    },
+    "shield_hold": {
+      "src": "assets/source/characters/containment_officer/block_idle.fbx",
+      "inplace": true
+    },
+    "shield_bash": {
+      "src": "assets/source/characters/containment_officer/bash.fbx",
+      "root": true,
+      "frames": [0, 10]
+    },
+    "shield_recoil": {
+      "src": "assets/source/characters/containment_officer/guard_recoil.fbx",
+      "root": true,
+      "frames": [0, 16]
+    },
+    "death": {
+      "src": "assets/source/characters/boxer/fall_back.fbx",
+      "drift": [0, 0.82]
+    },
+    "kick_fall": {
+      "src": "assets/source/characters/boxer/fall_back.fbx",
+      "drift": [0, 0.82]
+    },
+    "stand": {
+      "src": "assets/source/characters/boxer/get_up.fbx",
+      "drift": [0.82, 0]
+    }
+  }
+}

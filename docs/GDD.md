@@ -139,6 +139,8 @@ The shotgun and six spare slugs are on the west workbench inside the keypad-lock
 
 The tube holds six. While aiming, each press of Special loads one shell. Extra taps queue insertions up to the available capacity and ammunition. Holding Special does not repeat. Each shell seats at tick 28 of a 36-tick cycle. Press Attack with a round loaded to stop loading, then press again to fire. A hit or weapon switch keeps shells already seated. Spare slugs drop on death like spare magazines.
 
+The Containment Officer's raised shield absorbs a blocked slug. A close blocked blast knocks it aside and staggers him upright. A clean close hit launches him under the same rules as other enemies.
+
 ### Enemies
 
 All enemies share one set of rules: sight, a cry when they first see you, the chase, taking turns, stagger, beatings, knockdowns and getting up. Each type has its own body, numbers and moves. A move is data: the range it starts from, its blows with their reach and damage, and its rest after (D-273). An enemy type and its look are Library data.

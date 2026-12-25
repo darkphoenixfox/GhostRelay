@@ -159,7 +159,7 @@ def dress(sc, props, part, group, label, inset, steel, gun, dark, black, wall, w
         x,_,z=p["pos"]
         h=p["size"][1]
         splash(x+.208,z-.76,h,.27,.325)
-        # A dish towel creased over the exposed lip. The stripe follows the folds.
+        # Rest beside the utensil tray, rolling over the exposed worktop lip.
         linen=mat("Laundered towelling",(.57,.53,.42),.84,0,0,.001)
         stripe=mat("Woven teal stripe",(.042,.153,.143),.79)
         verts,faces=[],[]
@@ -169,9 +169,9 @@ def dress(sc, props, part, group, label, inset, steel, gun, dark, black, wall, w
                 v=j/48
                 fold=.014*sin(21*u+v*3)+.008*cos(36*u-v*5)
                 a=min(pi/2,max(0,(j-25)*pi/10))
-                dx=min(j,25)*.017+.056*sin(a)+fold*sin(a)
-                dy=.056*cos(a)-max(0,j-30)*(.012+.003*sin(u*6))+fold*cos(a)
-                verts.append(loc(x+.05+dx,z+.282+.204*u+.027*sin(v*6),h+dy))
+                dx=min(j,25)*.017+.034*sin(a)+fold*sin(a)
+                dy=.034*(cos(a)-1)+.009-max(0,j-30)*(.012+.003*sin(u*6))+.22*fold*cos(a)
+                verts.append(loc(x+.04+dx,z+.825+.204*u+.027*sin(v*6),h+dy))
                 n=len(verts)-1
                 if i and j:
                     faces.append((n-26,n-25,n,n-1))

@@ -68,6 +68,10 @@ func _initialize() -> void:
 	test_relay_chair()
 	test_open_tank_door()
 	test_boxer()
+	test_containment_officer()
+	test_officer_shield()
+	test_officer_shield_space_and_bash()
+	test_officer_baton_sweep()
 	test_capoeira()
 	test_alter_ego()
 	test_her_bones()
@@ -6198,6 +6202,253 @@ func test_boxer() -> void:
 				e.step(sim, 1.0 / 60.0)
 			var spacing := Vector2(e.x, e.z).length()
 			check(spacing >= strike.stop - 0.002 and spacing <= strike.hits[0][1], "Axel contact spacing %s from %s at %s" % [clip, start, spacing])
+
+
+func test_containment_officer() -> void:
+	const View = preload("res://game/view/zombie_view.gd")
+	const Zombie = preload("res://game/rooms/zombie.gd")
+	var scene := (load(View.OFFICER_SCENE) as PackedScene).instantiate()
+	var player := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var mounts := {}
+	for attachment: BoneAttachment3D in scene.find_children("*", "BoneAttachment3D", true, false):
+		for gear in attachment.get_children():
+			mounts[String(gear.name)] = String(attachment.bone_name)
+	check(mounts.get("Riot shield") == "mixamorig_LeftHand", "Officer carries the shield in the left hand")
+	check(mounts.get("Baton") == "mixamorig_RightHand", "Officer carries the baton in the right hand")
+	for clip in ["idle", "walk", "run", "hit", "death", "kick_fall", "stand", "baton_strike", "shield_kick", "shield_block", "shield_hold", "shield_bash", "shield_recoil"]:
+		check(player.has_animation(clip), "Officer has " + clip)
+	var bash := Zombie.Officer.SHIELD_BASH
+	check(bash.clip == "shield_bash" and bash.keys[-1][1] <= player.get_animation(bash.clip).length + .001, "Officer plays the dedicated shield bash through its recovery")
+	scene.free()
+	for strike in [Zombie.Officer.BATON_STRIKE, Zombie.Officer.KICK]:
+		for start in [0.78, float(strike.far)]:
+			for facing in [1.0, float(strike.face)]:
+				var sim := RoomSim.new("training", "practice", {"enemies": 0})
+				sim.offscreen_attacks = true
+				sim.x = 0.0
+				sim.z = 0.0
+				var enemy := Zombie.new({"kind": "containment_officer", "pos": [0.0, -start]})
+				sim.enemies.append(enemy)
+				enemy.fx = sqrt(1.0 - facing * facing)
+				enemy.fz = facing
+				enemy.aggro = true
+				enemy._begin(sim, strike)
+				var last: int = Zombie.Officer.BATON_LAST_TICK if strike.name == "baton_strike" else strike.hits[0][0]
+				for tick in range(1, last):
+					enemy.step(sim, 1.0 / 60.0)
+				check(enemy.base == "containment_officer" and enemy.landed_n == 1, "Officer lands %s from %s m at facing %s" % [strike.name, start, facing])
+		var sim := RoomSim.new("training", "practice", {"enemies": 0})
+		sim.x = 0.0
+		sim.z = 1.25
+		var enemy := Zombie.new({"kind": "containment_officer", "pos": [0.0, 0.0]})
+		sim.enemies.append(enemy)
+		enemy.fz = 1.0
+		enemy.aggro = true
+		enemy._begin(sim, strike)
+		var last: int = Zombie.Officer.BATON_LAST_TICK if strike.name == "baton_strike" else strike.hits[0][0]
+		for tick in range(1, last):
+			sim.z += 0.03
+			enemy.step(sim, 1.0 / 60.0)
+		check(enemy.landed_n == 0, "Backing out of reach avoids " + strike.name)
+	var room := RoomSim.new("training", "practice", {"enemies": 0})
+	var defeated := Zombie.new({"kind": "containment_officer", "pos": [0.0, -1.35]})
+	room.enemies.append(defeated)
+	defeated.take_hit(0.0, 0.0, 0.0, 1, defeated.hp)
+	for tick in defeated.death_ticks:
+		defeated.step(room, 1.0 / 60.0)
+	check(defeated.dead and not defeated.remains.is_empty(), "Defeated officer settles with a baked corpse pose")
+	room.fallen_rooms.training = room._fallen_snapshot()
+	room._restore_fallen()
+	check(room.fallen.size() == 1 and not room.fallen[0].remains.is_empty(), "Officer's corpse restores on a later visit")
+
+
+func test_officer_shield() -> void:
+	const Zombie = preload("res://game/rooms/zombie.gd")
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	var officer_at_origin := func() -> RefCounted:
+		var officer := preload("res://game/rooms/zombie.gd").new({"kind": "containment_officer", "pos": [0.0, 0.0]})
+		officer.fx = 0.0
+		officer.fz = 1.0
+		officer.index = 0
+		sim.enemies.assign([officer])
+		sim.events.clear()
+		sim.x = 0.0
+		sim.z = 0.9
+		sim.fx = 0.0
+		sim.fz = -1.0
+		return officer
+	var e = officer_at_origin.call()
+	sim.action = "punch1"
+	e.move = Zombie.Officer.BATON_STRIKE
+	e.attack_t = 8
+	sim.x = 0.9 * sin(deg_to_rad(65.0))
+	sim.z = 0.9 * cos(deg_to_rad(65.0))
+	sim._strike_one(e, RoomSim.STRIKE.punch1, false)
+	check(e.hp == e.max_hp and e.attack_t == 0 and e.shield_t == Zombie.Officer.BLOCK_TICKS and sim.events[0].type == "officer_block", "Officer cuts off his wind-up to block a jab inside the wider front arc")
+	check(not sim.events.any(func(event): return event.type == "hit"), "A blocked jab emits no flesh hit")
+	sim.x = 0.85
+	sim.z = 0.0
+	for tick in 12:
+		e.step(sim, 1.0 / 60.0)
+	check(e.shield_t > 0 and e.fx == 0.0 and e.fz == 1.0 and not e.moving, "Officer stays planted facing forward while Noor circles")
+	sim._strike_one(e, RoomSim.STRIKE.punch1, false)
+	check(e.hp < e.max_hp and e.shield_t == 0, "Flank attack reaches the officer while the shield is up")
+
+	e = officer_at_origin.call()
+	sim.gear.handgun = "handgun"
+	sim.gear.shotgun = "shotgun"
+	sim.equipped = "handgun"
+	sim._shoot(e)
+	check(e.hp == e.max_hp and e.shield_t > 0 and sim.events[-1].type == "officer_block", "The shield stops a frontal handgun round")
+	check(not sim.events.any(func(event): return event.type == "hit"), "A blocked handgun round never produces a flesh hit")
+	sim.equipped = "shotgun"
+	sim._shoot(e)
+	check(e.hp == e.max_hp and e.stun > 0 and e.shield_t == 0 and not e.lying(), "A point-blank slug breaks the guard without dealing damage")
+	check(e.shield_recoil_t == Zombie.Officer.BREAK_STUN, "A shield-breaking shotgun hit starts the shield recoil")
+	check(sim.events[-1].type == "officer_block" and sim.events[-1].broken and not sim.events.any(func(event): return event.type == "hit"), "A guard-breaking slug emits a shield impact only")
+	sim.action = "punch1"
+	sim._strike_one(e, RoomSim.STRIKE.punch1, false)
+	check(e.hp < e.max_hp and e.shield_open_t > 0 and sim.events[-1].type == "hit", "A melee follow-up hits after a close slug breaks the guard")
+
+	e = officer_at_origin.call()
+	e.brace_shield()
+	sim.z = RoomSim.POINT_BLANK + 0.4
+	sim._shoot(e)
+	check(e.hp == e.max_hp and e.shield_t > 0 and e.stun == 0 and e.shield_recoil_t == 0 and not sim.events[-1].broken, "A longer-range slug leaves the guard in place")
+
+	e = officer_at_origin.call()
+	sim.tube = 3
+	sim._shoot(e)
+	check(e.hp == e.max_hp - ItemKindsT.damage("shotgun") and e.lying() and e.blast_left > 0 and e.settle.length() > 1.0, "A point-blank slug launches the officer with his shield at his side")
+	check(e.shield_recoil_t == 0 and sim.events[-1].blast, "A clean slug uses the ordinary blast reaction")
+	for tick in e.floor_t:
+		e.step(sim, 1.0 / 60.0)
+	sim.x = e.x
+	sim.z = e.z + 0.9
+	sim._shoot(e)
+	check(e.hp == e.max_hp - 2 * ItemKindsT.damage("shotgun") and not e.dead, "The officer survives a second clean slug after standing up")
+
+	e = officer_at_origin.call()
+	e.fz = -1.0
+	e.brace_shield()
+	sim._shoot(e)
+	check(e.hp < e.max_hp and e.blast_left > 0, "A point-blank slug from behind the raised shield launches the officer")
+
+	e = officer_at_origin.call()
+	sim.action = "run_kick"
+	sim._strike_one(e, RoomSim.RUN_RISE, true)
+	check(e.hp == e.max_hp and e.shield_t > 0, "The shield catches the rising leg before the running kick's main hit")
+	sim._strike_one(e, RoomSim.STRIKE.run_kick, false)
+	check(e.hp == e.max_hp and e.stun > 0 and e.shield_open_t > 0 and not e.lying(), "Running kick breaks the guard without dealing damage")
+	check(sim.events[-1].type == "officer_block" and sim.events[-1].broken and not sim.events.any(func(event): return event.type == "hit"), "A running kick that breaks the guard emits a shield impact only")
+	check(not e.shield_faces(Vector2(sim.x, sim.z)), "Follow-up can land through the broken guard")
+
+	e = officer_at_origin.call()
+	e.move = Zombie.Officer.BATON_STRIKE
+	e.attack_t = e.move.hits[0][0] - 1
+	check(not e.shield_faces(Vector2(sim.x, sim.z)), "Officer commits to his attack and leaves a late opening")
+	sim.counter_t = 0
+	sim._begin_dodge(Buttons.LEFT, -1, Vector2(0, -1))
+	check(sim.perfect and e.shield_open_t > 0 and sim.counter_t > 0, "Perfect evade creates a counter opening against the officer")
+	e.attack_t = 0
+	sim.action = "punch1"
+	sim._strike_one(e, RoomSim.STRIKE.punch1, false)
+	check(e.hp < e.max_hp and e.shield_t == 0, "The officer remains open after the evaded swing finishes")
+
+
+func test_officer_shield_space_and_bash() -> void:
+	const Zombie = preload("res://game/rooms/zombie.gd")
+	const Officer = preload("res://game/rooms/containment_officer.gd")
+	const Punch = RoomSim.STRIKE.punch1
+	var sim := RoomSim.new("training", "practice", {"enemies": 0})
+	sim.offscreen_attacks = true
+	var e := Zombie.new({"kind": "containment_officer", "pos": [0.0, 0.0]})
+	sim.enemies.append(e)
+	e.fx = 0.0
+	e.fz = 1.0
+	e.brace_shield()
+	e.shield_t = Officer.BLOCK_TICKS - Officer.BLOCK_CLIP_TICKS
+	sim.fx = 0.0
+	sim.fz = -1.0
+	sim.x = -0.44
+	sim.z = 1.45
+	var span := e.shield_footprint()
+	check(sim._crosses_shield(Vector2(sim.x, sim.z), Vector2(sim.x, -0.1), span[0], span[1]), "A swept movement cannot tunnel through the shield")
+	for tick in 16:
+		sim._try_move(0.0, -0.04)
+	check(sim.z > 1.0, "Noor's front capsule stops outside the raised shield")
+	sim.x = -0.44
+	sim.z = 0.92
+	sim._try_move(0.0, 0.16)
+	check(sim.z > 0.92, "Noor can back out if the shield rose inside her capsule")
+	sim.x = 0.8
+	sim.z = 1.15
+	sim._try_move(0.0, -0.4)
+	check(sim.z < 0.8, "Noor can circle past the side of the shield")
+	e.shield_t = 0
+	sim.x = 0.0
+	sim.z = 1.15
+	sim._try_move(0.0, -0.3)
+	check(sim.z < 0.9, "When the shield comes down Noor can step into the opening")
+
+	sim.x = 0.0
+	sim.z = 1.05
+	sim.action = "punch1"
+	for hit in Officer.BASH_BLOCKS - 1:
+		sim._strike_one(e, Punch, false)
+		e.step(sim, 1.0 / 60.0)
+	check(e.attack_t == 0, "The officer waits for sustained pressure before trying a bash")
+	sim._strike_one(e, Punch, false)
+	e.step(sim, 1.0 / 60.0)
+	check(e.move == Officer.SHIELD_BASH and e.attack_t == 1, "Repeated shield blocks trigger a bash")
+	check(Officer.BASH_HIT == 12, "Shield bash makes contact in a fifth of a second")
+	sim._strike_enemies(0)
+	check(e.shield_bash_windup() and e.freeze == 0, "A frontal jab during the bash still blocks without stopping the wind-up")
+	for tick in range(e.attack_t, Officer.BASH_HIT):
+		e.step(sim, 1.0 / 60.0)
+	check(e.landed_n == 1 and sim.knock >= Officer.SHIELD_BASH.shove, "A shield bash connects and shoves Noor back")
+
+	e.x = 0.0
+	e.z = 0.0
+	e.fz = 1.0
+	e.freeze = 0
+	e.attack_t = Officer.BASH_HIT - 1
+	var hp := sim.hp
+	sim.knock = 0.0
+	sim.hurt = 0
+	sim._begin_dodge(Buttons.LEFT, -1, Vector2(0, -1))
+	e.step(sim, 1.0 / 60.0)
+	check(sim.perfect and e.shield_open_t > 0 and sim.hp == hp and sim.knock == 0.0, "A perfect evade avoids the bash's damage and shove")
+
+
+func test_officer_baton_sweep() -> void:
+	const Zombie = preload("res://game/rooms/zombie.gd")
+	const Officer = preload("res://game/rooms/containment_officer.gd")
+	for sample in [[Vector2(.86, .98), true], [Vector2(-.88, .68), true], [Vector2(1.43, .83), false], [Vector2(0, .55), true], [Vector2(-.25, .48), true]]:
+		var sim := RoomSim.new("training", "practice", {"enemies": 0})
+		var enemy := Zombie.new({"kind": "containment_officer", "pos": [0.0, 0.0]})
+		enemy.fz = 1.0
+		enemy.fx = 0.0
+		enemy.aggro = true
+		sim.enemies.append(enemy)
+		sim.x = sample[0].x
+		sim.z = sample[0].y
+		sim.fx = 0.0
+		sim.fz = -1.0
+		enemy._begin(sim, Officer.BATON_STRIKE)
+		enemy.attack_t = Officer.BATON_FIRST_TICK - 1
+		check(sim._slips_blow() == sample[1], "Perfect-evade prediction follows the baton at %s" % sample[0])
+		for tick in range(enemy.attack_t, Officer.BATON_LAST_TICK):
+			enemy.step(sim, 1.0 / 60.0)
+		check((sim.hp < RoomSim.MAX_HP) == sample[1] and enemy.landed_n <= 1, "Baton registers at most one hit and only inside the sweep at %s" % sample[0])
+	var wall_sim := RoomSim.new("training", "practice", {"enemies": 0})
+	var officer := Zombie.new({"kind": "containment_officer", "pos": [0.0, -3.08]})
+	wall_sim.enemies.append(officer)
+	officer.fx = 0.0
+	officer.fz = 1.0
+	wall_sim.x = 0.0
+	wall_sim.z = -2.48
+	check(not officer._slide(wall_sim, 0.0, .1) and absf(officer.z + 3.08) < .001, "Officer cannot be corrected into Noor's body beside a wall")
 
 
 func test_capoeira() -> void:

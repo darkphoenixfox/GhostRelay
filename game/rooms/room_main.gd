@@ -88,6 +88,7 @@ const GRUNT_HIT_DB := -7.0
 ## and with the effort of her finishers (kick3, the running kick).
 const FIGHTER_VOICES := {
 	"boxer": {"attack": "male_attack", "hit": "male_hit", "defeat": "male_defeat"},
+	"containment_officer": {"attack": "male_attack", "hit": "male_hit", "defeat": "male_defeat"},
 	"capoeira": {"attack": "female_attack", "hit": "female_hit"},
 }
 const FIGHTER_FILE := "res://assets/sfx/human/%s.wav"
@@ -770,6 +771,8 @@ func _prepare_entry(id: String) -> void:
 			_queue_model(ZombieView.NINJA_SCENE)
 		elif base == "zombie":
 			_queue_model(ZombieView.zombie_scene(model))
+		elif base == "containment_officer":
+			_queue_model(ZombieView.OFFICER_SCENE)
 	for obj in destination.get("meshes", []) + destination.get("items", []):
 		_queue_model(ItemKinds.model(obj.get("type", obj.get("kind", ""))))
 
@@ -1250,12 +1253,15 @@ func _on_events() -> void:
 					_voice("ninja_laugh", NINJA_LAUGH_DB, 1.0)
 				elif ev.get("base", "") == "tenant":   # her own voice, wrong: low and slow (D-289)
 					_voice("her_grunt", HER_GRUNT_HURT_DB, 0.66)
-				elif ev.get("base", "") in ["alter_ego", "capoeira", "boxer"]:   # it takes its stance without a sound (D-325)
+				elif ev.get("base", "") in ["alter_ego", "capoeira", "boxer", "containment_officer"]:   # it takes its stance without a sound (D-325)
 					pass
 				else:
 					_voice("zombie_scream", SCREAM_DB, 0.96, false, float(ev.get("voice", 1.0)))
 			"enemy_swing":   # a zombie winds up (D-109); the termininja's blades sound as they come (D-274)
-				if ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
+				if ev.get("move", "") == "shield_bash":
+					Audio.play("ninja_sword_hit", -8.0, 0.72)
+					_voice("male_attack", HER_GRUNT_EFFORT_DB, 1.0, false)
+				elif ev.get("base", "") == "tenant":   # her effort, pitched down (D-289)
 					Audio.play("gr_swing_heavy", -8.0, 0.9)
 					_voice("her_grunt", HER_GRUNT_EFFORT_DB, 0.74)
 				elif ev.get("base", "") == "alter_ego" or FIGHTER_VOICES.has(ev.get("base", "")):
@@ -1293,6 +1299,17 @@ func _on_events() -> void:
 				_shake = maxf(_shake, SHAKE_HURT * 0.5)
 			"block_break":   # her block gives: the blow lands as any other (its "hurt" follows), with a crack over it
 				Audio.play_pool("hit_heavy", -2.0, randf_range(1.05, 1.12))
+			"officer_block":
+				Audio.play("ninja_sword_hit", -4.0 if ev.broken else -8.0, 1.18 if ev.shot else 0.86)
+				if not _off("particles"):
+					var view := _enemy_view(ev.enemy)
+					var at := view.shield_face_point() if view != null else Vector3.INF
+					if not at.is_finite():
+						at = Vector3(ev.x, 1.2, ev.z)
+					_muzzle.clash(at, Vector3(ev.fx, 0.0, ev.fz))
+				_rumble(0.55 if ev.broken else 0.35, 0.23, 0.055)
+				if ev.broken:
+					_shake = maxf(_shake, SHAKE_KICK)
 			"hurt":   # a blow lands on her: blood off the impact side, and the thud
 				_rumble(0.45, 0.85, 0.16)
 				_blood.hit(Vector3(ev.x - ev.dx * 0.15, 1.25, ev.z - ev.dz * 0.15), Vector2(ev.dx, ev.dz), ev.dead, _floor_ok, _blood.NEON)   # her blood is neon blue (D-110)
@@ -1879,12 +1896,17 @@ func _warm_dormant_bodies() -> void:
 				_pending_parts[path] = sim.room_id
 
 
-func _enemy_head(index: int) -> Vector3:
+func _enemy_view(index: int) -> ZombieView:
 	if index >= 0:
 		for i in _enemies_shown.size():
 			if _enemies_shown[i].index == index:
-				return _enemy_views[i].aim_head()
-	return Vector3.INF
+				return _enemy_views[i]
+	return null
+
+
+func _enemy_head(index: int) -> Vector3:
+	var view := _enemy_view(index)
+	return view.aim_head() if view != null else Vector3.INF
 
 
 func _sync_enemy_views() -> void:

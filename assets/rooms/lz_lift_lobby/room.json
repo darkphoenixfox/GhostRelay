@@ -217,16 +217,13 @@
    "yaw": 180
   },
   {
-   "id": "ll_down",
-   "kind": "zombie",
-   "body": "decontamination_worker",
+   "id": "lift_officer",
+   "kind": "containment_officer",
    "pos": [
     0.45,
     1.05
    ],
-   "yaw": -90,
-   "down": true,
-   "wake_sees": true
+   "yaw": 90
   }
  ],
  "items": [

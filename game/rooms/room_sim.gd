@@ -2923,11 +2923,19 @@ func _shoot(t) -> void:
 	if brush != Vector2.INF:
 		_body_contact(struck, brush, "shot")
 		return
+	var slug := equipped == "shotgun"
+	var shield_contact: bool = not low and (not slug or struck.shield_raised()) and struck.shield_faces(Vector2(gx, gz))
+	if shield_contact:
+		if slug and Vector2(x, z).distance_squared_to(Vector2(struck.x, struck.z)) <= POINT_BLANK * POINT_BLANK:
+			_break_officer_guard(struck, Zombie.Officer.SHOTGUN_SHOVE, true)
+		else:
+			_officer_block(struck, true)
+		return
 	if struck.rising():
 		struck.nudge(self, Vector2(fx, fz))
 	var hx: float = struck.x
 	var hz: float = struck.z
-	var blast := equipped == "shotgun" and not low and Vector2(hx - x, hz - z).length() <= POINT_BLANK
+	var blast: bool = slug and not low and Vector2(hx - x, hz - z).length() <= POINT_BLANK
 	if low:   # a shot into a body on the floor counts as a blow there, as the leg sweep's does (D-138)
 		var spot := aim_spot(struck)
 		hx = spot.x
@@ -2936,13 +2944,13 @@ func _shoot(t) -> void:
 	else:
 		var damage := ItemKinds.damage(gun_kind())
 		# Trained fighters take half slug damage, including point-blank launches.
-		if equipped == "shotgun" and struck.base in ["alter_ego", "capoeira", "boxer"]:
+		if slug and struck.base in ["alter_ego", "capoeira", "boxer"]:
 			damage = ceili(damage * 0.5)
 		if blast:
 			struck.kick_down(x, z, damage)
 		else:
-			struck.take_hit(x, z, SHOT_PUSH * (2.0 if equipped == "shotgun" else 1.0), SHOT_STUN, damage)
-			if equipped == "shotgun":
+			struck.take_hit(x, z, SHOT_PUSH * (2.0 if slug else 1.0), SHOT_STUN, damage)
+			if slug:
 				struck.react_to_slug()
 		if struck.lying() and not struck.rising():
 			struck.make_room(self, blast)
@@ -4359,11 +4367,33 @@ func _strike_enemies(blow: int) -> void:
 		stop = maxi(stop, _strike_one(e, s, rising))
 	freeze = stop
 	for e in struck:
-		e.freeze = freeze + 1   # it steps later this tick, so it holds as many ticks as she does
+		if not e.shield_bash_windup():
+			e.freeze = freeze + 1   # blocked jabs cannot keep a pending bash in hit-stop
+
+
+func _officer_block(e, shot: bool) -> void:
+	e.brace_shield(not shot)
+	_officer_shield_impact(e, shot, false)
+
+
+func _officer_shield_impact(e, shot: bool, broken: bool) -> void:
+	var point: Vector2 = e.local_to_world(Vector2(0.12, 0.38))
+	events.append({"type": "officer_block", "enemy": e.index, "x": point.x, "z": point.y, "fx": e.fx, "fz": e.fz, "shot": shot, "broken": broken})
+
+
+func _break_officer_guard(e, push: float, shot: bool) -> void:
+	_officer_shield_impact(e, shot, true)
+	e.stagger_shield(x, z, push, 0)
 
 
 ## One enemy takes the blow: returns the hit-stop it calls for.
 func _strike_one(e, s: Dictionary, rising: bool) -> int:
+	if e.shield_faces(Vector2(x, z)):
+		if action == "run_kick" and not rising:
+			_break_officer_guard(e, s.push, false)
+			return hit_stops[action]
+		_officer_block(e, false)
+		return Zombie.Officer.BLOCK_STOP
 	if e.rising():
 		e.nudge(self, Vector2(fx, fz))
 	var dx: float = e.x - x
@@ -4681,12 +4711,15 @@ func _try_move(dx: float, dz: float) -> void:
 		dz = mv.y
 	# Limit only the correction from rotating the collision pill. Authored
 	# movement (including the leap and dodge) keeps its full travel.
-	var desired := Vector2(x + dx, z + dz)
+	var origin := Vector2(x, z)
+	var desired := _slide_past_shields(origin, origin + Vector2(dx, dz))
 	var p: Array = _clear_of_scenery(desired.x, desired.y)
 	var corrected := desired + (Vector2(p[0], p[1]) - desired).limit_length(0.035)
 	var nx := corrected.x
 	var nz := corrected.y
 	var blocked := not Geom.inside(room.floor, nx, nz)
+	if _slide_past_shields(origin, corrected).distance_squared_to(corrected) > 0.0000001:
+		blocked = true   # a scenery correction cannot move her through the shield
 	for o in room.obstacles:
 		if Geom.inside(o, nx, nz):
 			blocked = true
@@ -4702,6 +4735,46 @@ func _try_move(dx: float, dz: float) -> void:
 	if not blocked:
 		x = nx
 		z = nz
+
+
+## Keep Noor's full pill outside a raised shield, including during a roll.
+## Project a blocked move along the shield so she can circle the planted guard.
+func _slide_past_shields(origin: Vector2, dest: Vector2) -> Vector2:
+	if origin.is_equal_approx(dest):
+		return dest
+	for e in enemies:
+		if not e.shield_raised():
+			continue
+		var span: Array[Vector2] = e.shield_footprint()
+		if span.is_empty() or not _crosses_shield(origin, dest, span[0], span[1]):
+			continue
+		dest = origin + (dest - origin).project(span[1] - span[0])
+		if _crosses_shield(origin, dest, span[0], span[1]):
+			return origin
+	return dest
+
+
+func _crosses_shield(origin: Vector2, dest: Vector2, a: Vector2, b: Vector2) -> bool:
+	var face := Vector2(fx, fz)
+	var back := -face * PILL_BACK
+	var front := face * PILL_FRONT
+	var radius := RADIUS + Zombie.Officer.SHIELD_DEPTH
+	var margin := radius * radius - 0.000001
+	var current := Geom.segments_nearest(origin + back, origin + front, a, b)
+	var next := Geom.segments_nearest(dest + back, dest + front, a, b)
+	var gap: Vector2 = current[0] - current[1]
+	var next_dist: float = next[0].distance_squared_to(next[1])
+	if gap.length_squared() < margin:
+		# If the shield rose inside her pill, allow her to slide out on her side.
+		var away := gap if not gap.is_zero_approx() else origin - (a + b) * 0.5
+		return (dest - origin).dot(away) < -0.000001 or next_dist + 0.000001 < gap.length_squared()
+	if next_dist < margin:
+		return true
+	for offset in [back, Vector2.ZERO, front]:
+		var swept := Geom.segments_nearest(origin + offset, dest + offset, a, b)
+		if swept[0].distance_squared_to(swept[1]) < margin:
+			return true
+	return false
 
 
 ## Nothing within IDLE_ROOM of her: room for the relaxed idle's sway.
@@ -4794,7 +4867,7 @@ func _camera_at(current: int) -> int:
 ## A blow from enemy `e` lands on her (D-109): it takes `damage` life points,
 ## turns her to face it, breaks off her move and staggers her; at no life she
 ## falls. The enemy holds for the hit-stop too.
-func take_hit(e, damage: int, share := 1.0, combo_hit := 0) -> void:
+func take_hit(e, damage: int, share := 1.0, combo_hit := 0, shove_m := 0.0) -> void:
 	if dead_t > 0 or door_t > 0 or floored > 0 or kip_t > 0:   # (floored or kipping up, nothing lands: D-331, D-362)
 		return
 	if dodge != "" and perfect:   # she slipped this blow (D-233)
@@ -4833,7 +4906,7 @@ func take_hit(e, damage: int, share := 1.0, combo_hit := 0) -> void:
 	if blocked and not broke:   # held: a shove, a beat of hit-stop, and the blow never takes her last point
 		if not god:
 			hp = maxi(hp - damage, mini(hp, 1))
-		knock = BLOCK_PUSH
+		knock = maxf(BLOCK_PUSH, shove_m * 0.5)
 		freeze = BLOCK_STOP
 		e.freeze = BLOCK_STOP
 		block_n += 1
@@ -4867,7 +4940,7 @@ func take_hit(e, damage: int, share := 1.0, combo_hit := 0) -> void:
 	buf_t = 0
 	lunge = 0.0
 	clone_hit = combo_hit
-	knock = 0.06 if clone_hit == 1 else KNOCK
+	knock = maxf(0.06 if clone_hit == 1 else KNOCK, shove_m)
 	if clone_hit == 2:
 		guard_t = HURT_GUARD
 		dodge_buf_t = 0
@@ -5133,15 +5206,22 @@ func _slips_blow() -> bool:
 	if enemies_frozen:
 		return false
 	for e in enemies:
-		var h: Array = e.next_blow()   # [tick, reach, cone, share] (D-272)
-		if h.is_empty() or e.attack_t >= h[0] or h[0] - e.attack_t > perfect_window:
-			continue
-		var to := Vector2(x - e.x, z - e.z)
-		var d := to.length()
-		if d <= h[1] + 0.2 and (d < 0.001 or (e.fx * to.x + e.fz * to.y) / d >= h[2]):
-			slip_index = e.index
-			slip_tick = tick
-			return true
+		if e.move.name == "baton_strike":
+			if not e.baton_threatens(self, perfect_window):
+				continue
+		else:
+			var h: Array = e.next_blow()
+			if h.is_empty() or e.attack_t >= h[0] or h[0] - e.attack_t > perfect_window:
+				continue
+			var to := Vector2(x - e.x, z - e.z)
+			var d := to.length()
+			if d > h[1] + 0.2 or (d >= 0.001 and (e.fx * to.x + e.fz * to.y) / d < h[2]):
+				continue
+		slip_index = e.index
+		slip_tick = tick
+		if e.base == "containment_officer":
+			e.shield_open_t = Zombie.Officer.OPEN_TICKS
+		return true
 	return false
 
 

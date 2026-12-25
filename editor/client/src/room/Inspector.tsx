@@ -787,6 +787,13 @@ export default function Inspector({ stale = [], spec, sel, commit, preview, room
               onChange={(v) => (v === "" ? bind<void>((s) => delete s.items![sel.i].id).onChange() : reId("item", spec.items!.map((q) => q.id ?? ""), it.id, v, (s) => (s.items![sel.i].id = v)))} />
             <VecField icon={MapPin} label="Position" value={it.pos} {...bind<number[]>((s, v) => (s.items![sel.i].pos = v as Vec3))} />
             <Slider icon={Compass} label="Turn" {...YAW} value={normYaw(it.yaw ?? 0)} {...yaw((s) => s.items![sel.i], "yaw")} />
+            <VecField icon={Ruler} label="Display size along x, y, z" step={0.05} min={0.05} unit="×" value={it.scale ?? [1, 1, 1]}
+              {...bind<number[]>((s, v) => {
+                const placed = s.items![sel.i];
+                const scale = v.map((axis) => Math.min(20, Math.max(0.05, r3(axis)))) as Vec3;
+                if (scale.every((axis) => axis === 1)) delete placed.scale;
+                else placed.scale = scale;
+              })} />
             <Hint>{def ? `With X, standing close and facing it, the player picks it up${def.type === "armor" ? " and puts it on" : def.type === "document" ? " and it is kept in NOTES" : def.type === "ammo" ? ": spare rounds" : ""}.` : "This type is not in the Library."} A thing that stays where it is (a container, a phone to read) is a 3D mesh.</Hint>
           </Section>
           {eventsOf("item", it.id ?? it.kind, () => ({ when: { on: "pickup", item: it.id ?? it.kind }, do: [{ do: "message", text: "", arg: "" }] }),

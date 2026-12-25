@@ -72,7 +72,10 @@ export function migrateSpec(raw: unknown): unknown {
     const fx: J[] = (it.effects ?? []).map(action);
     const stays = it.mode === "interact" || it.holds !== undefined || it.lock !== undefined || MESH_KINDS.includes(it.kind);
     if (!stays) {
-      const plain: J = { kind: it.kind, pos: it.pos, ...(it.yaw !== undefined ? { yaw: it.yaw } : {}) };
+      const plain: J = {
+        kind: it.kind, pos: it.pos, ...(it.yaw !== undefined ? { yaw: it.yaw } : {}),
+        ...(it.scale !== undefined ? { scale: it.scale } : {}),
+      };
       if (it.needs?.length || fx.length) {
         plain.id = it.id ?? unique(it.kind);
         needs(it.needs, "item", plain.id);

@@ -30,7 +30,7 @@ const OIL := {"drop_a": Color(0.008, 0.008, 0.01), "drop_b": Color(0.03, 0.03, 0
 
 static func enemy_tint(base: String) -> Dictionary:
 	match base:
-		"boxer", "capoeira": return FRESH
+		"boxer", "capoeira", "containment_officer": return FRESH
 		"ninja": return OIL
 		"tenant", "alter_ego": return NEON
 		_: return RED

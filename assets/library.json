@@ -96,7 +96,7 @@
    "type": "key",
    "name": "ITEM_ORISON_CARD",
    "desc": "DESC_ORISON_CARD",
-   "model": "assets/models/items/keycard.glb",
+   "model": "assets/models/items/orison_card.glb",
    "size": 1,
    "stack": 1
   },
@@ -131,7 +131,7 @@
    "type": "key",
    "name": "ITEM_TRAM_KEY",
    "desc": "DESC_TRAM_KEY",
-   "model": "assets/models/items/lift_key.glb",
+   "model": "assets/models/items/tram_key.glb",
    "size": 1,
    "stack": 1,
    "lay": true
@@ -157,7 +157,7 @@
    "type": "key",
    "name": "ITEM_EXEC_KEY",
    "desc": "DESC_EXEC_KEY",
-   "model": "assets/models/items/lift_key.glb",
+   "model": "assets/models/items/exec_key.glb",
    "size": 1,
    "stack": 2,
    "lay": true
@@ -500,36 +500,12 @@
    "block": [1.12, 0.13],
    "states": [{"id":"closed"},{"id":"open","anim":"slide","passable":true}]
   },
-  "dispatch_desk": {
-   "name": "Dispatch desk",
-   "model": "assets/models/props/dispatch_desk.glb",
-   "desc": "Security workstation with a monitor and keyboard.",
-   "block": [1.56, 0.76]
-  },
-  "booking_desk": {
-   "name": "Booking desk",
-   "model": "assets/models/props/booking_desk.glb",
-   "desc": "Intake station with evidence trays and a radio.",
-   "block": [1.56, 0.76]
-  },
   "range_target": {
    "impact_sound": "range_target",
    "name": "MESH_RANGE_TARGET",
    "model": "assets/models/props/range_target.glb",
    "desc": "DESC_RANGE_TARGET",
    "block": [0.716, 0.575]
-  },
-  "dorm_bunk": {
-   "name": "MESH_DORM_BUNK",
-   "model": "assets/models/props/dorm_bunk.glb",
-   "desc": "DESC_DORM_BUNK",
-   "block": [2.09, 1.0]
-  },
-  "dorm_bunk_used": {
-   "name": "MESH_DORM_BUNK",
-   "model": "assets/models/props/dorm_bunk_used.glb",
-   "desc": "DESC_DORM_BUNK_USED",
-   "block": [2.09, 1.0]
   },
   "plastic_chair": {
    "impact_sound": "plastic_chair",
@@ -965,6 +941,19 @@
    "evade": 0.35,
    "voice": 1.06,
    "alert_pause": 0.2
+  },
+  "containment_officer": {
+   "base": "containment_officer",
+   "name": "ENEMY_CONTAINMENT_OFFICER",
+   "hp": 24,
+   "damage": 9,
+   "getups": 0,
+   "ground_hp": 3,
+   "speed": 0.85,
+   "delay": 0.3,
+   "eager": 0.6,
+   "voice": 0.9,
+   "alert_pause": 0.3
   },
   "alter_ego": {
    "base": "alter_ego",

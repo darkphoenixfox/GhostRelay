@@ -65,3 +65,7 @@ Maintenance. A squat pump room with two closely spaced doors at back left, a sid
 Keep the pharmacy descent and its yellow posts. Keep the relay tank and respawn in the southwest, with the chair lit separately by the northeast lockers. Place pressure gauges and return valves by the west risers, with oily seepage only against the sump.
 
 Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail. Its open_hatch function cuts the floor tiles and underlay inside the door_lz_pharmacy blocker and builds the shaft, ladder and raised lid. Keep the interaction zone outside the south rim. Refresh the guides, compile both views with depth, install the final job and rebuild env.png.
+
+## Geometry and dressing
+
+Keep the pump_skid footprint aligned with the return motor. Its housing and valve are built around the editor prop. The relay canopy sits behind the rest chair. Preserve the ladder opening, canister and southern tank access. Rebuild with the service_routes module through the room art compiler. Regenerate projection guides after camera edits.

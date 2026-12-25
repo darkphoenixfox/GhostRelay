@@ -316,7 +316,7 @@ br.enemy("hollow_elite", 3.4, 1.3, yaw=-90, id="board_elite")
 br.enemy("zombie", -0.95, -2.3, yaw=180, id="board_member", down=True, wake_sees=True)
 br.on({"on": "enemy_sees", "enemy": "board_elite"}, msg("At the head of the table, a Hollow rises. The board's spare key hangs at its neck."), once=True)
 br.on({"on": "enemy_dead", "enemy": "board_elite"}, give("exec_key"), sound("room/key_pickup.mp3"),
-      msg("I take the key from the Hollow's neck. A brass executive key."), once=True, name="The Hollow elite's executive key")
+      msg("I take the key from the Hollow's neck. An executive lift chip."), once=True, name="The Hollow elite's executive key")
 br.see = {
     "a": "From high in the south-west corner, looking north-east: the doors to the elevator hall just below on the left, the long black table and its rows of cabled board members, the chairman's chair and the looping wall screen on the right, the window wall and the storm ahead.",
     "b": "From high in the south-east corner, looking north-west: the wall screen and the chairman's chair just below, the table and its rows of cabled occupants, the doors to the elevator hall on the left, the window wall and the storm beyond.",

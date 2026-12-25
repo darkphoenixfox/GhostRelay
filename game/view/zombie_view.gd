@@ -58,6 +58,10 @@ var shadow := Afterimage.BLUE   # its shadow step's afterimages (D-333)
 var _hips_bone := -1            # (the ninja: its hips, to flatten its leap)
 var _hips_rest := 0.0
 var _skel: Skeleton3D
+var _shield: MeshInstance3D
+var _baton: MeshInstance3D
+var _gear_drop_from: Array[Transform3D] = []
+var _gear_drop_to: Array[Transform3D] = []
 var _head_bone := -1
 var _alive_seen := false        # it was on its feet while shown (else it was dead when she came in)
 var _dead_t := -1.0             # s since it was seen dead
@@ -130,6 +134,9 @@ static func zombie_scene(appearance: String) -> String:
 	return SCENE
 
 
+const OFFICER_SCENE := "res://assets/models/characters/containment_officer/containment_officer.glb"
+
+
 func _ready() -> void:
 	var ninja := base == "ninja"
 	var body: Node3D
@@ -156,16 +163,21 @@ func _ready() -> void:
 			scene = "res://assets/models/characters/boxer/boxer.glb"
 		elif base == "capoeira":
 			scene = "res://assets/models/characters/capoeira/capoeira.glb"
+		elif base == "containment_officer":
+			scene = OFFICER_SCENE
 		body = load(scene).instantiate()
 		var body_scale := Zombie.NINJA_SCALE if ninja else Zombie.SCALE
 		if base == "capoeira":
 			body_scale = Zombie.Capoeira.BODY_SCALE
-		elif base == "boxer":
+		elif base in ["boxer", "containment_officer"]:
 			body_scale = 1.0
 		body.scale = Vector3.ONE * body_scale
 		add_child(body)
 		_player = body.find_child("AnimationPlayer", true, false)
-		for n in ["idle", "walk", "run", "crawl", "running_crawl", "ginga_forward", "ginga_variation_1", "ginga_variation_2", "ginga_variation_3", "capoeira_demo"]:
+		if base == "containment_officer":
+			_shield = body.find_child("Riot shield", true, false) as MeshInstance3D
+			_baton = body.find_child("Baton", true, false) as MeshInstance3D
+		for n in ["idle", "walk", "run", "crawl", "running_crawl", "ginga_forward", "ginga_variation_1", "ginga_variation_2", "ginga_variation_3", "capoeira_demo", "shield_hold"]:
 			if _player.has_animation(n):   # (the ninja has no crawls)
 				_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		if base == "zombie":
@@ -187,7 +199,7 @@ func _ready() -> void:
 						fx.set_shader_parameter("normal_tex", src.normal_texture)
 						fx.set_shader_parameter("has_normal", true)
 				mesh.set_surface_override_material(surface, fx)
-			elif base not in ["alter_ego", "capoeira", "boxer"] and src and (surface == 0 or src.metallic_texture != null):
+			elif base not in ["alter_ego", "capoeira", "boxer", "containment_officer"] and src and (surface == 0 or src.metallic_texture != null):
 				# D-046: damp the generated metal map on skin.
 				var mat := src.duplicate() as BaseMaterial3D
 				mat.metallic = METAL
@@ -291,6 +303,15 @@ func show_contained(t: float, phase: float) -> void:
 
 ## The head joint is at the base of the skull. Follow the skull's local up
 ## axis even when its owner rolls or lies flat.
+func shield_face_point() -> Vector3:
+	if not is_instance_valid(_shield):
+		return Vector3.INF
+	var bounds := _shield.get_aabb()
+	var center := bounds.get_center()
+	center.z = bounds.end.z
+	return _shield.to_global(center)
+
+
 func aim_head() -> Vector3:
 	if _head_bone < 0:
 		return Vector3.INF
@@ -342,7 +363,38 @@ func _show_remains(e) -> void:
 var _resting := false
 
 
+## Keep dropped gear in world space so the fall and corpse rig cannot pull it along.
+func _drop_officer_gear(e) -> void:
+	var gear := [_shield, _baton]
+	if _gear_drop_to.is_empty():
+		var yaw := atan2(float(e.fx), float(e.fz))
+		var sides := [Vector2(-0.75, -0.22), Vector2(0.57, -0.43)]
+		for i in gear.size():
+			var prop: MeshInstance3D = gear[i]
+			var start := prop.global_transform
+			var flat := Basis(Vector3.UP, yaw + (-0.23 if i == 0 else 0.82)) * Basis(Vector3.RIGHT, -PI / 2.0)
+			var basis := flat.scaled(start.basis.get_scale())
+			var bounds := Transform3D(basis, Vector3.ZERO) * prop.get_aabb()
+			var spot: Vector2 = e.local_to_world(sides[i]) + e.settle
+			var origin := Vector3(spot.x - bounds.get_center().x, 0.006 - bounds.position.y, spot.y - bounds.get_center().z)
+			_gear_drop_from.append(start)
+			_gear_drop_to.append(Transform3D(basis, origin))
+			prop.reparent(self, true)
+			prop.top_level = true
+	var t := 1.0 if not e.remains.is_empty() else clampf(float(e.down_age) / 24.0, 0.0, 1.0)
+	for i in gear.size():
+		var pose := _gear_drop_from[i].interpolate_with(_gear_drop_to[i], t)
+		pose.origin.y += sin(PI * t) * 0.13
+		var prop: MeshInstance3D = gear[i]
+		# A tilted edge can touch down before the centre settles.
+		var bottom := (pose * prop.get_aabb()).position.y
+		pose.origin.y += maxf(0.0, 0.006 - bottom)
+		prop.global_transform = pose
+
+
 func show_enemy(e) -> void:
+	if base == "containment_officer" and e.dead and _shield != null and _baton != null:
+		_drop_officer_gear(e)
 	if not e.remains.is_empty():
 		_show_remains(e)
 		return
@@ -396,9 +448,9 @@ func _show_enemy(e) -> void:
 	_stop = maxi(_stop, e.freeze) if e.freeze > 0 else 1
 	if e.freeze > 0:   # holds its pose and shudders along the blow, less each tick
 		position -= Vector3(e.fx, 0.0, e.fz) * SHAKE * (float(e.freeze) / _stop) * (1.0 if e.freeze % 2 == 0 else -1.0)
-	if e.rising() and base in ["capoeira", "boxer"]:
+	if e.rising() and base in ["capoeira", "boxer", "containment_officer"]:
 		if _anim != "stand":
-			_play("stand", 0.15, (250.0 if base == "boxer" else 292.0) / e.rise_t)
+			_play("stand", 0.15, (292.0 if base == "capoeira" else 250.0) / e.rise_t)
 		return
 	if e.rising() and e.her_body():   # her fall played back, from where it lies (D-330)
 		if _anim != "stand":
@@ -426,8 +478,8 @@ func _show_enemy(e) -> void:
 			_player.seek(blast_pose(e.blast_left), true)
 			return
 		if _anim != e.fell:
-			_play(e.fell, 0.0 if e.asleep else FacingBlend.HIT_BLEND, 2.0 if base in ["capoeira", "boxer"] and e.fell == "kick_fall" else 1.0)
-			if e.fell == "kick_fall" and not e.her_body() and base not in ["capoeira", "boxer"]:   # from where the blow lands (D-248)
+			_play(e.fell, 0.0 if e.asleep else FacingBlend.HIT_BLEND, 2.0 if base in ["capoeira", "boxer", "containment_officer"] and e.fell == "kick_fall" else 1.0)
+			if e.fell == "kick_fall" and not e.her_body() and base not in ["capoeira", "boxer", "containment_officer"]:   # from where the blow lands (D-248)
 				_player.seek(KICK_FROM, true)
 			if e.asleep:   # lying in wait (D-197): already down, as the fall ends
 				_player.seek(_player.current_animation_length, true)
@@ -439,6 +491,16 @@ func _show_enemy(e) -> void:
 			elif e.freeze <= 0:
 				_player.speed_scale = ALTER_LANDED * 60.0 / e.fall_ticks()
 		return
+	if e.shield_recoil_t > 0 and e.stun > 0:
+		if _anim != "shield_recoil":
+			_play("shield_recoil", 0.0)
+		if e.hits != _hits:
+			_hits = e.hits
+			_flinch.jolt(1.35, -1.0)
+		_player.speed_scale = 0.0
+		var elapsed: float = (Zombie.Officer.BREAK_STUN - e.shield_recoil_t) / 60.0
+		_player.seek(minf(elapsed * Zombie.Officer.RECOIL_CLIP_SPEED, Zombie.Officer.RECOIL_CLIP_END), true)
+		return
 	if e.hits != _hits:   # a fresh hit: the reaction from the top
 		_hits = e.hits
 		_play("hit", RISE_HIT_BLEND if _anim == "stand" else FacingBlend.HIT_BLEND, 1.0 if e.her_body() else (2.0 if base == "capoeira" else Zombie.HIT_SPEED))
@@ -448,12 +510,29 @@ func _show_enemy(e) -> void:
 		return
 	if e.stun > 0:
 		return
+	if e.shield_t > 0:
+		_attacks = e.attacks
+		var elapsed: int = Zombie.Officer.BLOCK_TICKS - e.shield_t
+		if elapsed < Zombie.Officer.BLOCK_CLIP_TICKS:
+			if _anim != "shield_block":
+				_play("shield_block", 0.0)
+			_player.speed_scale = 0.0
+			_player.seek(elapsed / 60.0, true)
+		elif _anim != "shield_hold":
+			_play("shield_hold", 0.10)
+		return
 	if e.attacks != _attacks:   # a swipe (or its move, D-272), from the top (D-109)
 		_attacks = e.attacks
-		_play(e.move_clip(), 0.12)
-		_player.seek(0.0, true)
+		if e.attack_t > 0:
+			_play(e.move_clip(), 0.05 if e.move.name == "shield_bash" else 0.12)
+			_player.seek(0.0, true)
 	if e.attack_t > 0:   # each part of the move at the pace the sim plays it (D-127)
-		if e.freeze == 0 and _anim == e.move_clip():
+		var baton_contact: bool = _anim == "baton_strike" and e.move.name == "baton_strike" \
+			and e.attack_t >= Zombie.Officer.BATON_FIRST_TICK - 1 and e.attack_t <= Zombie.Officer.BATON_LAST_TICK
+		if baton_contact:
+			_player.speed_scale = 0.0
+			_player.seek(e.clip_pos(e.attack_t), true)
+		elif e.freeze == 0 and _anim == e.move_clip():
 			var at: float = e.clip_pos(e.attack_t)
 			_player.speed_scale = (e.clip_pos(e.attack_t + 1) - at) * 60.0
 			if absf(_player.current_animation_position - at) > (0.017 if base == "capoeira" else DRIFT):
@@ -464,7 +543,7 @@ func _show_enemy(e) -> void:
 		if _anim != stance:
 			_play(stance, BLEND)
 		return
-	if e.roar > 0 and base == "boxer":
+	if e.roar > 0 and base in ["boxer", "containment_officer"]:
 		if _anim != "idle":
 			_play("idle", BLEND)
 		return
@@ -474,7 +553,7 @@ func _show_enemy(e) -> void:
 			_player.seek(0.0, true)
 		return
 	if e.moving:
-		if base in ["capoeira", "boxer"]:
+		if base in ["capoeira", "boxer", "containment_officer"]:
 			if _anim != e.gait:
 				_play(e.gait, 0.14, e.speed)
 				_step_at = -1.0
@@ -492,7 +571,7 @@ func _show_enemy(e) -> void:
 					stepped.emit()
 		_step_at = now
 	elif _anim != "idle":
-		_play("idle", BLEND)
+		_play("idle", 0.10 if _anim in ["shield_block", "shield_hold"] else BLEND)
 	_sway.target = 1.0 if _anim == "idle" else 0.0
 
 

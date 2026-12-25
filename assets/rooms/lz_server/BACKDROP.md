@@ -55,3 +55,7 @@ Server. Cold dark square data vault. Two broad tall dense banks of vertical equi
 Use the generated diagnostic display at the log terminal. Mesh guards the cable wall behind the live relay equipment, leaving the chair accessible.
 
 Rebuild with the [room art compiler](../../../scripts/room_art/README.md). The editor owns camera framing and lighting. The service_routes module adds fixed detail.
+
+## Geometry and dressing
+
+The diagnostic_wing footprint extends the terminal desk towards the racks. Leave the west approach to the relay chair open under the canopy. Camera A includes the amber workstation, cooling pipework and tank. Rebuild with the service_routes module through the room art compiler. Regenerate projection guides after camera edits.

@@ -4135,7 +4135,7 @@ def build(s, sc, D, profile, warnings):
         evacuation.dress(s, props, steel, gun, black, spall, yellow, label, group)
     if routes:
         import service_routes
-        service_routes.dress(profile["facility"], steel, gun, black, wall, white, yellow, label, inset, group)
+        service_routes.dress(profile["facility"], steel, gun, black, wall, white, yellow, label, inset, group, props)
     if profile.get('broken_lights'):
         worksite.blackout(sc, s, profile['broken_lights'], profile.get('powered_from_z'))
     return None if env.get("floor") and env["floor"] != "concrete" else floor

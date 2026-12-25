@@ -74,7 +74,7 @@ def badge(card):
     bpy.ops.object.join()
 
 
-def build():
+def build(reference=REFERENCE, output=OUTPUT, label="Lab access card", flat_atlas=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(SOURCE), merge_vertices=True)
     card, = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -86,7 +86,7 @@ def build():
     bpy.ops.object.modifier_apply(modifier=reduction.name)
     mesh = card.data
 
-    image = bpy.data.images.load(str(REFERENCE))
+    image = bpy.data.images.load(str(reference))
     image.pack()
     front_uv = project(FRONT, image.size)
     back_uv = project(BACK, image.size)
@@ -95,7 +95,10 @@ def build():
     nodes = material.node_tree.nodes
     links = material.node_tree.links
     shader = nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .68
+    shader.inputs["Roughness"].default_value = .45 if flat_atlas else .68
+    if flat_atlas:
+        shader.inputs["Coat Weight"].default_value = .22
+        shader.inputs["Coat Roughness"].default_value = .38
     printed_uv = mesh.uv_layers.new(name="Reference face projection")
     coordinates = nodes.new("ShaderNodeUVMap")
     coordinates.uv_map = printed_uv.name
@@ -119,18 +122,35 @@ def build():
             point = mesh.vertices[mesh.loops[loop_index].vertex_index].co
             u = min(1, max(0, (point.x + .952) / 1.904))
             v = min(1, max(0, (.448 - point.y) / 1.333))
-            printed_uv.data[loop_index].uv = front_uv(u, v) if front else back_uv(1 - u, v)
+            if flat_atlas:
+                # The two straightened faces fill the left and right halves.
+                u_min, u_max = (.002, .498) if front else (.502, .998)
+                printed_uv.data[loop_index].uv = (
+                    u_min + (u_max - u_min) * (u if front else 1 - u),
+                    .002 + .996 * (1 - v),
+                )
+            else:
+                printed_uv.data[loop_index].uv = front_uv(u, v) if front else back_uv(1 - u, v)
 
-    badge(card)
+    if not flat_atlas:
+        badge(card)
     mesh = card.data
     low = Vector(tuple(min(vertex.co[i] for vertex in mesh.vertices) for i in range(3)))
     high = Vector(tuple(max(vertex.co[i] for vertex in mesh.vertices) for i in range(3)))
     floor = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
     mesh.transform(Matrix.Scale(.09 / (high.x - low.x), 4) @ Matrix.Translation(-floor))
-    card.name = "Lab access card"
-    bpy.ops.export_scene.gltf(filepath=str(OUTPUT), export_format="GLB",
+    card.name = label
+    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB",
                               use_selection=True, export_animations=False, export_tangents=True)
 
 
 if __name__ == "__main__":
-    build()
+    options = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if options == ["orison"]:
+        build(ROOT / "assets/source/items/orison_card_faces.png",
+              ROOT / "assets/models/items/orison_card.glb",
+              label="Orison Security Card", flat_atlas=True)
+    elif not options:
+        build()
+    else:
+        raise ValueError(f"Unknown card build options: {options}")

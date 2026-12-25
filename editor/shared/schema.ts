@@ -111,7 +111,7 @@ export const ENEMY_BODIES = [
 ] as const;
 export interface Enemy { id?: string; body?: string; kind: string; pos: Vec2; yaw?: number; patrol?: Poly; hp_scale?: number; slug_step?: boolean; respawn?: number; off?: boolean; down?: boolean; wake_sees?: boolean }
 /** An item lying in the room, to pick up (D-057): a Library item type. */
-export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number }
+export interface Item { id?: string; kind: string; pos: Vec3; yaw?: number; scale?: Vec3 }
 /** A 3D mesh standing in the room (D-152): a Library mesh type, in one of its states. */
 /** `scale` (D-195): its size against the model's own, along its own x, y and z; absent = 1, 1, 1. */
 /** `dynamic` (D-268): the player pushes it by walking into it and her blows send it sliding; `weight` in kg (absent = 20).
@@ -392,6 +392,8 @@ export function sanitizeSpec(raw: unknown): RoomSpec {
       const it = obj(v, `items[${i}]`);
       const o: Item = { kind: str(it.kind, `items[${i}].kind`, ID_RE), pos: vec(it.pos, 3, `items[${i}].pos`) };
       opt(o, it, "yaw", (x) => num(x, `items[${i}].yaw`, -360, 360));
+      opt(o, it, "scale", (x) => vec(x, 3, `items[${i}].scale`, 0.05, 20));
+      if (o.scale?.every((axis) => axis === 1)) delete o.scale;
       return { ...(typeof it.id === "string" && it.id !== "" ? { id: str(it.id, `items[${i}].id`, ID_RE) } : {}), ...o };
     });
     unique(out.items, "items");

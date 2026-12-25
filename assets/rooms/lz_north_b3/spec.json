@@ -571,16 +571,13 @@
  },
  "enemies": [
   {
-   "id": "nb3_down",
-   "kind": "zombie",
-   "body": "clinical_staff",
+   "id": "north_officer",
+   "kind": "containment_officer",
    "pos": [
     3,
     0.2
    ],
-   "yaw": 90,
-   "down": true,
-   "wake_sees": true
+   "yaw": -90
   }
  ],
  "events": [
